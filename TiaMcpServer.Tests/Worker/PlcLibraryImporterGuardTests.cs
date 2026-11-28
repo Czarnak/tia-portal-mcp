@@ -32,6 +32,12 @@ public sealed class PlcLibraryImporterGuardTests
         from nativeRefuses in new[] { false, true }
         select new object[] { route[0], route[1], state, nativeRefuses };
 
+    public static IEnumerable<object[]> XmlIdentityCases =>
+        from kind in new[] { "FB", "FC" }
+        from route in new[] { "xmlOnly", "xml", "simaticSd" }
+        from drift in new[] { "target", "group", "owner" }
+        select new object[] { kind, route, drift };
+
     [Theory]
     [MemberData(nameof(Routes))]
     public void PlainControlsReachRealImportOrGeneration(string kind, string route)
@@ -93,6 +99,27 @@ public sealed class PlcLibraryImporterGuardTests
         Assert.Equal(0, fixture.SourceCreateCalls);
         Assert.Equal(0, fixture.NativeMutationCalls);
         fixture.AssertPreMutationFailure(error, WorkerFailureCategories.TargetNotFound);
+        fixture.AssertSourcesRemoved();
+    }
+
+    [Theory]
+    [MemberData(nameof(XmlIdentityCases))]
+    public void XmlTargetOrOwnerDriftAfterExportRefusesBothNativeImportRoutes(string kind, string route, string drift)
+    {
+        var fixture = new Fixture(kind, route, nested: true);
+        fixture.AssertXmlRouteShape();
+        fixture.AfterExport = drift switch
+        {
+            "target" => fixture.ReplaceTarget,
+            "group" => fixture.ReplaceBlockGroup,
+            _ => fixture.ReplaceOwner
+        };
+
+        var error = Record.Exception(fixture.Import);
+
+        Assert.Equal(0, fixture.NativeMutationCalls);
+        Assert.Equal(0, fixture.SourceCreateCalls);
+        fixture.AssertPreMutationFailure(error, WorkerFailureCategories.StateChanged);
         fixture.AssertSourcesRemoved();
     }
 
@@ -381,6 +408,8 @@ public sealed class PlcLibraryImporterGuardTests
             };
             block.ExportAsDocumentsAction = (directory, name) =>
             {
+                if (route == "xmlOnly")
+                    return new() { State = DocumentResultState.Success, ExportedDocuments = new List<FileInfo>() };
                 var document = new FileInfo(Path.Combine(directory.FullName, name + ".s7dcl"));
                 File.WriteAllText(document.FullName, sourceText);
                 OnExport();
@@ -426,6 +455,23 @@ public sealed class PlcLibraryImporterGuardTests
             if (IsType) types.Types.Items.Add((PlcType)Target);
             else blocks.Blocks.Items.Add((PlcBlock)Target);
             ownerItem.Container!.Software = replacement;
+        }
+
+        public void ReplaceBlockGroup()
+        {
+            if (!nested || IsType) throw new InvalidOperationException("A block group replacement requires a nested block fixture.");
+            Plc.BlockGroup.Groups.Items.Remove(blockGroup);
+            var replacement = Plc.BlockGroup.Groups.Create("Nested");
+            RegisterGroups(replacement, typeGroup, Plc.ExternalSourceGroup);
+            replacement.Blocks.Items.Add((PlcBlock)Target);
+        }
+
+        public void AssertXmlRouteShape()
+        {
+            var bundle = BlockImportBundleParser.Parse("Object.xml", content);
+            Assert.Equal(route == "simaticSd" ? BlockImportRoute.SimaticSd : BlockImportRoute.SimaticMl,
+                BlockImportRouting.SelectRoute(bundle));
+            Assert.Equal(route == "xml" ? 2 : 1, bundle.Documents.Count);
         }
 
         public void RequestMarker()
