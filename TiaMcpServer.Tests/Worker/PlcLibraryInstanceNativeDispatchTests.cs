@@ -12,7 +12,7 @@ using SiemensProject = Siemens.Engineering.Project;
 
 namespace TiaMcpServer.Tests.Worker;
 
-public sealed class PlcLibraryGuardIntegrationTests
+public sealed class PlcLibraryInstanceNativeDispatchTests
 {
     [Theory]
     [InlineData("FB")]

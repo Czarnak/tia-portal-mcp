@@ -194,11 +194,8 @@ internal sealed class PlcWorkingState
                 Touch(CpuKey(address.BlockName), item);
                 // Without a tree no later item reads blocks; a missing parent is Portal's rejection, never a plan error.
                 if (_hasTree)
-                {
-                    var blockParent = CreationParent(item, address);
-                    blockParent.Blocks.Add(new Block(address.BlockName, BlockNodeType(item.BlockType!),
+                    CreationParent(item, address).Blocks.Add(new Block(address.BlockName, BlockNodeType(item.BlockType!),
                         item.BlockType == "GlobalDB" ? "DB" : item.Language ?? "LAD", false, IsOb(item) ? PlanObNumber(ObClass(item)) : null));
-                }
                 break;
             case "delete_block":
                 var (group, block) = FindBlock(item, BlockAddress.Parse(item.BlockPath!));
@@ -210,8 +207,7 @@ internal sealed class PlcWorkingState
                 Touch(GroupKey(PlannedPath(target)), item);
                 if (!_hasTree) break;
                 var parent = CreationParent(item, target);
-                var createdPath = $"{parent.Path}/{target.BlockName}";
-                parent.Groups.Add(new Group(target.BlockName, createdPath, parent,
+                parent.Groups.Add(new Group(target.BlockName, $"{parent.Path}/{target.BlockName}", parent,
                     parent.Selector.Append(Segment(ProjectTreeNodeTypes.BlockFolder, target.BlockName)).ToArray(), false));
                 break;
             case "delete_block_group":

@@ -1,5 +1,9 @@
 # PLC library-instance guards: verification report
 
+> **Historical.** These guards were removed before release under
+> [ADR-0021](../../../adr/0021-native-evidence-before-write-guards.md); see the
+> [native-authority candidate report](2026-11-28-plc-native-authority-candidate-verification.md) for the shipped behavior.
+
 Date: 2026-11-28. **Verdict: scoped PASS for the full non-packaging Debug suite, installed-reference Release build and executed V21 guard/control cases. PR CI remains pending.**
 
 ## Candidate and scope

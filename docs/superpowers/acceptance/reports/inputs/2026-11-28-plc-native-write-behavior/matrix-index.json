@@ -790,9 +790,6 @@
       "semanticFieldsChanged": false
     }
   ],
-  "limits": "No total zero-change claim for refusals; hashes are diagnostic. Modal absence is not inferred for unobserved cases. The per-case matrix by itself does not prove restoration; scoped restoration is established separately by finalRestorationSelection. All formats, local sessions, races and fatal paths remain unqualified.",
-  "cCleanupComparison": "core-c-cleanup-comparison.json",
-  "originalBaselineRestorationVerified": true,
-  "finalRestorationSelection": "final-restoration-selected.json",
-  "recoverySelection": "recovery-selected.json"
+  "limits": "No total zero-change claim for refusals; hashes are diagnostic. Modal absence is not inferred for unobserved cases. The per-case matrix by itself does not prove restoration; scoped restoration is stated in the report; its restoration records are not kept. All formats, local sessions, races and fatal paths remain unqualified.",
+  "originalBaselineRestorationVerified": true
 }
