@@ -58,6 +58,57 @@ public sealed class PlcLibraryInstancePreviewTests
         Assert.DoesNotContain(requests.Methods(), method => PlcOperationCatalog.WriteOperationNames.Contains(method));
     }
 
+    [Theory]
+    [InlineData("update_block_logic")]
+    [InlineData("update_type_content")]
+    [InlineData("patch_block_logic")]
+    public async Task LinkedContentApplyReachesWorkerInsteadOfLibraryGuard(string operation)
+    {
+        using var audit = new TempAuditDirectory();
+        using var requests = new FakeWorkerRequestLog(audit.Path);
+        using var fixture = await PlcGuardedWriteFixture.CreateAsync(audit, "plc-write-library-edit-blocked");
+        var item = await ContentRequestAsync(fixture, operation);
+
+        var response = await fixture.RunAsync(false, item);
+
+        var workerMethod = operation == "patch_block_logic" ? "update_block_logic" : operation;
+        AssertSingleMutationDispatch(requests, workerMethod);
+        Assert.DoesNotContain(InspectMethod, requests.Methods());
+        Assert.DoesNotContain(response.Guards, guard => guard.Id is EditGuard or DeleteGuard);
+        Assert.Equal("applied", response.Phase);
+        Assert.True(response.Success);
+        Assert.Equal("succeeded", Assert.Single(response.Batch!.Operations).Status);
+    }
+
+    [Theory]
+    [InlineData("delete_block", "Station_1/Blocks/Motors/FB_Motor")]
+    [InlineData("delete_block_group", "Station_1/Blocks/Motors")]
+    public async Task InWorkDeletionApplyReachesWorkerInsteadOfLibraryGuard(string operation, string path)
+    {
+        using var audit = new TempAuditDirectory();
+        using var requests = new FakeWorkerRequestLog(audit.Path);
+        using var fixture = await PlcGuardedWriteFixture.CreateAsync(audit, "plc-write-library-delete-blocked");
+
+        var response = await fixture.RunAsync(false, new PlcOperationRequest
+        {
+            OperationId = "delete", Operation = operation, BlockPath = path
+        });
+
+        AssertSingleMutationDispatch(requests, operation);
+        Assert.DoesNotContain(InspectMethod, requests.Methods());
+        Assert.DoesNotContain(response.Guards, guard => guard.Id is EditGuard or DeleteGuard);
+        Assert.Equal("applied", response.Phase);
+        Assert.True(response.Success);
+        Assert.Equal("succeeded", Assert.Single(response.Batch!.Operations).Status);
+    }
+
+    private static void AssertSingleMutationDispatch(FakeWorkerRequestLog requests, string workerMethod)
+    {
+        var methods = requests.Methods();
+        Assert.True(methods.Count(method => method == workerMethod) == 1,
+            $"Expected one '{workerMethod}' mutation dispatch; actual worker methods: {string.Join(", ", methods)}.");
+    }
+
     [Fact]
     public async Task SimulatedCreatedGroupDefersInspectionUntilItsActualExecution()
     {

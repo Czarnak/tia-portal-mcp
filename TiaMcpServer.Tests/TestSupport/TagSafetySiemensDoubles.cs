@@ -458,11 +458,13 @@ namespace Siemens.Engineering.SW.Blocks
         public List<string> ImportedDocuments { get; } = new();
         // Blocks the next import yields; they are also added to this composition, as TIA would.
         public List<PlcBlock> ImportResult { get; } = new();
+        public Func<FileInfo, ImportOptions, IList<PlcBlock>>? ImportAction { get; set; }
         public IList<PlcBlock> Import(FileInfo path, ImportOptions importOptions)
         {
             ImportCalls.Add(importOptions);
             if (path.Exists)
                 ImportedDocuments.Add(File.ReadAllText(path.FullName));
+            if (ImportAction is not null) return ImportAction(path, importOptions);
             Items.AddRange(ImportResult);
             return ImportResult.ToList();
         }
@@ -519,9 +521,11 @@ namespace Siemens.Engineering.SW.Types
     public sealed class PlcTypeComposition : Composition<PlcType>
     {
         public List<ImportOptions> ImportCalls { get; } = new();
+        public Func<FileInfo, ImportOptions, IList<PlcType>>? ImportAction { get; set; }
         public IList<PlcType> Import(FileInfo path, ImportOptions importOptions)
         {
             ImportCalls.Add(importOptions);
+            if (ImportAction is not null) return ImportAction(path, importOptions);
             return Items.ToList();
         }
         public List<(PlcTypeLibraryTypeVersion Version, Library.Types.UpdatePathsMode Mode)> CreateFromVersionCalls { get; } = new();
