@@ -7,6 +7,11 @@
 # byte-identity check went red for a difference no committed content contained.
 *.ps1 text eol=crlf
 
+# Portal-export fixtures are byte-compared against real V21 exports; keep their CRLF endings
+# on every platform so the comparison does not depend on the checkout's line-ending setting.
+/TiaMcpServer.Tests/Fixtures/*.udt text eol=crlf
+/TiaMcpServer.Tests/Fixtures/*.db text eol=crlf
+
 # The reference verifier hashes raw source bytes. Pin every text input so a
 # clean checkout reproduces the embedded source hash on any Git configuration.
 /Directory.Build.props text eol=crlf

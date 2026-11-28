@@ -119,7 +119,7 @@ public sealed class LocalSessionStartupProcessTests
         var configuration = Path.GetFileName(Path.GetDirectoryName(
             Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory)))!;
         var hostDirectory = Path.Combine(repository, "TiaMcpServer", "bin", configuration, "net10.0");
-        var hostExe = Path.Combine(hostDirectory, "TiaMcpServer.exe");
+        var hostExe = Path.Combine(hostDirectory, ExecutableName.For("TiaMcpServer"));
         Assert.True(File.Exists(hostExe), "Build the host stub project before running the built-host process tests.");
         Assert.True(File.Exists(Path.Combine(fakeDirectory, "TiaMcpServer.FakeWorker.dll")));
         Assert.True(File.Exists(Path.Combine(fakeDirectory, "TiaMcpServer.FakeWorker.runtimeconfig.json")));
@@ -157,7 +157,7 @@ public sealed class LocalSessionStartupProcessTests
             SHA256.HashData(File.ReadAllBytes(bundledWorker)));
         Assert.False(File.Exists(Path.Combine(workerDirectory, "TiaMcpServer.OpennessWorker.dll")));
 
-        var info = new ProcessStartInfo(Path.Combine(directory, "TiaMcpServer.exe"))
+        var info = new ProcessStartInfo(Path.Combine(directory, ExecutableName.For("TiaMcpServer")))
         {
             UseShellExecute = false,
             RedirectStandardInput = true,
