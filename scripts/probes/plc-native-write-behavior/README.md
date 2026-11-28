@@ -62,10 +62,19 @@ replacement. Use these reports to select missing cases, not to infer outcomes fo
 ## Build and run
 
 The helper targets .NET Framework 4.8 and loads installed V21 Base/Step7 assemblies. Siemens DLLs
-are not copied or committed. Build separately from the product solution:
+are not copied or committed. Build separately from the product solution, into fresh output and
+intermediate directories. Preserve every executable and source snapshot pinned by earlier evidence;
+do not overwrite an old `bin/Debug` executable when building a later source revision.
 
 ```powershell
-dotnet build scripts/probes/plc-native-write-behavior/PlcNativeWriteProbe.csproj -m:1
+$probeBuildRoot = Join-Path (Get-Location).Path 'TestResults\native-plc-probe-build-unique'
+if (Test-Path -LiteralPath $probeBuildRoot) { throw 'Choose a fresh build directory.' }
+$probeBinaryOutput = Join-Path $probeBuildRoot 'bin'
+$probeIntermediateOutput = (Join-Path $probeBuildRoot 'obj') + '/'
+dotnet build scripts/probes/plc-native-write-behavior/PlcNativeWriteProbe.csproj -m:1 `
+  --output $probeBinaryOutput `
+  -p:BaseIntermediateOutputPath=$probeIntermediateOutput `
+  -p:MSBuildProjectExtensionsPath=$probeIntermediateOutput
 python -m unittest discover -s scripts/probes/plc-native-write-behavior -p "test_*.py"
 ```
 
@@ -73,10 +82,12 @@ The runner requires an exact Portal PID, already-open disposable project, dispos
 library, fresh output directory and unique run ID. Use the approved paths for the current run;
 the example below intentionally uses placeholders:
 
+Run this example in the same PowerShell session as the build above, reusing `$probeBinaryOutput`.
+
 ```powershell
 $probeOutput = Join-Path (Get-Location).Path 'TestResults\native-plc-probe-unique'
 python scripts/probes/plc-native-write-behavior/run_probe.py `
-  --executable scripts/probes/plc-native-write-behavior/bin/Debug/net48/PlcNativeWriteProbe.exe `
+  --executable (Join-Path $probeBinaryOutput 'PlcNativeWriteProbe.exe') `
   --pid 12345 --project C:\Disposable\Test\Test.ap21 `
   --library C:\Disposable\Library\Library.al21 `
   --output $probeOutput --run-id UniqueRun
@@ -87,9 +98,23 @@ without fixture preparation or candidate mutations. The default run selects the 
 optional edited InWork, LAD and SimaticSD cases require explicit `--case` selection. The supervisor
 prints pending notices every 15 seconds and defaults to a 300-second request deadline.
 
-Run serialized with other TIA work. Inspect pending native calls through the Portal UI before
+Run commands serialized with other TIA work. Inspect pending native calls through the Portal UI before
 classifying them. Do not automatically dismiss unrelated dialogs, terminate Portal, retry a
 candidate, or continue after an unresolved mutation outcome.
+
+The helper subscribes to Openness `Confirmation` only during its own synchronous startup,
+inventory, command execution (including failed-command readback), and helper-owned read-only
+library close. It releases the handler before ready/response output and idle stdin waits;
+`Disposed` stays subscribed for attachment-loss evidence. There is no `Notification` handler.
+Other clients' access prompts therefore remain native UI while the helper is idle. Keep their
+native calls separate from helper commands; callback scoping does not permit concurrent native
+operations. Existing confirmation choices and unexpected-confirmation refusals remain unchanged.
+Terminal cleanup finishes before an exit or other terminal response. Failed handler release is
+fatal and produces no normal response or idle continuation.
+
+This callback-lifetime correction is separate from the historical native matrix's pinned source
+and binary. Retain those fingerprints unchanged and record the actual source/build hashes for
+each later run; current reusable source is not the executable used by an earlier report.
 
 The helper also accepts newline-delimited JSON on stdin for individually supervised commands:
 `inventory`, `prepare`, `run`, `inspect`, `cleanup`, `exit`. Stdout and the flushed journal contain

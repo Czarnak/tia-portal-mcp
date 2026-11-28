@@ -206,6 +206,7 @@ internal sealed class NativeServer : IDisposable
     private bool openedLibrary;
     private bool portalLost;
     private bool unexpectedConfirmation;
+    private bool confirmationSubscribed;
     private string ownedStep;
     private static readonly HashSet<string> OwnedConfirmationSteps = new HashSet<string>(new[] {
         "fixture:create-source", "fixture:generate", "fixture:import", "fixture:convert-delete", "fixture:convert-create", "fixture:release", "fixture:edit",
@@ -224,7 +225,8 @@ internal sealed class NativeServer : IDisposable
         Program.Require(processes.Length == 1, "The exact Portal PID is not available.");
         portal = Program.Step("Attach exact Portal PID", () => processes[0].Attach());
         portal.Disposed += PortalDisposed;
-        portal.Confirmation += Confirmation;
+        using (OwnConfirmationScope("startup"))
+        {
         project = ResolveProject();
         library = Program.Step("Find supplied global library", () => portal.GlobalLibraries.OfType<UserGlobalLibrary>()
             .SingleOrDefault(l => Program.SamePath(l.Path.FullName, options.Library)));
@@ -237,6 +239,7 @@ internal sealed class NativeServer : IDisposable
         Verify();
         originalBaseline = TreeInventory();
         Program.WriteJson(Path.Combine(options.Output, "original-baseline.json"), originalBaseline);
+        }
         }
         catch
         {
@@ -279,54 +282,116 @@ internal sealed class NativeServer : IDisposable
         var currentLibrary = portal.GlobalLibraries.OfType<UserGlobalLibrary>().SingleOrDefault(l => Program.SamePath(l.Path.FullName, options.Library));
         Program.Require(currentLibrary != null && object.Equals(currentLibrary, library) && library.IsReadOnly, "Exact read-only global library owner changed.");
     }
+    // Only the helper's own synchronous work may divert Portal confirmations.
+    // While waiting on stdin there is no Confirmation subscriber, so another client uses native UI.
+    private IDisposable OwnConfirmationScope(string purpose)
+    {
+        Program.Require(portal != null && !confirmationSubscribed, "Confirmation scope must be fresh and non-nested.");
+        portal.Confirmation += Confirmation;
+        confirmationSubscribed = true;
+        var scope = new ConfirmationScope(this, purpose);
+        try
+        {
+            Program.Progress("Helper Confirmation subscription", "subscribed", Program.D("scope", purpose));
+            return scope;
+        }
+        catch { scope.Dispose(); throw; }
+    }
+    private void ReleaseConfirmation(string purpose)
+    {
+        if (!confirmationSubscribed) return;
+        portal.Confirmation -= Confirmation;
+        confirmationSubscribed = false;
+        Program.Progress("Helper Confirmation subscription", "unsubscribed", Program.D("scope", purpose));
+    }
+    private void RequireIdleConfirmationPolicy()
+    {
+        Program.Require(!confirmationSubscribed, "Do not emit a response or wait on stdin while Confirmation is subscribed.");
+    }
+    private sealed class ConfirmationScope : IDisposable
+    {
+        private NativeServer owner;
+        private readonly string purpose;
+        internal ConfirmationScope(NativeServer owner, string purpose) { this.owner = owner; this.purpose = purpose; }
+        public void Dispose()
+        {
+            var current = owner;
+            if (current == null) return;
+            owner = null;
+            current.ReleaseConfirmation(purpose);
+        }
+    }
     internal int Loop()
     {
+        object initialInventory;
+        using (OwnConfirmationScope("ready-inventory")) initialInventory = Inventory();
+        RequireIdleConfirmationPolicy();
         Program.Emit(Program.D("event", "ready", "stage", "matrix", "portalPid", options.Pid, "projectPath", options.Project, "libraryPath", options.Library,
-            "prefix", options.Prefix, "inventory", Inventory()));
+            "prefix", options.Prefix, "inventory", initialInventory, "confirmationPolicy", "owned-synchronous-work-only"));
         string line;
         while ((line = Console.ReadLine()) != null)
         {
             if (string.IsNullOrWhiteSpace(line)) continue;
             bool exit = false;
+            Dictionary<string, object> response = null;
             try
             {
-                var command = Program.Json.Deserialize<Dictionary<string, object>>(line);
-                Program.Require(command != null && command.ContainsKey("id"), "Command requires an id.");
-                var id = Convert.ToString(command["id"], CultureInfo.InvariantCulture);
-                Program.Require(Regex.IsMatch(id ?? "", @"\A[A-Za-z0-9_.-]{1,120}\z") && ids.Add(id), "Command id is invalid or already consumed; no replay.");
-                Program.CommandId = command["id"]; Program.CurrentCase = Program.Text(command, "caseId");
-                var name = Program.Text(command, "command");
-                Verify();
-                object result;
-                switch (name)
+                try
                 {
-                    case "inventory": result = Inventory(); break;
-                    case "prepare": result = Prepare(command); break;
-                    case "run": result = Run(Program.Text(command, "caseId")); break;
-                    case "inspect": result = Inspect(Program.Text(command, "caseId")); break;
-                    case "cleanup": result = Cleanup(Program.Text(command, "caseId")); break;
-                    case "exit": result = Program.D("detaching", true, "projectSaved", false, "borrowedObjectsClosed", false); exit = true; break;
-                    default: throw new ArgumentException("Unknown command.");
+                    using (OwnConfirmationScope("command"))
+                    {
+                        try
+                        {
+                            var command = Program.Json.Deserialize<Dictionary<string, object>>(line);
+                            Program.Require(command != null && command.ContainsKey("id"), "Command requires an id.");
+                            var id = Convert.ToString(command["id"], CultureInfo.InvariantCulture);
+                            Program.Require(Regex.IsMatch(id ?? "", @"\A[A-Za-z0-9_.-]{1,120}\z") && ids.Add(id), "Command id is invalid or already consumed; no replay.");
+                            Program.CommandId = command["id"]; Program.CurrentCase = Program.Text(command, "caseId");
+                            var name = Program.Text(command, "command");
+                            Verify();
+                            object result;
+                            switch (name)
+                            {
+                                case "inventory": result = Inventory(); break;
+                                case "prepare": result = Prepare(command); break;
+                                case "run": result = Run(Program.Text(command, "caseId")); break;
+                                case "inspect": result = Inspect(Program.Text(command, "caseId")); break;
+                                case "cleanup": result = Cleanup(Program.Text(command, "caseId")); break;
+                                case "exit": result = Program.D("detaching", true, "projectSaved", false, "borrowedObjectsClosed", false); exit = true; break;
+                                default: throw new ArgumentException("Unknown command.");
+                            }
+                            response = Program.D("event", "response", "id", Program.CommandId, "ok", true, "result", result, "error", null);
+                        }
+                        catch (Exception error)
+                        {
+                            if (error is NonRecoverableException) portalLost = true;
+                            object partial = null;
+                            if (Program.CurrentCase != null && cases.TryGetValue(Program.CurrentCase, out var failedCase))
+                            {
+                                try { SaveCase(failedCase); partial = CaseResult(failedCase, Program.D("after", Snapshot(failedCase), "nativeAttempted", failedCase.NativeAttempted, "mutationMayHaveOccurred", failedCase.MutationMayHaveOccurred)); }
+                                catch (Exception observation) { partial = Program.D("readBackComplete", false, "error", Program.Error(observation)); }
+                            }
+                            response = Program.D("event", "response", "id", Program.CommandId, "ok", false, "result", partial, "error", Program.Error(error), "portalLost", portalLost);
+                        }
+                    }
                 }
-                Program.Emit(Program.D("event", "response", "id", Program.CommandId, "ok", true, "result", result, "error", null));
-                if (portalLost) return 3;
-                if (unexpectedConfirmation) return 2;
-            }
-            catch (Exception error)
-            {
-                if (error is NonRecoverableException) portalLost = true;
-                object partial = null;
-                if (Program.CurrentCase != null && cases.TryGetValue(Program.CurrentCase, out var failedCase))
+                catch (Exception subscriptionError)
                 {
-                    try { SaveCase(failedCase); partial = CaseResult(failedCase, Program.D("after", Snapshot(failedCase), "nativeAttempted", failedCase.NativeAttempted, "mutationMayHaveOccurred", failedCase.MutationMayHaveOccurred)); }
-                    catch (Exception observation) { partial = Program.D("readBackComplete", false, "error", Program.Error(observation)); }
+                    // Preserve a captured native outcome if callback release also fails; never emit normal response.
+                    Program.Emit(Program.D("event", "confirmation-scope-failed", "nativeResponse", response, "error", Program.Error(subscriptionError), "portalLost", portalLost));
+                    throw;
                 }
-                Program.Emit(Program.D("event", "response", "id", Program.CommandId, "ok", false, "result", partial, "error", Program.Error(error), "portalLost", portalLost));
+                RequireIdleConfirmationPolicy();
+                // All terminal native work finishes before the exit response; outer Dispose becomes a no-op.
+                if (exit || portalLost || unexpectedConfirmation) Dispose();
+                RequireIdleConfirmationPolicy();
+                Program.Emit(response);
                 if (portalLost) return 3;
                 if (unexpectedConfirmation) return 2;
             }
             finally { Program.CommandId = null; Program.CurrentCase = null; }
             if (exit) break;
+            RequireIdleConfirmationPolicy();
         }
         return 0;
     }
@@ -1217,16 +1282,24 @@ internal sealed class NativeServer : IDisposable
         if (portal == null) return;
         try
         {
-            if (openedLibrary && library != null && !portalLost)
+            if (!portalLost)
             {
-                Program.Require(library.IsReadOnly && !library.IsModified, "Helper-owned library cannot close after unexpected modification.");
-                Program.Step("Close only helper-owned read-only global library", () => library.Close());
+                using (OwnConfirmationScope("dispose-owned-library"))
+                {
+                    if (openedLibrary && library != null)
+                    {
+                        Program.Require(library.IsReadOnly && !library.IsModified, "Helper-owned library cannot close after unexpected modification.");
+                        Program.Step("Close only helper-owned read-only global library", () => library.Close());
+                    }
+                }
             }
         }
         finally
         {
-            portal.Confirmation -= Confirmation; portal.Disposed -= PortalDisposed;
-            portal.Dispose(); portal = null;
+            // Event removal and terminal attachment disposal are the final native boundary.
+            ReleaseConfirmation("terminal-detach");
+            portal.Disposed -= PortalDisposed;
+            try { portal.Dispose(); } finally { portal = null; }
         }
     }
     private sealed class Case
