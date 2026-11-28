@@ -350,7 +350,10 @@ rejections, with the exact namespace directions and limits below (see [Failures 
 
 Linked FB/FC/PLC UDT content replacement, including resolved patches, and InWork block or nested-group
 deletion reach native import, generation or deletion after the ordinary target, owner and hash checks.
-Portal can explicitly refuse the operation, including through a modal acknowledgement. A successful
+Portal can explicitly refuse the operation, including through a modal dialog (`0026:000074`) that
+raises no Openness `Confirmation` event. Whether the native call waits for that dialog to be
+acknowledged is unverified: an unattended call may hold until the worker request timeout, which
+restarts the worker and invalidates the binding (see [IMPROVEMENT_LOG](../IMPROVEMENT_LOG.md)). A successful
 committed-instance replacement can remove library linkage. Use the
 [Library type-version workflow](LIBRARY_OPERATIONS_SUMMARY.md) with `create_type_version` when the
 intent is a managed version change. Planning, optional preview, update-only targeting, patch admission,

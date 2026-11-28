@@ -58,12 +58,20 @@ Remaining work:
   previous default. Callers can add `set_default_type_version` explicitly.
 - Consider requiring a dry run before any delete. This PR leaves preview optional and lets Portal decide
   apply-time deletion; preview observations are sequential and non-atomic.
-- Qualify the reworked public `plc_write` candidate after removing blanket library-instance refusals.
-  The [independent native matrix](superpowers/acceptance/reports/2026-11-28-plc-native-write-behavior.md)
-  supports native acceptance or explicit refusal, including successful committed unlinking; it does not
-  qualify the modified public tool. The earlier [guard report](superpowers/acceptance/reports/2026-11-28-plc-library-instance-guards-verification.md)
-  remains history. Graphical/SimaticSD content, edited InWork variants, local sessions, races and fatal
-  paths remain unqualified; uncertainty alone is not a guard basis under [ADR-0021](adr/0021-native-evidence-before-write-guards.md).
+- Measure whether an unattended `plc_write` blocks behind Portal's library-instance refusal dialog. InWork
+  instance content replacement and InWork block or mixed nested-group deletion showed `0026:000074` (then
+  `0080:000028` for groups) in both the [native matrix](superpowers/acceptance/reports/2026-11-28-plc-native-write-behavior.md)
+  and the [public-tool run](superpowers/acceptance/reports/2026-11-28-plc-native-authority-candidate-verification.md).
+  The dialog raises no Openness `Confirmation` event, and both runs had a person dismiss it, so whether the
+  native call returns before acknowledgement was not recorded. If it waits, an unattended call holds the worker
+  until the request timeout, the worker restarts and the binding is invalidated. Record the native return time
+  relative to dismissal; a demonstrated hang is the silent-failure evidence [ADR-0021](adr/0021-native-evidence-before-write-guards.md)
+  accepts for a scoped guard.
+- The [public-tool run](superpowers/acceptance/reports/2026-11-28-plc-native-authority-candidate-verification.md)
+  qualifies its 13 representative cases only. Graphical/SimaticSD content, edited InWork variants, local
+  sessions, races and fatal paths remain unqualified; uncertainty alone is not a guard basis under
+  [ADR-0021](adr/0021-native-evidence-before-write-guards.md). The earlier
+  [guard report](superpowers/acceptance/reports/2026-11-28-plc-library-instance-guards-verification.md) is history.
 - Determine Portal's release-number range safely. `0.0.0` killed Portal in T7Z and is rejected; exactly three
   numeric Int32 parts are required (maximum 2147483647 each), but this representation bound is not evidence
   that arbitrary large accepted numbers are safe. Larger release parts remain unprobed.
@@ -397,6 +405,16 @@ and its [live verification](superpowers/acceptance/reports/2026-10-26-plc-write-
   This verification catching/ordering and broader block-import enrichment remain separate from the
   library-guard removal; a fresh export after
   a native failure must not convert that failed attempt into success.
+- **Portal loss inside block/type import observation is not `portal_lost` (review finding, not exercised live).**
+  The import target stage now lets fatal failures escape, but several later catches still take every
+  exception, `NonRecoverableException` included: the post-import observation catch and
+  `CreateAmbiguousBoundaryFailure` in `BlockImportCoordinator`, `BlockImporter.ObserveFinalState`,
+  `BlockExporter.VerifyPrimaryDocument`, `PlcTypePostconditionVerifier`, and the observer branch of
+  `ExternalSourceScope.Create`, which wraps a fatal `CreateFromFile` as `worker_operation_failed`. Separately,
+  `WorkerExecution`'s current-execution disposal re-check does not consider `BlockImportOutcome`, so a
+  recoverable-looking engineering failure during `Blocks.Import` after Portal disposal stays
+  `worker_operation_failed`. In each case the host keeps a stale binding. Filter these catches with
+  `OpennessExceptions.IsRecoverable` (cleaning staging first) and add the block outcome to the disposal re-check.
 - **`engineeringError` bounds are silent.** `WorkerExecution.Describe` cuts a message at 4,000
   characters and the inner chain at 8 entries without a marker, which contradicts "verbatim". Drop the
   caps or add a truncation marker.
