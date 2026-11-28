@@ -58,11 +58,12 @@ Remaining work:
   previous default. Callers can add `set_default_type_version` explicitly.
 - Consider requiring a dry run before any delete. This PR leaves preview optional and lets Portal decide
   apply-time deletion; preview observations are sequential and non-atomic.
-- Extend qualification of the `plc_write` library-instance guards beyond the recorded standalone
-  [public refusals and positive controls](superpowers/acceptance/reports/2026-11-28-plc-library-instance-guards-verification.md).
-  The exhaustive format/container matrix, local sessions, and native-adjacent late-linkage and fatal
-  paths remain unqualified live. Use `create_type_version` for linked content changes; do not repeat
-  the original unguarded modal/unlink probes.
+- Qualify the reworked public `plc_write` candidate after removing blanket library-instance refusals.
+  The [independent native matrix](superpowers/acceptance/reports/2026-11-28-plc-native-write-behavior.md)
+  supports native acceptance or explicit refusal, including successful committed unlinking; it does not
+  qualify the modified public tool. The earlier [guard report](superpowers/acceptance/reports/2026-11-28-plc-library-instance-guards-verification.md)
+  remains history. Graphical/SimaticSD content, edited InWork variants, local sessions, races and fatal
+  paths remain unqualified; uncertainty alone is not a guard basis under [ADR-0021](adr/0021-native-evidence-before-write-guards.md).
 - Determine Portal's release-number range safely. `0.0.0` killed Portal in T7Z and is rejected; exactly three
   numeric Int32 parts are required (maximum 2147483647 each), but this representation bound is not evidence
   that arbitrary large accepted numbers are safe. Larger release parts remain unprobed.
@@ -387,19 +388,24 @@ blocks it. Known limits are also listed in the
 Left open by the [ADR-0012 (native rejections)](adr/0012-portal-as-rejection-authority.md)
 and its [live verification](superpowers/acceptance/reports/2026-10-26-plc-write-native-rejections-live-verification.md).
 
-- **Content importers still flatten Siemens errors.** `update_block_logic` and `update_type_content`
-  import failures, and the exporters, are re-wrapped as `worker_operation_failed` with no
-  `engineeringError`. These wrap sites do not populate `WorkerOperationException.EngineeringError`;
-  they would call `WorkerExecution.Describe(ex)`, and the category choice there needs the same
-  type-based rule.
+- **Block content importers still flatten Siemens errors.** `update_block_logic`, including resolved
+  patches, retains recoverable native import/generation failures as `worker_operation_failed` with a typed
+  partial outcome and sanitized diagnostics, without `engineeringError`. The exporters also retain their
+  evidence gap. Native type-content `Import`/`Generate` exceptions (`update_type_content`) reach shared
+  Siemens classification. The unchanged type verifier compiles the whole selected PLC before re-export;
+  later compile errors/exceptions and re-export exceptions become failing evidence and `postcondition_failed`.
+  This verification catching/ordering and broader block-import enrichment remain separate from the
+  library-guard removal; a fresh export after
+  a native failure must not convert that failed attempt into success.
 - **`engineeringError` bounds are silent.** `WorkerExecution.Describe` cuts a message at 4,000
   characters and the inner chain at 8 entries without a marker, which contradicts "verbatim". Drop the
   caps or add a truncation marker.
-- **`plc_ob_singleton_exists` is retained, not proven redundant.** The
+- **Classify the retained singleton-OB guard under the native-evidence policy.** This PLC change leaves
+  `plc_ob_singleton_exists` for the next standardization step. The
   [October 8 native spike](superpowers/acceptance/reports/2026-10-08-ob-creation-spike.md) T4a/T4b accepted
-  duplicate DiagnosticErrorInterrupt OB82 imports and then failed full PLC compile. The October 26 L6
-  guarded-tool run did not reach native duplicate creation. It does not supersede that earlier evidence
-  or justify removing the guard; other event classes remain unqualified. Do not repeat the unsafe import.
+  duplicate DiagnosticErrorInterrupt OB82 imports and then failed full PLC compile. October 26 L6 stopped
+  in the host guard and is not native rejection evidence. Reuse the existing evidence for classification;
+  untested event classes alone do not justify a block under [ADR-0021](adr/0021-native-evidence-before-write-guards.md).
 - **Namespace coverage remains scoped.** Additional probes cover cross-table tag creation, a constant against an existing tag, a tag against an FC and child-folder tag-table creation against an existing root-table name. Cross-group block duplicates, the reverse cross-kind directions and arbitrary pairs of child
   folders remain unverified; do not generalize those four rejection cases.
 - **`update_tag` partial application (review finding, not exercised live).** An unsupported external-access flag can fail mid-update, after a

@@ -438,8 +438,8 @@ session observed unexpected disposal of a current Portal attachment during that
 execution. This uses cached event evidence, without native liveness calls or
 message matching. Deliberate detach, stale callbacks and earlier disposal do not
 qualify. For a mutation worker method (`ProjectMutation` in `OperationPolicyCatalog`, passed to
-`WorkerExecution.Execute` as `mutates`), an `EngineeringTargetInvocationException` maps to
-`engineering_rejected`; the flag spans the entire method, including connection, identity and target checks before a native write. It does not prove a setter or create was reached. Any other engineering error, and a target-invocation error from a read
+`WorkerExecution.Execute` as `mutates`), an `EngineeringTargetInvocationException` that reaches the
+shared `WorkerExecution` classifier maps to `engineering_rejected`; the flag spans the entire method, including connection, identity and target checks before a native write. It does not prove a setter or create was reached. Any other engineering error, and a target-invocation error from a read
 method, remains `worker_operation_failed`. VCI's read-only `create_workspace` planning recheck
 deliberately calls `Classify` with `mutates:false`, so even a target-invocation exception there
 remains `worker_operation_failed` with engineering evidence despite the outer mutation method. Both carry `WorkerResponse.EngineeringError`
@@ -1221,6 +1221,12 @@ Lifecycle read-write confirms every actual call; Network, PLC and HMI have no se
 tool uses safety tokens. Client permission prompts and accepted elicitation do not establish that a
 human saw the consequence.
 
+Across write domains, semantic acceptance and explicit refusals belong to TIA Portal. A native-behavior
+guard requires independent evidence of a Portal crash or silent failure to perform the requested
+operation, scoped to that condition. Modal refusal, successful unlinking and an untested combination
+alone do not justify a behavior block. Request, access, binding, stale-content and target-identity
+protections remain separate requirements. See [ADR-0021](adr/0021-native-evidence-before-write-guards.md).
+
 ### MCP tool annotations
 
 The MCP `readOnlyHint`, `destructiveHint`, and `openWorldHint` annotations are explicit,
@@ -1250,35 +1256,32 @@ cleanup and automatic opener replay remain absent.
 `info` guards (`PlcGuardDefinitions`), so no mode and no dry run elicits. Audit confirmation is
 `none` in read-write and `policy` in full. The principle is that TIA Portal is the authority on its
 own rejections: the host and worker do not re-implement name collisions, existing blocks, existing
-groups or tables, or the default tag table. `PlcWritePlanner` plans from ordinary read evidence and
-the bound library-instance inspector, using only reads a kept guard or a target pre-flight needs: the tag inventory for PLC selection and tag, table and
+groups or tables, or the default tag table. `PlcWritePlanner` plans from ordinary read evidence,
+using only reads a kept guard or a target pre-flight needs: the tag inventory for PLC selection and tag, table and
 constant targets, a project-tree snapshot only for `delete_block`, `delete_block_group` and OB
 creates, and one export per content item. It applies earlier items to an in-call working state
 (identity overlay and `DependsOn` marking, no collision evaluation) and fires guards:
 
 | Guard | Severity | Fires when |
 | --- | --- | --- |
-| `plc_state_unverifiable` | block | The PLC inventory is incomplete, the update or delete target or what a delete removes is unreadable, the user-constant value an update replaces is unreadable, content cannot be exported, or required library linkage/version/descendant evidence is unavailable |
+| `plc_state_unverifiable` | block | The PLC inventory is incomplete, the update or delete target or what a delete removes is unreadable, the user-constant value an update replaces is unreadable, or content cannot be exported |
 | `plc_ob_singleton_exists` | block | `create_block` creates an OB of a singleton event class whose number an OB already holds, or an earlier item in the call creates it; native duplicate OB82 imports were accepted and full compile failed |
-| `plc_library_instance_edit` | block | A block or PLC data type whose content would be replaced is linked to any library type version, including committed versions and resolved patches |
-| `plc_library_test_instance_delete` | block | A directly deleted block or a descendant of a deleted block group is an in-work library test instance |
 | `plc_deletes_block` | info | `delete_block` removes the block and its content |
 | `plc_deletes_group_contents` | info | `delete_block_group` removes every block and group inside it |
 | `plc_deletes_table_contents` | info | `delete_tag_table` removes its tags and user constants |
 | `plc_address_overlap` | info | The requested logical address is already used by another tag (exact string match) |
 
-The internal `inspect_plc_write_target` operation is a bound `Observe` read through
-`WithEngineeringRoot`, using the same typed library-instance inspector as worker mutation paths.
-It adds no public tool or implicit binding. Preview defers only exact targets proved absent and
-created by earlier simulated operations. Execution checks the live object before source registration
-and immediately before import, generation or deletion; group deletion inspects all descendants.
-Plain objects and committed-instance deletion remain allowed. Missing required inspection evidence
-blocks; fatal Portal-loss exceptions retain their classification. A late refusal can leave earlier
-items applied under the existing stop/no-rollback contract. Linked content changes use the Library
-type-version workflow.
+Native import, generation and deletion decide library-instance acceptance. Linked content replacements,
+resolved patches and InWork block/group deletions reach Portal after the ordinary target, owner and
+full-export hash checks. A completed replacement can remove library linkage; the Library type-version
+workflow remains available for managed version changes. Update-only targeting, patch admission,
+import/source cleanup and original fatal-error propagation remain in force. PLC calls still plan before
+execution. The [direct-native evidence](superpowers/acceptance/reports/2026-11-28-plc-native-write-behavior.md)
+has its own scope; public-candidate acceptance is separate.
 
-Singleton protection is supported by the [October 8 native spike](superpowers/acceptance/reports/2026-10-08-ob-creation-spike.md)
-T4a/T4b. October 26 L6 was a guarded-tool refusal and did not repeat native duplicate creation;
+Singleton protection remains in the current guard set pending classification under [ADR-0021](adr/0021-native-evidence-before-write-guards.md).
+The [October 8 native spike](superpowers/acceptance/reports/2026-10-08-ob-creation-spike.md) T4a/T4b accepted
+duplicate OB82 creation and then failed full PLC compile. October 26 L6 stopped in the host guard;
 neither result establishes every singleton event class's native behavior.
 
 Update and delete targets are resolved before the first mutation (`target_not_found` fails the whole
@@ -1288,9 +1291,13 @@ becomes `engineering_rejected` with `engineeringError`; other Siemens engineerin
 `worker_operation_failed` (see §6 on the worker mapping and §7a on the member). The item's failure is
 projected by the shared `WriteRun`, the audit keeps the actual statuses, and later items are
 `skipped`. Block creation is an XML import (`PlcBlockComposition.Import`), so a duplicate block is
-Portal's import error. The content importers (`update_block_logic`, `update_type_content`) and the exporters catch Siemens exceptions
-and re-wrap them in `WorkerOperationException` without `EngineeringError`, so those paths still report
-`worker_operation_failed`; `Describe` is available to them. Portal silently ignores an `update_tag`
+Portal's import error. Block-content native `Import`/`Generate` exceptions are locally translated by the
+block coordinator to `worker_operation_failed` with a typed partial outcome and no `EngineeringError`.
+Native type-content `Import`/`Generate` exceptions instead escape to shared classification. The
+unchanged `PlcTypePostconditionVerifier.BuildEvidence` first compiles the whole selected PLC and
+re-exports only after compile success; later compile errors/exceptions and re-export exceptions become
+failing evidence, and `Verify` reports `postcondition_failed`. The exporters also retain local
+`worker_operation_failed` wrapping without `EngineeringError`. Portal silently ignores an `update_tag`
 rename to a colliding name, so `TagMutationService.UpdateTag` applies the rename first, reads
 `Name` back and throws `postcondition_failed` before any other property changes.
 

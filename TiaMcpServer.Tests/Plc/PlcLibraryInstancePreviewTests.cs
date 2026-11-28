@@ -1,6 +1,5 @@
 using TiaMcpServer.Contracts.Project;
 using TiaMcpServer.Contracts.Safety;
-using TiaMcpServer.Contracts.Worker;
 using TiaMcpServer.Plc;
 using TiaMcpServer.Safety.Pipeline;
 using TiaMcpServer.Tests.TestSupport;
@@ -8,9 +7,12 @@ using Xunit;
 
 namespace TiaMcpServer.Tests.Plc;
 
+// These tests qualify host admission and IPC dispatch. Native library state is exercised
+// by the real-importer worker tests and the separately scoped native acceptance report.
 [Collection(RealWorkerProcessCollection.Name)]
 public sealed class PlcLibraryInstancePreviewTests
 {
+    private const string Scenario = "plc-write-roundtrip";
     private const string InspectMethod = "inspect_plc_write_target";
     private const string EditGuard = "plc_library_instance_edit";
     private const string DeleteGuard = "plc_library_test_instance_delete";
@@ -19,19 +21,20 @@ public sealed class PlcLibraryInstancePreviewTests
     [InlineData("update_block_logic")]
     [InlineData("update_type_content")]
     [InlineData("patch_block_logic")]
-    public async Task LinkedContentPreviewPublishesBlockGuardWithoutMutation(string operation)
+    public async Task LinkedContentPreviewDescribesWithoutLibraryInspection(string operation)
     {
         using var audit = new TempAuditDirectory();
         using var requests = new FakeWorkerRequestLog(audit.Path);
-        using var fixture = await PlcGuardedWriteFixture.CreateAsync(audit, "plc-write-library-edit-blocked");
+        using var fixture = await PlcGuardedWriteFixture.CreateAsync(audit, Scenario);
         var item = await ContentRequestAsync(fixture, operation);
 
         var response = await fixture.RunAsync(true, item);
 
         Assert.Equal("preview", response.Phase);
-        var guard = Assert.Single(response.Guards, entry => entry.Id == EditGuard);
-        Assert.Equal(("write", "block"), (guard.OperationId, guard.Severity));
-        Assert.Single(requests.Methods(), method => method == InspectMethod);
+        Assert.True(response.Success);
+        Assert.Single(response.Effects);
+        Assert.DoesNotContain(response.Guards, guard => guard.Id is EditGuard or DeleteGuard);
+        Assert.DoesNotContain(InspectMethod, requests.Methods());
         Assert.Null(response.Batch);
         Assert.DoesNotContain(requests.Methods(), method => PlcOperationCatalog.WriteOperationNames.Contains(method));
     }
@@ -39,11 +42,11 @@ public sealed class PlcLibraryInstancePreviewTests
     [Theory]
     [InlineData("delete_block", "Station_1/Blocks/Motors/FB_Motor")]
     [InlineData("delete_block_group", "Station_1/Blocks/Motors")]
-    public async Task InWorkDeletionPreviewPublishesBlockGuardWithoutMutation(string operation, string path)
+    public async Task DeletionPreviewDescribesWithoutLibraryInspection(string operation, string path)
     {
         using var audit = new TempAuditDirectory();
         using var requests = new FakeWorkerRequestLog(audit.Path);
-        using var fixture = await PlcGuardedWriteFixture.CreateAsync(audit, "plc-write-library-delete-blocked");
+        using var fixture = await PlcGuardedWriteFixture.CreateAsync(audit, Scenario);
 
         var response = await fixture.RunAsync(true, new PlcOperationRequest
         {
@@ -51,9 +54,10 @@ public sealed class PlcLibraryInstancePreviewTests
         });
 
         Assert.Equal("preview", response.Phase);
-        var guard = Assert.Single(response.Guards, entry => entry.Id == DeleteGuard);
-        Assert.Equal(("delete", "block"), (guard.OperationId, guard.Severity));
-        Assert.Single(requests.Methods(), method => method == InspectMethod);
+        Assert.True(response.Success);
+        Assert.Single(response.Effects);
+        Assert.DoesNotContain(response.Guards, guard => guard.Id is EditGuard or DeleteGuard);
+        Assert.DoesNotContain(InspectMethod, requests.Methods());
         Assert.Null(response.Batch);
         Assert.DoesNotContain(requests.Methods(), method => PlcOperationCatalog.WriteOperationNames.Contains(method));
     }
@@ -66,7 +70,7 @@ public sealed class PlcLibraryInstancePreviewTests
     {
         using var audit = new TempAuditDirectory();
         using var requests = new FakeWorkerRequestLog(audit.Path);
-        using var fixture = await PlcGuardedWriteFixture.CreateAsync(audit, "plc-write-library-edit-blocked");
+        using var fixture = await PlcGuardedWriteFixture.CreateAsync(audit, Scenario);
         var item = await ContentRequestAsync(fixture, operation);
 
         var response = await fixture.RunAsync(false, item);
@@ -87,7 +91,7 @@ public sealed class PlcLibraryInstancePreviewTests
     {
         using var audit = new TempAuditDirectory();
         using var requests = new FakeWorkerRequestLog(audit.Path);
-        using var fixture = await PlcGuardedWriteFixture.CreateAsync(audit, "plc-write-library-delete-blocked");
+        using var fixture = await PlcGuardedWriteFixture.CreateAsync(audit, Scenario);
 
         var response = await fixture.RunAsync(false, new PlcOperationRequest
         {
@@ -102,19 +106,12 @@ public sealed class PlcLibraryInstancePreviewTests
         Assert.Equal("succeeded", Assert.Single(response.Batch!.Operations).Status);
     }
 
-    private static void AssertSingleMutationDispatch(FakeWorkerRequestLog requests, string workerMethod)
-    {
-        var methods = requests.Methods();
-        Assert.True(methods.Count(method => method == workerMethod) == 1,
-            $"Expected one '{workerMethod}' mutation dispatch; actual worker methods: {string.Join(", ", methods)}.");
-    }
-
     [Fact]
-    public async Task SimulatedCreatedGroupDefersInspectionUntilItsActualExecution()
+    public async Task CreatedGroupDeletionPreviewRetainsDependencyWithoutInspection()
     {
         using var audit = new TempAuditDirectory();
         using var requests = new FakeWorkerRequestLog(audit.Path);
-        using var fixture = await PlcGuardedWriteFixture.CreateAsync(audit, "plc-write-library-delete-blocked");
+        using var fixture = await PlcGuardedWriteFixture.CreateAsync(audit, Scenario);
         const string path = "PLC_2/Blocks/PreviewOnly";
 
         var response = await fixture.RunAsync(true,
@@ -124,83 +121,29 @@ public sealed class PlcLibraryInstancePreviewTests
         Assert.Equal("preview", response.Phase);
         Assert.True(response.Success);
         Assert.Equal("create", response.Effects[1].Effect!.DependsOn);
-        Assert.DoesNotContain(response.Guards, entry => entry.Id == DeleteGuard);
+        Assert.DoesNotContain(response.Guards, guard => guard.Id is EditGuard or DeleteGuard);
         Assert.DoesNotContain(InspectMethod, requests.Methods());
-    }
-
-    [Fact]
-    public async Task UnreadableLibraryInspectionPublishesStateUnverifiableGuard()
-    {
-        using var audit = new TempAuditDirectory();
-        using var requests = new FakeWorkerRequestLog(audit.Path);
-        using var fixture = await PlcGuardedWriteFixture.CreateAsync(audit, "plc-write-library-inspection-unreadable");
-        var item = await ContentRequestAsync(fixture, "update_block_logic");
-
-        var response = await fixture.RunAsync(true, item);
-
-        var guard = Assert.Single(response.Guards, entry => entry.Id == PlcGuardDefinitions.StateUnverifiable);
-        Assert.Equal(("write", "block"), (guard.OperationId, guard.Severity));
-        Assert.Single(requests.Methods(), method => method == InspectMethod);
-        Assert.Null(response.Batch);
-    }
-
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task UnrelatedOrCollidingCreationDoesNotDeferExistingTargetInspection(bool groupCollision)
-    {
-        using var audit = new TempAuditDirectory();
-        using var requests = new FakeWorkerRequestLog(audit.Path);
-        using var fixture = await PlcGuardedWriteFixture.CreateAsync(audit, "plc-write-library-delete-blocked");
-        var creation = new PlcOperationRequest
-        {
-            OperationId = "create", Operation = groupCollision ? "create_block_group" : "create_block",
-            BlockPath = groupCollision ? "Station_1/Blocks/Motors" : "Station_1/Blocks/PreviewOnly/FB_Motor",
-            BlockType = groupCollision ? null : "FB"
-        };
-        var deletion = new PlcOperationRequest
-        {
-            OperationId = "delete", Operation = groupCollision ? "delete_block_group" : "delete_block",
-            BlockPath = groupCollision ? "Station_1/Blocks/Motors" : "Station_1/Blocks/Motors/FB_Motor"
-        };
-
-        var response = await fixture.RunAsync(true, creation, deletion);
-
-        Assert.Equal("preview", response.Phase);
-        Assert.Contains(response.Guards, guard => guard.Id == DeleteGuard && guard.OperationId == "delete");
-        Assert.Single(requests.Methods(), method => method == InspectMethod);
-    }
-
-    [Theory]
-    [InlineData("plc-write-library-inspection-malformed", WorkerFailureCategories.ProtocolError)]
-    [InlineData("plc-write-library-inspection-lost", WorkerFailureCategories.PortalLost)]
-    public async Task InvalidOrFatalInspectionFailsWithoutPublishingOrdinaryGuard(string scenario, string category)
-    {
-        using var audit = new TempAuditDirectory();
-        using var fixture = await PlcGuardedWriteFixture.CreateAsync(audit, scenario);
-        var item = await ContentRequestAsync(fixture, "update_block_logic");
-
-        var response = await fixture.RunAsync(true, item);
-
-        Assert.Equal("error", response.Phase);
-        Assert.Equal(category, response.Error?.Category);
-        Assert.DoesNotContain(response.Guards, entry => entry.Id == PlcGuardDefinitions.StateUnverifiable);
-        Assert.Null(response.Batch);
+        Assert.DoesNotContain(requests.Methods(), method => PlcOperationCatalog.WriteOperationNames.Contains(method));
     }
 
     [Theory]
     [InlineData(McpAccessMode.ReadOnly)]
     [InlineData(McpAccessMode.ReadWrite)]
     [InlineData(McpAccessMode.Full)]
-    public void InspectionIsBoundObserveWithProjectBaseEligibility(McpAccessMode mode)
+    public void RetiredInspectionIsNotAuthorizedInAnyMode(McpAccessMode mode)
     {
-        Assert.Equal(OperationCapability.Observe, OperationPolicyCatalog.GetCapability(InspectMethod));
-        Assert.True(OperationPolicyCatalog.IsAllowed(mode, InspectMethod));
-        Assert.True(OperationPolicyCatalog.RequiresExpectedSessionIdentity(InspectMethod));
-        Assert.Equal("plc_write", ProjectCapabilityCatalog.OperationFor(InspectMethod));
-        Assert.True(ProjectCapabilityCatalog.Supports(ProjectContainerKinds.StandaloneProject, InspectMethod));
-        Assert.True(ProjectCapabilityCatalog.Supports(ProjectContainerKinds.LocalSession, InspectMethod));
+        Assert.False(OperationPolicyCatalog.IsAllowed(mode, InspectMethod));
+        Assert.Equal(InspectMethod, ProjectCapabilityCatalog.OperationFor(InspectMethod));
+        Assert.False(ProjectCapabilityCatalog.Supports(ProjectContainerKinds.StandaloneProject, InspectMethod));
+        Assert.False(ProjectCapabilityCatalog.Supports(ProjectContainerKinds.LocalSession, InspectMethod));
         Assert.False(ProjectCapabilityCatalog.Supports(ProjectContainerKinds.ServerProject, InspectMethod));
+    }
+
+    private static void AssertSingleMutationDispatch(FakeWorkerRequestLog requests, string workerMethod)
+    {
+        var methods = requests.Methods();
+        Assert.True(methods.Count(method => method == workerMethod) == 1,
+            $"Expected one '{workerMethod}' mutation dispatch; actual worker methods: {string.Join(", ", methods)}.");
     }
 
     private static async Task<PlcOperationRequest> ContentRequestAsync(PlcGuardedWriteFixture fixture, string operation)
@@ -221,7 +164,7 @@ public sealed class PlcLibraryInstancePreviewTests
             Content = operation == "patch_block_logic" ? null : export.Payload
         };
         if (operation == "patch_block_logic")
-            request.Edits = [new PlcTextEdit { OldText = export.Payload, NewText = "// linked preview\n" + export.Payload }];
+            request.Edits = [new PlcTextEdit { OldText = export.Payload, NewText = "// dispatch control\n" + export.Payload }];
         return request;
     }
 }

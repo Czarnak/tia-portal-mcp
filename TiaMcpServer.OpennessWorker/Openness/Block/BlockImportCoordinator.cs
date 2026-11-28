@@ -125,7 +125,7 @@ internal static class BlockImportCoordinator
         }
         catch
         {
-            // A fatal target/guard failure keeps its original identity. XML staging still
+            // A fatal target failure keeps its original identity. XML staging still
             // belongs to this operation and must be cleaned before propagating that failure.
             try { cleanup?.Invoke(); }
             catch { /* Cleanup cannot replace the original fatal failure. */ }

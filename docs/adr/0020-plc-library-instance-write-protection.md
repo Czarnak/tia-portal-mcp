@@ -1,6 +1,6 @@
 # ADR-0020: PLC library instances are protected before content replacement and deletion
 
-**Status:** Accepted
+**Status:** Superseded by [ADR-0021](0021-native-evidence-before-write-guards.md)
 **Decided:** 2026-11-28   **Recorded:** 2026-11-28
 **Area:** plc
 **Current home:** [PLC write guards](../SupportedOperations/PLC_OPERATIONS_SUMMARY.md#guards)

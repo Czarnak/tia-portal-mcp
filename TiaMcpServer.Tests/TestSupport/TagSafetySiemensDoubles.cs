@@ -491,7 +491,14 @@ namespace Siemens.Engineering.SW.Blocks
     public sealed class PlcBlockUserGroup : PlcBlockGroup
     {
         public bool Deleted { get; private set; }
-        public void Delete() => Deleted = true;
+        public int DeleteCalls { get; private set; }
+        public Action? DeleteAction { get; set; }
+        public void Delete()
+        {
+            DeleteCalls++;
+            DeleteAction?.Invoke();
+            Deleted = true;
+        }
     }
     public sealed class PlcSystemBlockGroup : NamedObject
     {

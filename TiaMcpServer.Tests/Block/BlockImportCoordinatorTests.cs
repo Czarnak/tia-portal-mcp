@@ -361,6 +361,71 @@ public class BlockImportCoordinatorTests
         Assert.Equal("unavailable", exception.BlockImportOutcome.FinalReadStage);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void NativeThrowAfterMatchingFreshReadbackRemainsFailed(bool sourceRoute)
+    {
+        var nativeCalls = 0;
+        var observations = 0;
+        string? observedMarker = null;
+        string? staging = null;
+        var nativeFailure = new Siemens.Engineering.EngineeringException("Native mutation threw after changing the target.");
+
+        void InvokeNative(BlockImportInvocationBoundary boundary)
+        {
+            boundary.BeforeSiemensCall();
+            nativeCalls++;
+            observedMarker = "ProbeAdded";
+            throw nativeFailure;
+        }
+
+        BlockPostconditionEvidence Observe(bool compileAllowed)
+        {
+            observations++;
+            Assert.False(compileAllowed);
+            Assert.Equal("ProbeAdded", observedMarker);
+            return BlockPostconditionEvidence.Import(
+                BlockCompileObservation.Unavailable(null), "succeeded", targetPresent: true);
+        }
+
+        var exception = Assert.Throws<WorkerOperationException>(() =>
+        {
+            if (sourceRoute)
+            {
+                BlockImportCoordinator.ExecuteSource((boundary, tracker) =>
+                {
+                    tracker.BeforeCreateFromFile();
+                    tracker.AfterCreateFromFileReturned();
+                    try { InvokeNative(boundary); }
+                    finally { tracker.AfterDeleteAttempt(removed: true); }
+                }, Observe);
+            }
+            else
+            {
+                BlockImportCoordinator.Execute("Main.xml", "<Document />",
+                    (_, _, boundary) => InvokeNative(boundary), Observe,
+                    createStagingDirectory: path => { staging = path; Directory.CreateDirectory(path); });
+            }
+        });
+
+        Assert.Equal(WorkerFailureCategories.WorkerOperationFailed, exception.FailureCategory);
+        Assert.Equal(1, nativeCalls);
+        Assert.Equal(1, observations);
+        Assert.Equal("unknown", exception.BlockImportOutcome!.ImportStage);
+        Assert.Equal("unavailable", exception.BlockImportOutcome.ImportResultState);
+        Assert.Null(exception.BlockImportOutcome.TargetMutationCommitted);
+        Assert.Equal("unavailable", exception.BlockImportOutcome.CompileStage);
+        Assert.Equal("succeeded", exception.BlockImportOutcome.FinalReadStage);
+        Assert.True(exception.BlockImportOutcome.TargetPresent);
+        Assert.Equal(sourceRoute ? "removed" : "not_applicable", exception.BlockImportOutcome.TemporarySourceState);
+        if (!sourceRoute)
+        {
+            Assert.NotNull(staging);
+            Assert.False(Directory.Exists(staging));
+        }
+    }
+
     [Fact]
     public void Execute_ReturnedTargetWithoutResultMarkerRetainsObservedEvidenceAndCleansOnce()
     {

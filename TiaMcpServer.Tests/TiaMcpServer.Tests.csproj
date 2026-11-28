@@ -82,10 +82,6 @@
       Link="Linked\Openness\Vci\%(Filename)%(Extension)" />
     <Compile Include="..\TiaMcpServer.OpennessWorker\Openness\Plc\PlcWritePreconditions.cs"
       Link="Plc\PlcWritePreconditions.cs" />
-    <Compile Include="..\TiaMcpServer.OpennessWorker\Openness\Plc\PlcLibraryInstanceGuard.cs"
-      Link="Plc\PlcLibraryInstanceGuard.cs" />
-    <Compile Include="..\TiaMcpServer.OpennessWorker\Openness\Plc\PlcWriteTargetInspector.cs"
-      Link="Plc\PlcWriteTargetInspector.cs" />
     <Compile Include="..\TiaMcpServer.OpennessWorker\Openness\Plc\TagMutationService.cs"
       Link="Plc\TagMutationService.cs" />
     <Compile Include="..\TiaMcpServer.OpennessWorker\Openness\Plc\TagTargetResolver.cs"

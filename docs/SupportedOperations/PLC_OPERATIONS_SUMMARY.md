@@ -335,31 +335,28 @@ by the effective read budget, and a `withDependencies` source read supplies no w
 
 Guards are evaluated for every item before the first mutation. Block guards stop the call in every
 mode (a dry run lists them and still returns `preview`); info guards become warnings. Guards cover
-consequence and unreadable-evidence checks, library-instance protection, and the retained singleton-OB check. Name collisions, existing blocks, existing groups and
+consequence and unreadable-evidence checks and the retained singleton-OB check. Name collisions, existing blocks, existing groups and
 tables, and the default tag table are not guarded: planning does not check creates. Scoped live cases show native
 rejections, with the exact namespace directions and limits below (see [Failures from TIA Portal](#failures-from-tia-portal)).
 
 | Guard | Severity | Fires when |
 |---|---|---|
-| `plc_state_unverifiable` | block | The PLC inventory is incomplete, the update or delete target or what a delete removes is unreadable, the user-constant value an update replaces is unreadable, the content cannot be exported, or required library linkage/version/descendant evidence is unavailable. Unreadable evidence is never treated as empty. |
+| `plc_state_unverifiable` | block | The PLC inventory is incomplete, the update or delete target or what a delete removes is unreadable, the user-constant value an update replaces is unreadable, or the content cannot be exported. Unreadable evidence is never treated as empty. |
 | `plc_ob_singleton_exists` | block | `create_block` creates an OB of a singleton event class and the PLC already holds that class's OB number, or an earlier item in the same call creates it. The message names the class, the number and the existing block. |
-| `plc_library_instance_edit` | block | A block or PLC data type whose content would be replaced is linked to a library type version, whether in-work or committed. This also covers block patches. |
-| `plc_library_test_instance_delete` | block | A directly deleted block, or any descendant of a deleted block group, is linked to an in-work library type version. |
 | `plc_deletes_block` | info | `delete_block` removes the block and its content. |
 | `plc_deletes_group_contents` | info | `delete_block_group` removes every block and group inside it; the effect lists them. |
 | `plc_deletes_table_contents` | info | `delete_tag_table` removes its tags and user constants. |
 | `plc_address_overlap` | info | The requested logical address is already used by another tag; TIA Portal allows the overlap. |
 
-The same library-instance inspector serves preview and execution. Content protection covers XML,
-supported SIMATIC SD block imports and source generation. It runs before temporary source
-registration and immediately before replacement or deletion; group deletion inspects all descendants.
-Only an exact target proved absent and created by an earlier simulated item defers preview inspection.
-Execution always checks the live object, so a linkage change after planning can fail the current item
-after earlier items have applied. Plain objects and committed-instance deletion remain allowed.
-Change linked content through the [Library type-version workflow](LIBRARY_OPERATIONS_SUMMARY.md),
-using `create_type_version`, rather than replacing it with `plc_write`.
+Linked FB/FC/PLC UDT content replacement, including resolved patches, and InWork block or nested-group
+deletion reach native import, generation or deletion after the ordinary target, owner and hash checks.
+Portal can explicitly refuse the operation, including through a modal acknowledgement. A successful
+committed-instance replacement can remove library linkage. Use the
+[Library type-version workflow](LIBRARY_OPERATIONS_SUMMARY.md) with `create_type_version` when the
+intent is a managed version change. Planning, optional preview, update-only targeting, patch admission,
+cleanup and fatal-error handling remain unchanged.
 
-`plc_ob_singleton_exists` remains necessary: the [October 8 native spike](../superpowers/acceptance/reports/2026-10-08-ob-creation-spike.md)
+`plc_ob_singleton_exists` remains in the current guard set. The [October 8 native spike](../superpowers/acceptance/reports/2026-10-08-ob-creation-spike.md)
 T4a/T4b accepted duplicate `DiagnosticErrorInterrupt` OB82 imports and then failed full PLC compile.
 The [October 26 guarded-tool run](../superpowers/acceptance/reports/2026-10-26-plc-write-native-rejections-live-verification.md)
 L6 did not reach native duplicate creation. Those results have different scopes; the guarded refusal
@@ -374,18 +371,27 @@ on `update_tag` is no longer a guard; the request reaches Portal.
 
 ### Failures from TIA Portal
 
-When Portal itself rejects a mutation, the item fails with a typed category and the Openness
-exception, never a message parsed by the server:
+When a Siemens exception reaches the shared `WorkerExecution` classifier, the item carries its
+typed category and native evidence. Classification uses the exception type, never parsed message text:
 
-- `engineering_rejected`: the worker method was classified as a mutation and Openness threw
-  `EngineeringTargetInvocationException` (a duplicate tag, table, block or group; a delete Portal
-  refuses). Classification covers the whole method, including connection, identity and target checks before a native write; it does not prove a setter or create was reached. The failure carries `engineeringError`.
-- `worker_operation_failed`: any other Siemens `EngineeringException`. It also carries
-  `engineeringError` when the exception reached the worker's shared catch.
+- `engineering_rejected`: an `EngineeringTargetInvocationException` reaches the shared classifier
+  from a mutation worker method (for example, a duplicate tag/table/group or a deletion Portal refuses).
+  Classification covers the whole method, including connection, identity and target checks before a
+  native write; it does not prove a setter or create was reached. The failure carries `engineeringError`.
+- `worker_operation_failed`: any other Siemens `EngineeringException` reaching that classifier,
+  with `engineeringError`. Block-content import/generation instead locally translates recoverable
+  native failures, including target-invocation exceptions, to this category with a typed partial outcome
+  and sanitized diagnostics but no `engineeringError`. Native type-content `Import`/`Generate`
+  exceptions use shared classification; later type verification has a separate failure path.
 - Reads never produce `engineering_rejected`. A Siemens exception during a planning read keeps its
   read category (`worker_operation_failed`, `target_not_found`, and so on) at the call level.
 - `portal_lost` wins over both: if the Portal attachment was disposed during the item, the category
   is `portal_lost` with no `engineeringError`, and the binding and cursors are invalidated.
+
+Type-content postcondition verification retains its existing ordering: compile the whole selected PLC,
+then re-export only after compile success. Later compile errors/exceptions and re-export exceptions are
+caught as failing evidence, and `Verify` reports `postcondition_failed`. This is separate from the
+classification of native `Import`/`Generate` exceptions.
 
 `engineeringError` is `{ "type", "message", "inner": [ { "type", "message" } ] }`: the exception type
 name, its message verbatim, and the inner-exception chain outermost first (`inner` is always an
@@ -545,14 +551,19 @@ of public-response budgets; inspect dispatch and outcome evidence separately.
   data-type change in the same item has applied (no rollback).
 - Duplicate singleton behavior is scoped to the October 8 OB82 native probe and guarded-tool refusals;
   it is not an exhaustive guarantee for every event class (see the guard note above).
-- The [November 7 library probes](../superpowers/acceptance/reports/2026-11-07-library-types-native-probes.md)
-  motivate linked-instance protection. Recorded standalone public refusals and committed-deletion
-  controls are covered by the [guard verification report](../superpowers/acceptance/reports/2026-11-28-plc-library-instance-guards-verification.md).
-  The exhaustive format/container matrix, local sessions, and native-adjacent late-linkage and fatal
-  paths remain unqualified live.
-- Content importers (`update_block_logic`, also used by patches, and `update_type_content`) still flatten recoverable import failures to
-  `worker_operation_failed` without `engineeringError`; see the
-  [improvement log](../IMPROVEMENT_LOG.md).
+- The [independent native library-instance matrix](../superpowers/acceptance/reports/2026-11-28-plc-native-write-behavior.md)
+  records scoped standalone XML/source replacements and deletions: requested changes, including
+  successful committed unlinking, or explicit native refusal. It found no crash or silent requested-operation
+  nonperformance. The earlier [guard report](../superpowers/acceptance/reports/2026-11-28-plc-library-instance-guards-verification.md)
+  remains historical evidence of preemptive planner refusals, not native execution. Public acceptance of
+  the reworked candidate is pending. Graphical languages, SimaticSD, edited InWork variants, local sessions,
+  races and fatal paths remain outside that native matrix; being unqualified does not itself justify a guard.
+- Block-content imports (`update_block_logic`, also used by patches) retain recoverable import/generation
+  failures as `worker_operation_failed` with a typed partial outcome and sanitized diagnostics, without
+  `engineeringError`. Native `Import`/`Generate` exceptions from type-content imports (`update_type_content`)
+  reach shared classification. Its later whole-PLC compile/re-export verification can instead report
+  `postcondition_failed`, as described [above](#failures-from-tia-portal). These pre-existing verification
+  catches and broader block-import error enrichment remain outside this change.
 - Created OBs use TIA Portal defaults: no event parameters (cyclic time, phase offset, priority,
   time-of-day schedule, hardware-interrupt triggers) and no renumbering of existing blocks. See the
   [improvement log](../IMPROVEMENT_LOG.md).

@@ -88,7 +88,6 @@ public static class BlockMutationService
         // ResolveForExport throws target_not_found on a miss, so Block is set here.
         var target = BlockTargetResolver.ResolveForExport(plcSoftware, address);
 
-        PlcLibraryInstanceGuard.RequireAllowed(PlcLibraryInstanceGuard.InspectDelete(target.Block!));
         target.Block!.Delete();
 
         return new BlockMutationResultInfo
@@ -122,7 +121,6 @@ public static class BlockMutationService
         var target = BlockTargetResolver.ResolveDeleteBlockGroup(project, blockPath);
         var group = target.Group;
         PlcWritePreconditions.RequireReadableDescendants(group);
-        PlcLibraryInstanceGuard.RequireAllowed(PlcLibraryInstanceGuard.InspectDeleteDescendants(group));
         group.Delete();
 
         return new BlockMutationResultInfo
