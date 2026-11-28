@@ -1,3 +1,4 @@
+using TiaMcpServer.Tests.TestSupport;
 using Microsoft.Win32;
 using System.Reflection;
 using System.Reflection.Emit;
@@ -41,7 +42,7 @@ public class ApplicationInfoServiceTests
         Assert.Equal("4.5.6.7", service.HostVersion);
     }
 
-    [Fact]
+    [WindowsFact("Windows product name")]
     public void OsName_Windows10ProductNameAtBuild22000_ReportsWindows11()
     {
         var registry = CreateRegistryWithProductName("Windows 10 Pro");
@@ -50,7 +51,7 @@ public class ApplicationInfoServiceTests
         Assert.Equal("Windows 11 Pro", service.OsName);
     }
 
-    [Fact]
+    [WindowsFact("Windows product name")]
     public void OsName_Windows10ProductNameBelowBuild22000_RemainsWindows10()
     {
         var registry = CreateRegistryWithProductName("Windows 10 Pro");
@@ -59,7 +60,7 @@ public class ApplicationInfoServiceTests
         Assert.Equal("Windows 10 Pro", service.OsName);
     }
 
-    [Fact]
+    [WindowsFact("Windows product name")]
     public void OsName_ServerProductNameAtBuild22000_IsPreserved()
     {
         var registry = CreateRegistryWithProductName("Windows Server 2022 Standard");

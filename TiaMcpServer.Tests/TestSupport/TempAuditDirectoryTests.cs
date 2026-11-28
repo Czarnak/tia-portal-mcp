@@ -26,7 +26,7 @@ public sealed class TempAuditDirectoryTests
         Assert.False(Directory.Exists(directory.Path));
     }
 
-    [Fact]
+    [WindowsFact("mandatory file locks")]
     public void Dispose_RetriesUntilTransientFileLockIsReleased()
     {
         FileStream? locked = null;
@@ -53,7 +53,7 @@ public sealed class TempAuditDirectoryTests
         Assert.False(Directory.Exists(directory.Path));
     }
 
-    [Fact]
+    [WindowsFact("mandatory file locks")]
     public void Dispose_WithPersistentFileLock_StillThrows()
     {
         using var directory = new TempAuditDirectory();

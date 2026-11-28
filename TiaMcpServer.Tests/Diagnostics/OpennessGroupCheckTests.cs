@@ -1,3 +1,4 @@
+using TiaMcpServer.Tests.TestSupport;
 using System.Runtime.Versioning;
 using System.Security.Principal;
 using TiaMcpServer.Diagnostics;
@@ -53,7 +54,7 @@ public class OpennessGroupCheckTests
         Assert.Equal("Access is denied.", result.Evidence!["error"]);
     }
 
-    [Fact]
+    [WindowsFact("SID translation")]
     [SupportedOSPlatform("windows")]
     public void FirstMappedSid_ReturnsNullOnlyWhenEveryFormIsUnmapped()
     {
@@ -65,7 +66,7 @@ public class OpennessGroupCheckTests
             () => "S-1-5-32-544"));
     }
 
-    [Fact]
+    [WindowsFact("SID translation")]
     [SupportedOSPlatform("windows")]
     public void FirstMappedSid_PropagatesOtherTranslationFailures()
     {

@@ -1,3 +1,4 @@
+using TiaMcpServer.Tests.TestSupport;
 using TiaMcpServer.Diagnostics;
 using TiaMcpServer.Diagnostics.Checks;
 using TiaMcpServer.Worker;
@@ -79,7 +80,7 @@ public class TiaPortalInstallationCheckTests
         Assert.NotNull(result.Remediation);
     }
 
-    [Fact]
+    [WindowsFact("registry")]
     [SupportedOSPlatform("windows")]
     public void FoundViaRegistry_ReturnsPassed()
     {
@@ -103,7 +104,7 @@ public class TiaPortalInstallationCheckTests
         Assert.Contains("registry:Registry64", result.Message);
     }
 
-    [Fact]
+    [WindowsFact("registry")]
     public void RegistryRootWithoutApiDirectory_ReturnsPassedWithRootEvidence()
     {
         const string root = @"C:\Program Files\Siemens\Automation\Portal V21";
@@ -154,7 +155,7 @@ public class TiaPortalInstallationCheckTests
         Assert.Equal(locationRoot, result.Evidence["selectedInstallationPath"]);
     }
 
-    [Fact]
+    [WindowsFact("registry")]
     public void EarlyRegistryRootAndLaterCompleteRegistry_SelectsEarlyInstallation()
     {
         const string registry64Root = @"C:\Siemens\Portal V21";

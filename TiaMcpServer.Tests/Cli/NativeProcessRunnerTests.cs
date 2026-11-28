@@ -1,3 +1,4 @@
+using TiaMcpServer.Tests.TestSupport;
 using TiaMcpServer.Cli.Install;
 using Xunit;
 
@@ -5,7 +6,7 @@ namespace TiaMcpServer.Tests.Cli;
 
 public class NativeProcessRunnerTests
 {
-    [Fact]
+    [WindowsFact("cmd.exe and %ComSpec%")]
     public async Task RunAsync_ExitCodeZero_ReturnsZero()
     {
         var runner = new NativeProcessRunner();
@@ -16,7 +17,7 @@ public class NativeProcessRunnerTests
         Assert.Equal(0, result.ExitCode);
     }
 
-    [Fact]
+    [WindowsFact("cmd.exe and %ComSpec%")]
     public async Task RunAsync_ExitCodeNonzero_ReturnsNonzero()
     {
         var runner = new NativeProcessRunner();
@@ -27,7 +28,7 @@ public class NativeProcessRunnerTests
         Assert.Equal(42, result.ExitCode);
     }
 
-    [Fact]
+    [WindowsFact("cmd.exe and %ComSpec%")]
     public async Task RunAsync_CapturesStdout()
     {
         var runner = new NativeProcessRunner();
@@ -62,7 +63,7 @@ public class NativeProcessRunnerTests
         Assert.NotEmpty(result.Stderr);
     }
 
-    [Fact]
+    [WindowsFact("cmd.exe and %ComSpec%")]
     public async Task RunAsync_Cancellation_ReturnsCancelledResult()
     {
         var runner = new NativeProcessRunner();
@@ -85,7 +86,7 @@ public class NativeProcessRunnerTests
         Assert.True(cmd.Interactive);
     }
 
-    [Fact]
+    [WindowsFact("cmd.exe and %ComSpec%")]
     public async Task RunAsync_NonInteractive_CapturesOutput()
     {
         var runner = new NativeProcessRunner();
@@ -215,7 +216,7 @@ public class NativeProcessRunnerTests
 
     // --- .cmd execution end-to-end ---
 
-    [Fact]
+    [WindowsFact("cmd.exe and %ComSpec%")]
     public async Task RunAsync_CmdScript_ExecutesThroughComspec()
     {
         // Create a temporary .cmd file
@@ -242,7 +243,7 @@ public class NativeProcessRunnerTests
         }
     }
 
-    [Fact]
+    [WindowsFact("cmd.exe and %ComSpec%")]
     public async Task RunAsync_BatchScript_ExecutesThroughComspec()
     {
         // Create a temporary .bat file

@@ -1,3 +1,4 @@
+using TiaMcpServer.Tests.TestSupport;
 using TiaMcpServer.Cli.Install;
 using Xunit;
 
@@ -110,7 +111,7 @@ public class ExecutableResolverTests
         }
     }
 
-    [Fact]
+    [WindowsFact("Windows client executable path")]
     public void ResolveClientExecutable_AbsolutePathNonexistent_ReturnsNotFound()
     {
         var result = ExecutableResolver.ResolveClientExecutable(@"C:\nonexistent\path\client.exe");
@@ -140,7 +141,7 @@ public class ExecutableResolverTests
         }
     }
 
-    [Fact]
+    [WindowsFact("where.exe resolution")]
     public void ResolveClientExecutable_WhereExeFindsExe_ReturnsNativeKind()
     {
         // cmd.exe should always be findable via where.exe
@@ -152,7 +153,7 @@ public class ExecutableResolverTests
         Assert.Equal(ExecutableKind.Native, result.Kind);
     }
 
-    [Fact]
+    [WindowsFact("where.exe resolution")]
     public void ResolveClientExecutable_KnownCommand_WhereExeFindsIt()
     {
         // where.exe should find itself

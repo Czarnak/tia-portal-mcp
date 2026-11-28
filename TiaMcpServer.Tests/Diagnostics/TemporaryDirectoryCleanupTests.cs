@@ -1,3 +1,4 @@
+using TiaMcpServer.Tests.TestSupport;
 using TiaMcpServer.Contracts.Worker;
 using TiaMcpServer.OpennessWorker.Openness.Infrastructure;
 using TiaMcpServer.OpennessWorker.Worker;
@@ -42,7 +43,7 @@ public sealed class TemporaryDirectoryCleanupTests : IDisposable
         Assert.Empty(_warnings.ToString());
     }
 
-    [Theory]
+    [WindowsTheory("mandatory file locks")]
     [InlineData(false)]
     [InlineData(true)]
     public void TryDeleteTempDirectory_LockedFilePreservesExportOutcome(bool exportFails)
