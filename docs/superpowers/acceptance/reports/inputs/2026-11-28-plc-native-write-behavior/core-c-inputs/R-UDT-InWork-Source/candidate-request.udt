@@ -1,0 +1,7 @@
+TYPE "PR245Native_Matrix26c_Ob3a8458573AUDT"
+VERSION : 0.1
+   STRUCT
+      ProbeOriginal : Bool;
+    ProbeAdded_b3a8458573 : Bool;
+   END_STRUCT;
+END_TYPE

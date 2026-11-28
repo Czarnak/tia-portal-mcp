@@ -30,3 +30,6 @@
 /docs/superpowers/acceptance/reports/inputs/** -text
 # Preserve the executed XML input byte-for-byte, including native whitespace.
 /docs/superpowers/acceptance/reports/inputs/2026-11-28-plc-library-instance-guards/native-udt-neutral.xml binary
+# Preserve every executed native probe payload, including CRLF and XML whitespace.
+/docs/superpowers/acceptance/reports/inputs/2026-11-28-plc-native-write-behavior/core-b-inputs/** binary
+/docs/superpowers/acceptance/reports/inputs/2026-11-28-plc-native-write-behavior/core-c-inputs/** binary

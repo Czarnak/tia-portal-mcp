@@ -1,0 +1,392 @@
+{
+  "schemaVersion": "native-plc-recovery-selection/1",
+  "selection": "Selected direct-native cleanup response, action receipts, exit response and helper-owned read-only close progress; full inventory bodies are excluded. Cleanup actions are separate from the 28 candidate outcomes.",
+  "sourceNativeJournal": "recovery-b-a/journal.jsonl",
+  "sourceNativeJournalSha256": "e334180993d1d1763f0cf5011fb304aedc3d891e39b117fe6cb2fd0215f4650d",
+  "sourceRecoveryState": "recovery-b-a/recovery-state.json",
+  "sourceRecoveryStateSha256": "a46dee29eb783766100be833feb8160daf4c388878f2ed82da2b4b30d97ea522",
+  "mode": "cleanup-only",
+  "cleanupAttempted": true,
+  "portalLost": false,
+  "cleanupResponse": {
+    "ok": true,
+    "error": null,
+    "namespaceRemoved": true,
+    "projectSaved": false,
+    "globalLibraryMutated": false
+  },
+  "receiptCounts": {
+    "compile": 5,
+    "release": 5,
+    "delete-target": 17,
+    "delete-type": 15,
+    "delete-group": 21,
+    "delete-library-folder": 1
+  },
+  "receipts": [
+    {
+      "action": "compile",
+      "type": "PR245Native_Matrix26b_O1288b950afAFC",
+      "state": "Success",
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "action": "release",
+      "type": "PR245Native_Matrix26b_O1288b950afAFC",
+      "typeGuid": "2e45b755-ae30-4015-bffb-e39a9e7d1a65",
+      "versionNumber": "0.0.1",
+      "priorInWorkGuid": "4baed488-abb1-4564-ae7b-73ece26cf2a4"
+    },
+    {
+      "action": "compile",
+      "type": "PR245Native_Matrix26b_O1d9f2ed25fAFC",
+      "state": "Success",
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "action": "release",
+      "type": "PR245Native_Matrix26b_O1d9f2ed25fAFC",
+      "typeGuid": "ed6695f7-3ca8-4f43-af52-13ee1e8f9fc5",
+      "versionNumber": "0.0.1",
+      "priorInWorkGuid": "ffe3362e-6e72-4d9b-86c4-3962a1995d5c"
+    },
+    {
+      "action": "compile",
+      "type": "PR245Native_Matrix26b_O79d54d075dAFB",
+      "state": "Success",
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "action": "release",
+      "type": "PR245Native_Matrix26b_O79d54d075dAFB",
+      "typeGuid": "3cc6fc80-60cd-4567-af7f-2475a414a0ef",
+      "versionNumber": "0.0.1",
+      "priorInWorkGuid": "bffeff04-44c7-4b83-9c2b-b19efa7a6581"
+    },
+    {
+      "action": "compile",
+      "type": "PR245Native_Matrix26b_O83272c9baaAFB",
+      "state": "Success",
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "action": "release",
+      "type": "PR245Native_Matrix26b_O83272c9baaAFB",
+      "typeGuid": "fd0c4b2b-2d9e-4d77-b4a5-8f8025186fc1",
+      "versionNumber": "0.0.1",
+      "priorInWorkGuid": "0b55e51e-d70b-4f13-8241-8999769f2669"
+    },
+    {
+      "action": "compile",
+      "type": "PR245Native_Matrix26b_O9aa9dac5caAUDT",
+      "state": "Success",
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "action": "release",
+      "type": "PR245Native_Matrix26b_O9aa9dac5caAUDT",
+      "typeGuid": "99dbd331-6abd-4425-ad46-09958a124d94",
+      "versionNumber": "0.0.1",
+      "priorInWorkGuid": "5aac9fd3-2c1e-416e-b297-cd405fdb6377"
+    },
+    {
+      "action": "delete-target",
+      "path": "PLC_1/Blocks/PR245Native_Matrix26b_Ge0644ad568/PR245Native_Matrix26b_Oe0644ad568AFB"
+    },
+    {
+      "action": "delete-target",
+      "path": "PLC_1/Blocks/PR245Native_Matrix26b_Gf845c676ec/PR245Native_Matrix26b_Of845c676ecAFB"
+    },
+    {
+      "action": "delete-target",
+      "path": "PLC_1/Blocks/PR245Native_Matrix26b_G79d54d075d/PR245Native_Matrix26b_O79d54d075dAFB"
+    },
+    {
+      "action": "delete-target",
+      "path": "PLC_1/Blocks/PR245Native_Matrix26b_G83272c9baa/PR245Native_Matrix26b_O83272c9baaAFB"
+    },
+    {
+      "action": "delete-target",
+      "path": "PLC_1/Blocks/PR245Native_Matrix26b_Gf4df880f9d/PR245Native_Matrix26b_Of4df880f9dAFB"
+    },
+    {
+      "action": "delete-target",
+      "path": "PLC_1/Blocks/PR245Native_Matrix26b_G431c497b85/PR245Native_Matrix26b_O431c497b85AFB"
+    },
+    {
+      "action": "delete-target",
+      "path": "PLC_1/Blocks/PR245Native_Matrix26b_Gea29b34138/PR245Native_Matrix26b_Oea29b34138AFC"
+    },
+    {
+      "action": "delete-target",
+      "path": "PLC_1/Blocks/PR245Native_Matrix26b_G2028b6eeec/PR245Native_Matrix26b_O2028b6eeecAFC"
+    },
+    {
+      "action": "delete-target",
+      "path": "PLC_1/Blocks/PR245Native_Matrix26b_G1d9f2ed25f/PR245Native_Matrix26b_O1d9f2ed25fAFC"
+    },
+    {
+      "action": "delete-target",
+      "path": "PLC_1/Blocks/PR245Native_Matrix26b_G1288b950af/PR245Native_Matrix26b_O1288b950afAFC"
+    },
+    {
+      "action": "delete-target",
+      "path": "PLC_1/Blocks/PR245Native_Matrix26b_G7134605ff6/PR245Native_Matrix26b_O7134605ff6AFC"
+    },
+    {
+      "action": "delete-target",
+      "path": "PLC_1/Blocks/PR245Native_Matrix26b_G6a7307f0cb/PR245Native_Matrix26b_O6a7307f0cbAFC"
+    },
+    {
+      "action": "delete-target",
+      "path": "PLC_1/Types/PR245Native_Matrix26b_G58b75a2c4a/PR245Native_Matrix26b_O58b75a2c4aAUDT"
+    },
+    {
+      "action": "delete-target",
+      "path": "PLC_1/Types/PR245Native_Matrix26b_G06dc0f645f/PR245Native_Matrix26b_O06dc0f645fAUDT"
+    },
+    {
+      "action": "delete-target",
+      "path": "PLC_1/Types/PR245Native_Matrix26b_G9aa9dac5ca/PR245Native_Matrix26b_O9aa9dac5caAUDT"
+    },
+    {
+      "action": "delete-target",
+      "path": "PLC_1/Types/PR245Native_Matrix26b_G11246207bd/PR245Native_Matrix26b_O11246207bdAUDT"
+    },
+    {
+      "action": "delete-target",
+      "path": "PLC_1/Types/PR245Native_Matrix26b_G076a06ef91/PR245Native_Matrix26b_O076a06ef91AUDT"
+    },
+    {
+      "action": "delete-type",
+      "name": "PR245Native_Matrix26b_O06dc0f645fAUDT",
+      "typeGuid": "05890e83-bf63-411f-be11-da9d08feb519"
+    },
+    {
+      "action": "delete-type",
+      "name": "PR245Native_Matrix26b_O1288b950afAFC",
+      "typeGuid": "2e45b755-ae30-4015-bffb-e39a9e7d1a65"
+    },
+    {
+      "action": "delete-type",
+      "name": "PR245Native_Matrix26b_O1668a1bc6aAFB",
+      "typeGuid": "077bc0e2-8525-4617-a021-1de60f8a0504"
+    },
+    {
+      "action": "delete-type",
+      "name": "PR245Native_Matrix26b_O1668a1bc6aBFC",
+      "typeGuid": "1417965c-919f-4c5d-b5d5-d1054b4e2b7d"
+    },
+    {
+      "action": "delete-type",
+      "name": "PR245Native_Matrix26b_O1d9f2ed25fAFC",
+      "typeGuid": "ed6695f7-3ca8-4f43-af52-13ee1e8f9fc5"
+    },
+    {
+      "action": "delete-type",
+      "name": "PR245Native_Matrix26b_O2028b6eeecAFC",
+      "typeGuid": "4632437c-9e68-4798-9f99-ebcaaae6d583"
+    },
+    {
+      "action": "delete-type",
+      "name": "PR245Native_Matrix26b_O58b75a2c4aAUDT",
+      "typeGuid": "d361981e-ec37-42f0-93f5-bb69b37fb1be"
+    },
+    {
+      "action": "delete-type",
+      "name": "PR245Native_Matrix26b_O63c5896903AFC",
+      "typeGuid": "c2d3058c-c0af-45d8-bf64-f9466b35485c"
+    },
+    {
+      "action": "delete-type",
+      "name": "PR245Native_Matrix26b_O79d54d075dAFB",
+      "typeGuid": "3cc6fc80-60cd-4567-af7f-2475a414a0ef"
+    },
+    {
+      "action": "delete-type",
+      "name": "PR245Native_Matrix26b_O83272c9baaAFB",
+      "typeGuid": "fd0c4b2b-2d9e-4d77-b4a5-8f8025186fc1"
+    },
+    {
+      "action": "delete-type",
+      "name": "PR245Native_Matrix26b_O9aa9dac5caAUDT",
+      "typeGuid": "99dbd331-6abd-4425-ad46-09958a124d94"
+    },
+    {
+      "action": "delete-type",
+      "name": "PR245Native_Matrix26b_Od2e1aadacfAFB",
+      "typeGuid": "f8f71bcc-1a6f-40e5-b92a-d9b168f01010"
+    },
+    {
+      "action": "delete-type",
+      "name": "PR245Native_Matrix26b_Oe0644ad568AFB",
+      "typeGuid": "021648c6-9281-4c25-80da-b2a061bf44b9"
+    },
+    {
+      "action": "delete-type",
+      "name": "PR245Native_Matrix26b_Oea29b34138AFC",
+      "typeGuid": "3821551e-4cff-4b67-8ed1-741b9904b0a2"
+    },
+    {
+      "action": "delete-type",
+      "name": "PR245Native_Matrix26b_Of845c676ecAFB",
+      "typeGuid": "bc1fe56c-8df8-4699-82ba-0a3a90eec696"
+    },
+    {
+      "action": "delete-group",
+      "path": "PLC_1/Blocks/PR245Native_Matrix26b_Gd2e1aadacf"
+    },
+    {
+      "action": "delete-group",
+      "path": "PLC_1/Blocks/PR245Native_Matrix26b_G9a6c4aae05"
+    },
+    {
+      "action": "delete-group",
+      "path": "PLC_1/Blocks/PR245Native_Matrix26b_G63c5896903"
+    },
+    {
+      "action": "delete-group",
+      "path": "PLC_1/Blocks/PR245Native_Matrix26b_G4342369e27"
+    },
+    {
+      "action": "delete-group",
+      "path": "PLC_1/Blocks/PR245Native_Matrix26b_Ge0644ad568"
+    },
+    {
+      "action": "delete-group",
+      "path": "PLC_1/Blocks/PR245Native_Matrix26b_Gf845c676ec"
+    },
+    {
+      "action": "delete-group",
+      "path": "PLC_1/Blocks/PR245Native_Matrix26b_G79d54d075d"
+    },
+    {
+      "action": "delete-group",
+      "path": "PLC_1/Blocks/PR245Native_Matrix26b_G83272c9baa"
+    },
+    {
+      "action": "delete-group",
+      "path": "PLC_1/Blocks/PR245Native_Matrix26b_Gf4df880f9d"
+    },
+    {
+      "action": "delete-group",
+      "path": "PLC_1/Blocks/PR245Native_Matrix26b_G431c497b85"
+    },
+    {
+      "action": "delete-group",
+      "path": "PLC_1/Blocks/PR245Native_Matrix26b_Gea29b34138"
+    },
+    {
+      "action": "delete-group",
+      "path": "PLC_1/Blocks/PR245Native_Matrix26b_G2028b6eeec"
+    },
+    {
+      "action": "delete-group",
+      "path": "PLC_1/Blocks/PR245Native_Matrix26b_G1d9f2ed25f"
+    },
+    {
+      "action": "delete-group",
+      "path": "PLC_1/Blocks/PR245Native_Matrix26b_G1288b950af"
+    },
+    {
+      "action": "delete-group",
+      "path": "PLC_1/Blocks/PR245Native_Matrix26b_G7134605ff6"
+    },
+    {
+      "action": "delete-group",
+      "path": "PLC_1/Blocks/PR245Native_Matrix26b_G6a7307f0cb"
+    },
+    {
+      "action": "delete-group",
+      "path": "PLC_1/Types/PR245Native_Matrix26b_G58b75a2c4a"
+    },
+    {
+      "action": "delete-group",
+      "path": "PLC_1/Types/PR245Native_Matrix26b_G06dc0f645f"
+    },
+    {
+      "action": "delete-group",
+      "path": "PLC_1/Types/PR245Native_Matrix26b_G9aa9dac5ca"
+    },
+    {
+      "action": "delete-group",
+      "path": "PLC_1/Types/PR245Native_Matrix26b_G11246207bd"
+    },
+    {
+      "action": "delete-group",
+      "path": "PLC_1/Types/PR245Native_Matrix26b_G076a06ef91"
+    },
+    {
+      "action": "delete-library-folder",
+      "name": "PR245Native_Matrix26b_Types"
+    }
+  ],
+  "exitResponse": {
+    "ok": true,
+    "error": null,
+    "result": {
+      "projectSaved": false,
+      "borrowedObjectsClosed": false
+    }
+  },
+  "helperOwnedReadOnlyLibraryCloseProgress": [
+    {
+      "event": "progress",
+      "id": null,
+      "step": "Close only helper-owned read-only global library",
+      "boundary": "before",
+      "utc": "2026-11-28T16:24:27.2003776+00:00"
+    },
+    {
+      "event": "progress",
+      "id": null,
+      "step": "Close only helper-owned read-only global library",
+      "boundary": "after",
+      "utc": "2026-11-28T16:24:27.9313998+00:00"
+    }
+  ],
+  "inputAuthority": {
+    "mode": "explicit-manifest-name-kind-guid-structure-recovery",
+    "originalNativeGroupIdsPersisted": false,
+    "caseCount": 23,
+    "targetCount": 25,
+    "groupCount": 25,
+    "typeCount": 15,
+    "sourceCount": 33,
+    "baselineSha256": "e0d807121ce888717c5f4b4e0a38f1817e11ccf088abd74a337e6d012a6c1e5e",
+    "inputs": {
+      "original-ready.json": "2741caf8579c868587591e5f885f69777d13bb9b470fc9488241e79600528a38",
+      "original-baseline.json": "e0d807121ce888717c5f4b4e0a38f1817e11ccf088abd74a337e6d012a6c1e5e",
+      "cases/D-FB-Committed.json": "c14acf9c05a24faac83aa8ccf280cd04b7578257dd452f3ea9dbe9349bbe1c49",
+      "cases/D-FB-Plain.json": "ad80a8c53fcd8eeb2472a3a21746193f7e0abe09866807f4df22c3c665239bf4",
+      "cases/D-FC-Committed.json": "a662a407b72a235d406b5d8c7181cc18e93c4ab08b60c61d523c90ee6004c91f",
+      "cases/D-FC-Plain.json": "dd5766ea775e7d9cf701e5a602650d45d4eaf68943ff1c356c6c2426b5b1af36",
+      "cases/G-Committed.json": "859292e27c12f9b8bb34dff28a72bedd9fa68e6888d3afd7337e49171530cb7f",
+      "cases/G-Plain.json": "93e2424fcfcd4673e700df70f629d7faad130add6a4dee959e7bebb4588ab5b1",
+      "cases/R-FB-Committed-Source.json": "4d06fd0d3d6f266bc6bf7627de6da69c8ab25d91be0aacc7a42028c4da213c55",
+      "cases/R-FB-Committed-Xml.json": "0de733cb2ded906d2f5788d89934973dd9d2823c64375375c00deb207a5ca00f",
+      "cases/R-FB-InWork-Source.json": "c099cbc0efc7cef7922202cd6ebb0820990e2f2954e96f0000622fc90d78e2df",
+      "cases/R-FB-InWork-Xml.json": "7503dbc6e3cfdec1d3a3838c9a32ffab23806fd54f9957f48ebf60a703bbe3fb",
+      "cases/R-FB-Plain-Source.json": "abc2b571462ef58f9d8076637d1b3022410dc08560e2c4731ee19cb831c80f96",
+      "cases/R-FB-Plain-Xml.json": "a1e5aa0e971383167515ef4745086ba629135bdca248349e2a32d492fee2c3aa",
+      "cases/R-FC-Committed-Source.json": "905b1a762d4713b3b31606f48f5882eeceb3c6db31bba1a7e7623eab0134546d",
+      "cases/R-FC-Committed-Xml.json": "acac287a3c1de88b3153f9b51039257e91e66063053f127c96bae3fdfb2deaf5",
+      "cases/R-FC-InWork-Source.json": "d52d105eea901ad43cb0e5dee49068ecc316cfe9221fc707abdcabc3f100a605",
+      "cases/R-FC-InWork-Xml.json": "0430d0bbdef9f26b9f33667b07a5e93dbc506de11692cbdbc705d3eded2249b5",
+      "cases/R-FC-Plain-Source.json": "40bc82bd8f42e1123b3bd5738c20d889034025fc12d3be3fd683b744eeabe422",
+      "cases/R-FC-Plain-Xml.json": "22f5c0eb3b8a71f7c8e8fa62ea097ab72c660dc66f54147fa9b015108dcce76f",
+      "cases/R-UDT-Committed-Source.json": "3b31db9a7d44d5f664501a915bfb32654bc401215714439c3d60ddee46902a1e",
+      "cases/R-UDT-Committed-Xml.json": "dd81fd6047984f563d2f20d7be85792df86c716e55caf66567eea7d99e536ab1",
+      "cases/R-UDT-InWork-Xml.json": "cc6c6df26be661f8eef6fef06595533aa26c0dfac843a310f1478fa662e60e96",
+      "cases/R-UDT-Plain-Source.json": "a96a502daa73271bfa90d0d722e6d21124eeb048f39e4d3ada4e71fffebfb675",
+      "cases/R-UDT-Plain-Xml.json": "e0da9ad7bcd8b55eefbb0535f479667ddb6be02cc158f5d240e2865f0a66d77b"
+    },
+    "candidateReplay": false
+  },
+  "authorityLimit": "Original native group IDs were not persisted. Recovery re-resolved fresh handles against explicit names, kinds, paths, type GUIDs and complete recorded structure; it does not assert historical native group identity. The 23 case manifests include the prepared but unattempted UDT case; no completed candidate was replayed."
+}

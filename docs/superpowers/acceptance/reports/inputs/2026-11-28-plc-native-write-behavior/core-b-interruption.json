@@ -1,0 +1,395 @@
+{
+  "schemaVersion": "native-plc-interruption-selection/1",
+  "selection": "Selected native preparation response/progress plus explicitly labelled root stop observation; not verbatim stdout and not a completed candidate case.",
+  "sourceNativeJournal": "core-28-b/native/journal.jsonl",
+  "sourceNativeJournalSha256": "1935bf1239f5dad524f63861be4fd48cc7d21f55843f59df0a3717a8b46f38b6",
+  "sourceSummary": "core-28-b/summary.json",
+  "sourceSummarySha256": "2748e9e8e624c7cab7a2da552d2ce9c7f5f2f733d9cb9dea8715878ee95e9bbd",
+  "rootStopObservation": {
+    "utc": "2026-11-28T15:38:08.452298+00:00",
+    "reason": "Computer Use stopped by physical Escape; controller stopped to prevent further test dispatch",
+    "lastRecordedPhase": "prepare",
+    "lastRecordedCase": "R-UDT-InWork-Xml",
+    "completedCaseCount": 22,
+    "fixtureCleanup": "Not run after stop; owned fixtures remain in unsaved project",
+    "tiaTerminated": false
+  },
+  "completedCaseCount": 22,
+  "completedCaseIds": [
+    "R-FB-Plain-Xml",
+    "R-FB-Plain-Source",
+    "R-FC-Plain-Xml",
+    "R-FC-Plain-Source",
+    "R-UDT-Plain-Xml",
+    "R-UDT-Plain-Source",
+    "D-FB-Plain",
+    "D-FC-Plain",
+    "G-Plain",
+    "R-FB-Committed-Xml",
+    "R-FB-Committed-Source",
+    "R-FC-Committed-Xml",
+    "R-FC-Committed-Source",
+    "R-UDT-Committed-Xml",
+    "R-UDT-Committed-Source",
+    "D-FB-Committed",
+    "D-FC-Committed",
+    "G-Committed",
+    "R-FB-InWork-Xml",
+    "R-FB-InWork-Source",
+    "R-FC-InWork-Xml",
+    "R-FC-InWork-Source"
+  ],
+  "remainingCaseIds": [
+    "R-UDT-InWork-Xml",
+    "R-UDT-InWork-Source",
+    "D-FB-InWork",
+    "D-FC-InWork",
+    "G-InWorkFB",
+    "G-InWorkFC"
+  ],
+  "interruptedPreparation": {
+    "responseOk": true,
+    "responseError": null,
+    "responseUtc": "2026-11-28T15:38:19.8744174+00:00",
+    "nativePreparation": {
+      "caseId": "R-UDT-InWork-Xml",
+      "kind": "UDT",
+      "state": "InWork",
+      "route": "xml",
+      "operation": "content",
+      "language": "SCL",
+      "inWorkSetup": "initial",
+      "preparationPath": "fresh-source->compile->project-type-conversion->compile",
+      "groupPattern": "plain",
+      "attemptedMarker": "ProbeAdded_9aa9dac5ca",
+      "intendedChangeKind": "memberAdded",
+      "plc": "PLC_1",
+      "group": "PR245Native_Matrix26b_G9aa9dac5ca",
+      "nestedGroup": null,
+      "targets": [
+        {
+          "name": "PR245Native_Matrix26b_O9aa9dac5caAUDT",
+          "kind": "UDT",
+          "state": "InWork",
+          "nested": false,
+          "typeGuid": "99dbd331-6abd-4425-ad46-09958a124d94",
+          "typeDeleted": false
+        }
+      ],
+      "knownSources": [
+        "PR245Native_Matrix26b_S2b4201e98b56"
+      ],
+      "collateralNames": [],
+      "payload": "<repo>\\TestResults\\plc-native-library-instance-behavior-20261128\\core-28-b\\native\\cases\\R-UDT-InWork-Xml\\candidate-request.xml",
+      "documents": null,
+      "candidateAttempted": false,
+      "prepared": true,
+      "cleaned": false,
+      "supported": true,
+      "before": {
+        "complete": true,
+        "exists": true,
+        "markerPresent": false,
+        "linked": true,
+        "typeGuid": "99dbd331-6abd-4425-ad46-09958a124d94",
+        "versionGuid": "5aac9fd3-2c1e-416e-b297-cd405fdb6377",
+        "versionState": "InWork",
+        "isDefault": false,
+        "contentSha256": "6648ab3842e764ee5b56dfad403a6f9fb151d54a817ea0c27dd05f0147cfb0c7",
+        "members": [
+          "ProbeOriginal"
+        ],
+        "children": [],
+        "error": null,
+        "name": "PR245Native_Matrix26b_O9aa9dac5caAUDT",
+        "kind": "UDT",
+        "actualKind": "UDT",
+        "path": "PLC_1/Types/PR245Native_Matrix26b_G9aa9dac5ca/PR245Native_Matrix26b_O9aa9dac5caAUDT",
+        "siblings": [
+          {
+            "name": "PR245Native_Matrix26b_O9aa9dac5caAUDT",
+            "kind": "UDT"
+          }
+        ],
+        "siblingsComplete": true,
+        "contentReadBackComplete": true,
+        "exportFile": "<repo>\\TestResults\\plc-native-library-instance-behavior-20261128\\core-28-b\\native\\cases\\R-UDT-InWork-Xml\\observe-00119-PR245Native_Matrix26b_O9aa9dac5caAUDT.xml"
+      },
+      "after": {
+        "complete": true,
+        "exists": true,
+        "markerPresent": false,
+        "linked": true,
+        "typeGuid": "99dbd331-6abd-4425-ad46-09958a124d94",
+        "versionGuid": "5aac9fd3-2c1e-416e-b297-cd405fdb6377",
+        "versionState": "InWork",
+        "isDefault": false,
+        "contentSha256": "6648ab3842e764ee5b56dfad403a6f9fb151d54a817ea0c27dd05f0147cfb0c7",
+        "members": [
+          "ProbeOriginal"
+        ],
+        "children": [],
+        "error": null,
+        "name": "PR245Native_Matrix26b_O9aa9dac5caAUDT",
+        "kind": "UDT",
+        "actualKind": "UDT",
+        "path": "PLC_1/Types/PR245Native_Matrix26b_G9aa9dac5ca/PR245Native_Matrix26b_O9aa9dac5caAUDT",
+        "siblings": [
+          {
+            "name": "PR245Native_Matrix26b_O9aa9dac5caAUDT",
+            "kind": "UDT"
+          }
+        ],
+        "siblingsComplete": true,
+        "contentReadBackComplete": true,
+        "exportFile": "<repo>\\TestResults\\plc-native-library-instance-behavior-20261128\\core-28-b\\native\\cases\\R-UDT-InWork-Xml\\observe-00119-PR245Native_Matrix26b_O9aa9dac5caAUDT.xml"
+      },
+      "readBackComplete": true,
+      "nativeAttempted": false,
+      "mutationMayHaveOccurred": false,
+      "preparationMutationOccurred": true,
+      "compileReceipts": [
+        {
+          "stage": "prepare-before-conversion",
+          "state": "Success",
+          "errors": 0,
+          "warnings": 0,
+          "exactTargetOnly": false
+        },
+        {
+          "stage": "prepare-linked",
+          "state": "Success",
+          "errors": 0,
+          "warnings": 0,
+          "exactTargetOnly": false
+        }
+      ],
+      "tempSourceCleanup": [
+        {
+          "name": "PR245Native_Matrix26b_S2b4201e98b56",
+          "requestFile": "<repo>\\TestResults\\plc-native-library-instance-behavior-20261128\\core-28-b\\native\\cases\\R-UDT-InWork-Xml\\prepare-PR245Native_Matrix26b_O9aa9dac5caAUDT.udt",
+          "deleted": true,
+          "error": null,
+          "candidate": false,
+          "transaction": "none (production source cleanup parity)"
+        }
+      ]
+    },
+    "selectedProgress": [
+      {
+        "event": "progress",
+        "caseId": "R-UDT-InWork-Xml",
+        "step": "fixture:import",
+        "boundary": "before",
+        "utc": "2026-11-28T15:37:57.0667111+00:00"
+      },
+      {
+        "event": "progress",
+        "caseId": "R-UDT-InWork-Xml",
+        "step": "fixture:import",
+        "boundary": "after",
+        "utc": "2026-11-28T15:37:57.1006635+00:00"
+      },
+      {
+        "event": "progress",
+        "caseId": "R-UDT-InWork-Xml",
+        "step": "fixture:create-source",
+        "boundary": "before",
+        "utc": "2026-11-28T15:38:00.1561531+00:00"
+      },
+      {
+        "event": "progress",
+        "caseId": "R-UDT-InWork-Xml",
+        "step": "fixture:create-source",
+        "boundary": "after",
+        "utc": "2026-11-28T15:38:00.1740192+00:00"
+      },
+      {
+        "event": "progress",
+        "caseId": "R-UDT-InWork-Xml",
+        "step": "fixture:generate",
+        "boundary": "before",
+        "utc": "2026-11-28T15:38:01.0560739+00:00"
+      },
+      {
+        "event": "progress",
+        "caseId": "R-UDT-InWork-Xml",
+        "step": "fixture:generate",
+        "boundary": "after",
+        "utc": "2026-11-28T15:38:01.2306786+00:00"
+      },
+      {
+        "event": "progress",
+        "caseId": "R-UDT-InWork-Xml",
+        "step": "cleanup:delete-source",
+        "boundary": "before",
+        "utc": "2026-11-28T15:38:01.9574309+00:00"
+      },
+      {
+        "event": "progress",
+        "caseId": "R-UDT-InWork-Xml",
+        "step": "cleanup:delete-source",
+        "boundary": "after",
+        "utc": "2026-11-28T15:38:02.2130380+00:00"
+      },
+      {
+        "event": "progress",
+        "caseId": "R-UDT-InWork-Xml",
+        "step": "Compile owned fixture: prepare-before-conversion",
+        "boundary": "before",
+        "utc": "2026-11-28T15:38:02.7536144+00:00"
+      },
+      {
+        "event": "progress",
+        "caseId": "R-UDT-InWork-Xml",
+        "step": "Compile owned fixture: prepare-before-conversion",
+        "boundary": "after",
+        "utc": "2026-11-28T15:38:03.3186076+00:00"
+      },
+      {
+        "event": "progress",
+        "caseId": "R-UDT-InWork-Xml",
+        "step": "Export exact owned object XML",
+        "boundary": "before",
+        "utc": "2026-11-28T15:38:04.2736604+00:00"
+      },
+      {
+        "event": "progress",
+        "caseId": "R-UDT-InWork-Xml",
+        "step": "Export exact owned object XML",
+        "boundary": "after",
+        "utc": "2026-11-28T15:38:04.3099396+00:00"
+      },
+      {
+        "event": "progress",
+        "caseId": "R-UDT-InWork-Xml",
+        "step": "Fixture conversion ExclusiveAccess",
+        "boundary": "before",
+        "utc": "2026-11-28T15:38:04.3099396+00:00"
+      },
+      {
+        "event": "progress",
+        "caseId": "R-UDT-InWork-Xml",
+        "step": "Fixture conversion ExclusiveAccess",
+        "boundary": "after",
+        "utc": "2026-11-28T15:38:04.4058828+00:00"
+      },
+      {
+        "event": "progress",
+        "caseId": "R-UDT-InWork-Xml",
+        "step": "Fixture conversion Transaction begin",
+        "boundary": "before",
+        "utc": "2026-11-28T15:38:04.4058828+00:00"
+      },
+      {
+        "event": "progress",
+        "caseId": "R-UDT-InWork-Xml",
+        "step": "Fixture conversion Transaction begin",
+        "boundary": "after",
+        "utc": "2026-11-28T15:38:04.5643748+00:00"
+      },
+      {
+        "event": "progress",
+        "caseId": "R-UDT-InWork-Xml",
+        "step": "fixture:convert-delete",
+        "boundary": "before",
+        "utc": "2026-11-28T15:38:04.7969558+00:00"
+      },
+      {
+        "event": "progress",
+        "caseId": "R-UDT-InWork-Xml",
+        "step": "fixture:convert-delete",
+        "boundary": "after",
+        "utc": "2026-11-28T15:38:04.8125224+00:00"
+      },
+      {
+        "event": "progress",
+        "caseId": "R-UDT-InWork-Xml",
+        "step": "fixture:convert-create",
+        "boundary": "before",
+        "utc": "2026-11-28T15:38:04.8947593+00:00"
+      },
+      {
+        "event": "progress",
+        "caseId": "R-UDT-InWork-Xml",
+        "step": "fixture:convert-create",
+        "boundary": "after",
+        "utc": "2026-11-28T15:38:05.0239406+00:00"
+      },
+      {
+        "event": "progress",
+        "caseId": "R-UDT-InWork-Xml",
+        "step": "Fixture conversion commit requested",
+        "boundary": "after",
+        "utc": "2026-11-28T15:38:05.1564454+00:00"
+      },
+      {
+        "event": "progress",
+        "caseId": "R-UDT-InWork-Xml",
+        "step": "Fixture conversion Transaction disposed",
+        "boundary": "after",
+        "utc": "2026-11-28T15:38:05.3527898+00:00"
+      },
+      {
+        "event": "progress",
+        "caseId": "R-UDT-InWork-Xml",
+        "step": "Compile owned fixture: prepare-linked",
+        "boundary": "before",
+        "utc": "2026-11-28T15:38:06.2763340+00:00"
+      },
+      {
+        "event": "progress",
+        "caseId": "R-UDT-InWork-Xml",
+        "step": "Compile owned fixture: prepare-linked",
+        "boundary": "after",
+        "utc": "2026-11-28T15:38:07.2047936+00:00"
+      },
+      {
+        "event": "progress",
+        "caseId": "R-UDT-InWork-Xml",
+        "step": "Export exact owned object XML",
+        "boundary": "before",
+        "utc": "2026-11-28T15:38:09.6373556+00:00"
+      },
+      {
+        "event": "progress",
+        "caseId": "R-UDT-InWork-Xml",
+        "step": "Export exact owned object XML",
+        "boundary": "after",
+        "utc": "2026-11-28T15:38:09.6729666+00:00"
+      },
+      {
+        "event": "progress",
+        "caseId": "R-UDT-InWork-Xml",
+        "step": "Export exact owned object XML",
+        "boundary": "before",
+        "utc": "2026-11-28T15:38:14.8826732+00:00"
+      },
+      {
+        "event": "progress",
+        "caseId": "R-UDT-InWork-Xml",
+        "step": "Export exact owned object XML",
+        "boundary": "after",
+        "utc": "2026-11-28T15:38:14.9135113+00:00"
+      },
+      {
+        "event": "progress",
+        "caseId": "R-UDT-InWork-Xml",
+        "step": "Export exact owned object XML",
+        "boundary": "before",
+        "utc": "2026-11-28T15:38:19.8350849+00:00"
+      },
+      {
+        "event": "progress",
+        "caseId": "R-UDT-InWork-Xml",
+        "step": "Export exact owned object XML",
+        "boundary": "after",
+        "utc": "2026-11-28T15:38:19.8744174+00:00"
+      }
+    ],
+    "candidateBoundaryEventCountForThisCase": 0
+  },
+  "interpretation": "The driver summary was stale at running/prepare after the controller stopped. The native preparation response completed, but no candidate boundary for that case was recorded. Completed candidates are retained once; remaining cases must use new fixtures, without replay.",
+  "rootStopArtifact": "escape-stop.json",
+  "rootStopArtifactSha256": "b48b84bb3de0d6a569dfbbc9ac4ac40ad2cfabe5e3be88dc80c06dbf83ff934e"
+}

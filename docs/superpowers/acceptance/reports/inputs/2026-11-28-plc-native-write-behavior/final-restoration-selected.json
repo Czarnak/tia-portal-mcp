@@ -1,0 +1,137 @@
+{
+  "schemaVersion": "native-plc-restoration-selection/1",
+  "selection": "Derived original/final native structural comparison and explicitly labelled root file/process/status observations. Full unrelated inventories, private paths, PIDs and MCP documents are excluded.",
+  "sources": {
+    "final-restoration-verification.json": {
+      "artifact": "final-restoration-verification.json",
+      "sha256": "5187781d7cf34f38b45e9b4fe6c36bfa22911dcba74929c3a8680101e159f304"
+    },
+    "core-28-b/native/original-baseline.json": {
+      "artifact": "core-28-b/native/original-baseline.json",
+      "sha256": "e0d807121ce888717c5f4b4e0a38f1817e11ccf088abd74a337e6d012a6c1e5e"
+    },
+    "recovery-b-a/final-inventory.json": {
+      "artifact": "recovery-b-a/final-inventory.json",
+      "sha256": "e06a419ce224813466c8ec25d3e4b5fd1a2867d07e509ddad8bbab08997a1f26"
+    },
+    "recovery-b-a/journal.jsonl": {
+      "artifact": "recovery-b-a/journal.jsonl",
+      "sha256": "e334180993d1d1763f0cf5011fb304aedc3d891e39b117fe6cb2fd0215f4650d"
+    },
+    "recovery-b-a/input-provenance.json": {
+      "artifact": "recovery-b-a/input-provenance.json",
+      "sha256": "10e4d752f0c911e205fa6d71f6357ad131d0a2d5fb4df1ebd2a70e8bdad7fe13"
+    },
+    "recovery-b-a/recovery-state.json": {
+      "artifact": "recovery-b-a/recovery-state.json",
+      "sha256": "a46dee29eb783766100be833feb8160daf4c388878f2ed82da2b4b30d97ea522"
+    },
+    "recovery-source-hashes.json": {
+      "artifact": "recovery-source-hashes.json",
+      "sha256": "89b28b9d2b5b47951511791bcc0c3ac53a46ec831f9ae5b68c4114849490a224"
+    }
+  },
+  "canonicalization": "SHA-256 of UTF-8 JSON with recursively sorted object keys, compact comma/colon separators, ensure_ascii=False; array order preserved.",
+  "sourcePaths": {
+    "original": "core-28-b/native/original-baseline.json /{component}",
+    "final": "recovery-b-a/final-inventory.json /baseline/{component}"
+  },
+  "nativeRestoration": {
+    "cleanupOk": true,
+    "namespaceRemoved": true,
+    "inventoryComplete": true,
+    "helperMatchesOriginalBaseline": true,
+    "originalBaselineFileSha256": "e0d807121ce888717c5f4b4e0a38f1817e11ccf088abd74a337e6d012a6c1e5e",
+    "independentStructuralComparison": {
+      "plcs": {
+        "equal": true,
+        "originalCanonicalSha256": "66b72018e4ad0a79e38c68d2fd892afe2210d505773359e2c22b8d7d0d027ccd",
+        "finalCanonicalSha256": "66b72018e4ad0a79e38c68d2fd892afe2210d505773359e2c22b8d7d0d027ccd"
+      },
+      "projectLibrary": {
+        "equal": true,
+        "originalCanonicalSha256": "c2b71b43aeb1681483d479f4657d48d3f7bfd253ecbe4ac2da06fb9973f386d1",
+        "finalCanonicalSha256": "c2b71b43aeb1681483d479f4657d48d3f7bfd253ecbe4ac2da06fb9973f386d1"
+      },
+      "globalLibrary": {
+        "equal": true,
+        "originalCanonicalSha256": "69ecd64b4a129d509f0066d1441803e979b5e6b5aa5c11b9ad864e393133c8d6",
+        "finalCanonicalSha256": "69ecd64b4a129d509f0066d1441803e979b5e6b5aa5c11b9ad864e393133c8d6"
+      }
+    },
+    "recordedNamespaceCounts": {
+      "targets": 0,
+      "groups": 0,
+      "sources": 0,
+      "types": 0,
+      "verifications": 0
+    },
+    "recordedLibraryFolder": null,
+    "oldAndNewPrefixOccurrences": 0
+  },
+  "helperCompletion": {
+    "exitCode": 0,
+    "exitResponseOk": true,
+    "exitResult": {
+      "projectSaved": false,
+      "borrowedObjectsClosed": false
+    },
+    "helperOwnedReadOnlyLibraryCloseProgress": [
+      {
+        "event": "progress",
+        "id": null,
+        "step": "Close only helper-owned read-only global library",
+        "boundary": "before",
+        "utc": "2026-11-28T16:24:27.2003776+00:00"
+      },
+      {
+        "event": "progress",
+        "id": null,
+        "step": "Close only helper-owned read-only global library",
+        "boundary": "after",
+        "utc": "2026-11-28T16:24:27.9313998+00:00"
+      }
+    ],
+    "exitCodeEvidence": "Direct root terminal process-completion observation; the native journal independently records only exit-response success and the helper-owned read-only library close before/after."
+  },
+  "projectAndLibrary": {
+    "projectSaved": false,
+    "globalLibraryMutated": false,
+    "projectInitiallyDirty": true,
+    "projectFinallyDirty": true,
+    "globalLibraryReadOnly": true,
+    "globalLibraryModified": false
+  },
+  "rootFileObservations": {
+    "project": {
+      "bytes": 151375,
+      "expectedSha256": "564a644a3116fe60cba9265e40e5a797fd68b57b0c954dff7e3059c84d702a81",
+      "actualSha256": "564a644a3116fe60cba9265e40e5a797fd68b57b0c954dff7e3059c84d702a81",
+      "unchanged": true
+    },
+    "library": {
+      "bytes": 151378,
+      "expectedSha256": "7cc28b30d1f1a82d842e73d70252ee6f94a4f0787e49c851aa0d573068443684",
+      "actualSha256": "7cc28b30d1f1a82d842e73d70252ee6f94a4f0787e49c851aa0d573068443684",
+      "unchanged": true
+    }
+  },
+  "rootDiagnosticObservation": {
+    "baselineDrCount": 40,
+    "finalDrCount": 40,
+    "newDrFileCount": 0
+  },
+  "rootProcessAndStatusObservation": {
+    "evidenceType": "Root-observed process presence and fresh public status; process identifier, project path and MCP document are excluded.",
+    "portalProcessPresent": true,
+    "publicStatus": {
+      "success": true,
+      "isOpen": true,
+      "isModified": true
+    }
+  },
+  "claimScope": "Complete recorded structural inventories and owned namespace, plus the two named disk-file hashes and diagnostic-file counts; no whole-project-directory byte identity claim.",
+  "structuralAndFileChecksVerifiedUtc": "2026-11-28T16:24:59.945528+00:00",
+  "observationOrdering": "Root structural/file/hash checks succeeded at structuralAndFileChecksVerifiedUtc. The selected fresh public-status observation was added afterwards; it is not backdated to the file check.",
+  "rootFileObservationsEvidence": "Root read/hash observation at structuralAndFileChecksVerifiedUtc; no claim that a later reviewer independently reopened or rehashed the project file."
+}

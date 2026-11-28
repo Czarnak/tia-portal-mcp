@@ -1,0 +1,47 @@
+{
+  "schemaVersion": "native-plc-inventory-selection/1",
+  "selection": "Derived C-run structural inventory comparison only; full unrelated inventories are excluded. This proves restoration to the C-run starting inventory, not the original pre-B inventory.",
+  "sourceArtifact": "remaining-6-c/summary.json",
+  "sourceSha256": "049f4d9b0748fbd0688ecb679e35b32c7ec2596be54729aa6a74614e4988e33b",
+  "sourcePaths": {
+    "before": "/baseline/baseline/{component}",
+    "after": "/finalInventory/baseline/{component}"
+  },
+  "canonicalization": "SHA-256 of UTF-8 JSON with recursively sorted object keys, compact comma/colon separators, ensure_ascii=False; array order preserved.",
+  "status": "complete",
+  "phase": "finished",
+  "helperExitCode": 0,
+  "complete": true,
+  "reportedRestored": true,
+  "reportedComponentsEqual": {
+    "plcs": true,
+    "projectLibrary": true,
+    "globalLibrary": true
+  },
+  "ownedRemainingCount": 0,
+  "claimScope": "structural_inventory",
+  "dirtyFlags": {
+    "before": true,
+    "after": true
+  },
+  "projectSaved": false,
+  "globalLibraryChanged": false,
+  "components": {
+    "plcs": {
+      "beforeCanonicalSha256": "21941a40f62c9ddbc1aaa435e90aedd063a84f9ee1bcd10361ef96dd13f4030b",
+      "afterCanonicalSha256": "21941a40f62c9ddbc1aaa435e90aedd063a84f9ee1bcd10361ef96dd13f4030b",
+      "canonicalEqual": true
+    },
+    "projectLibrary": {
+      "beforeCanonicalSha256": "a103608e1e13d9de5d909c015e83d35d1a13cb8264efde3dc2c5a2c5c6dd74a6",
+      "afterCanonicalSha256": "a103608e1e13d9de5d909c015e83d35d1a13cb8264efde3dc2c5a2c5c6dd74a6",
+      "canonicalEqual": true
+    },
+    "globalLibrary": {
+      "beforeCanonicalSha256": "69ecd64b4a129d509f0066d1441803e979b5e6b5aa5c11b9ad864e393133c8d6",
+      "afterCanonicalSha256": "69ecd64b4a129d509f0066d1441803e979b5e6b5aa5c11b9ad864e393133c8d6",
+      "canonicalEqual": true
+    }
+  },
+  "overallOriginalBaselineRestoration": "Verified separately in final-restoration-selected.json; this C comparison remains scoped to its own starting inventory."
+}

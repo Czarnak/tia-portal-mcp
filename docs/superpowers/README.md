@@ -16,6 +16,7 @@ start at the [architecture decision records](../adr/README.md). Removed plans an
 
 | Date | Document |
 | --- | --- |
+| 2026-11-28 | [PLC raw native write behavior — 28 unique cases: 12 applied, six applied with linkage removal and ten explicit native refusals; original structural baseline restored, owned fixtures removed, Portal left open modified and unsaved](acceptance/reports/2026-11-28-plc-native-write-behavior.md) |
 | 2026-10-07 | [Multiuser PR4 — installed-public-tool live definition and original L01–L19 expectations](acceptance/2026-10-07-multiuser-pr4-live-definition.md) |
 
 ## Acceptance reports
