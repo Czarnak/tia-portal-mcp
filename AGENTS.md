@@ -87,6 +87,16 @@ dotnet build TiaMcpServer.slnx -m:1 /p:TiaPortalV21Dir="C:\Program Files\Siemens
 
 ## Write safety model
 
+For this and later write changes, leave semantic acceptance and explicit refusals to TIA Portal.
+Add a native-behavior guard only for a demonstrated Portal crash or silent failure to perform the
+requested operation. Before adding or broadening one, inspect existing live reports and probe the
+exact missing native operation independently of the proposed guard. Record the native return or
+exception separately from fresh content, existence and other relevant postconditions, including
+partial changes and library linkage. A modal refusal, successful unlinking or an untested combination
+does not by itself justify a block guard. Scope any protection to the evidence; keep untested paths
+explicitly unqualified. Request-shape, access, binding, stale-content and target-identity protections
+remain part of the shared write contract.
+
 Access tiers are capability presets in the shared `OperationPolicyCatalog`, enforced at discovery,
 host dispatch before worker activity, and worker dispatch before Siemens calls. Unknown operations
 are denied in every mode. `SessionSelection` is permitted in every mode: `bind_project` adopts or
