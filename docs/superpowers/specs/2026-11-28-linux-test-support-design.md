@@ -18,19 +18,19 @@ silently missing; Windows behaviour of the shipped product does not change.
 - `dotnet build TiaMcpServer.slnx -m:1 /p:UseTiaPortalReferenceStubs=true` **succeeds**,
   including the net48 worker (the SDK supplies .NET Framework reference assemblies; `ref/`
   supplies Siemens stubs).
-- `dotnet test TiaMcpServer.Tests --filter "Category!=Packaging"`: 9,088 tests, **7,406 passed, 1,841 failed**.
-- With the two hard-coded `.exe` names worked around (a local symlink, not a code change):
-  **pending re-measurement on `48c4f80`** (on the previous `main`, 049100a: 8,466 passed, 622 failed of 9,088).
+- `dotnet test TiaMcpServer.Tests --filter "Category!=Packaging"`: 9,247 tests, **7,406 passed, 1,841 failed**.
+- With the full solution built and the two hard-coded `.exe` names worked around (a local
+  symlink, not a code change): **8,658 passed, 589 failed** (93.6%).
 
 Root causes of the remaining failures:
 
 | Approx. tests | Cause |
 |---|---|
-| ~410 | **Windows path semantics.** Product code canonicalises and validates engineering paths with the *host OS* rules of `System.IO.Path`. On Linux `C:\Projects\A.ap21` is relative, so `GetFullPath` prefixes the working directory; `\` is not a separator, so `GetFileName`/`GetDirectoryName`/`Combine` misbehave; `GetInvalidFileNameChars` only contains `/` and NUL. This breaks binding, lifecycle, cursors (which carry the path), VCI path policy, block bundle names, library paths and hashes that include a canonical path. |
-| ~111 | **Scripted PowerShell workers.** About 10 test files start `%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe` with inline scripts as a fake worker process. |
+| ~409 | **Windows path semantics.** Product code canonicalises and validates engineering paths with the *host OS* rules of `System.IO.Path`. On Linux `C:\Projects\A.ap21` is relative, so `GetFullPath` prefixes the working directory; `\` is not a separator, so `GetFileName`/`GetDirectoryName`/`Combine` misbehave; `GetInvalidFileNameChars` only contains `/` and NUL. This breaks binding, lifecycle, cursors (which carry the path), VCI path policy, block bundle names, library paths and hashes that include a canonical path. |
+| ~105 | **Scripted PowerShell workers.** About 10 test files start `%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe` with inline scripts as a fake worker process. |
 | 38 | **Named `EventWaitHandle`** (`NetworkObjectPaginationCoordinatorTests`), Windows-only in .NET. |
-| ~30 | **Genuinely Windows behaviour:** registry, `WindowsPrincipal`/SIDs, Windows product name, `cmd.exe`/`where.exe`/`%ComSpec%`, mandatory file locking. |
-| ~10 | **Hard-coded `TiaMcpServer.exe` / `TiaMcpServer.FakeWorker.exe`** in test locators (the FakeWorker one alone causes ~1,400 failures in the raw run). |
+| ~29 | **Genuinely Windows behaviour:** registry, `WindowsPrincipal`/SIDs, Windows product name, `cmd.exe`/`where.exe`/`%ComSpec%`, mandatory file locking. |
+| — | **Hard-coded `TiaMcpServer.exe` / `TiaMcpServer.FakeWorker.exe`** in test locators (worked around in the measured run; the FakeWorker one alone causes ~1,250 failures without it). |
 | 6 | **`pwsh` not installed** (`CoverageThresholdScriptTests`, tests of the repository's own `.ps1`). |
 | 2 | **Line endings:** `Fixtures/AnalogInputSettings.udt` is a CRLF Portal export but is checked out LF on Linux. |
 
