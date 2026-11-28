@@ -17,7 +17,7 @@ public sealed class PlcLibraryGuardIntegrationTests
     [Theory]
     [InlineData("FB")]
     [InlineData("FC")]
-    public void DeleteBlock_InWorkLibraryInstanceNeverReachesNativeDelete(string kind)
+    public void DeleteBlock_InWorkLibraryInstanceReachesNativeDeleteWithoutInspection(string kind)
     {
         var (project, plc) = ProjectWithPlc();
         var block = LinkedBlock(kind, LibraryTypeVersionState.InWork);
@@ -27,8 +27,9 @@ public sealed class PlcLibraryGuardIntegrationTests
 
         var failure = Record.Exception(() => BlockMutationService.DeleteBlock(project, "PLC_1/Blocks/Probe"));
 
-        Assert.Equal(0, deletes);
-        Assert.Equal(WorkerFailureCategories.GuardBlocked, Assert.IsType<WorkerOperationException>(failure).FailureCategory);
+        Assert.Equal(1, deletes);
+        Assert.Equal(0, block.LibraryTypeInstanceInfoRequests);
+        Assert.Null(failure);
     }
 
     [Theory]
@@ -45,10 +46,11 @@ public sealed class PlcLibraryGuardIntegrationTests
         BlockMutationService.DeleteBlock(project, "PLC_1/Blocks/Probe");
 
         Assert.Equal(1, deletes);
+        Assert.Equal(0, block.LibraryTypeInstanceInfoRequests);
     }
 
     [Fact]
-    public void DeleteBlock_UnreadableLibraryLinkNeverReachesNativeDelete()
+    public void DeleteBlock_UnreadableLibraryLinkIsNotInspectedBeforeNativeDelete()
     {
         var (project, plc) = ProjectWithPlc();
         var block = new FB { Name = "Probe", LibraryTypeInstanceInfoFailure = new EngineeringException("link unreadable") };
@@ -58,12 +60,13 @@ public sealed class PlcLibraryGuardIntegrationTests
 
         var failure = Record.Exception(() => BlockMutationService.DeleteBlock(project, "PLC_1/Blocks/Probe"));
 
-        Assert.Equal(0, deletes);
-        Assert.Equal(WorkerFailureCategories.GuardBlocked, Assert.IsType<WorkerOperationException>(failure).FailureCategory);
+        Assert.Equal(1, deletes);
+        Assert.Equal(0, block.LibraryTypeInstanceInfoRequests);
+        Assert.Null(failure);
     }
 
     [Fact]
-    public void DeleteBlock_FatalLibraryInspectionPreservesOriginalFailure()
+    public void DeleteBlock_FatalLibraryDescriptorIsNotReadBeforeNativeDelete()
     {
         var (project, plc) = ProjectWithPlc();
         var fatal = new NonRecoverableException("portal lost during link inspection");
@@ -74,25 +77,30 @@ public sealed class PlcLibraryGuardIntegrationTests
 
         var failure = Record.Exception(() => BlockMutationService.DeleteBlock(project, "PLC_1/Blocks/Probe"));
 
-        Assert.Equal(0, deletes);
-        Assert.Same(fatal, failure);
+        Assert.Equal(1, deletes);
+        Assert.Equal(0, block.LibraryTypeInstanceInfoRequests);
+        Assert.Null(failure);
     }
 
     [Theory]
     [InlineData("FB")]
     [InlineData("FC")]
-    public void DeleteGroup_NestedInWorkInstancePreventsWholeGroupDeletion(string kind)
+    public void DeleteGroup_NestedInWorkInstanceReachesWholeGroupNativeDeleteWithoutInspection(string kind)
     {
         var (project, plc) = ProjectWithPlc();
         var outer = plc.BlockGroup.Groups.Create("Outer");
         var inner = outer.Groups.Create("Inner");
-        inner.Blocks.Items.Add(LinkedBlock(kind, LibraryTypeVersionState.InWork));
+        var block = LinkedBlock(kind, LibraryTypeVersionState.InWork);
+        inner.Blocks.Items.Add(block);
 
         var failure = Record.Exception(() => BlockMutationService.DeleteBlockGroup(project, "PLC_1/Blocks/Outer"));
 
-        Assert.False(outer.Deleted);
+        Assert.True(outer.Deleted);
+        Assert.Equal(1, outer.DeleteCalls);
+        Assert.Equal(0, inner.DeleteCalls);
+        Assert.Equal(0, block.LibraryTypeInstanceInfoRequests);
         Assert.False(inner.Deleted);
-        Assert.Equal(WorkerFailureCategories.GuardBlocked, Assert.IsType<WorkerOperationException>(failure).FailureCategory);
+        Assert.Null(failure);
     }
 
     [Theory]
@@ -103,24 +111,70 @@ public sealed class PlcLibraryGuardIntegrationTests
         var (project, plc) = ProjectWithPlc();
         var outer = plc.BlockGroup.Groups.Create("Outer");
         var inner = outer.Groups.Create("Inner");
-        inner.Blocks.Items.Add(linked ? LinkedBlock("FB", LibraryTypeVersionState.Committed) : new FB { Name = "Probe" });
+        var block = linked ? LinkedBlock("FB", LibraryTypeVersionState.Committed) : new FB { Name = "Probe" };
+        inner.Blocks.Items.Add(block);
 
         BlockMutationService.DeleteBlockGroup(project, "PLC_1/Blocks/Outer");
 
         Assert.True(outer.Deleted);
+        Assert.Equal(1, outer.DeleteCalls);
+        Assert.Equal(0, inner.DeleteCalls);
+        Assert.Equal(0, block.LibraryTypeInstanceInfoRequests);
     }
 
     [Fact]
-    public void DeleteGroup_UnreadableDescendantLibraryLinkPreventsDelete()
+    public void DeleteGroup_UnreadableDescendantLibraryLinkIsNotInspectedBeforeNativeDelete()
     {
         var (project, plc) = ProjectWithPlc();
         var group = plc.BlockGroup.Groups.Create("Outer");
-        group.Blocks.Items.Add(new FB { Name = "Probe", LibraryTypeInstanceInfoFailure = new EngineeringException("link unreadable") });
+        var block = new FB { Name = "Probe", LibraryTypeInstanceInfoFailure = new EngineeringException("link unreadable") };
+        group.Blocks.Items.Add(block);
 
         var failure = Record.Exception(() => BlockMutationService.DeleteBlockGroup(project, "PLC_1/Blocks/Outer"));
 
+        Assert.True(group.Deleted);
+        Assert.Equal(1, group.DeleteCalls);
+        Assert.Equal(0, block.LibraryTypeInstanceInfoRequests);
+        Assert.Null(failure);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void DeleteGroup_UnreadableRequiredDescendantInventoryStillPreventsNativeDelete(bool childGroups)
+    {
+        var (project, plc) = ProjectWithPlc();
+        var group = plc.BlockGroup.Groups.Create("Outer");
+        var block = new FB { Name = "Probe" };
+        group.Blocks.Items.Add(block);
+        var readFailure = new EngineeringException("Required descendant inventory is unreadable.");
+        if (childGroups) group.Groups.EnumerationFailure = readFailure;
+        else group.Blocks.EnumerationFailure = readFailure;
+
+        var failure = Assert.Throws<WorkerOperationException>(() =>
+            BlockMutationService.DeleteBlockGroup(project, "PLC_1/Blocks/Outer"));
+
+        Assert.Equal(WorkerFailureCategories.WorkerOperationFailed, failure.FailureCategory);
+        Assert.Equal(0, group.DeleteCalls);
         Assert.False(group.Deleted);
-        Assert.Equal(WorkerFailureCategories.GuardBlocked, Assert.IsType<WorkerOperationException>(failure).FailureCategory);
+        Assert.Equal(0, block.LibraryTypeInstanceInfoRequests);
+    }
+
+    [Fact]
+    public void DeleteBlock_FatalRequiredTargetNameReadPreservesOriginalFailure()
+    {
+        var (project, plc) = ProjectWithPlc();
+        var fatal = new NonRecoverableException("Portal lost while reading the target name.");
+        var block = new FB { Name = "Probe", NameFailure = fatal };
+        plc.BlockGroup.Blocks.Items.Add(block);
+        var deletes = 0;
+        block.DeleteAction = () => deletes++;
+
+        var failure = Record.Exception(() => BlockMutationService.DeleteBlock(project, "PLC_1/Blocks/Probe"));
+
+        Assert.Equal(0, deletes);
+        Assert.Equal(0, block.LibraryTypeInstanceInfoRequests);
+        Assert.Same(fatal, failure);
     }
 
     private static PlcBlock LinkedBlock(string kind, LibraryTypeVersionState state)
