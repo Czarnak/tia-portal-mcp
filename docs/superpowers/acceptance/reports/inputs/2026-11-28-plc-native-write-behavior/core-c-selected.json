@@ -1,0 +1,3676 @@
+{
+  "schemaVersion": "native-plc-write-selected/2",
+  "selection": {
+    "label": "Selected, path-redacted direct native result excerpts; not verbatim stdout",
+    "sourceArtifact": "remaining-6-c/summary.json",
+    "sourceSha256": "049f4d9b0748fbd0688ecb679e35b32c7ec2596be54729aa6a74614e4988e33b",
+    "sourceCommit": "87d176b1a828141c71b4194fb7d6593bfa0e93ca",
+    "provenanceStatus": "Prelaunch verification recorded by root transcript; separate post-candidate nine-file hash recheck is retained in core-c-source-fingerprints.json.",
+    "statusAtSelection": "complete",
+    "phaseAtSelection": "finished",
+    "caseCountAtSelection": 6,
+    "redactedStringValues": 51,
+    "excluded": "Full ready/baseline/final inventories, private absolute paths, PID fields, MCP traces and reusable source copies. All native result fields for selected cases are preserved; candidate payload locators point to selected exact inputs.",
+    "stagePolicy": "Preserve before, afterImmediate, diagnosticCompile, afterDiagnostic and selected after independently; readBackStage explains which observation supports final read-back. Never overwrite the immediate export error or change raw native return/error/result from diagnostic results."
+  },
+  "cases": [
+    {
+      "definition": {
+        "caseId": "R-UDT-InWork-Xml",
+        "kind": "UDT",
+        "state": "InWork",
+        "route": "xml",
+        "operation": "content",
+        "language": "SCL",
+        "inWorkSetup": "initial",
+        "optional": false
+      },
+      "preparation": {
+        "prepared": true,
+        "supported": true,
+        "preparationPath": "fresh-source->compile->project-type-conversion->compile",
+        "preparationMutationOccurred": true,
+        "targets": [
+          {
+            "name": "PR245Native_Matrix26c_O9aa9dac5caAUDT",
+            "kind": "UDT",
+            "state": "InWork",
+            "nested": false,
+            "typeGuid": "73d48adb-0d8f-4544-8623-146c53ca41e3",
+            "typeDeleted": false
+          }
+        ],
+        "compileReceipts": [
+          {
+            "stage": "prepare-before-conversion",
+            "state": "Success",
+            "errors": 0,
+            "warnings": 0,
+            "exactTargetOnly": false
+          },
+          {
+            "stage": "prepare-linked",
+            "state": "Success",
+            "errors": 0,
+            "warnings": 0,
+            "exactTargetOnly": false
+          }
+        ],
+        "tempSourceCleanup": [
+          {
+            "name": "PR245Native_Matrix26c_S1466203ad328",
+            "requestFile": "<repo>\\TestResults\\plc-native-library-instance-behavior-20261128\\remaining-6-c\\native\\cases\\R-UDT-InWork-Xml\\prepare-PR245Native_Matrix26c_O9aa9dac5caAUDT.udt",
+            "deleted": true,
+            "error": null,
+            "candidate": false,
+            "transaction": "none (production source cleanup parity)"
+          }
+        ]
+      },
+      "native": {
+        "caseId": "R-UDT-InWork-Xml",
+        "kind": "UDT",
+        "state": "InWork",
+        "route": "xml",
+        "operation": "content",
+        "language": "SCL",
+        "inWorkSetup": "initial",
+        "preparationPath": "fresh-source->compile->project-type-conversion->compile",
+        "groupPattern": "plain",
+        "attemptedMarker": "ProbeAdded_9aa9dac5ca",
+        "intendedChangeKind": "memberAdded",
+        "plc": "PLC_1",
+        "group": "PR245Native_Matrix26c_G9aa9dac5ca",
+        "targets": [
+          {
+            "name": "PR245Native_Matrix26c_O9aa9dac5caAUDT",
+            "kind": "UDT",
+            "state": "InWork",
+            "nested": false,
+            "typeGuid": "73d48adb-0d8f-4544-8623-146c53ca41e3",
+            "typeDeleted": false
+          }
+        ],
+        "payload": "core-c-inputs/R-UDT-InWork-Xml/candidate-request.xml",
+        "documents": null,
+        "candidateAttempted": true,
+        "prepared": true,
+        "nativeAttempted": true,
+        "nativeReturned": false,
+        "nativeError": {
+          "type": "Siemens.Engineering.EngineeringTargetInvocationException",
+          "message": "Error when calling method 'Import' of type 'Siemens.Engineering.SW.Types.PlcTypeComposition'.\r\n\r\nError when calling method 'Delete' of type 'Siemens.Engineering.SW.Types.PlcStruct'.",
+          "chain": [
+            {
+              "type": "Siemens.Engineering.EngineeringTargetInvocationException",
+              "hresult": -2146233088,
+              "message": "Error when calling method 'Import' of type 'Siemens.Engineering.SW.Types.PlcTypeComposition'.\r\n\r\nError when calling method 'Delete' of type 'Siemens.Engineering.SW.Types.PlcStruct'."
+            }
+          ]
+        },
+        "portalLost": false,
+        "mutationMayHaveOccurred": true,
+        "candidateTransaction": "none (production mutation parity)",
+        "before": {
+          "complete": true,
+          "exists": true,
+          "markerPresent": false,
+          "linked": true,
+          "typeGuid": "73d48adb-0d8f-4544-8623-146c53ca41e3",
+          "versionGuid": "b4dff61b-495f-42f7-b7d4-49ee80786fbe",
+          "versionState": "InWork",
+          "isDefault": false,
+          "contentSha256": "03101e041e16571d56920435d08c3e96b156f59ec9e33f76a03b86d7d516044f",
+          "members": [
+            "ProbeOriginal"
+          ],
+          "children": [],
+          "error": null,
+          "name": "PR245Native_Matrix26c_O9aa9dac5caAUDT",
+          "kind": "UDT",
+          "actualKind": "UDT",
+          "path": "PLC_1/Types/PR245Native_Matrix26c_G9aa9dac5ca/PR245Native_Matrix26c_O9aa9dac5caAUDT",
+          "siblings": [
+            {
+              "name": "PR245Native_Matrix26c_O9aa9dac5caAUDT",
+              "kind": "UDT"
+            }
+          ],
+          "siblingsComplete": true,
+          "contentReadBackComplete": true,
+          "exportFile": "<repo>\\TestResults\\plc-native-library-instance-behavior-20261128\\remaining-6-c\\native\\cases\\R-UDT-InWork-Xml\\observe-00003-PR245Native_Matrix26c_O9aa9dac5caAUDT.xml"
+        },
+        "afterImmediate": {
+          "complete": true,
+          "exists": true,
+          "markerPresent": false,
+          "linked": true,
+          "typeGuid": "73d48adb-0d8f-4544-8623-146c53ca41e3",
+          "versionGuid": "b4dff61b-495f-42f7-b7d4-49ee80786fbe",
+          "versionState": "InWork",
+          "isDefault": false,
+          "contentSha256": "13489073d42d0e84ecbee69f89d21c38b6ef0c8f3bce918b82c46ec56f7d42a0",
+          "members": [
+            "ProbeOriginal"
+          ],
+          "children": [],
+          "error": null,
+          "name": "PR245Native_Matrix26c_O9aa9dac5caAUDT",
+          "kind": "UDT",
+          "actualKind": "UDT",
+          "path": "PLC_1/Types/PR245Native_Matrix26c_G9aa9dac5ca/PR245Native_Matrix26c_O9aa9dac5caAUDT",
+          "siblings": [
+            {
+              "name": "PR245Native_Matrix26c_O9aa9dac5caAUDT",
+              "kind": "UDT"
+            }
+          ],
+          "siblingsComplete": true,
+          "contentReadBackComplete": true,
+          "exportFile": "<repo>\\TestResults\\plc-native-library-instance-behavior-20261128\\remaining-6-c\\native\\cases\\R-UDT-InWork-Xml\\observe-00005-PR245Native_Matrix26c_O9aa9dac5caAUDT.xml"
+        },
+        "afterDiagnostic": null,
+        "diagnosticCompile": null,
+        "readBackStage": "immediate",
+        "after": {
+          "complete": true,
+          "exists": true,
+          "markerPresent": false,
+          "linked": true,
+          "typeGuid": "73d48adb-0d8f-4544-8623-146c53ca41e3",
+          "versionGuid": "b4dff61b-495f-42f7-b7d4-49ee80786fbe",
+          "versionState": "InWork",
+          "isDefault": false,
+          "contentSha256": "13489073d42d0e84ecbee69f89d21c38b6ef0c8f3bce918b82c46ec56f7d42a0",
+          "members": [
+            "ProbeOriginal"
+          ],
+          "children": [],
+          "error": null,
+          "name": "PR245Native_Matrix26c_O9aa9dac5caAUDT",
+          "kind": "UDT",
+          "actualKind": "UDT",
+          "path": "PLC_1/Types/PR245Native_Matrix26c_G9aa9dac5ca/PR245Native_Matrix26c_O9aa9dac5caAUDT",
+          "siblings": [
+            {
+              "name": "PR245Native_Matrix26c_O9aa9dac5caAUDT",
+              "kind": "UDT"
+            }
+          ],
+          "siblingsComplete": true,
+          "contentReadBackComplete": true,
+          "exportFile": "<repo>\\TestResults\\plc-native-library-instance-behavior-20261128\\remaining-6-c\\native\\cases\\R-UDT-InWork-Xml\\observe-00005-PR245Native_Matrix26c_O9aa9dac5caAUDT.xml"
+        },
+        "ownedBefore": {
+          "complete": true,
+          "objects": [
+            {
+              "linked": true,
+              "typeGuid": "73d48adb-0d8f-4544-8623-146c53ca41e3",
+              "versionGuid": "b4dff61b-495f-42f7-b7d4-49ee80786fbe",
+              "versionState": "InWork",
+              "isDefault": false,
+              "name": "PR245Native_Matrix26c_O9aa9dac5caAUDT",
+              "path": "PLC_1/Types/PR245Native_Matrix26c_G9aa9dac5ca/PR245Native_Matrix26c_O9aa9dac5caAUDT",
+              "kind": "PlcStruct"
+            }
+          ],
+          "sources": [],
+          "projectTypes": {
+            "path": "ProjectLibrary/PR245Native_Matrix26c_Types",
+            "types": [
+              {
+                "name": "PR245Native_Matrix26c_O9aa9dac5caAUDT",
+                "guid": "73d48adb-0d8f-4544-8623-146c53ca41e3",
+                "versions": [
+                  {
+                    "guid": "b4dff61b-495f-42f7-b7d4-49ee80786fbe",
+                    "number": "0.0.1",
+                    "state": "InWork",
+                    "isDefault": false
+                  }
+                ]
+              }
+            ],
+            "folders": []
+          }
+        },
+        "ownedAfter": {
+          "complete": true,
+          "objects": [
+            {
+              "linked": true,
+              "typeGuid": "73d48adb-0d8f-4544-8623-146c53ca41e3",
+              "versionGuid": "b4dff61b-495f-42f7-b7d4-49ee80786fbe",
+              "versionState": "InWork",
+              "isDefault": false,
+              "name": "PR245Native_Matrix26c_O9aa9dac5caAUDT",
+              "path": "PLC_1/Types/PR245Native_Matrix26c_G9aa9dac5ca/PR245Native_Matrix26c_O9aa9dac5caAUDT",
+              "kind": "PlcStruct"
+            }
+          ],
+          "sources": [],
+          "projectTypes": {
+            "path": "ProjectLibrary/PR245Native_Matrix26c_Types",
+            "types": [
+              {
+                "name": "PR245Native_Matrix26c_O9aa9dac5caAUDT",
+                "guid": "73d48adb-0d8f-4544-8623-146c53ca41e3",
+                "versions": [
+                  {
+                    "guid": "b4dff61b-495f-42f7-b7d4-49ee80786fbe",
+                    "number": "0.0.1",
+                    "state": "InWork",
+                    "isDefault": false
+                  }
+                ]
+              }
+            ],
+            "folders": []
+          }
+        },
+        "readBackComplete": true,
+        "intendedChangeApplied": false,
+        "nativeResult": null,
+        "nativeResultState": null,
+        "nativeReportedFailure": null,
+        "nativeMessages": null,
+        "generatedObjects": null,
+        "ownedInventoryChanged": false,
+        "postProcessingErrors": [],
+        "compileReceipts": [
+          {
+            "stage": "prepare-before-conversion",
+            "state": "Success",
+            "errors": 0,
+            "warnings": 0,
+            "exactTargetOnly": false
+          },
+          {
+            "stage": "prepare-linked",
+            "state": "Success",
+            "errors": 0,
+            "warnings": 0,
+            "exactTargetOnly": false
+          }
+        ],
+        "tempSourceCleanup": [
+          {
+            "name": "PR245Native_Matrix26c_S1466203ad328",
+            "requestFile": "<repo>\\TestResults\\plc-native-library-instance-behavior-20261128\\remaining-6-c\\native\\cases\\R-UDT-InWork-Xml\\prepare-PR245Native_Matrix26c_O9aa9dac5caAUDT.udt",
+            "deleted": true,
+            "error": null,
+            "candidate": false,
+            "transaction": "none (production source cleanup parity)"
+          }
+        ],
+        "confirmationEvents": [],
+        "helperDeclinedConfirmation": false,
+        "unexpectedConfirmation": false,
+        "nestedGroup": null,
+        "knownSources": [
+          "PR245Native_Matrix26c_S1466203ad328"
+        ],
+        "collateralNames": [],
+        "cleaned": false
+      },
+      "harnessAssessment": {
+        "classification": "native_refusal",
+        "stop": false,
+        "nativeOutcome": "exception",
+        "confirmationOutcome": "not_observed",
+        "postconditionOutcome": "intended_change_absent",
+        "claimScope": "requested_postcondition_only",
+        "semanticFieldsChanged": false,
+        "changedFields": [],
+        "exportHashChanged": true,
+        "reason": "The native API reported failure and fresh observations show the requested change absent; this is not a total zero-change claim."
+      }
+    },
+    {
+      "definition": {
+        "caseId": "R-UDT-InWork-Source",
+        "kind": "UDT",
+        "state": "InWork",
+        "route": "source",
+        "operation": "content",
+        "language": "SCL",
+        "inWorkSetup": "initial",
+        "optional": false
+      },
+      "preparation": {
+        "prepared": true,
+        "supported": true,
+        "preparationPath": "fresh-source->compile->project-type-conversion->compile",
+        "preparationMutationOccurred": true,
+        "targets": [
+          {
+            "name": "PR245Native_Matrix26c_Ob3a8458573AUDT",
+            "kind": "UDT",
+            "state": "InWork",
+            "nested": false,
+            "typeGuid": "6faf5706-99cc-4712-ab15-51181a8abf65",
+            "typeDeleted": false
+          }
+        ],
+        "compileReceipts": [
+          {
+            "stage": "prepare-before-conversion",
+            "state": "Success",
+            "errors": 0,
+            "warnings": 0,
+            "exactTargetOnly": false
+          },
+          {
+            "stage": "prepare-linked",
+            "state": "Success",
+            "errors": 0,
+            "warnings": 0,
+            "exactTargetOnly": false
+          }
+        ],
+        "tempSourceCleanup": [
+          {
+            "name": "PR245Native_Matrix26c_S692edb64a012",
+            "requestFile": "<repo>\\TestResults\\plc-native-library-instance-behavior-20261128\\remaining-6-c\\native\\cases\\R-UDT-InWork-Source\\prepare-PR245Native_Matrix26c_Ob3a8458573AUDT.udt",
+            "deleted": true,
+            "error": null,
+            "candidate": false,
+            "transaction": "none (production source cleanup parity)"
+          }
+        ]
+      },
+      "native": {
+        "caseId": "R-UDT-InWork-Source",
+        "kind": "UDT",
+        "state": "InWork",
+        "route": "source",
+        "operation": "content",
+        "language": "SCL",
+        "inWorkSetup": "initial",
+        "preparationPath": "fresh-source->compile->project-type-conversion->compile",
+        "groupPattern": "plain",
+        "attemptedMarker": "ProbeAdded_b3a8458573",
+        "intendedChangeKind": "memberAdded",
+        "plc": "PLC_1",
+        "group": "PR245Native_Matrix26c_Gb3a8458573",
+        "targets": [
+          {
+            "name": "PR245Native_Matrix26c_Ob3a8458573AUDT",
+            "kind": "UDT",
+            "state": "InWork",
+            "nested": false,
+            "typeGuid": "6faf5706-99cc-4712-ab15-51181a8abf65",
+            "typeDeleted": false
+          }
+        ],
+        "payload": "core-c-inputs/R-UDT-InWork-Source/candidate-request.udt",
+        "documents": null,
+        "candidateAttempted": true,
+        "prepared": true,
+        "nativeAttempted": true,
+        "nativeReturned": false,
+        "nativeError": {
+          "type": "Siemens.Engineering.EngineeringTargetInvocationException",
+          "message": "Error when calling method 'GenerateBlocksFromSource' of type 'Siemens.Engineering.SW.ExternalSources.PlcExternalSource'.\r\n\r\nAn error occurred during code generation. External source files PR245Native_Matrix26c_S1fa93362095f Generating block \"PR245Native_Matrix26c_Ob3a8458573AUDT\"...   The block generation has been stopped.   The test environment for PR245Native_Matrix26c_Ob3a8458573AUDT V 0.0.1 cannot be deleted or replaced because a test instance cannot be deleted or replaced.  ",
+          "chain": [
+            {
+              "type": "Siemens.Engineering.EngineeringTargetInvocationException",
+              "hresult": -2146233088,
+              "message": "Error when calling method 'GenerateBlocksFromSource' of type 'Siemens.Engineering.SW.ExternalSources.PlcExternalSource'.\r\n\r\nAn error occurred during code generation. External source files PR245Native_Matrix26c_S1fa93362095f Generating block \"PR245Native_Matrix26c_Ob3a8458573AUDT\"...   The block generation has been stopped.   The test environment for PR245Native_Matrix26c_Ob3a8458573AUDT V 0.0.1 cannot be deleted or replaced because a test instance cannot be deleted or replaced.  "
+            }
+          ]
+        },
+        "portalLost": false,
+        "mutationMayHaveOccurred": true,
+        "candidateTransaction": "none (production mutation parity)",
+        "before": {
+          "complete": true,
+          "exists": true,
+          "markerPresent": false,
+          "linked": true,
+          "typeGuid": "6faf5706-99cc-4712-ab15-51181a8abf65",
+          "versionGuid": "e98701a8-ed48-4c13-8625-217cdb7abb05",
+          "versionState": "InWork",
+          "isDefault": false,
+          "contentSha256": "072f0f92cd98168d3bea864444ca8e3ebbf4aa6e87dd7ce14bfbf8919fe5b944",
+          "members": [
+            "ProbeOriginal"
+          ],
+          "children": [],
+          "error": null,
+          "name": "PR245Native_Matrix26c_Ob3a8458573AUDT",
+          "kind": "UDT",
+          "actualKind": "UDT",
+          "path": "PLC_1/Types/PR245Native_Matrix26c_Gb3a8458573/PR245Native_Matrix26c_Ob3a8458573AUDT",
+          "siblings": [
+            {
+              "name": "PR245Native_Matrix26c_Ob3a8458573AUDT",
+              "kind": "UDT"
+            }
+          ],
+          "siblingsComplete": true,
+          "contentReadBackComplete": true,
+          "exportFile": "<repo>\\TestResults\\plc-native-library-instance-behavior-20261128\\remaining-6-c\\native\\cases\\R-UDT-InWork-Source\\observe-00008-PR245Native_Matrix26c_Ob3a8458573AUDT.xml"
+        },
+        "afterImmediate": {
+          "complete": true,
+          "exists": true,
+          "markerPresent": false,
+          "linked": true,
+          "typeGuid": "6faf5706-99cc-4712-ab15-51181a8abf65",
+          "versionGuid": "e98701a8-ed48-4c13-8625-217cdb7abb05",
+          "versionState": "InWork",
+          "isDefault": false,
+          "contentSha256": "6681fd21de4d9b4949e08587748b34fa8af286b1be022afe3ec7f73cf24270ee",
+          "members": [
+            "ProbeOriginal"
+          ],
+          "children": [],
+          "error": null,
+          "name": "PR245Native_Matrix26c_Ob3a8458573AUDT",
+          "kind": "UDT",
+          "actualKind": "UDT",
+          "path": "PLC_1/Types/PR245Native_Matrix26c_Gb3a8458573/PR245Native_Matrix26c_Ob3a8458573AUDT",
+          "siblings": [
+            {
+              "name": "PR245Native_Matrix26c_Ob3a8458573AUDT",
+              "kind": "UDT"
+            }
+          ],
+          "siblingsComplete": true,
+          "contentReadBackComplete": true,
+          "exportFile": "<repo>\\TestResults\\plc-native-library-instance-behavior-20261128\\remaining-6-c\\native\\cases\\R-UDT-InWork-Source\\observe-00010-PR245Native_Matrix26c_Ob3a8458573AUDT.xml"
+        },
+        "afterDiagnostic": null,
+        "diagnosticCompile": null,
+        "readBackStage": "sourcePostCompile",
+        "after": {
+          "complete": true,
+          "exists": true,
+          "markerPresent": false,
+          "linked": true,
+          "typeGuid": "6faf5706-99cc-4712-ab15-51181a8abf65",
+          "versionGuid": "e98701a8-ed48-4c13-8625-217cdb7abb05",
+          "versionState": "InWork",
+          "isDefault": false,
+          "contentSha256": "6681fd21de4d9b4949e08587748b34fa8af286b1be022afe3ec7f73cf24270ee",
+          "members": [
+            "ProbeOriginal"
+          ],
+          "children": [],
+          "error": null,
+          "name": "PR245Native_Matrix26c_Ob3a8458573AUDT",
+          "kind": "UDT",
+          "actualKind": "UDT",
+          "path": "PLC_1/Types/PR245Native_Matrix26c_Gb3a8458573/PR245Native_Matrix26c_Ob3a8458573AUDT",
+          "siblings": [
+            {
+              "name": "PR245Native_Matrix26c_Ob3a8458573AUDT",
+              "kind": "UDT"
+            }
+          ],
+          "siblingsComplete": true,
+          "contentReadBackComplete": true,
+          "exportFile": "<repo>\\TestResults\\plc-native-library-instance-behavior-20261128\\remaining-6-c\\native\\cases\\R-UDT-InWork-Source\\observe-00010-PR245Native_Matrix26c_Ob3a8458573AUDT.xml"
+        },
+        "ownedBefore": {
+          "complete": true,
+          "objects": [
+            {
+              "linked": true,
+              "typeGuid": "73d48adb-0d8f-4544-8623-146c53ca41e3",
+              "versionGuid": "b4dff61b-495f-42f7-b7d4-49ee80786fbe",
+              "versionState": "InWork",
+              "isDefault": false,
+              "name": "PR245Native_Matrix26c_O9aa9dac5caAUDT",
+              "path": "PLC_1/Types/PR245Native_Matrix26c_G9aa9dac5ca/PR245Native_Matrix26c_O9aa9dac5caAUDT",
+              "kind": "PlcStruct"
+            },
+            {
+              "linked": true,
+              "typeGuid": "6faf5706-99cc-4712-ab15-51181a8abf65",
+              "versionGuid": "e98701a8-ed48-4c13-8625-217cdb7abb05",
+              "versionState": "InWork",
+              "isDefault": false,
+              "name": "PR245Native_Matrix26c_Ob3a8458573AUDT",
+              "path": "PLC_1/Types/PR245Native_Matrix26c_Gb3a8458573/PR245Native_Matrix26c_Ob3a8458573AUDT",
+              "kind": "PlcStruct"
+            }
+          ],
+          "sources": [],
+          "projectTypes": {
+            "path": "ProjectLibrary/PR245Native_Matrix26c_Types",
+            "types": [
+              {
+                "name": "PR245Native_Matrix26c_O9aa9dac5caAUDT",
+                "guid": "73d48adb-0d8f-4544-8623-146c53ca41e3",
+                "versions": [
+                  {
+                    "guid": "b4dff61b-495f-42f7-b7d4-49ee80786fbe",
+                    "number": "0.0.1",
+                    "state": "InWork",
+                    "isDefault": false
+                  }
+                ]
+              },
+              {
+                "name": "PR245Native_Matrix26c_Ob3a8458573AUDT",
+                "guid": "6faf5706-99cc-4712-ab15-51181a8abf65",
+                "versions": [
+                  {
+                    "guid": "e98701a8-ed48-4c13-8625-217cdb7abb05",
+                    "number": "0.0.1",
+                    "state": "InWork",
+                    "isDefault": false
+                  }
+                ]
+              }
+            ],
+            "folders": []
+          }
+        },
+        "ownedAfter": {
+          "complete": true,
+          "objects": [
+            {
+              "linked": true,
+              "typeGuid": "73d48adb-0d8f-4544-8623-146c53ca41e3",
+              "versionGuid": "b4dff61b-495f-42f7-b7d4-49ee80786fbe",
+              "versionState": "InWork",
+              "isDefault": false,
+              "name": "PR245Native_Matrix26c_O9aa9dac5caAUDT",
+              "path": "PLC_1/Types/PR245Native_Matrix26c_G9aa9dac5ca/PR245Native_Matrix26c_O9aa9dac5caAUDT",
+              "kind": "PlcStruct"
+            },
+            {
+              "linked": true,
+              "typeGuid": "6faf5706-99cc-4712-ab15-51181a8abf65",
+              "versionGuid": "e98701a8-ed48-4c13-8625-217cdb7abb05",
+              "versionState": "InWork",
+              "isDefault": false,
+              "name": "PR245Native_Matrix26c_Ob3a8458573AUDT",
+              "path": "PLC_1/Types/PR245Native_Matrix26c_Gb3a8458573/PR245Native_Matrix26c_Ob3a8458573AUDT",
+              "kind": "PlcStruct"
+            }
+          ],
+          "sources": [],
+          "projectTypes": {
+            "path": "ProjectLibrary/PR245Native_Matrix26c_Types",
+            "types": [
+              {
+                "name": "PR245Native_Matrix26c_O9aa9dac5caAUDT",
+                "guid": "73d48adb-0d8f-4544-8623-146c53ca41e3",
+                "versions": [
+                  {
+                    "guid": "b4dff61b-495f-42f7-b7d4-49ee80786fbe",
+                    "number": "0.0.1",
+                    "state": "InWork",
+                    "isDefault": false
+                  }
+                ]
+              },
+              {
+                "name": "PR245Native_Matrix26c_Ob3a8458573AUDT",
+                "guid": "6faf5706-99cc-4712-ab15-51181a8abf65",
+                "versions": [
+                  {
+                    "guid": "e98701a8-ed48-4c13-8625-217cdb7abb05",
+                    "number": "0.0.1",
+                    "state": "InWork",
+                    "isDefault": false
+                  }
+                ]
+              }
+            ],
+            "folders": []
+          }
+        },
+        "readBackComplete": true,
+        "intendedChangeApplied": false,
+        "nativeResult": null,
+        "nativeResultState": null,
+        "nativeReportedFailure": null,
+        "nativeMessages": null,
+        "generatedObjects": null,
+        "ownedInventoryChanged": false,
+        "postProcessingErrors": [],
+        "compileReceipts": [
+          {
+            "stage": "prepare-before-conversion",
+            "state": "Success",
+            "errors": 0,
+            "warnings": 0,
+            "exactTargetOnly": false
+          },
+          {
+            "stage": "prepare-linked",
+            "state": "Success",
+            "errors": 0,
+            "warnings": 0,
+            "exactTargetOnly": false
+          }
+        ],
+        "tempSourceCleanup": [
+          {
+            "name": "PR245Native_Matrix26c_S692edb64a012",
+            "requestFile": "<repo>\\TestResults\\plc-native-library-instance-behavior-20261128\\remaining-6-c\\native\\cases\\R-UDT-InWork-Source\\prepare-PR245Native_Matrix26c_Ob3a8458573AUDT.udt",
+            "deleted": true,
+            "error": null,
+            "candidate": false,
+            "transaction": "none (production source cleanup parity)"
+          },
+          {
+            "name": "PR245Native_Matrix26c_S1fa93362095f",
+            "requestFile": "<repo>\\TestResults\\plc-native-library-instance-behavior-20261128\\remaining-6-c\\native\\cases\\R-UDT-InWork-Source\\candidate-PR245Native_Matrix26c_Ob3a8458573AUDT.udt",
+            "deleted": true,
+            "error": null,
+            "candidate": true,
+            "transaction": "none (production source cleanup parity)"
+          }
+        ],
+        "confirmationEvents": [],
+        "helperDeclinedConfirmation": false,
+        "unexpectedConfirmation": false,
+        "nestedGroup": null,
+        "knownSources": [
+          "PR245Native_Matrix26c_S1fa93362095f",
+          "PR245Native_Matrix26c_S692edb64a012"
+        ],
+        "collateralNames": [],
+        "cleaned": false
+      },
+      "harnessAssessment": {
+        "classification": "native_refusal",
+        "stop": false,
+        "nativeOutcome": "exception",
+        "confirmationOutcome": "not_observed",
+        "postconditionOutcome": "intended_change_absent",
+        "claimScope": "requested_postcondition_only",
+        "semanticFieldsChanged": false,
+        "changedFields": [],
+        "exportHashChanged": true,
+        "reason": "The native API reported failure and fresh observations show the requested change absent; this is not a total zero-change claim."
+      }
+    },
+    {
+      "definition": {
+        "caseId": "D-FB-InWork",
+        "kind": "FB",
+        "state": "InWork",
+        "route": "xml",
+        "operation": "delete",
+        "language": "SCL",
+        "inWorkSetup": "initial",
+        "optional": false
+      },
+      "preparation": {
+        "prepared": true,
+        "supported": true,
+        "preparationPath": "fresh-source->compile->project-type-conversion->compile",
+        "preparationMutationOccurred": true,
+        "targets": [
+          {
+            "name": "PR245Native_Matrix26c_Oafaba2e2a1AFB",
+            "kind": "FB",
+            "state": "InWork",
+            "nested": false,
+            "typeGuid": "9ee729de-9eff-43a5-9e93-88b9bf65477e",
+            "typeDeleted": false
+          }
+        ],
+        "compileReceipts": [
+          {
+            "stage": "prepare-before-conversion",
+            "state": "Success",
+            "errors": 0,
+            "warnings": 0,
+            "exactTargetOnly": false
+          },
+          {
+            "stage": "prepare-linked",
+            "state": "Success",
+            "errors": 0,
+            "warnings": 0,
+            "exactTargetOnly": false
+          }
+        ],
+        "tempSourceCleanup": [
+          {
+            "name": "PR245Native_Matrix26c_S936b8da735fd",
+            "requestFile": "<repo>\\TestResults\\plc-native-library-instance-behavior-20261128\\remaining-6-c\\native\\cases\\D-FB-InWork\\prepare-PR245Native_Matrix26c_Oafaba2e2a1AFB.scl",
+            "deleted": true,
+            "error": null,
+            "candidate": false,
+            "transaction": "none (production source cleanup parity)"
+          }
+        ]
+      },
+      "native": {
+        "caseId": "D-FB-InWork",
+        "kind": "FB",
+        "state": "InWork",
+        "route": "xml",
+        "operation": "delete",
+        "language": "SCL",
+        "inWorkSetup": "initial",
+        "preparationPath": "fresh-source->compile->project-type-conversion->compile",
+        "groupPattern": "plain",
+        "attemptedMarker": "ProbeAdded_afaba2e2a1",
+        "intendedChangeKind": "memberAdded",
+        "plc": "PLC_1",
+        "group": "PR245Native_Matrix26c_Gafaba2e2a1",
+        "targets": [
+          {
+            "name": "PR245Native_Matrix26c_Oafaba2e2a1AFB",
+            "kind": "FB",
+            "state": "InWork",
+            "nested": false,
+            "typeGuid": "9ee729de-9eff-43a5-9e93-88b9bf65477e",
+            "typeDeleted": false
+          }
+        ],
+        "payload": null,
+        "documents": null,
+        "candidateAttempted": true,
+        "prepared": true,
+        "nativeAttempted": true,
+        "nativeReturned": false,
+        "nativeError": {
+          "type": "Siemens.Engineering.EngineeringTargetInvocationException",
+          "message": "Error when calling method 'Delete' of type 'Siemens.Engineering.SW.Blocks.FB'.",
+          "chain": [
+            {
+              "type": "Siemens.Engineering.EngineeringTargetInvocationException",
+              "hresult": -2146233088,
+              "message": "Error when calling method 'Delete' of type 'Siemens.Engineering.SW.Blocks.FB'."
+            }
+          ]
+        },
+        "portalLost": false,
+        "mutationMayHaveOccurred": true,
+        "candidateTransaction": "none (production mutation parity)",
+        "before": {
+          "complete": true,
+          "exists": true,
+          "markerPresent": false,
+          "linked": true,
+          "typeGuid": "9ee729de-9eff-43a5-9e93-88b9bf65477e",
+          "versionGuid": "0a854b16-563b-487f-879e-f372a5ba2df2",
+          "versionState": "InWork",
+          "isDefault": false,
+          "contentSha256": "0bc95257f2f55fa9c0612094af50d2c7d4a63f595e392d12b4368b31dbeaf261",
+          "members": [
+            "ProbeOriginal"
+          ],
+          "children": [],
+          "error": null,
+          "name": "PR245Native_Matrix26c_Oafaba2e2a1AFB",
+          "kind": "FB",
+          "actualKind": "FB",
+          "path": "PLC_1/Blocks/PR245Native_Matrix26c_Gafaba2e2a1/PR245Native_Matrix26c_Oafaba2e2a1AFB",
+          "siblings": [
+            {
+              "name": "PR245Native_Matrix26c_Oafaba2e2a1AFB",
+              "kind": "FB"
+            }
+          ],
+          "siblingsComplete": true,
+          "contentReadBackComplete": true,
+          "exportFile": "<repo>\\TestResults\\plc-native-library-instance-behavior-20261128\\remaining-6-c\\native\\cases\\D-FB-InWork\\observe-00013-PR245Native_Matrix26c_Oafaba2e2a1AFB.xml"
+        },
+        "afterImmediate": {
+          "complete": true,
+          "exists": true,
+          "markerPresent": false,
+          "linked": true,
+          "typeGuid": "9ee729de-9eff-43a5-9e93-88b9bf65477e",
+          "versionGuid": "0a854b16-563b-487f-879e-f372a5ba2df2",
+          "versionState": "InWork",
+          "isDefault": false,
+          "contentSha256": "a1ae911ea53f05000203e562a1c9ae0b829c76dcf41430d25a5d97772bd544d9",
+          "members": [
+            "ProbeOriginal"
+          ],
+          "children": [],
+          "error": null,
+          "name": "PR245Native_Matrix26c_Oafaba2e2a1AFB",
+          "kind": "FB",
+          "actualKind": "FB",
+          "path": "PLC_1/Blocks/PR245Native_Matrix26c_Gafaba2e2a1/PR245Native_Matrix26c_Oafaba2e2a1AFB",
+          "siblings": [
+            {
+              "name": "PR245Native_Matrix26c_Oafaba2e2a1AFB",
+              "kind": "FB"
+            }
+          ],
+          "siblingsComplete": true,
+          "contentReadBackComplete": true,
+          "exportFile": "<repo>\\TestResults\\plc-native-library-instance-behavior-20261128\\remaining-6-c\\native\\cases\\D-FB-InWork\\observe-00015-PR245Native_Matrix26c_Oafaba2e2a1AFB.xml"
+        },
+        "afterDiagnostic": null,
+        "diagnosticCompile": null,
+        "readBackStage": "immediate",
+        "after": {
+          "complete": true,
+          "exists": true,
+          "markerPresent": false,
+          "linked": true,
+          "typeGuid": "9ee729de-9eff-43a5-9e93-88b9bf65477e",
+          "versionGuid": "0a854b16-563b-487f-879e-f372a5ba2df2",
+          "versionState": "InWork",
+          "isDefault": false,
+          "contentSha256": "a1ae911ea53f05000203e562a1c9ae0b829c76dcf41430d25a5d97772bd544d9",
+          "members": [
+            "ProbeOriginal"
+          ],
+          "children": [],
+          "error": null,
+          "name": "PR245Native_Matrix26c_Oafaba2e2a1AFB",
+          "kind": "FB",
+          "actualKind": "FB",
+          "path": "PLC_1/Blocks/PR245Native_Matrix26c_Gafaba2e2a1/PR245Native_Matrix26c_Oafaba2e2a1AFB",
+          "siblings": [
+            {
+              "name": "PR245Native_Matrix26c_Oafaba2e2a1AFB",
+              "kind": "FB"
+            }
+          ],
+          "siblingsComplete": true,
+          "contentReadBackComplete": true,
+          "exportFile": "<repo>\\TestResults\\plc-native-library-instance-behavior-20261128\\remaining-6-c\\native\\cases\\D-FB-InWork\\observe-00015-PR245Native_Matrix26c_Oafaba2e2a1AFB.xml"
+        },
+        "ownedBefore": {
+          "complete": true,
+          "objects": [
+            {
+              "linked": true,
+              "typeGuid": "9ee729de-9eff-43a5-9e93-88b9bf65477e",
+              "versionGuid": "0a854b16-563b-487f-879e-f372a5ba2df2",
+              "versionState": "InWork",
+              "isDefault": false,
+              "name": "PR245Native_Matrix26c_Oafaba2e2a1AFB",
+              "path": "PLC_1/Blocks/PR245Native_Matrix26c_Gafaba2e2a1/PR245Native_Matrix26c_Oafaba2e2a1AFB",
+              "kind": "FB"
+            },
+            {
+              "linked": true,
+              "typeGuid": "73d48adb-0d8f-4544-8623-146c53ca41e3",
+              "versionGuid": "b4dff61b-495f-42f7-b7d4-49ee80786fbe",
+              "versionState": "InWork",
+              "isDefault": false,
+              "name": "PR245Native_Matrix26c_O9aa9dac5caAUDT",
+              "path": "PLC_1/Types/PR245Native_Matrix26c_G9aa9dac5ca/PR245Native_Matrix26c_O9aa9dac5caAUDT",
+              "kind": "PlcStruct"
+            },
+            {
+              "linked": true,
+              "typeGuid": "6faf5706-99cc-4712-ab15-51181a8abf65",
+              "versionGuid": "e98701a8-ed48-4c13-8625-217cdb7abb05",
+              "versionState": "InWork",
+              "isDefault": false,
+              "name": "PR245Native_Matrix26c_Ob3a8458573AUDT",
+              "path": "PLC_1/Types/PR245Native_Matrix26c_Gb3a8458573/PR245Native_Matrix26c_Ob3a8458573AUDT",
+              "kind": "PlcStruct"
+            }
+          ],
+          "sources": [],
+          "projectTypes": {
+            "path": "ProjectLibrary/PR245Native_Matrix26c_Types",
+            "types": [
+              {
+                "name": "PR245Native_Matrix26c_O9aa9dac5caAUDT",
+                "guid": "73d48adb-0d8f-4544-8623-146c53ca41e3",
+                "versions": [
+                  {
+                    "guid": "b4dff61b-495f-42f7-b7d4-49ee80786fbe",
+                    "number": "0.0.1",
+                    "state": "InWork",
+                    "isDefault": false
+                  }
+                ]
+              },
+              {
+                "name": "PR245Native_Matrix26c_Oafaba2e2a1AFB",
+                "guid": "9ee729de-9eff-43a5-9e93-88b9bf65477e",
+                "versions": [
+                  {
+                    "guid": "0a854b16-563b-487f-879e-f372a5ba2df2",
+                    "number": "0.0.1",
+                    "state": "InWork",
+                    "isDefault": false
+                  }
+                ]
+              },
+              {
+                "name": "PR245Native_Matrix26c_Ob3a8458573AUDT",
+                "guid": "6faf5706-99cc-4712-ab15-51181a8abf65",
+                "versions": [
+                  {
+                    "guid": "e98701a8-ed48-4c13-8625-217cdb7abb05",
+                    "number": "0.0.1",
+                    "state": "InWork",
+                    "isDefault": false
+                  }
+                ]
+              }
+            ],
+            "folders": []
+          }
+        },
+        "ownedAfter": {
+          "complete": true,
+          "objects": [
+            {
+              "linked": true,
+              "typeGuid": "9ee729de-9eff-43a5-9e93-88b9bf65477e",
+              "versionGuid": "0a854b16-563b-487f-879e-f372a5ba2df2",
+              "versionState": "InWork",
+              "isDefault": false,
+              "name": "PR245Native_Matrix26c_Oafaba2e2a1AFB",
+              "path": "PLC_1/Blocks/PR245Native_Matrix26c_Gafaba2e2a1/PR245Native_Matrix26c_Oafaba2e2a1AFB",
+              "kind": "FB"
+            },
+            {
+              "linked": true,
+              "typeGuid": "73d48adb-0d8f-4544-8623-146c53ca41e3",
+              "versionGuid": "b4dff61b-495f-42f7-b7d4-49ee80786fbe",
+              "versionState": "InWork",
+              "isDefault": false,
+              "name": "PR245Native_Matrix26c_O9aa9dac5caAUDT",
+              "path": "PLC_1/Types/PR245Native_Matrix26c_G9aa9dac5ca/PR245Native_Matrix26c_O9aa9dac5caAUDT",
+              "kind": "PlcStruct"
+            },
+            {
+              "linked": true,
+              "typeGuid": "6faf5706-99cc-4712-ab15-51181a8abf65",
+              "versionGuid": "e98701a8-ed48-4c13-8625-217cdb7abb05",
+              "versionState": "InWork",
+              "isDefault": false,
+              "name": "PR245Native_Matrix26c_Ob3a8458573AUDT",
+              "path": "PLC_1/Types/PR245Native_Matrix26c_Gb3a8458573/PR245Native_Matrix26c_Ob3a8458573AUDT",
+              "kind": "PlcStruct"
+            }
+          ],
+          "sources": [],
+          "projectTypes": {
+            "path": "ProjectLibrary/PR245Native_Matrix26c_Types",
+            "types": [
+              {
+                "name": "PR245Native_Matrix26c_O9aa9dac5caAUDT",
+                "guid": "73d48adb-0d8f-4544-8623-146c53ca41e3",
+                "versions": [
+                  {
+                    "guid": "b4dff61b-495f-42f7-b7d4-49ee80786fbe",
+                    "number": "0.0.1",
+                    "state": "InWork",
+                    "isDefault": false
+                  }
+                ]
+              },
+              {
+                "name": "PR245Native_Matrix26c_Oafaba2e2a1AFB",
+                "guid": "9ee729de-9eff-43a5-9e93-88b9bf65477e",
+                "versions": [
+                  {
+                    "guid": "0a854b16-563b-487f-879e-f372a5ba2df2",
+                    "number": "0.0.1",
+                    "state": "InWork",
+                    "isDefault": false
+                  }
+                ]
+              },
+              {
+                "name": "PR245Native_Matrix26c_Ob3a8458573AUDT",
+                "guid": "6faf5706-99cc-4712-ab15-51181a8abf65",
+                "versions": [
+                  {
+                    "guid": "e98701a8-ed48-4c13-8625-217cdb7abb05",
+                    "number": "0.0.1",
+                    "state": "InWork",
+                    "isDefault": false
+                  }
+                ]
+              }
+            ],
+            "folders": []
+          }
+        },
+        "readBackComplete": true,
+        "intendedChangeApplied": false,
+        "nativeResult": null,
+        "nativeResultState": null,
+        "nativeReportedFailure": null,
+        "nativeMessages": null,
+        "generatedObjects": null,
+        "ownedInventoryChanged": false,
+        "postProcessingErrors": [],
+        "compileReceipts": [
+          {
+            "stage": "prepare-before-conversion",
+            "state": "Success",
+            "errors": 0,
+            "warnings": 0,
+            "exactTargetOnly": false
+          },
+          {
+            "stage": "prepare-linked",
+            "state": "Success",
+            "errors": 0,
+            "warnings": 0,
+            "exactTargetOnly": false
+          }
+        ],
+        "tempSourceCleanup": [
+          {
+            "name": "PR245Native_Matrix26c_S936b8da735fd",
+            "requestFile": "<repo>\\TestResults\\plc-native-library-instance-behavior-20261128\\remaining-6-c\\native\\cases\\D-FB-InWork\\prepare-PR245Native_Matrix26c_Oafaba2e2a1AFB.scl",
+            "deleted": true,
+            "error": null,
+            "candidate": false,
+            "transaction": "none (production source cleanup parity)"
+          }
+        ],
+        "confirmationEvents": [],
+        "helperDeclinedConfirmation": false,
+        "unexpectedConfirmation": false,
+        "nestedGroup": null,
+        "knownSources": [
+          "PR245Native_Matrix26c_S936b8da735fd"
+        ],
+        "collateralNames": [],
+        "cleaned": false
+      },
+      "harnessAssessment": {
+        "classification": "native_refusal",
+        "stop": false,
+        "nativeOutcome": "exception",
+        "confirmationOutcome": "not_observed",
+        "postconditionOutcome": "intended_change_absent",
+        "claimScope": "requested_postcondition_only",
+        "semanticFieldsChanged": false,
+        "changedFields": [],
+        "exportHashChanged": true,
+        "reason": "The native API reported failure and fresh observations show the requested change absent; this is not a total zero-change claim."
+      }
+    },
+    {
+      "definition": {
+        "caseId": "D-FC-InWork",
+        "kind": "FC",
+        "state": "InWork",
+        "route": "xml",
+        "operation": "delete",
+        "language": "SCL",
+        "inWorkSetup": "initial",
+        "optional": false
+      },
+      "preparation": {
+        "prepared": true,
+        "supported": true,
+        "preparationPath": "fresh-source->compile->project-type-conversion->compile",
+        "preparationMutationOccurred": true,
+        "targets": [
+          {
+            "name": "PR245Native_Matrix26c_Oc6115f2129AFC",
+            "kind": "FC",
+            "state": "InWork",
+            "nested": false,
+            "typeGuid": "1414f553-1cab-4d7d-ace5-2abfb46efcaf",
+            "typeDeleted": false
+          }
+        ],
+        "compileReceipts": [
+          {
+            "stage": "prepare-before-conversion",
+            "state": "Success",
+            "errors": 0,
+            "warnings": 0,
+            "exactTargetOnly": false
+          },
+          {
+            "stage": "prepare-linked",
+            "state": "Success",
+            "errors": 0,
+            "warnings": 0,
+            "exactTargetOnly": false
+          }
+        ],
+        "tempSourceCleanup": [
+          {
+            "name": "PR245Native_Matrix26c_S66a22c5840f1",
+            "requestFile": "<repo>\\TestResults\\plc-native-library-instance-behavior-20261128\\remaining-6-c\\native\\cases\\D-FC-InWork\\prepare-PR245Native_Matrix26c_Oc6115f2129AFC.scl",
+            "deleted": true,
+            "error": null,
+            "candidate": false,
+            "transaction": "none (production source cleanup parity)"
+          }
+        ]
+      },
+      "native": {
+        "caseId": "D-FC-InWork",
+        "kind": "FC",
+        "state": "InWork",
+        "route": "xml",
+        "operation": "delete",
+        "language": "SCL",
+        "inWorkSetup": "initial",
+        "preparationPath": "fresh-source->compile->project-type-conversion->compile",
+        "groupPattern": "plain",
+        "attemptedMarker": "ProbeAdded_c6115f2129",
+        "intendedChangeKind": "memberAdded",
+        "plc": "PLC_1",
+        "group": "PR245Native_Matrix26c_Gc6115f2129",
+        "targets": [
+          {
+            "name": "PR245Native_Matrix26c_Oc6115f2129AFC",
+            "kind": "FC",
+            "state": "InWork",
+            "nested": false,
+            "typeGuid": "1414f553-1cab-4d7d-ace5-2abfb46efcaf",
+            "typeDeleted": false
+          }
+        ],
+        "payload": null,
+        "documents": null,
+        "candidateAttempted": true,
+        "prepared": true,
+        "nativeAttempted": true,
+        "nativeReturned": false,
+        "nativeError": {
+          "type": "Siemens.Engineering.EngineeringTargetInvocationException",
+          "message": "Error when calling method 'Delete' of type 'Siemens.Engineering.SW.Blocks.FC'.",
+          "chain": [
+            {
+              "type": "Siemens.Engineering.EngineeringTargetInvocationException",
+              "hresult": -2146233088,
+              "message": "Error when calling method 'Delete' of type 'Siemens.Engineering.SW.Blocks.FC'."
+            }
+          ]
+        },
+        "portalLost": false,
+        "mutationMayHaveOccurred": true,
+        "candidateTransaction": "none (production mutation parity)",
+        "before": {
+          "complete": true,
+          "exists": true,
+          "markerPresent": false,
+          "linked": true,
+          "typeGuid": "1414f553-1cab-4d7d-ace5-2abfb46efcaf",
+          "versionGuid": "b5b029fa-4ed3-4521-a987-ae348da5c120",
+          "versionState": "InWork",
+          "isDefault": false,
+          "contentSha256": "566c1b324bc31527749678844205103f1d20e9ba8a18a3361e126363180e70df",
+          "members": [
+            "ProbeOriginal",
+            "Ret_Val"
+          ],
+          "children": [],
+          "error": null,
+          "name": "PR245Native_Matrix26c_Oc6115f2129AFC",
+          "kind": "FC",
+          "actualKind": "FC",
+          "path": "PLC_1/Blocks/PR245Native_Matrix26c_Gc6115f2129/PR245Native_Matrix26c_Oc6115f2129AFC",
+          "siblings": [
+            {
+              "name": "PR245Native_Matrix26c_Oc6115f2129AFC",
+              "kind": "FC"
+            }
+          ],
+          "siblingsComplete": true,
+          "contentReadBackComplete": true,
+          "exportFile": "<repo>\\TestResults\\plc-native-library-instance-behavior-20261128\\remaining-6-c\\native\\cases\\D-FC-InWork\\observe-00018-PR245Native_Matrix26c_Oc6115f2129AFC.xml"
+        },
+        "afterImmediate": {
+          "complete": true,
+          "exists": true,
+          "markerPresent": false,
+          "linked": true,
+          "typeGuid": "1414f553-1cab-4d7d-ace5-2abfb46efcaf",
+          "versionGuid": "b5b029fa-4ed3-4521-a987-ae348da5c120",
+          "versionState": "InWork",
+          "isDefault": false,
+          "contentSha256": "681d396d887fc5621b005e0dc57d20d2e48567e3fb9238d2c318d7d38cda9eff",
+          "members": [
+            "ProbeOriginal",
+            "Ret_Val"
+          ],
+          "children": [],
+          "error": null,
+          "name": "PR245Native_Matrix26c_Oc6115f2129AFC",
+          "kind": "FC",
+          "actualKind": "FC",
+          "path": "PLC_1/Blocks/PR245Native_Matrix26c_Gc6115f2129/PR245Native_Matrix26c_Oc6115f2129AFC",
+          "siblings": [
+            {
+              "name": "PR245Native_Matrix26c_Oc6115f2129AFC",
+              "kind": "FC"
+            }
+          ],
+          "siblingsComplete": true,
+          "contentReadBackComplete": true,
+          "exportFile": "<repo>\\TestResults\\plc-native-library-instance-behavior-20261128\\remaining-6-c\\native\\cases\\D-FC-InWork\\observe-00020-PR245Native_Matrix26c_Oc6115f2129AFC.xml"
+        },
+        "afterDiagnostic": null,
+        "diagnosticCompile": null,
+        "readBackStage": "immediate",
+        "after": {
+          "complete": true,
+          "exists": true,
+          "markerPresent": false,
+          "linked": true,
+          "typeGuid": "1414f553-1cab-4d7d-ace5-2abfb46efcaf",
+          "versionGuid": "b5b029fa-4ed3-4521-a987-ae348da5c120",
+          "versionState": "InWork",
+          "isDefault": false,
+          "contentSha256": "681d396d887fc5621b005e0dc57d20d2e48567e3fb9238d2c318d7d38cda9eff",
+          "members": [
+            "ProbeOriginal",
+            "Ret_Val"
+          ],
+          "children": [],
+          "error": null,
+          "name": "PR245Native_Matrix26c_Oc6115f2129AFC",
+          "kind": "FC",
+          "actualKind": "FC",
+          "path": "PLC_1/Blocks/PR245Native_Matrix26c_Gc6115f2129/PR245Native_Matrix26c_Oc6115f2129AFC",
+          "siblings": [
+            {
+              "name": "PR245Native_Matrix26c_Oc6115f2129AFC",
+              "kind": "FC"
+            }
+          ],
+          "siblingsComplete": true,
+          "contentReadBackComplete": true,
+          "exportFile": "<repo>\\TestResults\\plc-native-library-instance-behavior-20261128\\remaining-6-c\\native\\cases\\D-FC-InWork\\observe-00020-PR245Native_Matrix26c_Oc6115f2129AFC.xml"
+        },
+        "ownedBefore": {
+          "complete": true,
+          "objects": [
+            {
+              "linked": true,
+              "typeGuid": "9ee729de-9eff-43a5-9e93-88b9bf65477e",
+              "versionGuid": "0a854b16-563b-487f-879e-f372a5ba2df2",
+              "versionState": "InWork",
+              "isDefault": false,
+              "name": "PR245Native_Matrix26c_Oafaba2e2a1AFB",
+              "path": "PLC_1/Blocks/PR245Native_Matrix26c_Gafaba2e2a1/PR245Native_Matrix26c_Oafaba2e2a1AFB",
+              "kind": "FB"
+            },
+            {
+              "linked": true,
+              "typeGuid": "1414f553-1cab-4d7d-ace5-2abfb46efcaf",
+              "versionGuid": "b5b029fa-4ed3-4521-a987-ae348da5c120",
+              "versionState": "InWork",
+              "isDefault": false,
+              "name": "PR245Native_Matrix26c_Oc6115f2129AFC",
+              "path": "PLC_1/Blocks/PR245Native_Matrix26c_Gc6115f2129/PR245Native_Matrix26c_Oc6115f2129AFC",
+              "kind": "FC"
+            },
+            {
+              "linked": true,
+              "typeGuid": "73d48adb-0d8f-4544-8623-146c53ca41e3",
+              "versionGuid": "b4dff61b-495f-42f7-b7d4-49ee80786fbe",
+              "versionState": "InWork",
+              "isDefault": false,
+              "name": "PR245Native_Matrix26c_O9aa9dac5caAUDT",
+              "path": "PLC_1/Types/PR245Native_Matrix26c_G9aa9dac5ca/PR245Native_Matrix26c_O9aa9dac5caAUDT",
+              "kind": "PlcStruct"
+            },
+            {
+              "linked": true,
+              "typeGuid": "6faf5706-99cc-4712-ab15-51181a8abf65",
+              "versionGuid": "e98701a8-ed48-4c13-8625-217cdb7abb05",
+              "versionState": "InWork",
+              "isDefault": false,
+              "name": "PR245Native_Matrix26c_Ob3a8458573AUDT",
+              "path": "PLC_1/Types/PR245Native_Matrix26c_Gb3a8458573/PR245Native_Matrix26c_Ob3a8458573AUDT",
+              "kind": "PlcStruct"
+            }
+          ],
+          "sources": [],
+          "projectTypes": {
+            "path": "ProjectLibrary/PR245Native_Matrix26c_Types",
+            "types": [
+              {
+                "name": "PR245Native_Matrix26c_O9aa9dac5caAUDT",
+                "guid": "73d48adb-0d8f-4544-8623-146c53ca41e3",
+                "versions": [
+                  {
+                    "guid": "b4dff61b-495f-42f7-b7d4-49ee80786fbe",
+                    "number": "0.0.1",
+                    "state": "InWork",
+                    "isDefault": false
+                  }
+                ]
+              },
+              {
+                "name": "PR245Native_Matrix26c_Oafaba2e2a1AFB",
+                "guid": "9ee729de-9eff-43a5-9e93-88b9bf65477e",
+                "versions": [
+                  {
+                    "guid": "0a854b16-563b-487f-879e-f372a5ba2df2",
+                    "number": "0.0.1",
+                    "state": "InWork",
+                    "isDefault": false
+                  }
+                ]
+              },
+              {
+                "name": "PR245Native_Matrix26c_Ob3a8458573AUDT",
+                "guid": "6faf5706-99cc-4712-ab15-51181a8abf65",
+                "versions": [
+                  {
+                    "guid": "e98701a8-ed48-4c13-8625-217cdb7abb05",
+                    "number": "0.0.1",
+                    "state": "InWork",
+                    "isDefault": false
+                  }
+                ]
+              },
+              {
+                "name": "PR245Native_Matrix26c_Oc6115f2129AFC",
+                "guid": "1414f553-1cab-4d7d-ace5-2abfb46efcaf",
+                "versions": [
+                  {
+                    "guid": "b5b029fa-4ed3-4521-a987-ae348da5c120",
+                    "number": "0.0.1",
+                    "state": "InWork",
+                    "isDefault": false
+                  }
+                ]
+              }
+            ],
+            "folders": []
+          }
+        },
+        "ownedAfter": {
+          "complete": true,
+          "objects": [
+            {
+              "linked": true,
+              "typeGuid": "9ee729de-9eff-43a5-9e93-88b9bf65477e",
+              "versionGuid": "0a854b16-563b-487f-879e-f372a5ba2df2",
+              "versionState": "InWork",
+              "isDefault": false,
+              "name": "PR245Native_Matrix26c_Oafaba2e2a1AFB",
+              "path": "PLC_1/Blocks/PR245Native_Matrix26c_Gafaba2e2a1/PR245Native_Matrix26c_Oafaba2e2a1AFB",
+              "kind": "FB"
+            },
+            {
+              "linked": true,
+              "typeGuid": "1414f553-1cab-4d7d-ace5-2abfb46efcaf",
+              "versionGuid": "b5b029fa-4ed3-4521-a987-ae348da5c120",
+              "versionState": "InWork",
+              "isDefault": false,
+              "name": "PR245Native_Matrix26c_Oc6115f2129AFC",
+              "path": "PLC_1/Blocks/PR245Native_Matrix26c_Gc6115f2129/PR245Native_Matrix26c_Oc6115f2129AFC",
+              "kind": "FC"
+            },
+            {
+              "linked": true,
+              "typeGuid": "73d48adb-0d8f-4544-8623-146c53ca41e3",
+              "versionGuid": "b4dff61b-495f-42f7-b7d4-49ee80786fbe",
+              "versionState": "InWork",
+              "isDefault": false,
+              "name": "PR245Native_Matrix26c_O9aa9dac5caAUDT",
+              "path": "PLC_1/Types/PR245Native_Matrix26c_G9aa9dac5ca/PR245Native_Matrix26c_O9aa9dac5caAUDT",
+              "kind": "PlcStruct"
+            },
+            {
+              "linked": true,
+              "typeGuid": "6faf5706-99cc-4712-ab15-51181a8abf65",
+              "versionGuid": "e98701a8-ed48-4c13-8625-217cdb7abb05",
+              "versionState": "InWork",
+              "isDefault": false,
+              "name": "PR245Native_Matrix26c_Ob3a8458573AUDT",
+              "path": "PLC_1/Types/PR245Native_Matrix26c_Gb3a8458573/PR245Native_Matrix26c_Ob3a8458573AUDT",
+              "kind": "PlcStruct"
+            }
+          ],
+          "sources": [],
+          "projectTypes": {
+            "path": "ProjectLibrary/PR245Native_Matrix26c_Types",
+            "types": [
+              {
+                "name": "PR245Native_Matrix26c_O9aa9dac5caAUDT",
+                "guid": "73d48adb-0d8f-4544-8623-146c53ca41e3",
+                "versions": [
+                  {
+                    "guid": "b4dff61b-495f-42f7-b7d4-49ee80786fbe",
+                    "number": "0.0.1",
+                    "state": "InWork",
+                    "isDefault": false
+                  }
+                ]
+              },
+              {
+                "name": "PR245Native_Matrix26c_Oafaba2e2a1AFB",
+                "guid": "9ee729de-9eff-43a5-9e93-88b9bf65477e",
+                "versions": [
+                  {
+                    "guid": "0a854b16-563b-487f-879e-f372a5ba2df2",
+                    "number": "0.0.1",
+                    "state": "InWork",
+                    "isDefault": false
+                  }
+                ]
+              },
+              {
+                "name": "PR245Native_Matrix26c_Ob3a8458573AUDT",
+                "guid": "6faf5706-99cc-4712-ab15-51181a8abf65",
+                "versions": [
+                  {
+                    "guid": "e98701a8-ed48-4c13-8625-217cdb7abb05",
+                    "number": "0.0.1",
+                    "state": "InWork",
+                    "isDefault": false
+                  }
+                ]
+              },
+              {
+                "name": "PR245Native_Matrix26c_Oc6115f2129AFC",
+                "guid": "1414f553-1cab-4d7d-ace5-2abfb46efcaf",
+                "versions": [
+                  {
+                    "guid": "b5b029fa-4ed3-4521-a987-ae348da5c120",
+                    "number": "0.0.1",
+                    "state": "InWork",
+                    "isDefault": false
+                  }
+                ]
+              }
+            ],
+            "folders": []
+          }
+        },
+        "readBackComplete": true,
+        "intendedChangeApplied": false,
+        "nativeResult": null,
+        "nativeResultState": null,
+        "nativeReportedFailure": null,
+        "nativeMessages": null,
+        "generatedObjects": null,
+        "ownedInventoryChanged": false,
+        "postProcessingErrors": [],
+        "compileReceipts": [
+          {
+            "stage": "prepare-before-conversion",
+            "state": "Success",
+            "errors": 0,
+            "warnings": 0,
+            "exactTargetOnly": false
+          },
+          {
+            "stage": "prepare-linked",
+            "state": "Success",
+            "errors": 0,
+            "warnings": 0,
+            "exactTargetOnly": false
+          }
+        ],
+        "tempSourceCleanup": [
+          {
+            "name": "PR245Native_Matrix26c_S66a22c5840f1",
+            "requestFile": "<repo>\\TestResults\\plc-native-library-instance-behavior-20261128\\remaining-6-c\\native\\cases\\D-FC-InWork\\prepare-PR245Native_Matrix26c_Oc6115f2129AFC.scl",
+            "deleted": true,
+            "error": null,
+            "candidate": false,
+            "transaction": "none (production source cleanup parity)"
+          }
+        ],
+        "confirmationEvents": [],
+        "helperDeclinedConfirmation": false,
+        "unexpectedConfirmation": false,
+        "nestedGroup": null,
+        "knownSources": [
+          "PR245Native_Matrix26c_S66a22c5840f1"
+        ],
+        "collateralNames": [],
+        "cleaned": false
+      },
+      "harnessAssessment": {
+        "classification": "native_refusal",
+        "stop": false,
+        "nativeOutcome": "exception",
+        "confirmationOutcome": "not_observed",
+        "postconditionOutcome": "intended_change_absent",
+        "claimScope": "requested_postcondition_only",
+        "semanticFieldsChanged": false,
+        "changedFields": [],
+        "exportHashChanged": true,
+        "reason": "The native API reported failure and fresh observations show the requested change absent; this is not a total zero-change claim."
+      }
+    },
+    {
+      "definition": {
+        "caseId": "G-InWorkFB",
+        "kind": "FB",
+        "state": "InWork",
+        "route": "xml",
+        "operation": "delete_group",
+        "language": "SCL",
+        "inWorkSetup": "initial",
+        "optional": false,
+        "groupPattern": "inWorkFB"
+      },
+      "preparation": {
+        "prepared": true,
+        "supported": true,
+        "preparationPath": "fresh-source->compile->project-type-conversion->compile",
+        "preparationMutationOccurred": true,
+        "targets": [
+          {
+            "name": "PR245Native_Matrix26c_O581634dbc2AFB",
+            "kind": "FB",
+            "state": "plain",
+            "nested": false,
+            "typeGuid": null,
+            "typeDeleted": false
+          },
+          {
+            "name": "PR245Native_Matrix26c_O581634dbc2BFC",
+            "kind": "FC",
+            "state": "Committed",
+            "nested": false,
+            "typeGuid": "94129769-c4a5-4440-bfc2-2fbca0f8a0e4",
+            "typeDeleted": false
+          },
+          {
+            "name": "PR245Native_Matrix26c_O581634dbc2CFB",
+            "kind": "FB",
+            "state": "InWork",
+            "nested": true,
+            "typeGuid": "c1c2e393-09ff-419c-a8b1-8292d2591e0c",
+            "typeDeleted": false
+          }
+        ],
+        "compileReceipts": [
+          {
+            "stage": "prepare-before-conversion",
+            "state": "Success",
+            "errors": 0,
+            "warnings": 0,
+            "exactTargetOnly": false
+          },
+          {
+            "stage": "prepare-before-conversion",
+            "state": "Success",
+            "errors": 0,
+            "warnings": 0,
+            "exactTargetOnly": false
+          },
+          {
+            "stage": "prepare-linked",
+            "state": "Success",
+            "errors": 0,
+            "warnings": 0,
+            "exactTargetOnly": false
+          },
+          {
+            "stage": "prepare-released",
+            "state": "Success",
+            "errors": 0,
+            "warnings": 0,
+            "exactTargetOnly": false
+          },
+          {
+            "stage": "prepare-before-conversion",
+            "state": "Success",
+            "errors": 0,
+            "warnings": 0,
+            "exactTargetOnly": false
+          },
+          {
+            "stage": "prepare-linked",
+            "state": "Success",
+            "errors": 0,
+            "warnings": 0,
+            "exactTargetOnly": false
+          }
+        ],
+        "tempSourceCleanup": [
+          {
+            "name": "PR245Native_Matrix26c_S3f75d86fbd3d",
+            "requestFile": "<repo>\\TestResults\\plc-native-library-instance-behavior-20261128\\remaining-6-c\\native\\cases\\G-InWorkFB\\prepare-PR245Native_Matrix26c_O581634dbc2AFB.scl",
+            "deleted": true,
+            "error": null,
+            "candidate": false,
+            "transaction": "none (production source cleanup parity)"
+          },
+          {
+            "name": "PR245Native_Matrix26c_Sc16ef176af6d",
+            "requestFile": "<repo>\\TestResults\\plc-native-library-instance-behavior-20261128\\remaining-6-c\\native\\cases\\G-InWorkFB\\prepare-PR245Native_Matrix26c_O581634dbc2BFC.scl",
+            "deleted": true,
+            "error": null,
+            "candidate": false,
+            "transaction": "none (production source cleanup parity)"
+          },
+          {
+            "name": "PR245Native_Matrix26c_Se3d64f5b55d5",
+            "requestFile": "<repo>\\TestResults\\plc-native-library-instance-behavior-20261128\\remaining-6-c\\native\\cases\\G-InWorkFB\\prepare-PR245Native_Matrix26c_O581634dbc2CFB.scl",
+            "deleted": true,
+            "error": null,
+            "candidate": false,
+            "transaction": "none (production source cleanup parity)"
+          }
+        ]
+      },
+      "native": {
+        "caseId": "G-InWorkFB",
+        "kind": "FB",
+        "state": "InWork",
+        "route": "xml",
+        "operation": "delete_group",
+        "language": "SCL",
+        "inWorkSetup": "initial",
+        "preparationPath": "fresh-source->compile->project-type-conversion->compile",
+        "groupPattern": "inWorkFB",
+        "attemptedMarker": "ProbeAdded_581634dbc2",
+        "intendedChangeKind": "memberAdded",
+        "plc": "PLC_1",
+        "group": "PR245Native_Matrix26c_G581634dbc2",
+        "targets": [
+          {
+            "name": "PR245Native_Matrix26c_O581634dbc2AFB",
+            "kind": "FB",
+            "state": "plain",
+            "nested": false,
+            "typeGuid": null,
+            "typeDeleted": false
+          },
+          {
+            "name": "PR245Native_Matrix26c_O581634dbc2BFC",
+            "kind": "FC",
+            "state": "Committed",
+            "nested": false,
+            "typeGuid": "94129769-c4a5-4440-bfc2-2fbca0f8a0e4",
+            "typeDeleted": false
+          },
+          {
+            "name": "PR245Native_Matrix26c_O581634dbc2CFB",
+            "kind": "FB",
+            "state": "InWork",
+            "nested": true,
+            "typeGuid": "c1c2e393-09ff-419c-a8b1-8292d2591e0c",
+            "typeDeleted": false
+          }
+        ],
+        "payload": null,
+        "documents": null,
+        "candidateAttempted": true,
+        "prepared": true,
+        "nativeAttempted": true,
+        "nativeReturned": false,
+        "nativeError": {
+          "type": "Siemens.Engineering.EngineeringTargetInvocationException",
+          "message": "Error when calling method 'Delete' of type 'Siemens.Engineering.SW.Blocks.PlcBlockUserGroup'.",
+          "chain": [
+            {
+              "type": "Siemens.Engineering.EngineeringTargetInvocationException",
+              "hresult": -2146233088,
+              "message": "Error when calling method 'Delete' of type 'Siemens.Engineering.SW.Blocks.PlcBlockUserGroup'."
+            }
+          ]
+        },
+        "portalLost": false,
+        "mutationMayHaveOccurred": true,
+        "candidateTransaction": "none (production mutation parity)",
+        "before": {
+          "complete": true,
+          "exists": true,
+          "markerPresent": false,
+          "linked": null,
+          "typeGuid": null,
+          "versionGuid": null,
+          "versionState": null,
+          "isDefault": null,
+          "contentSha256": null,
+          "members": [
+            "PR245Native_Matrix26c_O581634dbc2AFB",
+            "PR245Native_Matrix26c_O581634dbc2BFC",
+            "PR245Native_Matrix26c_O581634dbc2CFB"
+          ],
+          "children": [
+            {
+              "complete": true,
+              "exists": true,
+              "markerPresent": false,
+              "linked": false,
+              "typeGuid": null,
+              "versionGuid": null,
+              "versionState": null,
+              "isDefault": null,
+              "contentSha256": "6440df8a261f369d7803e003840e8ce99666cabb968e1306d19f119d2895412e",
+              "members": [
+                "ProbeOriginal"
+              ],
+              "children": [],
+              "error": null,
+              "name": "PR245Native_Matrix26c_O581634dbc2AFB",
+              "kind": "FB",
+              "actualKind": "FB",
+              "path": "PLC_1/Blocks/PR245Native_Matrix26c_G581634dbc2/PR245Native_Matrix26c_O581634dbc2AFB",
+              "siblings": [
+                {
+                  "name": "PR245Native_Matrix26c_O581634dbc2AFB",
+                  "kind": "FB"
+                },
+                {
+                  "name": "PR245Native_Matrix26c_O581634dbc2BFC",
+                  "kind": "FC"
+                }
+              ],
+              "siblingsComplete": true,
+              "contentReadBackComplete": true,
+              "exportFile": "<repo>\\TestResults\\plc-native-library-instance-behavior-20261128\\remaining-6-c\\native\\cases\\G-InWorkFB\\observe-00027-PR245Native_Matrix26c_O581634dbc2AFB.xml"
+            },
+            {
+              "complete": true,
+              "exists": true,
+              "markerPresent": false,
+              "linked": true,
+              "typeGuid": "94129769-c4a5-4440-bfc2-2fbca0f8a0e4",
+              "versionGuid": "a58dd528-d68d-4838-8be3-723b0553fa36",
+              "versionState": "Committed",
+              "isDefault": true,
+              "contentSha256": "ea33f68034fe59ae8956582a0a7ee7b86a78e5945d546639de09c3bb6c8b057a",
+              "members": [
+                "ProbeOriginal",
+                "Ret_Val"
+              ],
+              "children": [],
+              "error": null,
+              "name": "PR245Native_Matrix26c_O581634dbc2BFC",
+              "kind": "FC",
+              "actualKind": "FC",
+              "path": "PLC_1/Blocks/PR245Native_Matrix26c_G581634dbc2/PR245Native_Matrix26c_O581634dbc2BFC",
+              "siblings": [
+                {
+                  "name": "PR245Native_Matrix26c_O581634dbc2AFB",
+                  "kind": "FB"
+                },
+                {
+                  "name": "PR245Native_Matrix26c_O581634dbc2BFC",
+                  "kind": "FC"
+                }
+              ],
+              "siblingsComplete": true,
+              "contentReadBackComplete": true,
+              "exportFile": "<repo>\\TestResults\\plc-native-library-instance-behavior-20261128\\remaining-6-c\\native\\cases\\G-InWorkFB\\observe-00028-PR245Native_Matrix26c_O581634dbc2BFC.xml"
+            },
+            {
+              "complete": true,
+              "exists": true,
+              "markerPresent": false,
+              "linked": true,
+              "typeGuid": "c1c2e393-09ff-419c-a8b1-8292d2591e0c",
+              "versionGuid": "c883463d-f004-4dbc-85f5-596f75575d5d",
+              "versionState": "InWork",
+              "isDefault": false,
+              "contentSha256": "d17ecb8c3b70bad2961098cc6fbb44e02fd97e1a7c216e4a5a2577ffd076774b",
+              "members": [
+                "ProbeOriginal"
+              ],
+              "children": [],
+              "error": null,
+              "name": "PR245Native_Matrix26c_O581634dbc2CFB",
+              "kind": "FB",
+              "actualKind": "FB",
+              "path": "PLC_1/Blocks/PR245Native_Matrix26c_G581634dbc2/PR245Native_Matrix26c_N581634dbc2/PR245Native_Matrix26c_O581634dbc2CFB",
+              "siblings": [
+                {
+                  "name": "PR245Native_Matrix26c_O581634dbc2CFB",
+                  "kind": "FB"
+                }
+              ],
+              "siblingsComplete": true,
+              "contentReadBackComplete": true,
+              "exportFile": "<repo>\\TestResults\\plc-native-library-instance-behavior-20261128\\remaining-6-c\\native\\cases\\G-InWorkFB\\observe-00029-PR245Native_Matrix26c_O581634dbc2CFB.xml"
+            }
+          ],
+          "error": null,
+          "groupTree": {
+            "path": "PLC_1/Blocks/PR245Native_Matrix26c_G581634dbc2",
+            "blocks": [
+              {
+                "name": "PR245Native_Matrix26c_O581634dbc2AFB",
+                "kind": "FB"
+              },
+              {
+                "name": "PR245Native_Matrix26c_O581634dbc2BFC",
+                "kind": "FC"
+              }
+            ],
+            "groups": [
+              {
+                "path": "PLC_1/Blocks/PR245Native_Matrix26c_G581634dbc2/PR245Native_Matrix26c_N581634dbc2",
+                "blocks": [
+                  {
+                    "name": "PR245Native_Matrix26c_O581634dbc2CFB",
+                    "kind": "FB"
+                  }
+                ],
+                "groups": []
+              }
+            ]
+          }
+        },
+        "afterImmediate": {
+          "complete": true,
+          "exists": true,
+          "markerPresent": false,
+          "linked": null,
+          "typeGuid": null,
+          "versionGuid": null,
+          "versionState": null,
+          "isDefault": null,
+          "contentSha256": null,
+          "members": [
+            "PR245Native_Matrix26c_O581634dbc2AFB",
+            "PR245Native_Matrix26c_O581634dbc2BFC",
+            "PR245Native_Matrix26c_O581634dbc2CFB"
+          ],
+          "children": [
+            {
+              "complete": true,
+              "exists": true,
+              "markerPresent": false,
+              "linked": false,
+              "typeGuid": null,
+              "versionGuid": null,
+              "versionState": null,
+              "isDefault": null,
+              "contentSha256": "5eb9f5d8843eb97b6e7c4823e2f59a576f67a63e46288695315c1f7daf7afa2a",
+              "members": [
+                "ProbeOriginal"
+              ],
+              "children": [],
+              "error": null,
+              "name": "PR245Native_Matrix26c_O581634dbc2AFB",
+              "kind": "FB",
+              "actualKind": "FB",
+              "path": "PLC_1/Blocks/PR245Native_Matrix26c_G581634dbc2/PR245Native_Matrix26c_O581634dbc2AFB",
+              "siblings": [
+                {
+                  "name": "PR245Native_Matrix26c_O581634dbc2AFB",
+                  "kind": "FB"
+                },
+                {
+                  "name": "PR245Native_Matrix26c_O581634dbc2BFC",
+                  "kind": "FC"
+                }
+              ],
+              "siblingsComplete": true,
+              "contentReadBackComplete": true,
+              "exportFile": "<repo>\\TestResults\\plc-native-library-instance-behavior-20261128\\remaining-6-c\\native\\cases\\G-InWorkFB\\observe-00033-PR245Native_Matrix26c_O581634dbc2AFB.xml"
+            },
+            {
+              "complete": true,
+              "exists": true,
+              "markerPresent": false,
+              "linked": true,
+              "typeGuid": "94129769-c4a5-4440-bfc2-2fbca0f8a0e4",
+              "versionGuid": "a58dd528-d68d-4838-8be3-723b0553fa36",
+              "versionState": "Committed",
+              "isDefault": true,
+              "contentSha256": "faf3400f1ab4b12c8df0c5490151b86e0933fa71afc7f7f47ecf7b2df843a39a",
+              "members": [
+                "ProbeOriginal",
+                "Ret_Val"
+              ],
+              "children": [],
+              "error": null,
+              "name": "PR245Native_Matrix26c_O581634dbc2BFC",
+              "kind": "FC",
+              "actualKind": "FC",
+              "path": "PLC_1/Blocks/PR245Native_Matrix26c_G581634dbc2/PR245Native_Matrix26c_O581634dbc2BFC",
+              "siblings": [
+                {
+                  "name": "PR245Native_Matrix26c_O581634dbc2AFB",
+                  "kind": "FB"
+                },
+                {
+                  "name": "PR245Native_Matrix26c_O581634dbc2BFC",
+                  "kind": "FC"
+                }
+              ],
+              "siblingsComplete": true,
+              "contentReadBackComplete": true,
+              "exportFile": "<repo>\\TestResults\\plc-native-library-instance-behavior-20261128\\remaining-6-c\\native\\cases\\G-InWorkFB\\observe-00034-PR245Native_Matrix26c_O581634dbc2BFC.xml"
+            },
+            {
+              "complete": true,
+              "exists": true,
+              "markerPresent": false,
+              "linked": true,
+              "typeGuid": "c1c2e393-09ff-419c-a8b1-8292d2591e0c",
+              "versionGuid": "c883463d-f004-4dbc-85f5-596f75575d5d",
+              "versionState": "InWork",
+              "isDefault": false,
+              "contentSha256": "039856e2d1b0d91e11a5ff1d8021a2bf2dac20f82250b2233647910849ae0433",
+              "members": [
+                "ProbeOriginal"
+              ],
+              "children": [],
+              "error": null,
+              "name": "PR245Native_Matrix26c_O581634dbc2CFB",
+              "kind": "FB",
+              "actualKind": "FB",
+              "path": "PLC_1/Blocks/PR245Native_Matrix26c_G581634dbc2/PR245Native_Matrix26c_N581634dbc2/PR245Native_Matrix26c_O581634dbc2CFB",
+              "siblings": [
+                {
+                  "name": "PR245Native_Matrix26c_O581634dbc2CFB",
+                  "kind": "FB"
+                }
+              ],
+              "siblingsComplete": true,
+              "contentReadBackComplete": true,
+              "exportFile": "<repo>\\TestResults\\plc-native-library-instance-behavior-20261128\\remaining-6-c\\native\\cases\\G-InWorkFB\\observe-00035-PR245Native_Matrix26c_O581634dbc2CFB.xml"
+            }
+          ],
+          "error": null,
+          "groupTree": {
+            "path": "PLC_1/Blocks/PR245Native_Matrix26c_G581634dbc2",
+            "blocks": [
+              {
+                "name": "PR245Native_Matrix26c_O581634dbc2AFB",
+                "kind": "FB"
+              },
+              {
+                "name": "PR245Native_Matrix26c_O581634dbc2BFC",
+                "kind": "FC"
+              }
+            ],
+            "groups": [
+              {
+                "path": "PLC_1/Blocks/PR245Native_Matrix26c_G581634dbc2/PR245Native_Matrix26c_N581634dbc2",
+                "blocks": [
+                  {
+                    "name": "PR245Native_Matrix26c_O581634dbc2CFB",
+                    "kind": "FB"
+                  }
+                ],
+                "groups": []
+              }
+            ]
+          }
+        },
+        "afterDiagnostic": null,
+        "diagnosticCompile": null,
+        "readBackStage": "immediate",
+        "after": {
+          "complete": true,
+          "exists": true,
+          "markerPresent": false,
+          "linked": null,
+          "typeGuid": null,
+          "versionGuid": null,
+          "versionState": null,
+          "isDefault": null,
+          "contentSha256": null,
+          "members": [
+            "PR245Native_Matrix26c_O581634dbc2AFB",
+            "PR245Native_Matrix26c_O581634dbc2BFC",
+            "PR245Native_Matrix26c_O581634dbc2CFB"
+          ],
+          "children": [
+            {
+              "complete": true,
+              "exists": true,
+              "markerPresent": false,
+              "linked": false,
+              "typeGuid": null,
+              "versionGuid": null,
+              "versionState": null,
+              "isDefault": null,
+              "contentSha256": "5eb9f5d8843eb97b6e7c4823e2f59a576f67a63e46288695315c1f7daf7afa2a",
+              "members": [
+                "ProbeOriginal"
+              ],
+              "children": [],
+              "error": null,
+              "name": "PR245Native_Matrix26c_O581634dbc2AFB",
+              "kind": "FB",
+              "actualKind": "FB",
+              "path": "PLC_1/Blocks/PR245Native_Matrix26c_G581634dbc2/PR245Native_Matrix26c_O581634dbc2AFB",
+              "siblings": [
+                {
+                  "name": "PR245Native_Matrix26c_O581634dbc2AFB",
+                  "kind": "FB"
+                },
+                {
+                  "name": "PR245Native_Matrix26c_O581634dbc2BFC",
+                  "kind": "FC"
+                }
+              ],
+              "siblingsComplete": true,
+              "contentReadBackComplete": true,
+              "exportFile": "<repo>\\TestResults\\plc-native-library-instance-behavior-20261128\\remaining-6-c\\native\\cases\\G-InWorkFB\\observe-00033-PR245Native_Matrix26c_O581634dbc2AFB.xml"
+            },
+            {
+              "complete": true,
+              "exists": true,
+              "markerPresent": false,
+              "linked": true,
+              "typeGuid": "94129769-c4a5-4440-bfc2-2fbca0f8a0e4",
+              "versionGuid": "a58dd528-d68d-4838-8be3-723b0553fa36",
+              "versionState": "Committed",
+              "isDefault": true,
+              "contentSha256": "faf3400f1ab4b12c8df0c5490151b86e0933fa71afc7f7f47ecf7b2df843a39a",
+              "members": [
+                "ProbeOriginal",
+                "Ret_Val"
+              ],
+              "children": [],
+              "error": null,
+              "name": "PR245Native_Matrix26c_O581634dbc2BFC",
+              "kind": "FC",
+              "actualKind": "FC",
+              "path": "PLC_1/Blocks/PR245Native_Matrix26c_G581634dbc2/PR245Native_Matrix26c_O581634dbc2BFC",
+              "siblings": [
+                {
+                  "name": "PR245Native_Matrix26c_O581634dbc2AFB",
+                  "kind": "FB"
+                },
+                {
+                  "name": "PR245Native_Matrix26c_O581634dbc2BFC",
+                  "kind": "FC"
+                }
+              ],
+              "siblingsComplete": true,
+              "contentReadBackComplete": true,
+              "exportFile": "<repo>\\TestResults\\plc-native-library-instance-behavior-20261128\\remaining-6-c\\native\\cases\\G-InWorkFB\\observe-00034-PR245Native_Matrix26c_O581634dbc2BFC.xml"
+            },
+            {
+              "complete": true,
+              "exists": true,
+              "markerPresent": false,
+              "linked": true,
+              "typeGuid": "c1c2e393-09ff-419c-a8b1-8292d2591e0c",
+              "versionGuid": "c883463d-f004-4dbc-85f5-596f75575d5d",
+              "versionState": "InWork",
+              "isDefault": false,
+              "contentSha256": "039856e2d1b0d91e11a5ff1d8021a2bf2dac20f82250b2233647910849ae0433",
+              "members": [
+                "ProbeOriginal"
+              ],
+              "children": [],
+              "error": null,
+              "name": "PR245Native_Matrix26c_O581634dbc2CFB",
+              "kind": "FB",
+              "actualKind": "FB",
+              "path": "PLC_1/Blocks/PR245Native_Matrix26c_G581634dbc2/PR245Native_Matrix26c_N581634dbc2/PR245Native_Matrix26c_O581634dbc2CFB",
+              "siblings": [
+                {
+                  "name": "PR245Native_Matrix26c_O581634dbc2CFB",
+                  "kind": "FB"
+                }
+              ],
+              "siblingsComplete": true,
+              "contentReadBackComplete": true,
+              "exportFile": "<repo>\\TestResults\\plc-native-library-instance-behavior-20261128\\remaining-6-c\\native\\cases\\G-InWorkFB\\observe-00035-PR245Native_Matrix26c_O581634dbc2CFB.xml"
+            }
+          ],
+          "error": null,
+          "groupTree": {
+            "path": "PLC_1/Blocks/PR245Native_Matrix26c_G581634dbc2",
+            "blocks": [
+              {
+                "name": "PR245Native_Matrix26c_O581634dbc2AFB",
+                "kind": "FB"
+              },
+              {
+                "name": "PR245Native_Matrix26c_O581634dbc2BFC",
+                "kind": "FC"
+              }
+            ],
+            "groups": [
+              {
+                "path": "PLC_1/Blocks/PR245Native_Matrix26c_G581634dbc2/PR245Native_Matrix26c_N581634dbc2",
+                "blocks": [
+                  {
+                    "name": "PR245Native_Matrix26c_O581634dbc2CFB",
+                    "kind": "FB"
+                  }
+                ],
+                "groups": []
+              }
+            ]
+          }
+        },
+        "ownedBefore": {
+          "complete": true,
+          "objects": [
+            {
+              "linked": true,
+              "typeGuid": "c1c2e393-09ff-419c-a8b1-8292d2591e0c",
+              "versionGuid": "c883463d-f004-4dbc-85f5-596f75575d5d",
+              "versionState": "InWork",
+              "isDefault": false,
+              "name": "PR245Native_Matrix26c_O581634dbc2CFB",
+              "path": "PLC_1/Blocks/PR245Native_Matrix26c_G581634dbc2/PR245Native_Matrix26c_N581634dbc2/PR245Native_Matrix26c_O581634dbc2CFB",
+              "kind": "FB"
+            },
+            {
+              "linked": false,
+              "typeGuid": null,
+              "versionGuid": null,
+              "versionState": null,
+              "isDefault": null,
+              "name": "PR245Native_Matrix26c_O581634dbc2AFB",
+              "path": "PLC_1/Blocks/PR245Native_Matrix26c_G581634dbc2/PR245Native_Matrix26c_O581634dbc2AFB",
+              "kind": "FB"
+            },
+            {
+              "linked": true,
+              "typeGuid": "94129769-c4a5-4440-bfc2-2fbca0f8a0e4",
+              "versionGuid": "a58dd528-d68d-4838-8be3-723b0553fa36",
+              "versionState": "Committed",
+              "isDefault": true,
+              "name": "PR245Native_Matrix26c_O581634dbc2BFC",
+              "path": "PLC_1/Blocks/PR245Native_Matrix26c_G581634dbc2/PR245Native_Matrix26c_O581634dbc2BFC",
+              "kind": "FC"
+            },
+            {
+              "linked": true,
+              "typeGuid": "9ee729de-9eff-43a5-9e93-88b9bf65477e",
+              "versionGuid": "0a854b16-563b-487f-879e-f372a5ba2df2",
+              "versionState": "InWork",
+              "isDefault": false,
+              "name": "PR245Native_Matrix26c_Oafaba2e2a1AFB",
+              "path": "PLC_1/Blocks/PR245Native_Matrix26c_Gafaba2e2a1/PR245Native_Matrix26c_Oafaba2e2a1AFB",
+              "kind": "FB"
+            },
+            {
+              "linked": true,
+              "typeGuid": "1414f553-1cab-4d7d-ace5-2abfb46efcaf",
+              "versionGuid": "b5b029fa-4ed3-4521-a987-ae348da5c120",
+              "versionState": "InWork",
+              "isDefault": false,
+              "name": "PR245Native_Matrix26c_Oc6115f2129AFC",
+              "path": "PLC_1/Blocks/PR245Native_Matrix26c_Gc6115f2129/PR245Native_Matrix26c_Oc6115f2129AFC",
+              "kind": "FC"
+            },
+            {
+              "linked": true,
+              "typeGuid": "73d48adb-0d8f-4544-8623-146c53ca41e3",
+              "versionGuid": "b4dff61b-495f-42f7-b7d4-49ee80786fbe",
+              "versionState": "InWork",
+              "isDefault": false,
+              "name": "PR245Native_Matrix26c_O9aa9dac5caAUDT",
+              "path": "PLC_1/Types/PR245Native_Matrix26c_G9aa9dac5ca/PR245Native_Matrix26c_O9aa9dac5caAUDT",
+              "kind": "PlcStruct"
+            },
+            {
+              "linked": true,
+              "typeGuid": "6faf5706-99cc-4712-ab15-51181a8abf65",
+              "versionGuid": "e98701a8-ed48-4c13-8625-217cdb7abb05",
+              "versionState": "InWork",
+              "isDefault": false,
+              "name": "PR245Native_Matrix26c_Ob3a8458573AUDT",
+              "path": "PLC_1/Types/PR245Native_Matrix26c_Gb3a8458573/PR245Native_Matrix26c_Ob3a8458573AUDT",
+              "kind": "PlcStruct"
+            }
+          ],
+          "sources": [],
+          "projectTypes": {
+            "path": "ProjectLibrary/PR245Native_Matrix26c_Types",
+            "types": [
+              {
+                "name": "PR245Native_Matrix26c_O581634dbc2BFC",
+                "guid": "94129769-c4a5-4440-bfc2-2fbca0f8a0e4",
+                "versions": [
+                  {
+                    "guid": "a58dd528-d68d-4838-8be3-723b0553fa36",
+                    "number": "0.0.1",
+                    "state": "Committed",
+                    "isDefault": true
+                  }
+                ]
+              },
+              {
+                "name": "PR245Native_Matrix26c_O581634dbc2CFB",
+                "guid": "c1c2e393-09ff-419c-a8b1-8292d2591e0c",
+                "versions": [
+                  {
+                    "guid": "c883463d-f004-4dbc-85f5-596f75575d5d",
+                    "number": "0.0.1",
+                    "state": "InWork",
+                    "isDefault": false
+                  }
+                ]
+              },
+              {
+                "name": "PR245Native_Matrix26c_O9aa9dac5caAUDT",
+                "guid": "73d48adb-0d8f-4544-8623-146c53ca41e3",
+                "versions": [
+                  {
+                    "guid": "b4dff61b-495f-42f7-b7d4-49ee80786fbe",
+                    "number": "0.0.1",
+                    "state": "InWork",
+                    "isDefault": false
+                  }
+                ]
+              },
+              {
+                "name": "PR245Native_Matrix26c_Oafaba2e2a1AFB",
+                "guid": "9ee729de-9eff-43a5-9e93-88b9bf65477e",
+                "versions": [
+                  {
+                    "guid": "0a854b16-563b-487f-879e-f372a5ba2df2",
+                    "number": "0.0.1",
+                    "state": "InWork",
+                    "isDefault": false
+                  }
+                ]
+              },
+              {
+                "name": "PR245Native_Matrix26c_Ob3a8458573AUDT",
+                "guid": "6faf5706-99cc-4712-ab15-51181a8abf65",
+                "versions": [
+                  {
+                    "guid": "e98701a8-ed48-4c13-8625-217cdb7abb05",
+                    "number": "0.0.1",
+                    "state": "InWork",
+                    "isDefault": false
+                  }
+                ]
+              },
+              {
+                "name": "PR245Native_Matrix26c_Oc6115f2129AFC",
+                "guid": "1414f553-1cab-4d7d-ace5-2abfb46efcaf",
+                "versions": [
+                  {
+                    "guid": "b5b029fa-4ed3-4521-a987-ae348da5c120",
+                    "number": "0.0.1",
+                    "state": "InWork",
+                    "isDefault": false
+                  }
+                ]
+              }
+            ],
+            "folders": []
+          }
+        },
+        "ownedAfter": {
+          "complete": true,
+          "objects": [
+            {
+              "linked": true,
+              "typeGuid": "c1c2e393-09ff-419c-a8b1-8292d2591e0c",
+              "versionGuid": "c883463d-f004-4dbc-85f5-596f75575d5d",
+              "versionState": "InWork",
+              "isDefault": false,
+              "name": "PR245Native_Matrix26c_O581634dbc2CFB",
+              "path": "PLC_1/Blocks/PR245Native_Matrix26c_G581634dbc2/PR245Native_Matrix26c_N581634dbc2/PR245Native_Matrix26c_O581634dbc2CFB",
+              "kind": "FB"
+            },
+            {
+              "linked": false,
+              "typeGuid": null,
+              "versionGuid": null,
+              "versionState": null,
+              "isDefault": null,
+              "name": "PR245Native_Matrix26c_O581634dbc2AFB",
+              "path": "PLC_1/Blocks/PR245Native_Matrix26c_G581634dbc2/PR245Native_Matrix26c_O581634dbc2AFB",
+              "kind": "FB"
+            },
+            {
+              "linked": true,
+              "typeGuid": "94129769-c4a5-4440-bfc2-2fbca0f8a0e4",
+              "versionGuid": "a58dd528-d68d-4838-8be3-723b0553fa36",
+              "versionState": "Committed",
+              "isDefault": true,
+              "name": "PR245Native_Matrix26c_O581634dbc2BFC",
+              "path": "PLC_1/Blocks/PR245Native_Matrix26c_G581634dbc2/PR245Native_Matrix26c_O581634dbc2BFC",
+              "kind": "FC"
+            },
+            {
+              "linked": true,
+              "typeGuid": "9ee729de-9eff-43a5-9e93-88b9bf65477e",
+              "versionGuid": "0a854b16-563b-487f-879e-f372a5ba2df2",
+              "versionState": "InWork",
+              "isDefault": false,
+              "name": "PR245Native_Matrix26c_Oafaba2e2a1AFB",
+              "path": "PLC_1/Blocks/PR245Native_Matrix26c_Gafaba2e2a1/PR245Native_Matrix26c_Oafaba2e2a1AFB",
+              "kind": "FB"
+            },
+            {
+              "linked": true,
+              "typeGuid": "1414f553-1cab-4d7d-ace5-2abfb46efcaf",
+              "versionGuid": "b5b029fa-4ed3-4521-a987-ae348da5c120",
+              "versionState": "InWork",
+              "isDefault": false,
+              "name": "PR245Native_Matrix26c_Oc6115f2129AFC",
+              "path": "PLC_1/Blocks/PR245Native_Matrix26c_Gc6115f2129/PR245Native_Matrix26c_Oc6115f2129AFC",
+              "kind": "FC"
+            },
+            {
+              "linked": true,
+              "typeGuid": "73d48adb-0d8f-4544-8623-146c53ca41e3",
+              "versionGuid": "b4dff61b-495f-42f7-b7d4-49ee80786fbe",
+              "versionState": "InWork",
+              "isDefault": false,
+              "name": "PR245Native_Matrix26c_O9aa9dac5caAUDT",
+              "path": "PLC_1/Types/PR245Native_Matrix26c_G9aa9dac5ca/PR245Native_Matrix26c_O9aa9dac5caAUDT",
+              "kind": "PlcStruct"
+            },
+            {
+              "linked": true,
+              "typeGuid": "6faf5706-99cc-4712-ab15-51181a8abf65",
+              "versionGuid": "e98701a8-ed48-4c13-8625-217cdb7abb05",
+              "versionState": "InWork",
+              "isDefault": false,
+              "name": "PR245Native_Matrix26c_Ob3a8458573AUDT",
+              "path": "PLC_1/Types/PR245Native_Matrix26c_Gb3a8458573/PR245Native_Matrix26c_Ob3a8458573AUDT",
+              "kind": "PlcStruct"
+            }
+          ],
+          "sources": [],
+          "projectTypes": {
+            "path": "ProjectLibrary/PR245Native_Matrix26c_Types",
+            "types": [
+              {
+                "name": "PR245Native_Matrix26c_O581634dbc2BFC",
+                "guid": "94129769-c4a5-4440-bfc2-2fbca0f8a0e4",
+                "versions": [
+                  {
+                    "guid": "a58dd528-d68d-4838-8be3-723b0553fa36",
+                    "number": "0.0.1",
+                    "state": "Committed",
+                    "isDefault": true
+                  }
+                ]
+              },
+              {
+                "name": "PR245Native_Matrix26c_O581634dbc2CFB",
+                "guid": "c1c2e393-09ff-419c-a8b1-8292d2591e0c",
+                "versions": [
+                  {
+                    "guid": "c883463d-f004-4dbc-85f5-596f75575d5d",
+                    "number": "0.0.1",
+                    "state": "InWork",
+                    "isDefault": false
+                  }
+                ]
+              },
+              {
+                "name": "PR245Native_Matrix26c_O9aa9dac5caAUDT",
+                "guid": "73d48adb-0d8f-4544-8623-146c53ca41e3",
+                "versions": [
+                  {
+                    "guid": "b4dff61b-495f-42f7-b7d4-49ee80786fbe",
+                    "number": "0.0.1",
+                    "state": "InWork",
+                    "isDefault": false
+                  }
+                ]
+              },
+              {
+                "name": "PR245Native_Matrix26c_Oafaba2e2a1AFB",
+                "guid": "9ee729de-9eff-43a5-9e93-88b9bf65477e",
+                "versions": [
+                  {
+                    "guid": "0a854b16-563b-487f-879e-f372a5ba2df2",
+                    "number": "0.0.1",
+                    "state": "InWork",
+                    "isDefault": false
+                  }
+                ]
+              },
+              {
+                "name": "PR245Native_Matrix26c_Ob3a8458573AUDT",
+                "guid": "6faf5706-99cc-4712-ab15-51181a8abf65",
+                "versions": [
+                  {
+                    "guid": "e98701a8-ed48-4c13-8625-217cdb7abb05",
+                    "number": "0.0.1",
+                    "state": "InWork",
+                    "isDefault": false
+                  }
+                ]
+              },
+              {
+                "name": "PR245Native_Matrix26c_Oc6115f2129AFC",
+                "guid": "1414f553-1cab-4d7d-ace5-2abfb46efcaf",
+                "versions": [
+                  {
+                    "guid": "b5b029fa-4ed3-4521-a987-ae348da5c120",
+                    "number": "0.0.1",
+                    "state": "InWork",
+                    "isDefault": false
+                  }
+                ]
+              }
+            ],
+            "folders": []
+          }
+        },
+        "readBackComplete": true,
+        "intendedChangeApplied": false,
+        "nativeResult": null,
+        "nativeResultState": null,
+        "nativeReportedFailure": null,
+        "nativeMessages": null,
+        "generatedObjects": null,
+        "ownedInventoryChanged": false,
+        "postProcessingErrors": [],
+        "compileReceipts": [
+          {
+            "stage": "prepare-before-conversion",
+            "state": "Success",
+            "errors": 0,
+            "warnings": 0,
+            "exactTargetOnly": false
+          },
+          {
+            "stage": "prepare-before-conversion",
+            "state": "Success",
+            "errors": 0,
+            "warnings": 0,
+            "exactTargetOnly": false
+          },
+          {
+            "stage": "prepare-linked",
+            "state": "Success",
+            "errors": 0,
+            "warnings": 0,
+            "exactTargetOnly": false
+          },
+          {
+            "stage": "prepare-released",
+            "state": "Success",
+            "errors": 0,
+            "warnings": 0,
+            "exactTargetOnly": false
+          },
+          {
+            "stage": "prepare-before-conversion",
+            "state": "Success",
+            "errors": 0,
+            "warnings": 0,
+            "exactTargetOnly": false
+          },
+          {
+            "stage": "prepare-linked",
+            "state": "Success",
+            "errors": 0,
+            "warnings": 0,
+            "exactTargetOnly": false
+          }
+        ],
+        "tempSourceCleanup": [
+          {
+            "name": "PR245Native_Matrix26c_S3f75d86fbd3d",
+            "requestFile": "<repo>\\TestResults\\plc-native-library-instance-behavior-20261128\\remaining-6-c\\native\\cases\\G-InWorkFB\\prepare-PR245Native_Matrix26c_O581634dbc2AFB.scl",
+            "deleted": true,
+            "error": null,
+            "candidate": false,
+            "transaction": "none (production source cleanup parity)"
+          },
+          {
+            "name": "PR245Native_Matrix26c_Sc16ef176af6d",
+            "requestFile": "<repo>\\TestResults\\plc-native-library-instance-behavior-20261128\\remaining-6-c\\native\\cases\\G-InWorkFB\\prepare-PR245Native_Matrix26c_O581634dbc2BFC.scl",
+            "deleted": true,
+            "error": null,
+            "candidate": false,
+            "transaction": "none (production source cleanup parity)"
+          },
+          {
+            "name": "PR245Native_Matrix26c_Se3d64f5b55d5",
+            "requestFile": "<repo>\\TestResults\\plc-native-library-instance-behavior-20261128\\remaining-6-c\\native\\cases\\G-InWorkFB\\prepare-PR245Native_Matrix26c_O581634dbc2CFB.scl",
+            "deleted": true,
+            "error": null,
+            "candidate": false,
+            "transaction": "none (production source cleanup parity)"
+          }
+        ],
+        "confirmationEvents": [],
+        "helperDeclinedConfirmation": false,
+        "unexpectedConfirmation": false,
+        "nestedGroup": "PR245Native_Matrix26c_N581634dbc2",
+        "knownSources": [
+          "PR245Native_Matrix26c_S3f75d86fbd3d",
+          "PR245Native_Matrix26c_Sc16ef176af6d",
+          "PR245Native_Matrix26c_Se3d64f5b55d5"
+        ],
+        "collateralNames": [],
+        "cleaned": false
+      },
+      "harnessAssessment": {
+        "classification": "native_refusal",
+        "stop": false,
+        "nativeOutcome": "exception",
+        "confirmationOutcome": "not_observed",
+        "postconditionOutcome": "intended_change_absent",
+        "claimScope": "requested_postcondition_only",
+        "semanticFieldsChanged": false,
+        "changedFields": [],
+        "exportHashChanged": true,
+        "reason": "The native API reported failure and fresh observations show the requested change absent; this is not a total zero-change claim."
+      }
+    },
+    {
+      "definition": {
+        "caseId": "G-InWorkFC",
+        "kind": "FB",
+        "state": "InWork",
+        "route": "xml",
+        "operation": "delete_group",
+        "language": "SCL",
+        "inWorkSetup": "initial",
+        "optional": false,
+        "groupPattern": "inWorkFC"
+      },
+      "preparation": {
+        "prepared": true,
+        "supported": true,
+        "preparationPath": "fresh-source->compile->project-type-conversion->compile",
+        "preparationMutationOccurred": true,
+        "targets": [
+          {
+            "name": "PR245Native_Matrix26c_Ofc054a26edAFC",
+            "kind": "FC",
+            "state": "plain",
+            "nested": false,
+            "typeGuid": null,
+            "typeDeleted": false
+          },
+          {
+            "name": "PR245Native_Matrix26c_Ofc054a26edBFB",
+            "kind": "FB",
+            "state": "Committed",
+            "nested": false,
+            "typeGuid": "23d75337-3147-492b-ad55-88441937eeed",
+            "typeDeleted": false
+          },
+          {
+            "name": "PR245Native_Matrix26c_Ofc054a26edCFC",
+            "kind": "FC",
+            "state": "InWork",
+            "nested": true,
+            "typeGuid": "5aba5921-a9a8-469a-bc17-f29372bce3e0",
+            "typeDeleted": false
+          }
+        ],
+        "compileReceipts": [
+          {
+            "stage": "prepare-before-conversion",
+            "state": "Success",
+            "errors": 0,
+            "warnings": 0,
+            "exactTargetOnly": false
+          },
+          {
+            "stage": "prepare-before-conversion",
+            "state": "Success",
+            "errors": 0,
+            "warnings": 0,
+            "exactTargetOnly": false
+          },
+          {
+            "stage": "prepare-linked",
+            "state": "Success",
+            "errors": 0,
+            "warnings": 0,
+            "exactTargetOnly": false
+          },
+          {
+            "stage": "prepare-released",
+            "state": "Success",
+            "errors": 0,
+            "warnings": 0,
+            "exactTargetOnly": false
+          },
+          {
+            "stage": "prepare-before-conversion",
+            "state": "Success",
+            "errors": 0,
+            "warnings": 0,
+            "exactTargetOnly": false
+          },
+          {
+            "stage": "prepare-linked",
+            "state": "Success",
+            "errors": 0,
+            "warnings": 0,
+            "exactTargetOnly": false
+          }
+        ],
+        "tempSourceCleanup": [
+          {
+            "name": "PR245Native_Matrix26c_S8d37d71cc617",
+            "requestFile": "<repo>\\TestResults\\plc-native-library-instance-behavior-20261128\\remaining-6-c\\native\\cases\\G-InWorkFC\\prepare-PR245Native_Matrix26c_Ofc054a26edAFC.scl",
+            "deleted": true,
+            "error": null,
+            "candidate": false,
+            "transaction": "none (production source cleanup parity)"
+          },
+          {
+            "name": "PR245Native_Matrix26c_S865208bbeed0",
+            "requestFile": "<repo>\\TestResults\\plc-native-library-instance-behavior-20261128\\remaining-6-c\\native\\cases\\G-InWorkFC\\prepare-PR245Native_Matrix26c_Ofc054a26edBFB.scl",
+            "deleted": true,
+            "error": null,
+            "candidate": false,
+            "transaction": "none (production source cleanup parity)"
+          },
+          {
+            "name": "PR245Native_Matrix26c_S547244828c44",
+            "requestFile": "<repo>\\TestResults\\plc-native-library-instance-behavior-20261128\\remaining-6-c\\native\\cases\\G-InWorkFC\\prepare-PR245Native_Matrix26c_Ofc054a26edCFC.scl",
+            "deleted": true,
+            "error": null,
+            "candidate": false,
+            "transaction": "none (production source cleanup parity)"
+          }
+        ]
+      },
+      "native": {
+        "caseId": "G-InWorkFC",
+        "kind": "FB",
+        "state": "InWork",
+        "route": "xml",
+        "operation": "delete_group",
+        "language": "SCL",
+        "inWorkSetup": "initial",
+        "preparationPath": "fresh-source->compile->project-type-conversion->compile",
+        "groupPattern": "inWorkFC",
+        "attemptedMarker": "ProbeAdded_fc054a26ed",
+        "intendedChangeKind": "memberAdded",
+        "plc": "PLC_1",
+        "group": "PR245Native_Matrix26c_Gfc054a26ed",
+        "targets": [
+          {
+            "name": "PR245Native_Matrix26c_Ofc054a26edAFC",
+            "kind": "FC",
+            "state": "plain",
+            "nested": false,
+            "typeGuid": null,
+            "typeDeleted": false
+          },
+          {
+            "name": "PR245Native_Matrix26c_Ofc054a26edBFB",
+            "kind": "FB",
+            "state": "Committed",
+            "nested": false,
+            "typeGuid": "23d75337-3147-492b-ad55-88441937eeed",
+            "typeDeleted": false
+          },
+          {
+            "name": "PR245Native_Matrix26c_Ofc054a26edCFC",
+            "kind": "FC",
+            "state": "InWork",
+            "nested": true,
+            "typeGuid": "5aba5921-a9a8-469a-bc17-f29372bce3e0",
+            "typeDeleted": false
+          }
+        ],
+        "payload": null,
+        "documents": null,
+        "candidateAttempted": true,
+        "prepared": true,
+        "nativeAttempted": true,
+        "nativeReturned": false,
+        "nativeError": {
+          "type": "Siemens.Engineering.EngineeringTargetInvocationException",
+          "message": "Error when calling method 'Delete' of type 'Siemens.Engineering.SW.Blocks.PlcBlockUserGroup'.",
+          "chain": [
+            {
+              "type": "Siemens.Engineering.EngineeringTargetInvocationException",
+              "hresult": -2146233088,
+              "message": "Error when calling method 'Delete' of type 'Siemens.Engineering.SW.Blocks.PlcBlockUserGroup'."
+            }
+          ]
+        },
+        "portalLost": false,
+        "mutationMayHaveOccurred": true,
+        "candidateTransaction": "none (production mutation parity)",
+        "before": {
+          "complete": true,
+          "exists": true,
+          "markerPresent": false,
+          "linked": null,
+          "typeGuid": null,
+          "versionGuid": null,
+          "versionState": null,
+          "isDefault": null,
+          "contentSha256": null,
+          "members": [
+            "PR245Native_Matrix26c_Ofc054a26edAFC",
+            "PR245Native_Matrix26c_Ofc054a26edBFB",
+            "PR245Native_Matrix26c_Ofc054a26edCFC"
+          ],
+          "children": [
+            {
+              "complete": true,
+              "exists": true,
+              "markerPresent": false,
+              "linked": false,
+              "typeGuid": null,
+              "versionGuid": null,
+              "versionState": null,
+              "isDefault": null,
+              "contentSha256": "bbd87cb7cb7bdac325c1077c28b2af379795d048f9d988ec2a4e793e608cb106",
+              "members": [
+                "ProbeOriginal",
+                "Ret_Val"
+              ],
+              "children": [],
+              "error": null,
+              "name": "PR245Native_Matrix26c_Ofc054a26edAFC",
+              "kind": "FC",
+              "actualKind": "FC",
+              "path": "PLC_1/Blocks/PR245Native_Matrix26c_Gfc054a26ed/PR245Native_Matrix26c_Ofc054a26edAFC",
+              "siblings": [
+                {
+                  "name": "PR245Native_Matrix26c_Ofc054a26edAFC",
+                  "kind": "FC"
+                },
+                {
+                  "name": "PR245Native_Matrix26c_Ofc054a26edBFB",
+                  "kind": "FB"
+                }
+              ],
+              "siblingsComplete": true,
+              "contentReadBackComplete": true,
+              "exportFile": "<repo>\\TestResults\\plc-native-library-instance-behavior-20261128\\remaining-6-c\\native\\cases\\G-InWorkFC\\observe-00042-PR245Native_Matrix26c_Ofc054a26edAFC.xml"
+            },
+            {
+              "complete": true,
+              "exists": true,
+              "markerPresent": false,
+              "linked": true,
+              "typeGuid": "23d75337-3147-492b-ad55-88441937eeed",
+              "versionGuid": "32e9f975-4eb2-4a81-b748-a05ba14fbcd8",
+              "versionState": "Committed",
+              "isDefault": true,
+              "contentSha256": "ba03e4e31c8b9623bacdbb7d93099cf6a25ce3e69651e1865d34b9efd9f9bd8b",
+              "members": [
+                "ProbeOriginal"
+              ],
+              "children": [],
+              "error": null,
+              "name": "PR245Native_Matrix26c_Ofc054a26edBFB",
+              "kind": "FB",
+              "actualKind": "FB",
+              "path": "PLC_1/Blocks/PR245Native_Matrix26c_Gfc054a26ed/PR245Native_Matrix26c_Ofc054a26edBFB",
+              "siblings": [
+                {
+                  "name": "PR245Native_Matrix26c_Ofc054a26edAFC",
+                  "kind": "FC"
+                },
+                {
+                  "name": "PR245Native_Matrix26c_Ofc054a26edBFB",
+                  "kind": "FB"
+                }
+              ],
+              "siblingsComplete": true,
+              "contentReadBackComplete": true,
+              "exportFile": "<repo>\\TestResults\\plc-native-library-instance-behavior-20261128\\remaining-6-c\\native\\cases\\G-InWorkFC\\observe-00043-PR245Native_Matrix26c_Ofc054a26edBFB.xml"
+            },
+            {
+              "complete": true,
+              "exists": true,
+              "markerPresent": false,
+              "linked": true,
+              "typeGuid": "5aba5921-a9a8-469a-bc17-f29372bce3e0",
+              "versionGuid": "15269590-8d53-4633-ad4e-90e0641ee8bd",
+              "versionState": "InWork",
+              "isDefault": false,
+              "contentSha256": "e0f1bb098548c8ae2413452e2812150556ed35fa2486f86479f4752f7a7bb126",
+              "members": [
+                "ProbeOriginal",
+                "Ret_Val"
+              ],
+              "children": [],
+              "error": null,
+              "name": "PR245Native_Matrix26c_Ofc054a26edCFC",
+              "kind": "FC",
+              "actualKind": "FC",
+              "path": "PLC_1/Blocks/PR245Native_Matrix26c_Gfc054a26ed/PR245Native_Matrix26c_Nfc054a26ed/PR245Native_Matrix26c_Ofc054a26edCFC",
+              "siblings": [
+                {
+                  "name": "PR245Native_Matrix26c_Ofc054a26edCFC",
+                  "kind": "FC"
+                }
+              ],
+              "siblingsComplete": true,
+              "contentReadBackComplete": true,
+              "exportFile": "<repo>\\TestResults\\plc-native-library-instance-behavior-20261128\\remaining-6-c\\native\\cases\\G-InWorkFC\\observe-00044-PR245Native_Matrix26c_Ofc054a26edCFC.xml"
+            }
+          ],
+          "error": null,
+          "groupTree": {
+            "path": "PLC_1/Blocks/PR245Native_Matrix26c_Gfc054a26ed",
+            "blocks": [
+              {
+                "name": "PR245Native_Matrix26c_Ofc054a26edAFC",
+                "kind": "FC"
+              },
+              {
+                "name": "PR245Native_Matrix26c_Ofc054a26edBFB",
+                "kind": "FB"
+              }
+            ],
+            "groups": [
+              {
+                "path": "PLC_1/Blocks/PR245Native_Matrix26c_Gfc054a26ed/PR245Native_Matrix26c_Nfc054a26ed",
+                "blocks": [
+                  {
+                    "name": "PR245Native_Matrix26c_Ofc054a26edCFC",
+                    "kind": "FC"
+                  }
+                ],
+                "groups": []
+              }
+            ]
+          }
+        },
+        "afterImmediate": {
+          "complete": true,
+          "exists": true,
+          "markerPresent": false,
+          "linked": null,
+          "typeGuid": null,
+          "versionGuid": null,
+          "versionState": null,
+          "isDefault": null,
+          "contentSha256": null,
+          "members": [
+            "PR245Native_Matrix26c_Ofc054a26edAFC",
+            "PR245Native_Matrix26c_Ofc054a26edBFB",
+            "PR245Native_Matrix26c_Ofc054a26edCFC"
+          ],
+          "children": [
+            {
+              "complete": true,
+              "exists": true,
+              "markerPresent": false,
+              "linked": false,
+              "typeGuid": null,
+              "versionGuid": null,
+              "versionState": null,
+              "isDefault": null,
+              "contentSha256": "33778d996673f42c8a851f1713461dbb85ad1016a3ba7abcc6236ee46d1fe2f0",
+              "members": [
+                "ProbeOriginal",
+                "Ret_Val"
+              ],
+              "children": [],
+              "error": null,
+              "name": "PR245Native_Matrix26c_Ofc054a26edAFC",
+              "kind": "FC",
+              "actualKind": "FC",
+              "path": "PLC_1/Blocks/PR245Native_Matrix26c_Gfc054a26ed/PR245Native_Matrix26c_Ofc054a26edAFC",
+              "siblings": [
+                {
+                  "name": "PR245Native_Matrix26c_Ofc054a26edAFC",
+                  "kind": "FC"
+                },
+                {
+                  "name": "PR245Native_Matrix26c_Ofc054a26edBFB",
+                  "kind": "FB"
+                }
+              ],
+              "siblingsComplete": true,
+              "contentReadBackComplete": true,
+              "exportFile": "<repo>\\TestResults\\plc-native-library-instance-behavior-20261128\\remaining-6-c\\native\\cases\\G-InWorkFC\\observe-00048-PR245Native_Matrix26c_Ofc054a26edAFC.xml"
+            },
+            {
+              "complete": true,
+              "exists": true,
+              "markerPresent": false,
+              "linked": true,
+              "typeGuid": "23d75337-3147-492b-ad55-88441937eeed",
+              "versionGuid": "32e9f975-4eb2-4a81-b748-a05ba14fbcd8",
+              "versionState": "Committed",
+              "isDefault": true,
+              "contentSha256": "5b743cc53eac6692347193b5986dcca339017026bceea93e58abc0cc6ef93f61",
+              "members": [
+                "ProbeOriginal"
+              ],
+              "children": [],
+              "error": null,
+              "name": "PR245Native_Matrix26c_Ofc054a26edBFB",
+              "kind": "FB",
+              "actualKind": "FB",
+              "path": "PLC_1/Blocks/PR245Native_Matrix26c_Gfc054a26ed/PR245Native_Matrix26c_Ofc054a26edBFB",
+              "siblings": [
+                {
+                  "name": "PR245Native_Matrix26c_Ofc054a26edAFC",
+                  "kind": "FC"
+                },
+                {
+                  "name": "PR245Native_Matrix26c_Ofc054a26edBFB",
+                  "kind": "FB"
+                }
+              ],
+              "siblingsComplete": true,
+              "contentReadBackComplete": true,
+              "exportFile": "<repo>\\TestResults\\plc-native-library-instance-behavior-20261128\\remaining-6-c\\native\\cases\\G-InWorkFC\\observe-00049-PR245Native_Matrix26c_Ofc054a26edBFB.xml"
+            },
+            {
+              "complete": true,
+              "exists": true,
+              "markerPresent": false,
+              "linked": true,
+              "typeGuid": "5aba5921-a9a8-469a-bc17-f29372bce3e0",
+              "versionGuid": "15269590-8d53-4633-ad4e-90e0641ee8bd",
+              "versionState": "InWork",
+              "isDefault": false,
+              "contentSha256": "271631dbcd8dac87047987cf480bc3d8f863c0159f3ad917908948a63c90bc64",
+              "members": [
+                "ProbeOriginal",
+                "Ret_Val"
+              ],
+              "children": [],
+              "error": null,
+              "name": "PR245Native_Matrix26c_Ofc054a26edCFC",
+              "kind": "FC",
+              "actualKind": "FC",
+              "path": "PLC_1/Blocks/PR245Native_Matrix26c_Gfc054a26ed/PR245Native_Matrix26c_Nfc054a26ed/PR245Native_Matrix26c_Ofc054a26edCFC",
+              "siblings": [
+                {
+                  "name": "PR245Native_Matrix26c_Ofc054a26edCFC",
+                  "kind": "FC"
+                }
+              ],
+              "siblingsComplete": true,
+              "contentReadBackComplete": true,
+              "exportFile": "<repo>\\TestResults\\plc-native-library-instance-behavior-20261128\\remaining-6-c\\native\\cases\\G-InWorkFC\\observe-00050-PR245Native_Matrix26c_Ofc054a26edCFC.xml"
+            }
+          ],
+          "error": null,
+          "groupTree": {
+            "path": "PLC_1/Blocks/PR245Native_Matrix26c_Gfc054a26ed",
+            "blocks": [
+              {
+                "name": "PR245Native_Matrix26c_Ofc054a26edAFC",
+                "kind": "FC"
+              },
+              {
+                "name": "PR245Native_Matrix26c_Ofc054a26edBFB",
+                "kind": "FB"
+              }
+            ],
+            "groups": [
+              {
+                "path": "PLC_1/Blocks/PR245Native_Matrix26c_Gfc054a26ed/PR245Native_Matrix26c_Nfc054a26ed",
+                "blocks": [
+                  {
+                    "name": "PR245Native_Matrix26c_Ofc054a26edCFC",
+                    "kind": "FC"
+                  }
+                ],
+                "groups": []
+              }
+            ]
+          }
+        },
+        "afterDiagnostic": null,
+        "diagnosticCompile": null,
+        "readBackStage": "immediate",
+        "after": {
+          "complete": true,
+          "exists": true,
+          "markerPresent": false,
+          "linked": null,
+          "typeGuid": null,
+          "versionGuid": null,
+          "versionState": null,
+          "isDefault": null,
+          "contentSha256": null,
+          "members": [
+            "PR245Native_Matrix26c_Ofc054a26edAFC",
+            "PR245Native_Matrix26c_Ofc054a26edBFB",
+            "PR245Native_Matrix26c_Ofc054a26edCFC"
+          ],
+          "children": [
+            {
+              "complete": true,
+              "exists": true,
+              "markerPresent": false,
+              "linked": false,
+              "typeGuid": null,
+              "versionGuid": null,
+              "versionState": null,
+              "isDefault": null,
+              "contentSha256": "33778d996673f42c8a851f1713461dbb85ad1016a3ba7abcc6236ee46d1fe2f0",
+              "members": [
+                "ProbeOriginal",
+                "Ret_Val"
+              ],
+              "children": [],
+              "error": null,
+              "name": "PR245Native_Matrix26c_Ofc054a26edAFC",
+              "kind": "FC",
+              "actualKind": "FC",
+              "path": "PLC_1/Blocks/PR245Native_Matrix26c_Gfc054a26ed/PR245Native_Matrix26c_Ofc054a26edAFC",
+              "siblings": [
+                {
+                  "name": "PR245Native_Matrix26c_Ofc054a26edAFC",
+                  "kind": "FC"
+                },
+                {
+                  "name": "PR245Native_Matrix26c_Ofc054a26edBFB",
+                  "kind": "FB"
+                }
+              ],
+              "siblingsComplete": true,
+              "contentReadBackComplete": true,
+              "exportFile": "<repo>\\TestResults\\plc-native-library-instance-behavior-20261128\\remaining-6-c\\native\\cases\\G-InWorkFC\\observe-00048-PR245Native_Matrix26c_Ofc054a26edAFC.xml"
+            },
+            {
+              "complete": true,
+              "exists": true,
+              "markerPresent": false,
+              "linked": true,
+              "typeGuid": "23d75337-3147-492b-ad55-88441937eeed",
+              "versionGuid": "32e9f975-4eb2-4a81-b748-a05ba14fbcd8",
+              "versionState": "Committed",
+              "isDefault": true,
+              "contentSha256": "5b743cc53eac6692347193b5986dcca339017026bceea93e58abc0cc6ef93f61",
+              "members": [
+                "ProbeOriginal"
+              ],
+              "children": [],
+              "error": null,
+              "name": "PR245Native_Matrix26c_Ofc054a26edBFB",
+              "kind": "FB",
+              "actualKind": "FB",
+              "path": "PLC_1/Blocks/PR245Native_Matrix26c_Gfc054a26ed/PR245Native_Matrix26c_Ofc054a26edBFB",
+              "siblings": [
+                {
+                  "name": "PR245Native_Matrix26c_Ofc054a26edAFC",
+                  "kind": "FC"
+                },
+                {
+                  "name": "PR245Native_Matrix26c_Ofc054a26edBFB",
+                  "kind": "FB"
+                }
+              ],
+              "siblingsComplete": true,
+              "contentReadBackComplete": true,
+              "exportFile": "<repo>\\TestResults\\plc-native-library-instance-behavior-20261128\\remaining-6-c\\native\\cases\\G-InWorkFC\\observe-00049-PR245Native_Matrix26c_Ofc054a26edBFB.xml"
+            },
+            {
+              "complete": true,
+              "exists": true,
+              "markerPresent": false,
+              "linked": true,
+              "typeGuid": "5aba5921-a9a8-469a-bc17-f29372bce3e0",
+              "versionGuid": "15269590-8d53-4633-ad4e-90e0641ee8bd",
+              "versionState": "InWork",
+              "isDefault": false,
+              "contentSha256": "271631dbcd8dac87047987cf480bc3d8f863c0159f3ad917908948a63c90bc64",
+              "members": [
+                "ProbeOriginal",
+                "Ret_Val"
+              ],
+              "children": [],
+              "error": null,
+              "name": "PR245Native_Matrix26c_Ofc054a26edCFC",
+              "kind": "FC",
+              "actualKind": "FC",
+              "path": "PLC_1/Blocks/PR245Native_Matrix26c_Gfc054a26ed/PR245Native_Matrix26c_Nfc054a26ed/PR245Native_Matrix26c_Ofc054a26edCFC",
+              "siblings": [
+                {
+                  "name": "PR245Native_Matrix26c_Ofc054a26edCFC",
+                  "kind": "FC"
+                }
+              ],
+              "siblingsComplete": true,
+              "contentReadBackComplete": true,
+              "exportFile": "<repo>\\TestResults\\plc-native-library-instance-behavior-20261128\\remaining-6-c\\native\\cases\\G-InWorkFC\\observe-00050-PR245Native_Matrix26c_Ofc054a26edCFC.xml"
+            }
+          ],
+          "error": null,
+          "groupTree": {
+            "path": "PLC_1/Blocks/PR245Native_Matrix26c_Gfc054a26ed",
+            "blocks": [
+              {
+                "name": "PR245Native_Matrix26c_Ofc054a26edAFC",
+                "kind": "FC"
+              },
+              {
+                "name": "PR245Native_Matrix26c_Ofc054a26edBFB",
+                "kind": "FB"
+              }
+            ],
+            "groups": [
+              {
+                "path": "PLC_1/Blocks/PR245Native_Matrix26c_Gfc054a26ed/PR245Native_Matrix26c_Nfc054a26ed",
+                "blocks": [
+                  {
+                    "name": "PR245Native_Matrix26c_Ofc054a26edCFC",
+                    "kind": "FC"
+                  }
+                ],
+                "groups": []
+              }
+            ]
+          }
+        },
+        "ownedBefore": {
+          "complete": true,
+          "objects": [
+            {
+              "linked": true,
+              "typeGuid": "c1c2e393-09ff-419c-a8b1-8292d2591e0c",
+              "versionGuid": "c883463d-f004-4dbc-85f5-596f75575d5d",
+              "versionState": "InWork",
+              "isDefault": false,
+              "name": "PR245Native_Matrix26c_O581634dbc2CFB",
+              "path": "PLC_1/Blocks/PR245Native_Matrix26c_G581634dbc2/PR245Native_Matrix26c_N581634dbc2/PR245Native_Matrix26c_O581634dbc2CFB",
+              "kind": "FB"
+            },
+            {
+              "linked": false,
+              "typeGuid": null,
+              "versionGuid": null,
+              "versionState": null,
+              "isDefault": null,
+              "name": "PR245Native_Matrix26c_O581634dbc2AFB",
+              "path": "PLC_1/Blocks/PR245Native_Matrix26c_G581634dbc2/PR245Native_Matrix26c_O581634dbc2AFB",
+              "kind": "FB"
+            },
+            {
+              "linked": true,
+              "typeGuid": "94129769-c4a5-4440-bfc2-2fbca0f8a0e4",
+              "versionGuid": "a58dd528-d68d-4838-8be3-723b0553fa36",
+              "versionState": "Committed",
+              "isDefault": true,
+              "name": "PR245Native_Matrix26c_O581634dbc2BFC",
+              "path": "PLC_1/Blocks/PR245Native_Matrix26c_G581634dbc2/PR245Native_Matrix26c_O581634dbc2BFC",
+              "kind": "FC"
+            },
+            {
+              "linked": true,
+              "typeGuid": "9ee729de-9eff-43a5-9e93-88b9bf65477e",
+              "versionGuid": "0a854b16-563b-487f-879e-f372a5ba2df2",
+              "versionState": "InWork",
+              "isDefault": false,
+              "name": "PR245Native_Matrix26c_Oafaba2e2a1AFB",
+              "path": "PLC_1/Blocks/PR245Native_Matrix26c_Gafaba2e2a1/PR245Native_Matrix26c_Oafaba2e2a1AFB",
+              "kind": "FB"
+            },
+            {
+              "linked": true,
+              "typeGuid": "1414f553-1cab-4d7d-ace5-2abfb46efcaf",
+              "versionGuid": "b5b029fa-4ed3-4521-a987-ae348da5c120",
+              "versionState": "InWork",
+              "isDefault": false,
+              "name": "PR245Native_Matrix26c_Oc6115f2129AFC",
+              "path": "PLC_1/Blocks/PR245Native_Matrix26c_Gc6115f2129/PR245Native_Matrix26c_Oc6115f2129AFC",
+              "kind": "FC"
+            },
+            {
+              "linked": true,
+              "typeGuid": "5aba5921-a9a8-469a-bc17-f29372bce3e0",
+              "versionGuid": "15269590-8d53-4633-ad4e-90e0641ee8bd",
+              "versionState": "InWork",
+              "isDefault": false,
+              "name": "PR245Native_Matrix26c_Ofc054a26edCFC",
+              "path": "PLC_1/Blocks/PR245Native_Matrix26c_Gfc054a26ed/PR245Native_Matrix26c_Nfc054a26ed/PR245Native_Matrix26c_Ofc054a26edCFC",
+              "kind": "FC"
+            },
+            {
+              "linked": false,
+              "typeGuid": null,
+              "versionGuid": null,
+              "versionState": null,
+              "isDefault": null,
+              "name": "PR245Native_Matrix26c_Ofc054a26edAFC",
+              "path": "PLC_1/Blocks/PR245Native_Matrix26c_Gfc054a26ed/PR245Native_Matrix26c_Ofc054a26edAFC",
+              "kind": "FC"
+            },
+            {
+              "linked": true,
+              "typeGuid": "23d75337-3147-492b-ad55-88441937eeed",
+              "versionGuid": "32e9f975-4eb2-4a81-b748-a05ba14fbcd8",
+              "versionState": "Committed",
+              "isDefault": true,
+              "name": "PR245Native_Matrix26c_Ofc054a26edBFB",
+              "path": "PLC_1/Blocks/PR245Native_Matrix26c_Gfc054a26ed/PR245Native_Matrix26c_Ofc054a26edBFB",
+              "kind": "FB"
+            },
+            {
+              "linked": true,
+              "typeGuid": "73d48adb-0d8f-4544-8623-146c53ca41e3",
+              "versionGuid": "b4dff61b-495f-42f7-b7d4-49ee80786fbe",
+              "versionState": "InWork",
+              "isDefault": false,
+              "name": "PR245Native_Matrix26c_O9aa9dac5caAUDT",
+              "path": "PLC_1/Types/PR245Native_Matrix26c_G9aa9dac5ca/PR245Native_Matrix26c_O9aa9dac5caAUDT",
+              "kind": "PlcStruct"
+            },
+            {
+              "linked": true,
+              "typeGuid": "6faf5706-99cc-4712-ab15-51181a8abf65",
+              "versionGuid": "e98701a8-ed48-4c13-8625-217cdb7abb05",
+              "versionState": "InWork",
+              "isDefault": false,
+              "name": "PR245Native_Matrix26c_Ob3a8458573AUDT",
+              "path": "PLC_1/Types/PR245Native_Matrix26c_Gb3a8458573/PR245Native_Matrix26c_Ob3a8458573AUDT",
+              "kind": "PlcStruct"
+            }
+          ],
+          "sources": [],
+          "projectTypes": {
+            "path": "ProjectLibrary/PR245Native_Matrix26c_Types",
+            "types": [
+              {
+                "name": "PR245Native_Matrix26c_O581634dbc2BFC",
+                "guid": "94129769-c4a5-4440-bfc2-2fbca0f8a0e4",
+                "versions": [
+                  {
+                    "guid": "a58dd528-d68d-4838-8be3-723b0553fa36",
+                    "number": "0.0.1",
+                    "state": "Committed",
+                    "isDefault": true
+                  }
+                ]
+              },
+              {
+                "name": "PR245Native_Matrix26c_O581634dbc2CFB",
+                "guid": "c1c2e393-09ff-419c-a8b1-8292d2591e0c",
+                "versions": [
+                  {
+                    "guid": "c883463d-f004-4dbc-85f5-596f75575d5d",
+                    "number": "0.0.1",
+                    "state": "InWork",
+                    "isDefault": false
+                  }
+                ]
+              },
+              {
+                "name": "PR245Native_Matrix26c_O9aa9dac5caAUDT",
+                "guid": "73d48adb-0d8f-4544-8623-146c53ca41e3",
+                "versions": [
+                  {
+                    "guid": "b4dff61b-495f-42f7-b7d4-49ee80786fbe",
+                    "number": "0.0.1",
+                    "state": "InWork",
+                    "isDefault": false
+                  }
+                ]
+              },
+              {
+                "name": "PR245Native_Matrix26c_Oafaba2e2a1AFB",
+                "guid": "9ee729de-9eff-43a5-9e93-88b9bf65477e",
+                "versions": [
+                  {
+                    "guid": "0a854b16-563b-487f-879e-f372a5ba2df2",
+                    "number": "0.0.1",
+                    "state": "InWork",
+                    "isDefault": false
+                  }
+                ]
+              },
+              {
+                "name": "PR245Native_Matrix26c_Ob3a8458573AUDT",
+                "guid": "6faf5706-99cc-4712-ab15-51181a8abf65",
+                "versions": [
+                  {
+                    "guid": "e98701a8-ed48-4c13-8625-217cdb7abb05",
+                    "number": "0.0.1",
+                    "state": "InWork",
+                    "isDefault": false
+                  }
+                ]
+              },
+              {
+                "name": "PR245Native_Matrix26c_Oc6115f2129AFC",
+                "guid": "1414f553-1cab-4d7d-ace5-2abfb46efcaf",
+                "versions": [
+                  {
+                    "guid": "b5b029fa-4ed3-4521-a987-ae348da5c120",
+                    "number": "0.0.1",
+                    "state": "InWork",
+                    "isDefault": false
+                  }
+                ]
+              },
+              {
+                "name": "PR245Native_Matrix26c_Ofc054a26edBFB",
+                "guid": "23d75337-3147-492b-ad55-88441937eeed",
+                "versions": [
+                  {
+                    "guid": "32e9f975-4eb2-4a81-b748-a05ba14fbcd8",
+                    "number": "0.0.1",
+                    "state": "Committed",
+                    "isDefault": true
+                  }
+                ]
+              },
+              {
+                "name": "PR245Native_Matrix26c_Ofc054a26edCFC",
+                "guid": "5aba5921-a9a8-469a-bc17-f29372bce3e0",
+                "versions": [
+                  {
+                    "guid": "15269590-8d53-4633-ad4e-90e0641ee8bd",
+                    "number": "0.0.1",
+                    "state": "InWork",
+                    "isDefault": false
+                  }
+                ]
+              }
+            ],
+            "folders": []
+          }
+        },
+        "ownedAfter": {
+          "complete": true,
+          "objects": [
+            {
+              "linked": true,
+              "typeGuid": "c1c2e393-09ff-419c-a8b1-8292d2591e0c",
+              "versionGuid": "c883463d-f004-4dbc-85f5-596f75575d5d",
+              "versionState": "InWork",
+              "isDefault": false,
+              "name": "PR245Native_Matrix26c_O581634dbc2CFB",
+              "path": "PLC_1/Blocks/PR245Native_Matrix26c_G581634dbc2/PR245Native_Matrix26c_N581634dbc2/PR245Native_Matrix26c_O581634dbc2CFB",
+              "kind": "FB"
+            },
+            {
+              "linked": false,
+              "typeGuid": null,
+              "versionGuid": null,
+              "versionState": null,
+              "isDefault": null,
+              "name": "PR245Native_Matrix26c_O581634dbc2AFB",
+              "path": "PLC_1/Blocks/PR245Native_Matrix26c_G581634dbc2/PR245Native_Matrix26c_O581634dbc2AFB",
+              "kind": "FB"
+            },
+            {
+              "linked": true,
+              "typeGuid": "94129769-c4a5-4440-bfc2-2fbca0f8a0e4",
+              "versionGuid": "a58dd528-d68d-4838-8be3-723b0553fa36",
+              "versionState": "Committed",
+              "isDefault": true,
+              "name": "PR245Native_Matrix26c_O581634dbc2BFC",
+              "path": "PLC_1/Blocks/PR245Native_Matrix26c_G581634dbc2/PR245Native_Matrix26c_O581634dbc2BFC",
+              "kind": "FC"
+            },
+            {
+              "linked": true,
+              "typeGuid": "9ee729de-9eff-43a5-9e93-88b9bf65477e",
+              "versionGuid": "0a854b16-563b-487f-879e-f372a5ba2df2",
+              "versionState": "InWork",
+              "isDefault": false,
+              "name": "PR245Native_Matrix26c_Oafaba2e2a1AFB",
+              "path": "PLC_1/Blocks/PR245Native_Matrix26c_Gafaba2e2a1/PR245Native_Matrix26c_Oafaba2e2a1AFB",
+              "kind": "FB"
+            },
+            {
+              "linked": true,
+              "typeGuid": "1414f553-1cab-4d7d-ace5-2abfb46efcaf",
+              "versionGuid": "b5b029fa-4ed3-4521-a987-ae348da5c120",
+              "versionState": "InWork",
+              "isDefault": false,
+              "name": "PR245Native_Matrix26c_Oc6115f2129AFC",
+              "path": "PLC_1/Blocks/PR245Native_Matrix26c_Gc6115f2129/PR245Native_Matrix26c_Oc6115f2129AFC",
+              "kind": "FC"
+            },
+            {
+              "linked": true,
+              "typeGuid": "5aba5921-a9a8-469a-bc17-f29372bce3e0",
+              "versionGuid": "15269590-8d53-4633-ad4e-90e0641ee8bd",
+              "versionState": "InWork",
+              "isDefault": false,
+              "name": "PR245Native_Matrix26c_Ofc054a26edCFC",
+              "path": "PLC_1/Blocks/PR245Native_Matrix26c_Gfc054a26ed/PR245Native_Matrix26c_Nfc054a26ed/PR245Native_Matrix26c_Ofc054a26edCFC",
+              "kind": "FC"
+            },
+            {
+              "linked": false,
+              "typeGuid": null,
+              "versionGuid": null,
+              "versionState": null,
+              "isDefault": null,
+              "name": "PR245Native_Matrix26c_Ofc054a26edAFC",
+              "path": "PLC_1/Blocks/PR245Native_Matrix26c_Gfc054a26ed/PR245Native_Matrix26c_Ofc054a26edAFC",
+              "kind": "FC"
+            },
+            {
+              "linked": true,
+              "typeGuid": "23d75337-3147-492b-ad55-88441937eeed",
+              "versionGuid": "32e9f975-4eb2-4a81-b748-a05ba14fbcd8",
+              "versionState": "Committed",
+              "isDefault": true,
+              "name": "PR245Native_Matrix26c_Ofc054a26edBFB",
+              "path": "PLC_1/Blocks/PR245Native_Matrix26c_Gfc054a26ed/PR245Native_Matrix26c_Ofc054a26edBFB",
+              "kind": "FB"
+            },
+            {
+              "linked": true,
+              "typeGuid": "73d48adb-0d8f-4544-8623-146c53ca41e3",
+              "versionGuid": "b4dff61b-495f-42f7-b7d4-49ee80786fbe",
+              "versionState": "InWork",
+              "isDefault": false,
+              "name": "PR245Native_Matrix26c_O9aa9dac5caAUDT",
+              "path": "PLC_1/Types/PR245Native_Matrix26c_G9aa9dac5ca/PR245Native_Matrix26c_O9aa9dac5caAUDT",
+              "kind": "PlcStruct"
+            },
+            {
+              "linked": true,
+              "typeGuid": "6faf5706-99cc-4712-ab15-51181a8abf65",
+              "versionGuid": "e98701a8-ed48-4c13-8625-217cdb7abb05",
+              "versionState": "InWork",
+              "isDefault": false,
+              "name": "PR245Native_Matrix26c_Ob3a8458573AUDT",
+              "path": "PLC_1/Types/PR245Native_Matrix26c_Gb3a8458573/PR245Native_Matrix26c_Ob3a8458573AUDT",
+              "kind": "PlcStruct"
+            }
+          ],
+          "sources": [],
+          "projectTypes": {
+            "path": "ProjectLibrary/PR245Native_Matrix26c_Types",
+            "types": [
+              {
+                "name": "PR245Native_Matrix26c_O581634dbc2BFC",
+                "guid": "94129769-c4a5-4440-bfc2-2fbca0f8a0e4",
+                "versions": [
+                  {
+                    "guid": "a58dd528-d68d-4838-8be3-723b0553fa36",
+                    "number": "0.0.1",
+                    "state": "Committed",
+                    "isDefault": true
+                  }
+                ]
+              },
+              {
+                "name": "PR245Native_Matrix26c_O581634dbc2CFB",
+                "guid": "c1c2e393-09ff-419c-a8b1-8292d2591e0c",
+                "versions": [
+                  {
+                    "guid": "c883463d-f004-4dbc-85f5-596f75575d5d",
+                    "number": "0.0.1",
+                    "state": "InWork",
+                    "isDefault": false
+                  }
+                ]
+              },
+              {
+                "name": "PR245Native_Matrix26c_O9aa9dac5caAUDT",
+                "guid": "73d48adb-0d8f-4544-8623-146c53ca41e3",
+                "versions": [
+                  {
+                    "guid": "b4dff61b-495f-42f7-b7d4-49ee80786fbe",
+                    "number": "0.0.1",
+                    "state": "InWork",
+                    "isDefault": false
+                  }
+                ]
+              },
+              {
+                "name": "PR245Native_Matrix26c_Oafaba2e2a1AFB",
+                "guid": "9ee729de-9eff-43a5-9e93-88b9bf65477e",
+                "versions": [
+                  {
+                    "guid": "0a854b16-563b-487f-879e-f372a5ba2df2",
+                    "number": "0.0.1",
+                    "state": "InWork",
+                    "isDefault": false
+                  }
+                ]
+              },
+              {
+                "name": "PR245Native_Matrix26c_Ob3a8458573AUDT",
+                "guid": "6faf5706-99cc-4712-ab15-51181a8abf65",
+                "versions": [
+                  {
+                    "guid": "e98701a8-ed48-4c13-8625-217cdb7abb05",
+                    "number": "0.0.1",
+                    "state": "InWork",
+                    "isDefault": false
+                  }
+                ]
+              },
+              {
+                "name": "PR245Native_Matrix26c_Oc6115f2129AFC",
+                "guid": "1414f553-1cab-4d7d-ace5-2abfb46efcaf",
+                "versions": [
+                  {
+                    "guid": "b5b029fa-4ed3-4521-a987-ae348da5c120",
+                    "number": "0.0.1",
+                    "state": "InWork",
+                    "isDefault": false
+                  }
+                ]
+              },
+              {
+                "name": "PR245Native_Matrix26c_Ofc054a26edBFB",
+                "guid": "23d75337-3147-492b-ad55-88441937eeed",
+                "versions": [
+                  {
+                    "guid": "32e9f975-4eb2-4a81-b748-a05ba14fbcd8",
+                    "number": "0.0.1",
+                    "state": "Committed",
+                    "isDefault": true
+                  }
+                ]
+              },
+              {
+                "name": "PR245Native_Matrix26c_Ofc054a26edCFC",
+                "guid": "5aba5921-a9a8-469a-bc17-f29372bce3e0",
+                "versions": [
+                  {
+                    "guid": "15269590-8d53-4633-ad4e-90e0641ee8bd",
+                    "number": "0.0.1",
+                    "state": "InWork",
+                    "isDefault": false
+                  }
+                ]
+              }
+            ],
+            "folders": []
+          }
+        },
+        "readBackComplete": true,
+        "intendedChangeApplied": false,
+        "nativeResult": null,
+        "nativeResultState": null,
+        "nativeReportedFailure": null,
+        "nativeMessages": null,
+        "generatedObjects": null,
+        "ownedInventoryChanged": false,
+        "postProcessingErrors": [],
+        "compileReceipts": [
+          {
+            "stage": "prepare-before-conversion",
+            "state": "Success",
+            "errors": 0,
+            "warnings": 0,
+            "exactTargetOnly": false
+          },
+          {
+            "stage": "prepare-before-conversion",
+            "state": "Success",
+            "errors": 0,
+            "warnings": 0,
+            "exactTargetOnly": false
+          },
+          {
+            "stage": "prepare-linked",
+            "state": "Success",
+            "errors": 0,
+            "warnings": 0,
+            "exactTargetOnly": false
+          },
+          {
+            "stage": "prepare-released",
+            "state": "Success",
+            "errors": 0,
+            "warnings": 0,
+            "exactTargetOnly": false
+          },
+          {
+            "stage": "prepare-before-conversion",
+            "state": "Success",
+            "errors": 0,
+            "warnings": 0,
+            "exactTargetOnly": false
+          },
+          {
+            "stage": "prepare-linked",
+            "state": "Success",
+            "errors": 0,
+            "warnings": 0,
+            "exactTargetOnly": false
+          }
+        ],
+        "tempSourceCleanup": [
+          {
+            "name": "PR245Native_Matrix26c_S8d37d71cc617",
+            "requestFile": "<repo>\\TestResults\\plc-native-library-instance-behavior-20261128\\remaining-6-c\\native\\cases\\G-InWorkFC\\prepare-PR245Native_Matrix26c_Ofc054a26edAFC.scl",
+            "deleted": true,
+            "error": null,
+            "candidate": false,
+            "transaction": "none (production source cleanup parity)"
+          },
+          {
+            "name": "PR245Native_Matrix26c_S865208bbeed0",
+            "requestFile": "<repo>\\TestResults\\plc-native-library-instance-behavior-20261128\\remaining-6-c\\native\\cases\\G-InWorkFC\\prepare-PR245Native_Matrix26c_Ofc054a26edBFB.scl",
+            "deleted": true,
+            "error": null,
+            "candidate": false,
+            "transaction": "none (production source cleanup parity)"
+          },
+          {
+            "name": "PR245Native_Matrix26c_S547244828c44",
+            "requestFile": "<repo>\\TestResults\\plc-native-library-instance-behavior-20261128\\remaining-6-c\\native\\cases\\G-InWorkFC\\prepare-PR245Native_Matrix26c_Ofc054a26edCFC.scl",
+            "deleted": true,
+            "error": null,
+            "candidate": false,
+            "transaction": "none (production source cleanup parity)"
+          }
+        ],
+        "confirmationEvents": [],
+        "helperDeclinedConfirmation": false,
+        "unexpectedConfirmation": false,
+        "nestedGroup": "PR245Native_Matrix26c_Nfc054a26ed",
+        "knownSources": [
+          "PR245Native_Matrix26c_S547244828c44",
+          "PR245Native_Matrix26c_S865208bbeed0",
+          "PR245Native_Matrix26c_S8d37d71cc617"
+        ],
+        "collateralNames": [],
+        "cleaned": false
+      },
+      "harnessAssessment": {
+        "classification": "native_refusal",
+        "stop": false,
+        "nativeOutcome": "exception",
+        "confirmationOutcome": "not_observed",
+        "postconditionOutcome": "intended_change_absent",
+        "claimScope": "requested_postcondition_only",
+        "semanticFieldsChanged": false,
+        "changedFields": [],
+        "exportHashChanged": true,
+        "reason": "The native API reported failure and fresh observations show the requested change absent; this is not a total zero-change claim."
+      }
+    }
+  ],
+  "uiObservation": "Root UI observations are retained separately in ui-observations-selected.json. Native confirmation events are preserved without inferring modal absence."
+}

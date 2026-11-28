@@ -1,0 +1,168 @@
+{
+  "schemaVersion": "native-plc-input-selection/1",
+  "selection": "Combined exact candidate request input index; 18 content inputs across 28 native candidates.",
+  "inputs": [
+    {
+      "caseId": "R-FB-Plain-Xml",
+      "file": "core-b-inputs/R-FB-Plain-Xml/candidate-request.xml",
+      "sourceArtifact": "core-28-b/native/cases/R-FB-Plain-Xml/candidate-request.xml",
+      "bytes": 6381,
+      "sha256": "d8d0bf93fcd9e868b0808c608704c08b585021c4b44d2410a3e1c8b28657e183",
+      "redacted": false,
+      "matchingStagedSourceCount": null
+    },
+    {
+      "caseId": "R-FB-Plain-Source",
+      "file": "core-b-inputs/R-FB-Plain-Source/candidate-request.scl",
+      "sourceArtifact": "core-28-b/native/cases/R-FB-Plain-Source/candidate-request.scl",
+      "bytes": 282,
+      "sha256": "54366d0c231b9f9147f0196b58c6bfc0268baa973c51303c6f1102b80b48ad5f",
+      "redacted": false,
+      "matchingStagedSourceCount": 1
+    },
+    {
+      "caseId": "R-FC-Plain-Xml",
+      "file": "core-b-inputs/R-FC-Plain-Xml/candidate-request.xml",
+      "sourceArtifact": "core-28-b/native/cases/R-FC-Plain-Xml/candidate-request.xml",
+      "bytes": 6414,
+      "sha256": "bdf38193f49defaab815b036c925ead4453b9dff7786b0e755df2c47fd025814",
+      "redacted": false,
+      "matchingStagedSourceCount": null
+    },
+    {
+      "caseId": "R-FC-Plain-Source",
+      "file": "core-b-inputs/R-FC-Plain-Source/candidate-request.scl",
+      "sourceArtifact": "core-28-b/native/cases/R-FC-Plain-Source/candidate-request.scl",
+      "bytes": 277,
+      "sha256": "fd63430153ceac069e58d92f48664b5d3cf341d4634fba816286ae4c3713c540",
+      "redacted": false,
+      "matchingStagedSourceCount": 1
+    },
+    {
+      "caseId": "R-UDT-Plain-Xml",
+      "file": "core-b-inputs/R-UDT-Plain-Xml/candidate-request.xml",
+      "sourceArtifact": "core-28-b/native/cases/R-UDT-Plain-Xml/candidate-request.xml",
+      "bytes": 2639,
+      "sha256": "bf5e0ae77d8168469b1cad5bf27d5b3da039afffa53831e077c94bc2907385de",
+      "redacted": false,
+      "matchingStagedSourceCount": null
+    },
+    {
+      "caseId": "R-UDT-Plain-Source",
+      "file": "core-b-inputs/R-UDT-Plain-Source/candidate-request.udt",
+      "sourceArtifact": "core-28-b/native/cases/R-UDT-Plain-Source/candidate-request.udt",
+      "bytes": 162,
+      "sha256": "356e35d07e2dd3bf59851c59c8a8911921f0a927fb979f754a508ba34e835c09",
+      "redacted": false,
+      "matchingStagedSourceCount": null
+    },
+    {
+      "caseId": "R-FB-Committed-Xml",
+      "file": "core-b-inputs/R-FB-Committed-Xml/candidate-request.xml",
+      "sourceArtifact": "core-28-b/native/cases/R-FB-Committed-Xml/candidate-request.xml",
+      "bytes": 6381,
+      "sha256": "eed7d3929d20515c4102063a2fa03a25b7af573aadf3fdac17e115d9ae1d3477",
+      "redacted": false,
+      "matchingStagedSourceCount": null
+    },
+    {
+      "caseId": "R-FB-Committed-Source",
+      "file": "core-b-inputs/R-FB-Committed-Source/candidate-request.scl",
+      "sourceArtifact": "core-28-b/native/cases/R-FB-Committed-Source/candidate-request.scl",
+      "bytes": 282,
+      "sha256": "99f9e1ac96910ea30c5d6c50c47b01a57c8e9dfc14e46b6c6c775be1a5e9e244",
+      "redacted": false,
+      "matchingStagedSourceCount": 1
+    },
+    {
+      "caseId": "R-FC-Committed-Xml",
+      "file": "core-b-inputs/R-FC-Committed-Xml/candidate-request.xml",
+      "sourceArtifact": "core-28-b/native/cases/R-FC-Committed-Xml/candidate-request.xml",
+      "bytes": 6414,
+      "sha256": "d20eaa938a4a1effe060e824a759652e34bdf9392d8939ac35385939a29f3f6f",
+      "redacted": false,
+      "matchingStagedSourceCount": null
+    },
+    {
+      "caseId": "R-FC-Committed-Source",
+      "file": "core-b-inputs/R-FC-Committed-Source/candidate-request.scl",
+      "sourceArtifact": "core-28-b/native/cases/R-FC-Committed-Source/candidate-request.scl",
+      "bytes": 277,
+      "sha256": "b68b238693d6b57ebe07e7e3fd1d02f38e6768f3e23f399ccef58033c2258a69",
+      "redacted": false,
+      "matchingStagedSourceCount": 1
+    },
+    {
+      "caseId": "R-UDT-Committed-Xml",
+      "file": "core-b-inputs/R-UDT-Committed-Xml/candidate-request.xml",
+      "sourceArtifact": "core-28-b/native/cases/R-UDT-Committed-Xml/candidate-request.xml",
+      "bytes": 2639,
+      "sha256": "4d7de49c874051a7c7919bc15127eb8a7478a8fadd9f47d0317fdee8b5f0eb91",
+      "redacted": false,
+      "matchingStagedSourceCount": null
+    },
+    {
+      "caseId": "R-UDT-Committed-Source",
+      "file": "core-b-inputs/R-UDT-Committed-Source/candidate-request.udt",
+      "sourceArtifact": "core-28-b/native/cases/R-UDT-Committed-Source/candidate-request.udt",
+      "bytes": 162,
+      "sha256": "c4bffd78cf9895f6cd96b233c60d4db3047371a0b5fdacad8b9cfc5429b4c6d2",
+      "redacted": false,
+      "matchingStagedSourceCount": null
+    },
+    {
+      "caseId": "R-FB-InWork-Xml",
+      "file": "core-b-inputs/R-FB-InWork-Xml/candidate-request.xml",
+      "sourceArtifact": "core-28-b/native/cases/R-FB-InWork-Xml/candidate-request.xml",
+      "bytes": 6381,
+      "sha256": "e01fa05ef4ab0b35bd773fb4f24e3d38cb08f07f24ff8201a9346c04116fafb8",
+      "redacted": false,
+      "matchingStagedSourceCount": null
+    },
+    {
+      "caseId": "R-FB-InWork-Source",
+      "file": "core-b-inputs/R-FB-InWork-Source/candidate-request.scl",
+      "sourceArtifact": "core-28-b/native/cases/R-FB-InWork-Source/candidate-request.scl",
+      "bytes": 282,
+      "sha256": "7e9d9813815f7425329096b0d23a0f6c2825fd6d6c653946a48692ba2090a19f",
+      "redacted": false,
+      "matchingStagedSourceCount": 1
+    },
+    {
+      "caseId": "R-FC-InWork-Xml",
+      "file": "core-b-inputs/R-FC-InWork-Xml/candidate-request.xml",
+      "sourceArtifact": "core-28-b/native/cases/R-FC-InWork-Xml/candidate-request.xml",
+      "bytes": 6414,
+      "sha256": "ff002243f348eac1b0ae8246682ebe4f9587181800e9a54b4d1a5e45dd5438b6",
+      "redacted": false,
+      "matchingStagedSourceCount": null
+    },
+    {
+      "caseId": "R-FC-InWork-Source",
+      "file": "core-b-inputs/R-FC-InWork-Source/candidate-request.scl",
+      "sourceArtifact": "core-28-b/native/cases/R-FC-InWork-Source/candidate-request.scl",
+      "bytes": 277,
+      "sha256": "ada1ac8e4006ff772eed2b896e48845882fcd894cec4997783d06bf09a495c97",
+      "redacted": false,
+      "matchingStagedSourceCount": 1
+    },
+    {
+      "caseId": "R-UDT-InWork-Xml",
+      "file": "core-c-inputs/R-UDT-InWork-Xml/candidate-request.xml",
+      "sourceArtifact": "remaining-6-c/native/cases/R-UDT-InWork-Xml/candidate-request.xml",
+      "bytes": 2639,
+      "sha256": "fead51845791694cbd490fd0b5530912e4ff36f00070735e2362fe8527ef1712",
+      "redacted": false,
+      "matchingStagedSourceCount": null
+    },
+    {
+      "caseId": "R-UDT-InWork-Source",
+      "file": "core-c-inputs/R-UDT-InWork-Source/candidate-request.udt",
+      "sourceArtifact": "remaining-6-c/native/cases/R-UDT-InWork-Source/candidate-request.udt",
+      "bytes": 162,
+      "sha256": "a74e8b56cbbcb60e21fc8c4f63212c1907fee51f6f2fc6e1d6e052994fc49f68",
+      "redacted": false,
+      "matchingStagedSourceCount": null
+    }
+  ]
+}

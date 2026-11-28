@@ -1,0 +1,21 @@
+{
+  "schemaVersion": "native-plc-source-fingerprints/1",
+  "selection": "Selected source/helper/installed API fingerprints from the frozen corrected core matrix; canonical reusable source is linked, not copied.",
+  "phase": "core-b",
+  "sourceArtifact": "matrix-b-source-hashes.json",
+  "sourceArtifactSha256": "1f497078c3ce6b2bdeb8f5f8e3cd6ab80edd801836bc057d112a4aba4af229bd",
+  "sourceCommit": "87d176b1a828141c71b4194fb7d6593bfa0e93ca",
+  "installedBaseFileVersion": "2100.0.121.1",
+  "installedBaseProductVersion": "2100.0.121.1",
+  "files": {
+    "scripts\\probes\\plc-native-write-behavior\\LadFixture.cs": "aa0ae37070ce7f8d6d8205faa632389af17fa08f490029dd0d6673883f98b390",
+    "scripts\\probes\\plc-native-write-behavior\\PlcNativeWriteProbe.csproj": "ee0e0a1e3d9b157b9d86d482cee46a8813167b784654d30accaaf398b147e44c",
+    "scripts\\probes\\plc-native-write-behavior\\Program.cs": "7bf108de103cb1f3831ddf396611f973b7bf8f70ff065f66a25dc9ec7619dd63",
+    "scripts\\probes\\plc-native-write-behavior\\README.md": "6463c92565b71e35e7ec943646231c223d2d239cb8cdf4d8a513d0115c539bbf",
+    "scripts\\probes\\plc-native-write-behavior\\run_probe.py": "0b4f73921efe5150bd2eaac9c2b817b9ea6de5d7566c50f4a28d502611a7b167",
+    "scripts\\probes\\plc-native-write-behavior\\test_run_probe.py": "65ccd27366b05344eef8e55fb5d1024b523c15e940a5ab83a90464d8b7a8eb03",
+    "scripts\\probes\\plc-native-write-behavior\\bin\\Debug\\net48\\PlcNativeWriteProbe.exe": "39b013a317bbccf7e2f186f0d4484783459d375d76d785c711527502174e56bb",
+    "Siemens.Engineering.Base.dll": "8c12b0fa70c298f1cd1221105880752ab204ed63c9f6d9dcb68833d977bcb5d0",
+    "Siemens.Engineering.Step7.dll": "dfbbe3863005fa2fbc8cb553a3e7e4612acbaca19124939eb8d29de24c814eba"
+  }
+}

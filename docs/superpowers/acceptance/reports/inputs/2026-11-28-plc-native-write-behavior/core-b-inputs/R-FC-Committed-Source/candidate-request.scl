@@ -1,0 +1,11 @@
+FUNCTION "PR245Native_Matrix26b_Oea29b34138AFC" : Void
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+VAR_OUTPUT
+    ProbeOriginal : Bool;
+    ProbeAdded_ea29b34138 : Bool;
+END_VAR
+BEGIN
+    #ProbeOriginal := FALSE;
+    #ProbeAdded_ea29b34138 := TRUE;
+END_FUNCTION

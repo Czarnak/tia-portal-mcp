@@ -91,7 +91,7 @@ public class PlcWritePlannerTests
     }
 
     [Fact]
-    public async Task ContentUpdateReadsOnlyItsExport()
+    public async Task ContentUpdateReadsItsExportOnly()
     {
         var reads = await PlanningReadsAsync(async client => new[] { UpdateBlock("content", "Station_1/Main", await HashOf(client, "Station_1/Main")) });
 

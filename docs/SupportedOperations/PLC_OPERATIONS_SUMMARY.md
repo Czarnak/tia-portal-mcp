@@ -335,7 +335,7 @@ by the effective read budget, and a `withDependencies` source read supplies no w
 
 Guards are evaluated for every item before the first mutation. Block guards stop the call in every
 mode (a dry run lists them and still returns `preview`); info guards become warnings. Guards cover
-consequence and unreadable-evidence checks, plus the retained singleton-OB check. Name collisions, existing blocks, existing groups and
+consequence and unreadable-evidence checks and the retained singleton-OB check. Name collisions, existing blocks, existing groups and
 tables, and the default tag table are not guarded: planning does not check creates. Scoped live cases show native
 rejections, with the exact namespace directions and limits below (see [Failures from TIA Portal](#failures-from-tia-portal)).
 
@@ -348,10 +348,23 @@ rejections, with the exact namespace directions and limits below (see [Failures 
 | `plc_deletes_table_contents` | info | `delete_tag_table` removes its tags and user constants. |
 | `plc_address_overlap` | info | The requested logical address is already used by another tag; TIA Portal allows the overlap. |
 
-`plc_ob_singleton_exists` stayed because Portal's own rejection of a duplicate singleton OB was never
-observed: `create_block` picks the OB number itself, and an `update_block_logic` that declares a
-duplicate number or event class is refused before any import, so no `plc_write` input reaches Portal
-with one. The second `TimeErrorInterrupt` OB was blocked by the guard, also within one call.
+Linked FB/FC/PLC UDT content replacement, including resolved patches, and InWork block or nested-group
+deletion reach native import, generation or deletion after the ordinary target, owner and hash checks.
+Portal can explicitly refuse the operation, including through a modal dialog (`0026:000074`) that
+raises no Openness `Confirmation` event. Whether the native call waits for that dialog to be
+acknowledged is unverified: an unattended call may hold until the worker request timeout, which
+restarts the worker and invalidates the binding (see [IMPROVEMENT_LOG](../IMPROVEMENT_LOG.md)). A successful
+committed-instance replacement can remove library linkage. Use the
+[Library type-version workflow](LIBRARY_OPERATIONS_SUMMARY.md) with `create_type_version` when the
+intent is a managed version change. Planning, optional preview, update-only targeting, patch admission,
+cleanup and fatal-error handling remain unchanged.
+
+`plc_ob_singleton_exists` remains in the current guard set. The [October 8 native spike](../superpowers/acceptance/reports/2026-10-08-ob-creation-spike.md)
+T4a/T4b accepted duplicate `DiagnosticErrorInterrupt` OB82 imports and then failed full PLC compile.
+The [October 26 guarded-tool run](../superpowers/acceptance/reports/2026-10-26-plc-write-native-rejections-live-verification.md)
+L6 did not reach native duplicate creation. Those results have different scopes; the guarded refusal
+does not prove that Portal safely rejects a duplicate. Other singleton event classes are not
+exhaustively qualified. The second `TimeErrorInterrupt` OB was blocked by the guard, also within one call.
 
 The guards `plc_name_collision`, `plc_block_exists`, `plc_default_tag_table` and
 `plc_attribute_unreadable` were removed with write contract `2.0`. Deleting the default tag table
@@ -361,18 +374,27 @@ on `update_tag` is no longer a guard; the request reaches Portal.
 
 ### Failures from TIA Portal
 
-When Portal itself rejects a mutation, the item fails with a typed category and the Openness
-exception, never a message parsed by the server:
+When a Siemens exception reaches the shared `WorkerExecution` classifier, the item carries its
+typed category and native evidence. Classification uses the exception type, never parsed message text:
 
-- `engineering_rejected`: the worker method was classified as a mutation and Openness threw
-  `EngineeringTargetInvocationException` (a duplicate tag, table, block or group; a delete Portal
-  refuses). Classification covers the whole method, including connection, identity and target checks before a native write; it does not prove a setter or create was reached. The failure carries `engineeringError`.
-- `worker_operation_failed`: any other Siemens `EngineeringException`. It also carries
-  `engineeringError` when the exception reached the worker's shared catch.
+- `engineering_rejected`: an `EngineeringTargetInvocationException` reaches the shared classifier
+  from a mutation worker method (for example, a duplicate tag/table/group or a deletion Portal refuses).
+  Classification covers the whole method, including connection, identity and target checks before a
+  native write; it does not prove a setter or create was reached. The failure carries `engineeringError`.
+- `worker_operation_failed`: any other Siemens `EngineeringException` reaching that classifier,
+  with `engineeringError`. Block-content import/generation instead locally translates recoverable
+  native failures, including target-invocation exceptions, to this category with a typed partial outcome
+  and sanitized diagnostics but no `engineeringError`. Native type-content `Import`/`Generate`
+  exceptions use shared classification; later type verification has a separate failure path.
 - Reads never produce `engineering_rejected`. A Siemens exception during a planning read keeps its
   read category (`worker_operation_failed`, `target_not_found`, and so on) at the call level.
 - `portal_lost` wins over both: if the Portal attachment was disposed during the item, the category
   is `portal_lost` with no `engineeringError`, and the binding and cursors are invalidated.
+
+Type-content postcondition verification retains its existing ordering: compile the whole selected PLC,
+then re-export only after compile success. Later compile errors/exceptions and re-export exceptions are
+caught as failing evidence, and `Verify` reports `postcondition_failed`. This is separate from the
+classification of native `Import`/`Generate` exceptions.
 
 `engineeringError` is `{ "type", "message", "inner": [ { "type", "message" } ] }`: the exception type
 name, its message verbatim, and the inner-exception chain outermost first (`inner` is always an
@@ -530,10 +552,21 @@ of public-response budgets; inspect dispatch and outcome evidence separately.
   tag-table folders; arbitrary pairs of child folders were not exercised.
 - Review identified, without live exercise, that an `update_tag` requesting an unsupported external-access flag can fail after a rename or
   data-type change in the same item has applied (no rollback).
-- Portal's own rejection of a duplicate singleton OB was never observed (see the guard note above).
-- Content importers (`update_block_logic`, also used by patches, and `update_type_content`) still flatten import failures to
-  `worker_operation_failed` without `engineeringError`; see the
-  [improvement log](../IMPROVEMENT_LOG.md).
+- Duplicate singleton behavior is scoped to the October 8 OB82 native probe and guarded-tool refusals;
+  it is not an exhaustive guarantee for every event class (see the guard note above).
+- The [independent native library-instance matrix](../superpowers/acceptance/reports/2026-11-28-plc-native-write-behavior.md)
+  records scoped standalone XML/source replacements and deletions: requested changes, including
+  successful committed unlinking, or explicit native refusal. It found no crash or silent requested-operation
+  nonperformance. The earlier [guard report](../superpowers/acceptance/reports/2026-11-28-plc-library-instance-guards-verification.md)
+  remains historical evidence of preemptive planner refusals, not native execution. Public acceptance of
+  the reworked candidate is pending. Graphical languages, SimaticSD, edited InWork variants, local sessions,
+  races and fatal paths remain outside that native matrix; being unqualified does not itself justify a guard.
+- Block-content imports (`update_block_logic`, also used by patches) retain recoverable import/generation
+  failures as `worker_operation_failed` with a typed partial outcome and sanitized diagnostics, without
+  `engineeringError`. Native `Import`/`Generate` exceptions from type-content imports (`update_type_content`)
+  reach shared classification. Its later whole-PLC compile/re-export verification can instead report
+  `postcondition_failed`, as described [above](#failures-from-tia-portal). These pre-existing verification
+  catches and broader block-import error enrichment remain outside this change.
 - Created OBs use TIA Portal defaults: no event parameters (cyclic time, phase offset, priority,
   time-of-day schedule, hardware-interrupt triggers) and no renumbering of existing blocks. See the
   [improvement log](../IMPROVEMENT_LOG.md).

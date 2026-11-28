@@ -1,0 +1,114 @@
+{
+  "schemaVersion": "native-plc-ui-observation-selection/1",
+  "selection": "Selected root-observed UI records; these are UI observations, not native Openness confirmation events or raw screenshots. Paths/PIDs are excluded. No modal absence is inferred for other cases.",
+  "sourceArtifact": "ui-observations.jsonl",
+  "sourceArtifactSha256": "2d17f8b313c2dc2f6ee67616f3597df4ff019868057f2fb01bbb8fc411fa548a",
+  "observations": [
+    {
+      "caseId": "R-FB-InWork-Xml",
+      "nativeBoundary": "candidate:xml-import",
+      "observedUtc": "2026-11-28T15:33:41.347885+00:00",
+      "caption": "Cannot delete or replace (0026:000074)",
+      "body": "The test environment of the library cannot be deleted or replaced. The test environment for PR245Native_Matrix26b_O83272c9baaAFB V 0.0.1 cannot be deleted or replaced because a test instance cannot be deleted or replaced.",
+      "buttons": [
+        "OK"
+      ],
+      "action": "Return and parent-image click did not dismiss. Clicked OK using the owned popup screenshot coordinates; fresh screenshot showed dialog absent.",
+      "source": "Root observed TIA UI via sky; no crash inference",
+      "dismissedObservedUtc": "2026-11-28T15:35:20.266805+00:00"
+    },
+    {
+      "runId": "Matrix26c",
+      "caseId": "R-UDT-InWork-Xml",
+      "nativeBoundary": "candidate:xml-import",
+      "observedUtc": "2026-11-28T15:44:45.332554+00:00",
+      "caption": "Cannot delete or replace (0026:000074)",
+      "body": "The test environment of the library cannot be deleted or replaced. The test environment for PR245Native_Matrix26c_O9aa9dac5caAUDT V 0.0.1 cannot be deleted or replaced because a test instance cannot be deleted or replaced.",
+      "buttons": [
+        "OK"
+      ],
+      "action": "Clicked the sole OK button using the owned popup screenshot; fresh screenshot showed the dialog absent.",
+      "source": "Root observed TIA UI via sky; no crash inference"
+    },
+    {
+      "runId": "Matrix26c",
+      "caseId": "D-FB-InWork",
+      "nativeBoundary": "candidate:delete",
+      "observedUtc": "2026-11-28T15:47:17.288523+00:00",
+      "caption": "Cannot delete or replace (0026:000074)",
+      "bodySummary": "The library test environment for the recorded owned FB V 0.0.1 cannot be deleted or replaced because a test instance cannot be deleted or replaced.",
+      "targetManifest": "remaining-6-c/native/cases/D-FB-InWork/case-state.json",
+      "buttons": [
+        "OK"
+      ],
+      "action": "Clicked sole OK using the owned popup screenshot; fresh screenshot showed dialog absent.",
+      "source": "Root directly observed TIA UI via sky"
+    },
+    {
+      "runId": "Matrix26c",
+      "caseId": "D-FC-InWork",
+      "nativeBoundary": "candidate:delete",
+      "observedUtc": "2026-11-28T15:49:14.823337+00:00",
+      "caption": "Cannot delete or replace (0026:000074)",
+      "bodySummary": "The library test environment for the recorded owned FC V 0.0.1 cannot be deleted or replaced because a test instance cannot be deleted or replaced.",
+      "targetManifest": "remaining-6-c/native/cases/D-FC-InWork/case-state.json",
+      "buttons": [
+        "OK"
+      ],
+      "action": "Clicked sole OK using the owned popup screenshot; fresh screenshot showed dialog absent.",
+      "source": "Root directly observed TIA UI via sky"
+    },
+    {
+      "runId": "Matrix26c",
+      "caseId": "G-InWorkFB",
+      "nativeBoundary": "candidate:delete-group",
+      "observedUtc": "2026-11-28T15:53:40.040397+00:00",
+      "caption": "Cannot delete or replace (0026:000074)",
+      "bodySummary": "The library test environment for the recorded nested InWork FB V 0.0.1 cannot be deleted or replaced because a test instance cannot be deleted or replaced.",
+      "buttons": [
+        "OK"
+      ],
+      "action": "Acknowledged sole OK; then a separate Delete result dialog appeared.",
+      "source": "Root directly observed TIA UI via sky"
+    },
+    {
+      "runId": "Matrix26c",
+      "caseId": "G-InWorkFB",
+      "nativeBoundary": "candidate:delete-group",
+      "observedUtc": "2026-11-28T15:53:40.040397+00:00",
+      "caption": "Delete (0080:000028)",
+      "body": "The selected object(s) could not be deleted.",
+      "buttons": [
+        "OK"
+      ],
+      "action": "Acknowledged sole OK; fresh screenshot then showed no dialog.",
+      "source": "Root directly observed TIA UI via sky"
+    },
+    {
+      "runId": "Matrix26c",
+      "caseId": "G-InWorkFC",
+      "nativeBoundary": "candidate:delete-group",
+      "observedUtc": "2026-11-28T15:58:38.751131+00:00",
+      "caption": "Cannot delete or replace (0026:000074)",
+      "bodySummary": "The library test environment for the recorded nested InWork FC V 0.0.1 cannot be deleted or replaced because a test instance cannot be deleted or replaced.",
+      "buttons": [
+        "OK"
+      ],
+      "action": "Acknowledged sole OK; then a separate Delete result dialog appeared.",
+      "source": "Root directly observed TIA UI via sky"
+    },
+    {
+      "runId": "Matrix26c",
+      "caseId": "G-InWorkFC",
+      "nativeBoundary": "candidate:delete-group",
+      "observedUtc": "2026-11-28T15:58:38.751131+00:00",
+      "caption": "Delete (0080:000028)",
+      "body": "The selected object(s) could not be deleted.",
+      "buttons": [
+        "OK"
+      ],
+      "action": "Acknowledged sole OK; fresh screenshot then showed no dialog.",
+      "source": "Root directly observed TIA UI via sky"
+    }
+  ]
+}

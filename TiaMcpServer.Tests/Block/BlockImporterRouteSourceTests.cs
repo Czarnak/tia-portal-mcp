@@ -19,7 +19,7 @@ public class BlockImporterRouteSourceTests
             "target.Group.Blocks.ImportFromDocuments(",
             "boundary.RecordReturnedResult(result.State == DocumentResultState.Success");
         AssertBracketed(source,
-            "scope.Source.GenerateBlocksFromSource(preflight.Target.UserGroup, GenerateBlockOption.None);",
+            "scope.Source.GenerateBlocksFromSource(target.UserGroup, GenerateBlockOption.None);",
             "boundary.RecordReturnedResult(BlockImportReturnedState.Success);");
         AssertBracketed(source,
             "scope.Source.GenerateBlocksFromSource(GenerateBlockOption.None);",

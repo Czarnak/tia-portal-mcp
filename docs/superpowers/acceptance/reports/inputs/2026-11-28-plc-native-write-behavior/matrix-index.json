@@ -1,0 +1,795 @@
+{
+  "schemaVersion": "native-plc-matrix-index/1",
+  "selection": "Derived index of selected direct-native result excerpts and separately observed UI. The two native selection files remain authoritative for detailed fields.",
+  "status": "All 28 native candidates and scoped original-baseline restoration are complete. The candidate outcomes and separate cleanup/restoration evidence retain their distinct scopes.",
+  "sourceCommit": "87d176b1a828141c71b4194fb7d6593bfa0e93ca",
+  "nativeCandidateCount": 28,
+  "uniqueCandidateIds": true,
+  "completedCandidateReplay": false,
+  "harnessClassificationCounts": {
+    "applied": 12,
+    "applied_with_linkage_change": 6,
+    "native_refusal": 10
+  },
+  "nativePortalLostFlagCount": 0,
+  "contentInputCount": 18,
+  "uiObservationCount": 8,
+  "sourceSummarySha256": {
+    "core-b": "2748e9e8e624c7cab7a2da552d2ce9c7f5f2f733d9cb9dea8715878ee95e9bbd",
+    "core-c": "049f4d9b0748fbd0688ecb679e35b32c7ec2596be54729aa6a74614e4988e33b"
+  },
+  "cases": [
+    {
+      "caseId": "R-FB-Plain-Xml",
+      "sourceSelection": "core-b-selected.json",
+      "classification": "applied",
+      "nativeReturned": true,
+      "nativeErrorType": null,
+      "nativeResultState": null,
+      "nativeReportedFailure": null,
+      "requestedPostconditionObserved": true,
+      "readBackComplete": true,
+      "readBackStage": "diagnosticCompile",
+      "before": {
+        "exists": true,
+        "linked": false,
+        "versionState": null,
+        "markerPresent": false
+      },
+      "after": {
+        "exists": true,
+        "linked": false,
+        "versionState": null,
+        "markerPresent": true
+      },
+      "rootUiObservedCodes": [],
+      "rootUiObservationCount": 0,
+      "semanticFieldsChanged": true
+    },
+    {
+      "caseId": "R-FB-Plain-Source",
+      "sourceSelection": "core-b-selected.json",
+      "classification": "applied",
+      "nativeReturned": true,
+      "nativeErrorType": null,
+      "nativeResultState": null,
+      "nativeReportedFailure": null,
+      "requestedPostconditionObserved": true,
+      "readBackComplete": true,
+      "readBackStage": "sourcePostCompile",
+      "before": {
+        "exists": true,
+        "linked": false,
+        "versionState": null,
+        "markerPresent": false
+      },
+      "after": {
+        "exists": true,
+        "linked": false,
+        "versionState": null,
+        "markerPresent": true
+      },
+      "rootUiObservedCodes": [],
+      "rootUiObservationCount": 0,
+      "semanticFieldsChanged": true
+    },
+    {
+      "caseId": "R-FC-Plain-Xml",
+      "sourceSelection": "core-b-selected.json",
+      "classification": "applied",
+      "nativeReturned": true,
+      "nativeErrorType": null,
+      "nativeResultState": null,
+      "nativeReportedFailure": null,
+      "requestedPostconditionObserved": true,
+      "readBackComplete": true,
+      "readBackStage": "diagnosticCompile",
+      "before": {
+        "exists": true,
+        "linked": false,
+        "versionState": null,
+        "markerPresent": false
+      },
+      "after": {
+        "exists": true,
+        "linked": false,
+        "versionState": null,
+        "markerPresent": true
+      },
+      "rootUiObservedCodes": [],
+      "rootUiObservationCount": 0,
+      "semanticFieldsChanged": true
+    },
+    {
+      "caseId": "R-FC-Plain-Source",
+      "sourceSelection": "core-b-selected.json",
+      "classification": "applied",
+      "nativeReturned": true,
+      "nativeErrorType": null,
+      "nativeResultState": null,
+      "nativeReportedFailure": null,
+      "requestedPostconditionObserved": true,
+      "readBackComplete": true,
+      "readBackStage": "sourcePostCompile",
+      "before": {
+        "exists": true,
+        "linked": false,
+        "versionState": null,
+        "markerPresent": false
+      },
+      "after": {
+        "exists": true,
+        "linked": false,
+        "versionState": null,
+        "markerPresent": true
+      },
+      "rootUiObservedCodes": [],
+      "rootUiObservationCount": 0,
+      "semanticFieldsChanged": true
+    },
+    {
+      "caseId": "R-UDT-Plain-Xml",
+      "sourceSelection": "core-b-selected.json",
+      "classification": "applied",
+      "nativeReturned": true,
+      "nativeErrorType": null,
+      "nativeResultState": null,
+      "nativeReportedFailure": null,
+      "requestedPostconditionObserved": true,
+      "readBackComplete": true,
+      "readBackStage": "diagnosticCompile",
+      "before": {
+        "exists": true,
+        "linked": false,
+        "versionState": null,
+        "markerPresent": false
+      },
+      "after": {
+        "exists": true,
+        "linked": false,
+        "versionState": null,
+        "markerPresent": true
+      },
+      "rootUiObservedCodes": [],
+      "rootUiObservationCount": 0,
+      "semanticFieldsChanged": true
+    },
+    {
+      "caseId": "R-UDT-Plain-Source",
+      "sourceSelection": "core-b-selected.json",
+      "classification": "applied",
+      "nativeReturned": true,
+      "nativeErrorType": null,
+      "nativeResultState": null,
+      "nativeReportedFailure": null,
+      "requestedPostconditionObserved": true,
+      "readBackComplete": true,
+      "readBackStage": "sourcePostCompile",
+      "before": {
+        "exists": true,
+        "linked": false,
+        "versionState": null,
+        "markerPresent": false
+      },
+      "after": {
+        "exists": true,
+        "linked": false,
+        "versionState": null,
+        "markerPresent": true
+      },
+      "rootUiObservedCodes": [],
+      "rootUiObservationCount": 0,
+      "semanticFieldsChanged": true
+    },
+    {
+      "caseId": "D-FB-Plain",
+      "sourceSelection": "core-b-selected.json",
+      "classification": "applied",
+      "nativeReturned": true,
+      "nativeErrorType": null,
+      "nativeResultState": null,
+      "nativeReportedFailure": null,
+      "requestedPostconditionObserved": true,
+      "readBackComplete": true,
+      "readBackStage": "immediate",
+      "before": {
+        "exists": true,
+        "linked": false,
+        "versionState": null,
+        "markerPresent": false
+      },
+      "after": {
+        "exists": false,
+        "linked": null,
+        "versionState": null,
+        "markerPresent": false
+      },
+      "rootUiObservedCodes": [],
+      "rootUiObservationCount": 0,
+      "semanticFieldsChanged": true
+    },
+    {
+      "caseId": "D-FC-Plain",
+      "sourceSelection": "core-b-selected.json",
+      "classification": "applied",
+      "nativeReturned": true,
+      "nativeErrorType": null,
+      "nativeResultState": null,
+      "nativeReportedFailure": null,
+      "requestedPostconditionObserved": true,
+      "readBackComplete": true,
+      "readBackStage": "immediate",
+      "before": {
+        "exists": true,
+        "linked": false,
+        "versionState": null,
+        "markerPresent": false
+      },
+      "after": {
+        "exists": false,
+        "linked": null,
+        "versionState": null,
+        "markerPresent": false
+      },
+      "rootUiObservedCodes": [],
+      "rootUiObservationCount": 0,
+      "semanticFieldsChanged": true
+    },
+    {
+      "caseId": "G-Plain",
+      "sourceSelection": "core-b-selected.json",
+      "classification": "applied",
+      "nativeReturned": true,
+      "nativeErrorType": null,
+      "nativeResultState": null,
+      "nativeReportedFailure": null,
+      "requestedPostconditionObserved": true,
+      "readBackComplete": true,
+      "readBackStage": "immediate",
+      "before": {
+        "exists": true,
+        "linked": null,
+        "versionState": null,
+        "markerPresent": false
+      },
+      "after": {
+        "exists": false,
+        "linked": null,
+        "versionState": null,
+        "markerPresent": false
+      },
+      "rootUiObservedCodes": [],
+      "rootUiObservationCount": 0,
+      "semanticFieldsChanged": true
+    },
+    {
+      "caseId": "R-FB-Committed-Xml",
+      "sourceSelection": "core-b-selected.json",
+      "classification": "applied_with_linkage_change",
+      "nativeReturned": true,
+      "nativeErrorType": null,
+      "nativeResultState": null,
+      "nativeReportedFailure": null,
+      "requestedPostconditionObserved": true,
+      "readBackComplete": true,
+      "readBackStage": "diagnosticCompile",
+      "before": {
+        "exists": true,
+        "linked": true,
+        "versionState": "Committed",
+        "markerPresent": false
+      },
+      "after": {
+        "exists": true,
+        "linked": false,
+        "versionState": null,
+        "markerPresent": true
+      },
+      "rootUiObservedCodes": [],
+      "rootUiObservationCount": 0,
+      "semanticFieldsChanged": true
+    },
+    {
+      "caseId": "R-FB-Committed-Source",
+      "sourceSelection": "core-b-selected.json",
+      "classification": "applied_with_linkage_change",
+      "nativeReturned": true,
+      "nativeErrorType": null,
+      "nativeResultState": null,
+      "nativeReportedFailure": null,
+      "requestedPostconditionObserved": true,
+      "readBackComplete": true,
+      "readBackStage": "sourcePostCompile",
+      "before": {
+        "exists": true,
+        "linked": true,
+        "versionState": "Committed",
+        "markerPresent": false
+      },
+      "after": {
+        "exists": true,
+        "linked": false,
+        "versionState": null,
+        "markerPresent": true
+      },
+      "rootUiObservedCodes": [],
+      "rootUiObservationCount": 0,
+      "semanticFieldsChanged": true
+    },
+    {
+      "caseId": "R-FC-Committed-Xml",
+      "sourceSelection": "core-b-selected.json",
+      "classification": "applied_with_linkage_change",
+      "nativeReturned": true,
+      "nativeErrorType": null,
+      "nativeResultState": null,
+      "nativeReportedFailure": null,
+      "requestedPostconditionObserved": true,
+      "readBackComplete": true,
+      "readBackStage": "diagnosticCompile",
+      "before": {
+        "exists": true,
+        "linked": true,
+        "versionState": "Committed",
+        "markerPresent": false
+      },
+      "after": {
+        "exists": true,
+        "linked": false,
+        "versionState": null,
+        "markerPresent": true
+      },
+      "rootUiObservedCodes": [],
+      "rootUiObservationCount": 0,
+      "semanticFieldsChanged": true
+    },
+    {
+      "caseId": "R-FC-Committed-Source",
+      "sourceSelection": "core-b-selected.json",
+      "classification": "applied_with_linkage_change",
+      "nativeReturned": true,
+      "nativeErrorType": null,
+      "nativeResultState": null,
+      "nativeReportedFailure": null,
+      "requestedPostconditionObserved": true,
+      "readBackComplete": true,
+      "readBackStage": "sourcePostCompile",
+      "before": {
+        "exists": true,
+        "linked": true,
+        "versionState": "Committed",
+        "markerPresent": false
+      },
+      "after": {
+        "exists": true,
+        "linked": false,
+        "versionState": null,
+        "markerPresent": true
+      },
+      "rootUiObservedCodes": [],
+      "rootUiObservationCount": 0,
+      "semanticFieldsChanged": true
+    },
+    {
+      "caseId": "R-UDT-Committed-Xml",
+      "sourceSelection": "core-b-selected.json",
+      "classification": "applied_with_linkage_change",
+      "nativeReturned": true,
+      "nativeErrorType": null,
+      "nativeResultState": null,
+      "nativeReportedFailure": null,
+      "requestedPostconditionObserved": true,
+      "readBackComplete": true,
+      "readBackStage": "diagnosticCompile",
+      "before": {
+        "exists": true,
+        "linked": true,
+        "versionState": "Committed",
+        "markerPresent": false
+      },
+      "after": {
+        "exists": true,
+        "linked": false,
+        "versionState": null,
+        "markerPresent": true
+      },
+      "rootUiObservedCodes": [],
+      "rootUiObservationCount": 0,
+      "semanticFieldsChanged": true
+    },
+    {
+      "caseId": "R-UDT-Committed-Source",
+      "sourceSelection": "core-b-selected.json",
+      "classification": "applied_with_linkage_change",
+      "nativeReturned": true,
+      "nativeErrorType": null,
+      "nativeResultState": null,
+      "nativeReportedFailure": null,
+      "requestedPostconditionObserved": true,
+      "readBackComplete": true,
+      "readBackStage": "sourcePostCompile",
+      "before": {
+        "exists": true,
+        "linked": true,
+        "versionState": "Committed",
+        "markerPresent": false
+      },
+      "after": {
+        "exists": true,
+        "linked": false,
+        "versionState": null,
+        "markerPresent": true
+      },
+      "rootUiObservedCodes": [],
+      "rootUiObservationCount": 0,
+      "semanticFieldsChanged": true
+    },
+    {
+      "caseId": "D-FB-Committed",
+      "sourceSelection": "core-b-selected.json",
+      "classification": "applied",
+      "nativeReturned": true,
+      "nativeErrorType": null,
+      "nativeResultState": null,
+      "nativeReportedFailure": null,
+      "requestedPostconditionObserved": true,
+      "readBackComplete": true,
+      "readBackStage": "immediate",
+      "before": {
+        "exists": true,
+        "linked": true,
+        "versionState": "Committed",
+        "markerPresent": false
+      },
+      "after": {
+        "exists": false,
+        "linked": null,
+        "versionState": null,
+        "markerPresent": false
+      },
+      "rootUiObservedCodes": [],
+      "rootUiObservationCount": 0,
+      "semanticFieldsChanged": true
+    },
+    {
+      "caseId": "D-FC-Committed",
+      "sourceSelection": "core-b-selected.json",
+      "classification": "applied",
+      "nativeReturned": true,
+      "nativeErrorType": null,
+      "nativeResultState": null,
+      "nativeReportedFailure": null,
+      "requestedPostconditionObserved": true,
+      "readBackComplete": true,
+      "readBackStage": "immediate",
+      "before": {
+        "exists": true,
+        "linked": true,
+        "versionState": "Committed",
+        "markerPresent": false
+      },
+      "after": {
+        "exists": false,
+        "linked": null,
+        "versionState": null,
+        "markerPresent": false
+      },
+      "rootUiObservedCodes": [],
+      "rootUiObservationCount": 0,
+      "semanticFieldsChanged": true
+    },
+    {
+      "caseId": "G-Committed",
+      "sourceSelection": "core-b-selected.json",
+      "classification": "applied",
+      "nativeReturned": true,
+      "nativeErrorType": null,
+      "nativeResultState": null,
+      "nativeReportedFailure": null,
+      "requestedPostconditionObserved": true,
+      "readBackComplete": true,
+      "readBackStage": "immediate",
+      "before": {
+        "exists": true,
+        "linked": null,
+        "versionState": null,
+        "markerPresent": false
+      },
+      "after": {
+        "exists": false,
+        "linked": null,
+        "versionState": null,
+        "markerPresent": false
+      },
+      "rootUiObservedCodes": [],
+      "rootUiObservationCount": 0,
+      "semanticFieldsChanged": true
+    },
+    {
+      "caseId": "R-FB-InWork-Xml",
+      "sourceSelection": "core-b-selected.json",
+      "classification": "native_refusal",
+      "nativeReturned": false,
+      "nativeErrorType": "Siemens.Engineering.EngineeringTargetInvocationException",
+      "nativeResultState": null,
+      "nativeReportedFailure": null,
+      "requestedPostconditionObserved": false,
+      "readBackComplete": true,
+      "readBackStage": "immediate",
+      "before": {
+        "exists": true,
+        "linked": true,
+        "versionState": "InWork",
+        "markerPresent": false
+      },
+      "after": {
+        "exists": true,
+        "linked": true,
+        "versionState": "InWork",
+        "markerPresent": false
+      },
+      "rootUiObservedCodes": [
+        "0026:000074"
+      ],
+      "rootUiObservationCount": 1,
+      "semanticFieldsChanged": false
+    },
+    {
+      "caseId": "R-FB-InWork-Source",
+      "sourceSelection": "core-b-selected.json",
+      "classification": "native_refusal",
+      "nativeReturned": false,
+      "nativeErrorType": "Siemens.Engineering.EngineeringTargetInvocationException",
+      "nativeResultState": null,
+      "nativeReportedFailure": null,
+      "requestedPostconditionObserved": false,
+      "readBackComplete": true,
+      "readBackStage": "sourcePostCompile",
+      "before": {
+        "exists": true,
+        "linked": true,
+        "versionState": "InWork",
+        "markerPresent": false
+      },
+      "after": {
+        "exists": true,
+        "linked": true,
+        "versionState": "InWork",
+        "markerPresent": false
+      },
+      "rootUiObservedCodes": [],
+      "rootUiObservationCount": 0,
+      "semanticFieldsChanged": false
+    },
+    {
+      "caseId": "R-FC-InWork-Xml",
+      "sourceSelection": "core-b-selected.json",
+      "classification": "native_refusal",
+      "nativeReturned": false,
+      "nativeErrorType": "Siemens.Engineering.EngineeringTargetInvocationException",
+      "nativeResultState": null,
+      "nativeReportedFailure": null,
+      "requestedPostconditionObserved": false,
+      "readBackComplete": true,
+      "readBackStage": "immediate",
+      "before": {
+        "exists": true,
+        "linked": true,
+        "versionState": "InWork",
+        "markerPresent": false
+      },
+      "after": {
+        "exists": true,
+        "linked": true,
+        "versionState": "InWork",
+        "markerPresent": false
+      },
+      "rootUiObservedCodes": [],
+      "rootUiObservationCount": 0,
+      "semanticFieldsChanged": false
+    },
+    {
+      "caseId": "R-FC-InWork-Source",
+      "sourceSelection": "core-b-selected.json",
+      "classification": "native_refusal",
+      "nativeReturned": false,
+      "nativeErrorType": "Siemens.Engineering.EngineeringTargetInvocationException",
+      "nativeResultState": null,
+      "nativeReportedFailure": null,
+      "requestedPostconditionObserved": false,
+      "readBackComplete": true,
+      "readBackStage": "sourcePostCompile",
+      "before": {
+        "exists": true,
+        "linked": true,
+        "versionState": "InWork",
+        "markerPresent": false
+      },
+      "after": {
+        "exists": true,
+        "linked": true,
+        "versionState": "InWork",
+        "markerPresent": false
+      },
+      "rootUiObservedCodes": [],
+      "rootUiObservationCount": 0,
+      "semanticFieldsChanged": false
+    },
+    {
+      "caseId": "R-UDT-InWork-Xml",
+      "sourceSelection": "core-c-selected.json",
+      "classification": "native_refusal",
+      "nativeReturned": false,
+      "nativeErrorType": "Siemens.Engineering.EngineeringTargetInvocationException",
+      "nativeResultState": null,
+      "nativeReportedFailure": null,
+      "requestedPostconditionObserved": false,
+      "readBackComplete": true,
+      "readBackStage": "immediate",
+      "before": {
+        "exists": true,
+        "linked": true,
+        "versionState": "InWork",
+        "markerPresent": false
+      },
+      "after": {
+        "exists": true,
+        "linked": true,
+        "versionState": "InWork",
+        "markerPresent": false
+      },
+      "rootUiObservedCodes": [
+        "0026:000074"
+      ],
+      "rootUiObservationCount": 1,
+      "semanticFieldsChanged": false
+    },
+    {
+      "caseId": "R-UDT-InWork-Source",
+      "sourceSelection": "core-c-selected.json",
+      "classification": "native_refusal",
+      "nativeReturned": false,
+      "nativeErrorType": "Siemens.Engineering.EngineeringTargetInvocationException",
+      "nativeResultState": null,
+      "nativeReportedFailure": null,
+      "requestedPostconditionObserved": false,
+      "readBackComplete": true,
+      "readBackStage": "sourcePostCompile",
+      "before": {
+        "exists": true,
+        "linked": true,
+        "versionState": "InWork",
+        "markerPresent": false
+      },
+      "after": {
+        "exists": true,
+        "linked": true,
+        "versionState": "InWork",
+        "markerPresent": false
+      },
+      "rootUiObservedCodes": [],
+      "rootUiObservationCount": 0,
+      "semanticFieldsChanged": false
+    },
+    {
+      "caseId": "D-FB-InWork",
+      "sourceSelection": "core-c-selected.json",
+      "classification": "native_refusal",
+      "nativeReturned": false,
+      "nativeErrorType": "Siemens.Engineering.EngineeringTargetInvocationException",
+      "nativeResultState": null,
+      "nativeReportedFailure": null,
+      "requestedPostconditionObserved": false,
+      "readBackComplete": true,
+      "readBackStage": "immediate",
+      "before": {
+        "exists": true,
+        "linked": true,
+        "versionState": "InWork",
+        "markerPresent": false
+      },
+      "after": {
+        "exists": true,
+        "linked": true,
+        "versionState": "InWork",
+        "markerPresent": false
+      },
+      "rootUiObservedCodes": [
+        "0026:000074"
+      ],
+      "rootUiObservationCount": 1,
+      "semanticFieldsChanged": false
+    },
+    {
+      "caseId": "D-FC-InWork",
+      "sourceSelection": "core-c-selected.json",
+      "classification": "native_refusal",
+      "nativeReturned": false,
+      "nativeErrorType": "Siemens.Engineering.EngineeringTargetInvocationException",
+      "nativeResultState": null,
+      "nativeReportedFailure": null,
+      "requestedPostconditionObserved": false,
+      "readBackComplete": true,
+      "readBackStage": "immediate",
+      "before": {
+        "exists": true,
+        "linked": true,
+        "versionState": "InWork",
+        "markerPresent": false
+      },
+      "after": {
+        "exists": true,
+        "linked": true,
+        "versionState": "InWork",
+        "markerPresent": false
+      },
+      "rootUiObservedCodes": [
+        "0026:000074"
+      ],
+      "rootUiObservationCount": 1,
+      "semanticFieldsChanged": false
+    },
+    {
+      "caseId": "G-InWorkFB",
+      "sourceSelection": "core-c-selected.json",
+      "classification": "native_refusal",
+      "nativeReturned": false,
+      "nativeErrorType": "Siemens.Engineering.EngineeringTargetInvocationException",
+      "nativeResultState": null,
+      "nativeReportedFailure": null,
+      "requestedPostconditionObserved": false,
+      "readBackComplete": true,
+      "readBackStage": "immediate",
+      "before": {
+        "exists": true,
+        "linked": null,
+        "versionState": null,
+        "markerPresent": false
+      },
+      "after": {
+        "exists": true,
+        "linked": null,
+        "versionState": null,
+        "markerPresent": false
+      },
+      "rootUiObservedCodes": [
+        "0026:000074",
+        "0080:000028"
+      ],
+      "rootUiObservationCount": 2,
+      "semanticFieldsChanged": false
+    },
+    {
+      "caseId": "G-InWorkFC",
+      "sourceSelection": "core-c-selected.json",
+      "classification": "native_refusal",
+      "nativeReturned": false,
+      "nativeErrorType": "Siemens.Engineering.EngineeringTargetInvocationException",
+      "nativeResultState": null,
+      "nativeReportedFailure": null,
+      "requestedPostconditionObserved": false,
+      "readBackComplete": true,
+      "readBackStage": "immediate",
+      "before": {
+        "exists": true,
+        "linked": null,
+        "versionState": null,
+        "markerPresent": false
+      },
+      "after": {
+        "exists": true,
+        "linked": null,
+        "versionState": null,
+        "markerPresent": false
+      },
+      "rootUiObservedCodes": [
+        "0026:000074",
+        "0080:000028"
+      ],
+      "rootUiObservationCount": 2,
+      "semanticFieldsChanged": false
+    }
+  ],
+  "limits": "No total zero-change claim for refusals; hashes are diagnostic. Modal absence is not inferred for unobserved cases. The per-case matrix by itself does not prove restoration; scoped restoration is stated in the report; its restoration records are not kept. All formats, local sessions, races and fatal paths remain unqualified.",
+  "originalBaselineRestorationVerified": true
+}

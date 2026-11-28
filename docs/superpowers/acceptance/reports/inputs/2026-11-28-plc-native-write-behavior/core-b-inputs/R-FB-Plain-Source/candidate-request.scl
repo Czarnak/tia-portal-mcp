@@ -1,0 +1,11 @@
+FUNCTION_BLOCK "PR245Native_Matrix26b_Of4df880f9dAFB"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+VAR_OUTPUT
+    ProbeOriginal : Bool;
+    ProbeAdded_f4df880f9d : Bool;
+END_VAR
+BEGIN
+    #ProbeOriginal := FALSE;
+    #ProbeAdded_f4df880f9d := TRUE;
+END_FUNCTION_BLOCK

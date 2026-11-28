@@ -1,0 +1,15 @@
+{
+  "schemaVersion": "native-plc-source-fingerprints/1",
+  "selection": "Selected recovery source/helper fingerprints; installed Siemens API hashes are retained separately in the main matrix fingerprint files. Canonical recovery source is linked, not copied.",
+  "sourceArtifact": "recovery-source-hashes.json",
+  "sourceArtifactSha256": "89b28b9d2b5b47951511791bcc0c3ac53a46ec831f9ae5b68c4114849490a224",
+  "sourceCommit": "a7592d949630c0f4ccb219ad3b7adf5a0f8adab1",
+  "verifiedUtc": "2026-11-28T16:08:52.809443+00:00",
+  "reviewedSourceNote": "Independent review c2a14f6e; subsequent source delta removes only a trailing blank line at EOF.",
+  "files": {
+    "scripts\\probes\\plc-native-write-behavior\\recovery\\README.md": "54cf4f58dfefe3b9eb1859712fa9f9c36c06e965ea85be61ea7699888f051768",
+    "scripts\\probes\\plc-native-write-behavior\\recovery\\Recovery.csproj": "0be00671c4f0b8d95d60852d43e792f1bb20b06acecdba2f91441e0cd62f8c38",
+    "scripts\\probes\\plc-native-write-behavior\\recovery\\RecoveryProgram.cs": "f16f12b54f29c30ec245178b64cc10dafe280190f72d890975f7a997ee75c571",
+    "scripts\\probes\\plc-native-write-behavior\\recovery\\bin\\Debug\\net48\\PlcNativeWriteRecovery.exe": "1621b912a39e812ce5c1dbb9b5869900082c9e8210e678f567fa292cb6a7080d"
+  }
+}
