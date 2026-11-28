@@ -95,6 +95,39 @@ internal sealed class ExternalSourceScope : IDisposable
         }
     }
 
+    /// <summary>
+    /// Runs a target re-check that happens after the temporary source node was registered.
+    ///
+    /// <para>
+    /// A precondition refusal normally means the item changed nothing, and the host relies on that
+    /// (partial-write wording, supersession). Here the node already exists, so a refusal is only
+    /// honest when the node is removed again. The scope is disposed immediately; if removal fails,
+    /// the refusal becomes <c>worker_operation_failed</c> with the cleanup warning, because the
+    /// project may now hold a stray node. A later <see cref="Dispose"/> is a no-op.
+    /// </para>
+    /// </summary>
+    public T RecheckAfterRegistration<T>(Func<T> recheck)
+    {
+        if (recheck is null) throw new ArgumentNullException(nameof(recheck));
+
+        try
+        {
+            return recheck();
+        }
+        catch (WorkerOperationException refusal)
+            when (TiaMcpServer.Contracts.Worker.WorkerFailureCategories.IsPreconditionRefusal(refusal.FailureCategory))
+        {
+            Dispose();
+            if (ProjectNodeRemoved)
+                throw;
+
+            throw new WorkerOperationException(
+                TiaMcpServer.Contracts.Worker.WorkerFailureCategories.WorkerOperationFailed,
+                refusal.Message + " The temporary external source registered for this write could not be removed.",
+                new[] { BlockImportDiagnosticSanitizer.SourceNodeCleanupWarning() });
+        }
+    }
+
     public void Dispose()
     {
         if (_disposed)

@@ -18,7 +18,7 @@ using SiemensProject = Siemens.Engineering.Project;
 
 namespace TiaMcpServer.Tests.Worker;
 
-public sealed class PlcLibraryImporterGuardTests
+public sealed class PlcLibraryInstanceImporterTests
 {
     public static TheoryData<string, string> Routes => new()
     {
@@ -183,18 +183,31 @@ public sealed class PlcLibraryImporterGuardTests
         fixture.AssertSourcesRemoved();
     }
 
-    [Fact]
-    public void LateMissingTargetRetainsFailedSourceCleanupEvidenceWithoutGeneration()
+    [Theory]
+    [InlineData("FB", "missing")]
+    [InlineData("FB", "replacement")]
+    [InlineData("UDT", "missing")]
+    [InlineData("UDT", "replacement")]
+    public void LateRefusalWithFailedSourceCleanupIsNotReportedAsUnmutated(string kind, string drift)
     {
-        var fixture = new Fixture("FB", "source");
-        fixture.AfterSourceCreated = fixture.RemoveTarget;
+        // A precondition refusal tells the host this item changed nothing. A temporary source
+        // node that could not be removed is a change, so the refusal must not keep that category.
+        var fixture = new Fixture(kind, "source");
+        fixture.AfterSourceCreated = drift == "missing" ? fixture.RemoveTarget : fixture.ReplaceTarget;
         fixture.SourceDeleteFailure = new EngineeringException("Source cleanup refused.");
 
         var error = Record.Exception(fixture.Import);
 
         Assert.Equal(0, fixture.NativeMutationCalls);
-        var failure = fixture.AssertPreMutationFailure(error, WorkerFailureCategories.TargetNotFound);
-        Assert.Equal("residue_possible", failure.BlockImportOutcome!.TemporarySourceState);
+        var failure = Assert.IsType<WorkerOperationException>(error);
+        Assert.Equal(WorkerFailureCategories.WorkerOperationFailed, failure.FailureCategory);
+        Assert.Contains(BlockImportDiagnosticSanitizer.SourceNodeCleanupWarning(), failure.Warnings);
+        if (!fixture.IsType)
+        {
+            Assert.Equal("not_started", failure.BlockImportOutcome!.ImportStage);
+            Assert.False(failure.BlockImportOutcome.TargetMutationCommitted);
+            Assert.Equal("residue_possible", failure.BlockImportOutcome.TemporarySourceState);
+        }
         Assert.Single(fixture.Plc.ExternalSourceGroup.ExternalSources.Items);
         Assert.Equal(1, Assert.Single(fixture.Sources).DeleteCalls);
     }

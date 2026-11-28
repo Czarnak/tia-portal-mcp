@@ -200,7 +200,8 @@ public static class BlockImporter
 
                 try
                 {
-                    target = RequireCurrentTarget(project, preflight.Address, preflight.Target, preflight.TargetName);
+                    target = scope.RecheckAfterRegistration(
+                        () => RequireCurrentTarget(project, preflight.Address, preflight.Target, preflight.TargetName));
                     boundary.BeforeSiemensCall();
                     if (target.UserGroup is not null)
                     {

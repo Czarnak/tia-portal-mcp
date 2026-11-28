@@ -148,7 +148,8 @@ internal static class PlcTypeImporter
 
         try
         {
-            target = RequireCurrentTarget(project, address, expectedTarget, targetName);
+            target = scope.RecheckAfterRegistration(
+                () => RequireCurrentTarget(project, address, expectedTarget, targetName));
             generated = target.UserGroup is not null
                 ? scope.Source.GenerateBlocksFromSource(target.UserGroup, GenerateBlockOption.None)
                 // The Types root is a PlcTypeSystemGroup, not a user group, so there is no group to
