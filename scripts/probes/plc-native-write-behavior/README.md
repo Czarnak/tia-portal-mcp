@@ -17,6 +17,10 @@ The repository-wide guard policy is in [AGENTS.md](../../../AGENTS.md).
   fresh postconditions. An exception does not establish that nothing changed.
 - Verify real changed content with an added interface member, and deletions through fresh target
   and descendant lookup. Export hashes alone cannot establish these postconditions.
+- Preserve immediate readback separately. If an XML/document import leaves an exact owned target
+  unexportable, a separate diagnostic compile of that target can enable fresh readback. Retain both
+  observations and the compile receipt; never replace the native import result with the diagnostic
+  outcome, compile the whole PLC as a fallback, or repeat the candidate operation.
 - Record library linkage and version identity/state separately from the requested content change.
 - Distinguish initial InWork versions from versions reached through release and Edit.
 - A timeout means unresolved. A modal requires observed UI evidence; a crash requires independent

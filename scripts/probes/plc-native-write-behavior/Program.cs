@@ -118,6 +118,22 @@ internal static class Program
             writer.Write(Json.Serialize(value));
     }
     internal static string Hash(string text) { using (var hash = SHA256.Create()) return BitConverter.ToString(hash.ComputeHash(Encoding.UTF8.GetBytes(text))).Replace("-", "").ToLowerInvariant(); }
+    internal static bool NeedsDiagnosticCompile(string operation, string route, string expectedKind, object snapshot, bool lost)
+    {
+        if (lost || operation != "content" || route == "source" || !(snapshot is IDictionary<string, object> state)) return false;
+        return state.TryGetValue("complete", out var complete) && Equals(complete, false)
+            && state.TryGetValue("exists", out var exists) && Equals(exists, true)
+            && state.TryGetValue("actualKind", out var kind) && Equals(kind, expectedKind)
+            && state.TryGetValue("contentReadBackComplete", out var content) && Equals(content, false);
+    }
+    internal static object SelectReadback(object immediate, object diagnostic, out string stage)
+    {
+        if (diagnostic is IDictionary<string, object> observed && observed.TryGetValue("complete", out var complete) && Equals(complete, true))
+        { stage = "diagnosticCompile"; return diagnostic; }
+        stage = immediate is IDictionary<string, object> original && original.TryGetValue("complete", out var known) && Equals(known, true)
+            ? "immediate" : "immediateIncomplete";
+        return immediate;
+    }
     private static int SelfTest()
     {
         var good = new[] { "--pid", "12345", "--project", @"C:\Disposable\Project\Project.ap21", "--library", @"C:\Disposable\Library\Library.al21",
@@ -131,7 +147,24 @@ internal static class Program
             try { Options.Parse(modified); throw new Exception("Unsafe option accepted."); }
             catch (ArgumentException) { refused++; }
         }
-        Emit(D("event", "self-test", "ok", true, "refused", refused, "nativeCalls", 0));
+        var immediate = D("complete", false, "exists", true, "actualKind", "FB", "contentReadBackComplete", false,
+            "markerPresent", null, "error", "An arbitrary export error; no message classification.");
+        var original = Json.Serialize(immediate);
+        Require(NeedsDiagnosticCompile("content", "xml", "FB", immediate, false), "Known exact-kind incomplete content must permit a diagnostic compile.");
+        Require(!NeedsDiagnosticCompile("content", "xml", "FB", immediate, true)
+            && !NeedsDiagnosticCompile("content", "xml", "FC", immediate, false)
+            && !NeedsDiagnosticCompile("delete", "xml", "FB", immediate, false)
+            && !NeedsDiagnosticCompile("content", "source", "FB", immediate, false), "Diagnostic compile scope broadened.");
+        var unknown = new Dictionary<string, object>(immediate); unknown["exists"] = null;
+        Require(!NeedsDiagnosticCompile("content", "xml", "FB", unknown, false), "Unknown target existence permitted diagnostic compile.");
+        unknown = new Dictionary<string, object>(immediate); unknown["contentReadBackComplete"] = null;
+        Require(!NeedsDiagnosticCompile("content", "xml", "FB", unknown, false), "Unknown readback state permitted diagnostic compile.");
+        var diagnostic = D("complete", true, "exists", true, "actualKind", "FB", "contentReadBackComplete", true, "markerPresent", true);
+        Require(object.ReferenceEquals(SelectReadback(immediate, diagnostic, out var stage), diagnostic) && stage == "diagnosticCompile"
+            && Json.Serialize(immediate) == original, "Diagnostic selection changed immediate native evidence.");
+        Require(object.ReferenceEquals(SelectReadback(immediate, D("complete", false), out stage), immediate) && stage == "immediateIncomplete",
+            "Incomplete diagnostic evidence replaced the preserved immediate snapshot.");
+        Emit(D("event", "self-test", "ok", true, "refused", refused, "diagnosticReadbackChecks", 9, "nativeCalls", 0));
         return 0;
     }
 }
@@ -177,7 +210,7 @@ internal sealed class NativeServer : IDisposable
     private static readonly HashSet<string> OwnedConfirmationSteps = new HashSet<string>(new[] {
         "fixture:create-source", "fixture:generate", "fixture:import", "fixture:convert-delete", "fixture:convert-create", "fixture:release", "fixture:edit",
         "candidate:xml-import", "candidate:source-create", "candidate:source-generate", "candidate:simatic-import", "candidate:delete", "candidate:delete-group",
-        "cleanup:delete-object", "cleanup:delete-type", "cleanup:delete-group", "cleanup:delete-source" }, StringComparer.Ordinal);
+        "cleanup:delete-object", "cleanup:delete-type", "cleanup:delete-group", "cleanup:delete-source", "diagnostic:compile" }, StringComparer.Ordinal);
     private object originalBaseline;
     private LibraryTypeUserFolder typeFolder;
     private int observations;
@@ -534,22 +567,22 @@ internal sealed class NativeServer : IDisposable
         else GenerateSource(c, target, SourceText(target, null), false);
         var obj = Resolve(c, target);
         Program.Require(obj != null && CorrectKind(obj, kind), "Initial generation did not create the exact target kind.");
-        c.CompileReceipts.Add(Compile(c, obj, "prepare-before-conversion"));
+        Compile(c, obj, "prepare-before-conversion");
         if (state != "plain")
         {
             ConvertType(c, target);
-            c.CompileReceipts.Add(Compile(c, Resolve(c, target), "prepare-linked"));
+            Compile(c, Resolve(c, target), "prepare-linked");
             if (state == "Committed" || c.InWorkSetup == "edited")
             {
                 Release(c, target, "fixture:release");
-                c.CompileReceipts.Add(Compile(c, Resolve(c, target), "prepare-released"));
+                Compile(c, Resolve(c, target), "prepare-released");
             }
             if (state == "InWork" && c.InWorkSetup == "edited")
             {
                 var info = Resolve(c, target).GetService<LibraryTypeInstanceInfo>();
                 Program.Require(info != null, "Released fixture linkage is missing before Edit.");
                 Owned(c, "fixture:edit", () => info.LibraryTypeVersion.Edit(info));
-                c.CompileReceipts.Add(Compile(c, Resolve(c, target), "prepare-edited"));
+                Compile(c, Resolve(c, target), "prepare-edited");
             }
         }
         target.PreparedLink = Link(Resolve(c, target));
@@ -629,13 +662,18 @@ internal sealed class NativeServer : IDisposable
                     "candidate", candidate, "transaction", "none"));
         }
     }
-    private object Compile(Case c, IEngineeringServiceProvider target, string stage)
+    private Dictionary<string, object> Compile(Case c, IEngineeringServiceProvider target, string stage, bool diagnostic = false, Action entered = null)
     {
-        var compilable = target?.GetService<ICompilable>() ?? c.Plc.GetService<ICompilable>();
-        Program.Require(compilable != null, "No compilable service exists for the owned target/PLC.");
-        var result = Program.Step("Compile owned fixture: " + stage, () => compilable.Compile());
-        var receipt = Program.D("stage", stage, "state", result.State.ToString(), "errors", result.ErrorCount, "warnings", result.WarningCount);
-        Program.Require(result.ErrorCount == 0, "Fixture compile has errors; not a valid prepared candidate.");
+        var compilable = target?.GetService<ICompilable>();
+        if (compilable == null && !diagnostic) compilable = c.Plc.GetService<ICompilable>();
+        Program.Require(compilable != null, diagnostic ? "The exact owned target has no ICompilable service; PLC fallback is disabled."
+            : "No compilable service exists for the owned target/PLC.");
+        var result = diagnostic
+            ? Owned(c, "diagnostic:compile", () => { entered?.Invoke(); return compilable.Compile(); })
+            : Program.Step("Compile owned fixture: " + stage, () => compilable.Compile());
+        var receipt = Program.D("stage", stage, "state", result.State.ToString(), "errors", result.ErrorCount, "warnings", result.WarningCount, "exactTargetOnly", diagnostic);
+        c.CompileReceipts.Add(receipt);
+        if (!diagnostic) Program.Require(result.ErrorCount == 0, "Fixture compile has errors; not a valid prepared candidate.");
         return receipt;
     }
     private void ConvertType(Case c, Target target)
@@ -801,14 +839,50 @@ internal sealed class NativeServer : IDisposable
             try
             {
                 var generated = FindAnywhere(c.Targets.Single().Name);
-                if (generated.Count == 1) c.CompileReceipts.Add(Compile(c, generated[0].Object, "candidate-source-after-generation"));
+                if (generated.Count == 1) Compile(c, generated[0].Object, "candidate-source-after-generation");
             }
             catch (Exception failure) { postProcessingErrors.Add(Program.Error(failure)); if (failure is NonRecoverableException) portalLost = true; }
         }
-        var after = Program.Step("Read immediate post-candidate state", () => Snapshot(c));
+        var afterImmediate = Program.Step("Read immediate post-candidate state", () => Snapshot(c));
+        object afterDiagnostic = null;
+        object diagnosticCompile = null;
+        if (c.Operation == "content" && Program.NeedsDiagnosticCompile(c.Operation, c.Route, c.Targets.Single().Kind, afterImmediate, portalLost))
+        {
+            var target = c.Targets.Single();
+            var diagnostic = Program.D("requested", true, "attempted", false, "exactTargetOnly", true, "scopeVerified", false, "receipt", null, "error", null);
+            diagnosticCompile = diagnostic;
+            try
+            {
+                // Resolve only the original owned composition and exact object;
+                // never compile a different placement or fall back to the PLC.
+                var obj = Resolve(c, target);
+                Program.Require(obj != null && CorrectKind(obj, target.Kind), "Exact owned target is unavailable for diagnostic compile.");
+                var matches = FindAnywhere(target.Name);
+                Program.Require(matches.Count == 1 && object.Equals(matches[0].Object, obj)
+                    && Equals(((Dictionary<string, object>)afterImmediate)["path"], matches[0].Path), "Diagnostic target identity/path changed after immediate readback.");
+                diagnostic["scopeVerified"] = true;
+                var receipt = Compile(c, obj, "diagnostic-post-native-readback", true, () => diagnostic["attempted"] = true);
+                diagnostic["receipt"] = receipt;
+                if (Convert.ToInt32(receipt["errors"], CultureInfo.InvariantCulture) != 0)
+                    postProcessingErrors.Add(Program.D("stage", "diagnosticCompile", "kind", "compile-reported-errors", "receipt", receipt));
+            }
+            catch (Exception failure)
+            {
+                diagnostic["error"] = Program.Error(failure);
+                postProcessingErrors.Add(Program.D("stage", "diagnosticCompile", "error", Program.Error(failure)));
+                if (failure is NonRecoverableException) portalLost = true;
+            }
+            afterDiagnostic = diagnostic["scopeVerified"].Equals(true)
+                ? Program.Step("Read fresh state after separate diagnostic compile", () => Snapshot(c))
+                : Program.D("complete", false, "scopeVerified", false, "error", diagnostic["error"]);
+        }
+        var after = Program.SelectReadback(afterImmediate, afterDiagnostic, out var readBackStage);
+        if (readBackStage == "diagnosticCompile" && diagnosticCompile is Dictionary<string, object> diagnosticResult && diagnosticResult["attempted"].Equals(false))
+            readBackStage = "diagnosticReadback";
+        if (readBackStage == "immediate" && c.Operation == "content" && c.Route == "source") readBackStage = "sourcePostCompile";
         object ownedAfter;
         try { ownedAfter = Program.Step("Read post-candidate owned inventory", () => OwnedInventory()); }
-        catch (Exception failure) { ownedAfter = Program.D("complete", false, "error", Program.Error(failure)); }
+        catch (Exception failure) { if (failure is NonRecoverableException) portalLost = true; ownedAfter = Program.D("complete", false, "error", Program.Error(failure)); }
         if (IsComplete(ownedAfter))
         {
             var beforeNames = new HashSet<string>(ObjectRows(ownedBefore).Select(row => (string)row["name"]), StringComparer.Ordinal);
@@ -829,6 +903,7 @@ internal sealed class NativeServer : IDisposable
         var events = confirmations.Skip(confirmationStart).ToArray();
         var result = CaseResult(c, Program.D("nativeAttempted", c.NativeAttempted, "nativeReturned", returned, "nativeError", error, "portalLost", portalLost,
             "mutationMayHaveOccurred", c.MutationMayHaveOccurred, "candidateTransaction", "none (production mutation parity)", "before", before, "after", after,
+            "afterImmediate", afterImmediate, "afterDiagnostic", afterDiagnostic, "diagnosticCompile", diagnosticCompile, "readBackStage", readBackStage,
             "ownedBefore", ownedBefore, "ownedAfter", ownedAfter, "readBackComplete", complete, "intendedChangeApplied", applied,
             "nativeResult", nativeSummary, "nativeResultState", nativeState, "nativeReportedFailure", nativeState == null ? (bool?)null : nativeState == "Failure" ? true : nativeState == "Success" ? false : (bool?)null,
             "nativeMessages", nativeMessages, "generatedObjects", nativeSummary, "collateralNames", c.CollateralNames.OrderBy(s => s, StringComparer.Ordinal).ToArray(),
@@ -861,13 +936,13 @@ internal sealed class NativeServer : IDisposable
             Program.Require(matches.Count <= 1, "Owned object name is ambiguous across PLCs.");
             if (matches.Count == 0) return Program.D("complete", true, "exists", false, "markerPresent", false, "linked", null, "typeGuid", null,
                 "versionGuid", null, "versionState", null, "isDefault", null, "contentSha256", null, "members", new string[0], "children", new object[0], "error", null,
-                "name", target.Name, "kind", target.Kind, "actualKind", null, "path", null, "siblings", Siblings(c, target), "siblingsComplete", true);
+                "name", target.Name, "kind", target.Kind, "actualKind", null, "path", null, "siblings", Siblings(c, target), "siblingsComplete", true, "contentReadBackComplete", true);
             var found = matches[0];
             var actualKind = found.Object is FB ? "FB" : found.Object is FC ? "FC" : found.Object is PlcType ? "UDT" : found.Object.GetType().Name;
             observed = Program.D("complete", false, "exists", true, "markerPresent", null, "linked", null, "typeGuid", null,
                 "versionGuid", null, "versionState", null, "isDefault", null, "contentSha256", null, "members", new string[0], "children", new object[0],
                 "error", null, "name", target.Name, "kind", target.Kind, "actualKind", actualKind, "path", found.Path,
-                "siblings", new object[0], "siblingsComplete", false);
+                "siblings", new object[0], "siblingsComplete", false, "contentReadBackComplete", false);
             foreach (var pair in Link(found.Object)) observed[pair.Key] = pair.Value;
             observed["siblings"] = Siblings(c, target); observed["siblingsComplete"] = true;
             var file = new FileInfo(Path.Combine(c.Directory, "observe-" + (++observations).ToString("D5", CultureInfo.InvariantCulture) + "-" + target.Name + ".xml"));
@@ -876,6 +951,7 @@ internal sealed class NativeServer : IDisposable
             var doc = XDocument.Parse(text);
             var members = doc.Descendants().Where(e => e.Name.LocalName == "Member").Select(e => (string)e.Attribute("Name")).ToArray();
             var result = observed;
+            result["contentReadBackComplete"] = true;
             result["complete"] = actualKind == target.Kind; result["markerPresent"] = members.Contains(c.Marker);
             result["contentSha256"] = Program.Hash(text); result["members"] = members; result["children"] = new object[0]; result["error"] = null;
             result["path"] = found.Path; result["name"] = target.Name; result["kind"] = target.Kind; result["exportFile"] = file.FullName;
@@ -892,7 +968,7 @@ internal sealed class NativeServer : IDisposable
             }
             return Program.D("complete", false, "exists", null, "markerPresent", null, "linked", null, "typeGuid", null, "versionGuid", null,
                 "versionState", null, "isDefault", null, "contentSha256", null, "members", new string[0], "children", new object[0], "error", Program.Error(error),
-                "name", target.Name, "kind", target.Kind, "actualKind", null, "path", null);
+                "name", target.Name, "kind", target.Kind, "actualKind", null, "path", null, "contentReadBackComplete", false);
         }
     }
     private object Snapshot(Case c)
@@ -1013,7 +1089,7 @@ internal sealed class NativeServer : IDisposable
                                 var name = obj is PlcBlock block ? block.Name : obj is PlcType dataType ? dataType.Name : null;
                                 Program.Require(name != null && (c.Targets.Any(t => t.Name == name) || c.CollateralNames.Contains(name)),
                                     "Cleanup refuses an unrecorded library instance.");
-                                c.CompileReceipts.Add(Compile(c, obj, "cleanup-before-release"));
+                                Compile(c, obj, "cleanup-before-release");
                             }
                     Release(c, target, "fixture:release");
                 }
