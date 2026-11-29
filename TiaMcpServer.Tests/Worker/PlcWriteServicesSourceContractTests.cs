@@ -1,3 +1,12 @@
+using Siemens.Engineering.HW;
+using Siemens.Engineering.HW.Features;
+using Siemens.Engineering.SW;
+using TiaMcpServer.Contracts.Block;
+using TiaMcpServer.Contracts.Plc;
+using TiaMcpServer.Contracts.Worker;
+using TiaMcpServer.OpennessWorker.Openness.Block;
+using TiaMcpServer.OpennessWorker.Openness.Plc;
+using TiaMcpServer.OpennessWorker.Worker;
 using TiaMcpServer.Tests.TestSupport;
 using Xunit;
 
@@ -22,12 +31,32 @@ public sealed class PlcWriteServicesSourceContractTests
     }
 
     [Theory]
-    [InlineData("Block/BlockTargetResolver.cs")]
-    [InlineData("Plc/PlcTypeTargetResolver.cs")]
-    [InlineData("Block/BlockMutationService.cs")]
-    public void TargetResolutionNeverThrowsUncategorizedMisses(string file)
+    [InlineData("blockExport", true)]
+    [InlineData("blockExport", false)]
+    [InlineData("typeExport", true)]
+    [InlineData("typeExport", false)]
+    [InlineData("blockDelete", true)]
+    [InlineData("blockDelete", false)]
+    public void TargetResolutionMissesAreCategorizedForActualDeterministicAndLegacyPaths(string operation, bool deterministic)
     {
-        Assert.DoesNotContain("InvalidOperationException", ReadOpenness(file), StringComparison.Ordinal);
+        var project = new Siemens.Engineering.Project();
+        var plc = new PlcSoftware { Name = "PLC_1" };
+        var device = new Device { Name = "Device" };
+        device.DeviceItems.Items.Add(new DeviceItem { Container = new SoftwareContainer { Software = plc } });
+        project.Devices.Items.Add(device);
+        var blockPath = deterministic ? "PLC_1/Blocks/Missing" : "PLC_1/Missing";
+        var typePath = deterministic ? "PLC_1/Types/Missing" : "PLC_1/Missing";
+        Action resolve = operation switch
+        {
+            "blockExport" => () => BlockTargetResolver.ResolveForExport(project, BlockAddress.Parse(blockPath)),
+            "typeExport" => () => PlcTypeTargetResolver.ResolveForExport(project, PlcTypeAddress.Parse(typePath)),
+            "blockDelete" => () => BlockMutationService.DeleteBlock(project, blockPath),
+            _ => throw new ArgumentOutOfRangeException(nameof(operation))
+        };
+
+        var failure = Assert.Throws<WorkerOperationException>(resolve);
+
+        Assert.Equal(WorkerFailureCategories.TargetNotFound, failure.FailureCategory);
     }
 
     [Fact]

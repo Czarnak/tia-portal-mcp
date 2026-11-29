@@ -4,8 +4,10 @@ using Siemens.Engineering.HW.Features;
 using Siemens.Engineering.Library.Types;
 using Siemens.Engineering.SW;
 using Siemens.Engineering.SW.Blocks;
+using TiaMcpServer.Contracts.Plc;
 using TiaMcpServer.Contracts.Worker;
 using TiaMcpServer.OpennessWorker.Openness.Block;
+using TiaMcpServer.OpennessWorker.Openness.Plc;
 using TiaMcpServer.OpennessWorker.Worker;
 using Xunit;
 using SiemensProject = Siemens.Engineering.Project;
@@ -141,23 +143,34 @@ public sealed class PlcLibraryInstanceNativeDispatchTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void DeleteGroup_UnreadableRequiredDescendantInventoryStillPreventsNativeDelete(bool childGroups)
+    public void DeleteGroup_UnreadableDescendantInventoryDoesNotPreventNativeDelete(bool childGroups)
     {
         var (project, plc) = ProjectWithPlc();
         var group = plc.BlockGroup.Groups.Create("Outer");
-        var block = new FB { Name = "Probe" };
+        var block = new FB
+        {
+            Name = "Probe",
+            NameFailure = new EngineeringException("Descriptive descendant block names must not be read.")
+        };
         group.Blocks.Items.Add(block);
-        var readFailure = new EngineeringException("Required descendant inventory is unreadable.");
+        var child = group.Groups.Create("Inner");
+        child.NameFailure = new EngineeringException("Descriptive descendant group names must not be read.");
+        var readFailure = new EngineeringException("Descriptive descendant inventory is unreadable.");
         if (childGroups) group.Groups.EnumerationFailure = readFailure;
         else group.Blocks.EnumerationFailure = readFailure;
+        using var scope = new PlcWriteExecutionScope("delete_block_group");
 
-        var failure = Assert.Throws<WorkerOperationException>(() =>
+        var failure = Record.Exception(() =>
             BlockMutationService.DeleteBlockGroup(project, "PLC_1/Blocks/Outer"));
 
-        Assert.Equal(WorkerFailureCategories.WorkerOperationFailed, failure.FailureCategory);
-        Assert.Equal(0, group.DeleteCalls);
-        Assert.False(group.Deleted);
+        Assert.Null(failure);
+        Assert.Equal(1, group.DeleteCalls);
+        Assert.True(group.Deleted);
+        Assert.Equal(0, group.Blocks.YieldedItemCount);
+        Assert.Equal(0, group.Groups.YieldedItemCount);
         Assert.Equal(0, block.LibraryTypeInstanceInfoRequests);
+        Assert.Equal(PlcWriteMutationStates.Possible, scope.Snapshot()!.MutationState);
+        Assert.Equal("PLC_1/Blocks/Outer", scope.Snapshot()!.Target!.BlockPath);
     }
 
     [Fact]
