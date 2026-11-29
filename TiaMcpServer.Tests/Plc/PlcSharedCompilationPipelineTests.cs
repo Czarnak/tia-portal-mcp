@@ -34,8 +34,10 @@ public sealed class PlcSharedCompilationPipelineTests
         var methods = requests.Methods().Skip(before).ToArray();
         Assert.Equal(2, methods.Count(method => method == "update_block_logic"));
         Assert.Single(methods, method => method == "compile_check");
-        Assert.Equal(4, methods.Count(method => method == "get_block_content"));
+        // Actual replacements no longer export content to build a descriptive plan.
+        Assert.Equal(2, methods.Count(method => method == "get_block_content"));
         var compile = Array.IndexOf(methods, "compile_check");
+        Assert.DoesNotContain("get_block_content", methods.Take(compile));
         Assert.Equal(2, methods.Skip(compile + 1).Count(method => method == "get_block_content"));
         var checks = root.GetProperty("verification").GetProperty("operations").EnumerateArray().ToArray();
         foreach (var check in checks)

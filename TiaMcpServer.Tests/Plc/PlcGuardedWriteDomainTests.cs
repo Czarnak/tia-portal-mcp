@@ -8,6 +8,7 @@ using TiaMcpServer.Plc;
 using TiaMcpServer.Safety.Pipeline;
 using TiaMcpServer.Tests.Network;
 using TiaMcpServer.Tests.TestSupport;
+using TiaMcpServer.Worker;
 using Xunit;
 using static TiaMcpServer.Tests.Plc.PlcGuardedWriteFixture;
 
@@ -165,7 +166,7 @@ public sealed class PlcGuardedWriteDomainTests
         Assert.True(response.Success, JsonSerializer.Serialize(response));
         Assert.Null(response.Error);
         Assert.Equal(2, response.Batch!.Counts.Succeeded);
-        Assert.Equal("table", response.Effects[1].Effect!.DependsOn);
+        Assert.Empty(response.Effects);
         Assert.True(response.Verification!.Success);
         Assert.Equal(new[] { "trusted", "trusted" }, response.Verification.Operations.Select(o => o.Check));
         Assert.All(response.Verification.Operations, operation => Assert.Null(operation.ReadBack));
@@ -223,7 +224,7 @@ public sealed class PlcGuardedWriteDomainTests
         => new() { OperationId = id, Operation = "create_block", BlockPath = blockPath, BlockType = "OB", ObEventClass = obEventClass };
 
     [Fact]
-    public async Task DryRunListsSingletonGuardThenActualCallBlocks()
+    public async Task SingletonPreviewAndApplyLeaveDuplicateAcceptanceToPortal()
     {
         using var audit = new TempAuditDirectory();
         using var requests = new FakeWorkerRequestLog(audit.Path);
@@ -232,16 +233,16 @@ public sealed class PlcGuardedWriteDomainTests
 
         var preview = await fixture.RunAsync(true, items);
         var actual = await fixture.RunRawAsync(false, items);
-        var blocked = Document(actual);
+        var applied = Document(actual);
 
         Assert.Equal("preview", preview.Phase);
-        var guard = Assert.Single(preview.Guards, g => g.Id == PlcGuardDefinitions.ObSingletonExists);
-        Assert.Equal(("second", "block"), (guard.OperationId, guard.Severity));
-        Assert.True(actual.IsError);
-        Assert.Equal("blocked", blocked.Phase);
-        Assert.Contains(blocked.Guards, g => g.Id == PlcGuardDefinitions.ObSingletonExists);
-        Assert.Null(blocked.Batch);
-        Assert.DoesNotContain("create_block", requests.Methods());
+        Assert.Empty(preview.Guards);
+        Assert.False(actual.IsError);
+        Assert.Equal("applied", applied.Phase);
+        Assert.True(applied.Success);
+        Assert.Empty(applied.Effects);
+        Assert.Equal(2, applied.Batch!.Counts.Succeeded);
+        Assert.Equal(2, requests.Methods().Count(method => method == "create_block"));
     }
 
     [Fact]
@@ -284,7 +285,7 @@ public sealed class PlcGuardedWriteDomainTests
     }
 
     [Fact]
-    public async Task LateReplanFailure_StopsWithPartialWriteGuard()
+    public async Task DescriptiveInventoryBecomingIncompleteDoesNotBlockDependentCreation()
     {
         using var audit = new TempAuditDirectory();
         using var requests = new FakeWorkerRequestLog(audit.Path);
@@ -293,15 +294,12 @@ public sealed class PlcGuardedWriteDomainTests
         var response = await fixture.RunAsync(false, CreateTable("table"), CreateTag("tag", "Valve1", table: "Valves"));
 
         Assert.Equal("applied", response.Phase);
-        Assert.False(response.Success);
+        Assert.True(response.Success);
         Assert.Null(response.Error);
-        var failed = response.Batch!.Operations[1];
-        Assert.Equal("failed", failed.Status);
-        Assert.Equal(WorkerFailureCategories.GuardBlocked, failed.Failure!.Category);
-        Assert.Contains(response.Guards, g => g.Id == WriteGuardCatalog.PartialWriteGuardId && g.OperationId == "tag");
-        Assert.Contains(response.Guards, g => g.Id == PlcGuardDefinitions.StateUnverifiable && g.OperationId == "tag");
+        Assert.Equal(new[] { "succeeded", "succeeded" }, response.Batch!.Operations.Select(item => item.Status));
+        Assert.DoesNotContain(response.Guards, guard => guard.Id is WriteGuardCatalog.PartialWriteGuardId or PlcGuardDefinitions.StateUnverifiable);
         Assert.Contains("create_tag_table", requests.Methods());
-        Assert.DoesNotContain("create_tag", requests.Methods());
+        Assert.Contains("create_tag", requests.Methods());
     }
 
     [Fact]
@@ -322,12 +320,11 @@ public sealed class PlcGuardedWriteDomainTests
         Assert.Equal(WorkerFailureCategories.StateChanged, response.Batch.Operations[2].Failure!.Category);
         var partial = Assert.Single(response.Guards, g => g.Id == WriteGuardCatalog.PartialWriteGuardId);
         Assert.Equal("content", partial.OperationId);
-        // Verification covers the attempted items: a, b and the failed content item, never the skipped ones.
-        Assert.Equal(new[] { "a", "b", "content" }, response.Verification!.Operations.Select(o => o.OperationId));
+        // The worker hash refusal precedes mutation; only the successful prefix needs write verification.
+        Assert.Equal(new[] { "a", "b" }, response.Verification!.Operations.Select(o => o.OperationId));
         Assert.True(response.Verification.Success);
-        var observed = response.Verification.Operations[2];
-        Assert.Equal("contentHash", observed.Check);
-        Assert.Equal(ContentHashRules.Compute("xml", "<Block edited-in-tia-ui=\"true\"/>"), observed.ContentHash);
+        Assert.Equal(ContentHashRules.Compute("xml", "<Block edited-in-tia-ui=\"true\"/>"),
+            await fixture.ReadHashAsync("Station_1/Main", "xml"));
         Assert.DoesNotContain(WriteExecution.VerificationFailureMessage, response.Warnings);
         var inventory = await fixture.InventoryAsync();
         Assert.Contains("TagB", inventory);
@@ -371,9 +368,13 @@ public sealed class PlcGuardedWriteDomainTests
         var check = Assert.Single(accepted.Verification!.Operations);
         Assert.Equal("contentHash", check.Check);
         Assert.Equal(ContentHashRules.Compute(format, "<Block written=\"first\"/>"), check.ContentHash);
-        Assert.True(rejected.IsError);
-        Assert.Equal(WorkerFailureCategories.StateChanged, Document(rejected).Error!.Category);
-        Assert.Equal(updates, requests.Methods().Count(m => m == "update_block_logic"));
+        Assert.False(rejected.IsError);
+        var failure = Document(rejected);
+        Assert.Equal("applied", failure.Phase);
+        Assert.Null(failure.Error);
+        Assert.Equal(WorkerFailureCategories.StateChanged, Assert.Single(failure.Batch!.Operations).Failure!.Category);
+        Assert.Empty(failure.Verification!.Operations);
+        Assert.Equal(updates + 1, requests.Methods().Count(m => m == "update_block_logic"));
     }
 
     [Fact]
@@ -457,7 +458,7 @@ public sealed class PlcGuardedWriteDomainTests
     }
 
     [Fact]
-    public async Task FailedContentAttemptReportsObservedComparison()
+    public async Task PreMutationHashRefusalHasNoWriteReadBack()
     {
         using var audit = new TempAuditDirectory();
         using var fixture = await PlcGuardedWriteFixture.CreateAsync(audit, "plc-write-content-drift");
@@ -469,17 +470,12 @@ public sealed class PlcGuardedWriteDomainTests
         Assert.Equal("failed", Assert.Single(response.Batch!.Operations).Status);
         Assert.Equal(WorkerFailureCategories.StateChanged, response.Batch.Operations[0].Failure!.Category);
         Assert.True(response.Verification!.Success);
-        var check = Assert.Single(response.Verification.Operations);
-        Assert.True(check.Success);
-        Assert.Equal(await fixture.ReadHashAsync("PLC_2/Main", "xml"), check.ContentHash);
-        var readBack = Assert.IsType<PlcReadBackEvidence>(check.ReadBack);
-        Assert.False(readBack.RawTextEqual);
-        Assert.Equal(item.Content, Assert.Single(readBack.Submitted.Excerpt.Lines).Text);
-        Assert.Equal("<Block edited-in-tia-ui=\"true\"/>", Assert.Single(readBack.Observed.Excerpt.Lines).Text);
+        Assert.Empty(response.Verification.Operations);
+        Assert.NotEqual(item.ExpectedContentHash, await fixture.ReadHashAsync("PLC_2/Main", "xml"));
     }
 
     [Fact]
-    public async Task ReadBackSharesPlanningAndReplanningExcerptAllowance()
+    public async Task ReadBackUsesAllowanceWithoutPlanningOrReplanningConsumption()
     {
         using var audit = new TempAuditDirectory();
         using var fixture = await PlcGuardedWriteFixture.CreateAsync(audit, "plc-write-readback-normalizes");
@@ -487,32 +483,24 @@ public sealed class PlcGuardedWriteDomainTests
             Format = "xml", Content = "<ConstantType>LReal</ConstantType>",
             ExpectedContentHash = await fixture.ReadHashAsync("PLC_2/Main", "xml") };
         var budget = new PlcContentDiffBudget { RemainingLines = 4, RemainingChars = 1000 };
-        var planner = new PlcWritePlanner(fixture.Client);
-
-        // An earlier same-name tag marks the content item dependent in the initial working state.
-        var plan = await planner.PlanAsync(new[] { CreateTag("tag", "Main"), item }, budget);
-        Assert.True(plan.Plan.Success);
-        Assert.Equal("tag", plan.Plan.Items[1].DependsOn);
-        Assert.Equal(2, budget.RemainingLines);
-        Assert.True((await PlcWorkerInvoker.InvokeWriteAsync(fixture.Client, CreateTag("tag", "Main"))).Success);
-        var replan = await planner.ReplanAsync(item, budget);
-        Assert.True(replan.Replan.Success);
-        Assert.Equal(0, budget.RemainingLines);
-        var result = await PlcWorkerInvoker.InvokeWriteAsync(fixture.Client, item);
+        var result = PlcWriteExecutionContract.Normalize(item, await PlcWorkerInvoker.InvokeWriteAsync(fixture.Client, item));
+        var ledger = new PlcExecutionLedger();
+        ledger.Record(item, item, result);
         var batch = StructuredOperationBatch.FromItems(new[] { PlcPayloadContract.ProjectWrite(item, result) });
         var verification = await PlcVerificationPolicy.VerifyAsync(fixture.Client, new[] { item },
-            new Dictionary<string, PlcWriteEffect> { [item.OperationId] = replan.Replan.Plan!.Effect! }, batch, budget);
+            ledger, batch, budget);
 
         Assert.True(verification.Success);
         var check = Assert.Single(verification.Operations);
         Assert.Equal(await fixture.ReadHashAsync("PLC_2/Main", "xml"), check.ContentHash);
         var readBack = Assert.IsType<PlcReadBackEvidence>(check.ReadBack);
         Assert.False(readBack.RawTextEqual);
-        Assert.True(readBack.BudgetExhausted);
+        Assert.False(readBack.BudgetExhausted);
         Assert.Equal(1, readBack.SubmittedChangedSpanLineCount);
         Assert.Equal(1, readBack.ObservedChangedSpanLineCount);
-        Assert.Empty(readBack.Submitted.Excerpt.Lines);
-        Assert.Empty(readBack.Observed.Excerpt.Lines);
+        Assert.Single(readBack.Submitted.Excerpt.Lines);
+        Assert.Single(readBack.Observed.Excerpt.Lines);
+        Assert.Equal(2, budget.RemainingLines);
         Assert.Equal("succeeded", Assert.Single(batch.Operations).Status);
 
         item.ExpectedContentHash = check.ContentHash;
@@ -525,7 +513,7 @@ public sealed class PlcGuardedWriteDomainTests
     }
 
     [Fact]
-    public async Task ReadBackDomainSharesDefaultAllowanceThroughLateReplanAndResetsPerCall()
+    public async Task ReadBackDomainRetainsDefaultAllowanceWithoutPlanningAndResetsPerCall()
     {
         using var audit = new TempAuditDirectory();
         using var requests = new FakeWorkerRequestLog(audit.Path);
@@ -535,30 +523,22 @@ public sealed class PlcGuardedWriteDomainTests
         var submitted = string.Join("\n", Enumerable.Range(0, 32).Select(index =>
             (index is 0 or 31 ? marker : "line " + index) + new string('x', 300)));
         var observed = submitted.Replace(marker, "<ConstantType>Real</ConstantType>", StringComparison.Ordinal);
-        var original = await ExportAsync(fixture, path, "source");
-        var planning = PlcContentDiff.Build(original, submitted);
         var comparison = PlcReadBackComparison.Build("source", submitted, observed, new());
-        var planningChars = planning.Current.Excerpt.Lines.Sum(line => line.Text.Length)
-            + planning.Requested.Excerpt.Lines.Sum(line => line.Text.Length);
         var comparisonChars = comparison.Submitted.Excerpt.Lines.Sum(line => line.Text.Length)
             + comparison.Observed.Excerpt.Lines.Sum(line => line.Text.Length);
         Assert.Equal(2 * PlcContentDiff.MaxExcerptCharsPerSide, comparisonChars);
-        Assert.True(2 * planningChars + comparisonChars > PlcContentDiff.MaxCallExcerptChars);
-        Assert.True(planningChars + comparisonChars <= PlcContentDiff.MaxCallExcerptChars);
         Assert.True(2 * comparisonChars <= PlcContentDiff.MaxCallExcerptChars);
         var item = new PlcOperationRequest { OperationId = "content", Operation = "update_block_logic", BlockPath = path,
             Format = "source", Content = submitted, ExpectedContentHash = await fixture.ReadHashAsync(path, "source") };
         var before = requests.Methods().Count(method => method == "get_block_content");
 
-        // Both initial planning and the tag-dependent late replan fit individually. Together
-        // with read-back they exceed the default allowance; dropping any domain budget argument
-        // makes the comparison fit and breaks the exhaustion assertion below.
+        // A preceding same-name tag neither plans this content nor spends its comparison allowance.
         var response = await fixture.RunAsync(false, CreateTag("tag", "Main"), item);
 
         Assert.True(response.Success, CanonicalJson.Serialize(response));
-        Assert.Equal("tag", response.Effects[1].Effect!.DependsOn);
+        Assert.Empty(response.Effects);
         Assert.Equal(new[] { "succeeded", "succeeded" }, response.Batch!.Operations.Select(operation => operation.Status));
-        Assert.Equal(3, requests.Methods().Count(method => method == "get_block_content") - before);
+        Assert.Equal(1, requests.Methods().Count(method => method == "get_block_content") - before);
         Assert.True(response.Verification!.Success);
         var check = Assert.Single(response.Verification.Operations, operation => operation.OperationId == item.OperationId);
         Assert.True(check.Success);
@@ -566,11 +546,13 @@ public sealed class PlcGuardedWriteDomainTests
         Assert.Equal(await fixture.ReadHashAsync(path, "source"), check.ContentHash);
         var readBack = Assert.IsType<PlcReadBackEvidence>(check.ReadBack);
         Assert.False(readBack.RawTextEqual);
-        Assert.True(readBack.BudgetExhausted);
+        Assert.False(readBack.BudgetExhausted);
         Assert.Equal(32, readBack.SubmittedChangedSpanLineCount);
         Assert.Equal(32, readBack.ObservedChangedSpanLineCount);
-        Assert.Empty(readBack.Submitted.Excerpt.Lines);
-        Assert.Empty(readBack.Observed.Excerpt.Lines);
+        Assert.NotEmpty(readBack.Submitted.Excerpt.Lines);
+        Assert.NotEmpty(readBack.Observed.Excerpt.Lines);
+        Assert.Equal(comparisonChars, readBack.Submitted.Excerpt.Lines.Sum(line => line.Text.Length)
+            + readBack.Observed.Excerpt.Lines.Sum(line => line.Text.Length));
         Assert.Null(readBack.Omission);
 
         item.ExpectedContentHash = check.ContentHash;
@@ -623,19 +605,29 @@ public sealed class PlcGuardedWriteDomainTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task UnverifiableEvidenceBlocks(bool dryRun)
+    public async Task UnreadableDescriptiveInventoryBlocksOnlyPreview(bool dryRun)
     {
         using var audit = new TempAuditDirectory();
         using var requests = new FakeWorkerRequestLog(audit.Path);
         using var fixture = await PlcGuardedWriteFixture.CreateAsync(audit, "plc-write-unverifiable");
 
-        // A legacy-name delete could hit the unreadable block, so the lookup cannot be trusted.
+        // Preview cannot describe the incomplete tree; actual mutation resolves its selected live target.
         var response = await fixture.RunAsync(dryRun, new PlcOperationRequest { OperationId = "block", Operation = "delete_block", BlockPath = "Station_1/Main" });
 
-        Assert.Equal(dryRun ? "preview" : "blocked", response.Phase);
-        Assert.Contains(response.Guards, g => g.Id == PlcGuardDefinitions.StateUnverifiable && g.Severity == "block");
-        Assert.Null(response.Batch);
-        Assert.DoesNotContain("delete_block", requests.Methods());
+        Assert.Equal(dryRun ? "preview" : "applied", response.Phase);
+        if (dryRun)
+        {
+            Assert.Contains(response.Guards, guard => guard.Id == PlcGuardDefinitions.StateUnverifiable && guard.Severity == "block");
+            Assert.Null(response.Batch);
+            Assert.DoesNotContain("delete_block", requests.Methods());
+        }
+        else
+        {
+            Assert.True(response.Success);
+            Assert.DoesNotContain(response.Guards, guard => guard.Id == PlcGuardDefinitions.StateUnverifiable);
+            Assert.Equal("succeeded", Assert.Single(response.Batch!.Operations).Status);
+            Assert.Single(requests.Methods(), method => method == "delete_block");
+        }
     }
 
     [Fact]
@@ -689,7 +681,7 @@ public sealed class PlcGuardedWriteDomainTests
         var response = Document(raw);
         Assert.True(response.Success, JsonSerializer.Serialize(response));
         Assert.Equal("patch_block_logic", Assert.Single(response.Batch!.Operations).Operation);
-        Assert.Equal("patch_block_logic", Assert.Single(response.Effects).Effect!.Operation);
+        Assert.Empty(response.Effects);
         var outcome = response.Batch.Operations[0].Result!.Value.GetProperty("importOutcome");
         Assert.Equal("success", outcome.GetProperty("importResultState").GetString());
         Assert.True(outcome.GetProperty("targetMutationCommitted").GetBoolean());
@@ -709,7 +701,7 @@ public sealed class PlcGuardedWriteDomainTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task DependentPatchReplansBeforeImportAndDriftRetainsEarlierTag(bool drift)
+    public async Task PatchPreparesAfterEarlierTagAndDriftRetainsThatPrefix(bool drift)
     {
         using var audit = new TempAuditDirectory();
         using var requests = new FakeWorkerRequestLog(audit.Path);
@@ -721,14 +713,14 @@ public sealed class PlcGuardedWriteDomainTests
         var response = await fixture.RunAsync(false, CreateTag("tag", "Main"), Patch("patch", "PLC_2/Main", hash));
 
         Assert.Equal("applied", response.Phase);
-        Assert.Equal("tag", response.Effects[1].Effect!.DependsOn);
+        Assert.Empty(response.Effects);
         Assert.Equal("succeeded", response.Batch!.Operations[0].Status);
         Assert.Contains("Main", await fixture.InventoryAsync());
         Assert.Equal(drift ? "failed" : "succeeded", response.Batch.Operations[1].Status);
         Assert.Equal(!drift, response.Success);
         Assert.Equal(drift ? 0 : 1, requests.Methods().Count(method => method == "update_block_logic"));
-        // Initial resolution plus one late resolution; successful imports additionally re-export for verification.
-        Assert.Equal(drift ? 2 : 3, requests.Methods().Count(method => method == "get_block_content") - before);
+        // One fresh preparation; only a possibly changed content item additionally re-exports for verification.
+        Assert.Equal(drift ? 1 : 2, requests.Methods().Count(method => method == "get_block_content") - before);
         if (drift)
         {
             Assert.Equal(WorkerFailureCategories.StateChanged, response.Batch.Operations[1].Failure!.Category);
@@ -739,7 +731,7 @@ public sealed class PlcGuardedWriteDomainTests
     }
 
     [Fact]
-    public async Task FailedPatchReplanDiscardsPreviouslyRunnableResolution()
+    public async Task PreviewPatchResolutionIsNeverReusedByActualPreparation()
     {
         using var audit = new TempAuditDirectory();
         using var requests = new FakeWorkerRequestLog(audit.Path);
@@ -750,12 +742,13 @@ public sealed class PlcGuardedWriteDomainTests
         Assert.True((await domain.PlanAsync(new[] { patch })).Success);
         Assert.True((await fixture.RunAsync(false, UpdateBlock("outside", "PLC_2/Main", hash))).Success);
 
-        var replan = await domain.ReplanAsync(patch);
-
-        Assert.False(replan.Success);
-        var before = requests.Methods().Length;
-        await Assert.ThrowsAsync<InvalidOperationException>(() => domain.MutateAsync(patch));
-        Assert.Equal(before, requests.Methods().Length);
+        var before = requests.Methods().Count(method => method == "update_block_logic");
+        var refusal = await domain.MutateAsync(patch);
+        Assert.False(refusal.Success);
+        Assert.Equal(WorkerFailureCategories.StateChanged, refusal.FailureCategory);
+        Assert.Equal(WorkerDispatchState.NotSent, refusal.DispatchState);
+        Assert.Null(domain.ResolvedOperationForAudit(patch));
+        Assert.Equal(before, requests.Methods().Count(method => method == "update_block_logic"));
     }
 
     [Fact]
@@ -772,8 +765,9 @@ public sealed class PlcGuardedWriteDomainTests
         Assert.False(response.Success);
         Assert.Equal(new[] { "succeeded", "failed" }, response.Batch!.Operations.Select(item => item.Status));
         Assert.Equal(WorkerFailureCategories.StateChanged, response.Batch.Operations[1].Failure!.Category);
-        Assert.Null(response.Effects[1].Effect!.DependsOn);
-        Assert.Equal(2, requests.Methods().Count(method => method == "update_block_logic"));
+        Assert.Empty(response.Effects);
+        Assert.Single(requests.Methods(), method => method == "update_block_logic");
+        Assert.Equal("contentHash", Assert.Single(response.Verification!.Operations).Check);
         Assert.All(response.Batch.Operations, item => Assert.Equal("patch_block_logic", item.Operation));
     }
 
@@ -835,7 +829,9 @@ public sealed class PlcGuardedWriteDomainTests
         Assert.Null(failed.Result);
         Assert.Equal("not_started", failed.Failure.BlockImportOutcome!.ImportStage);
         Assert.Single(requests.Methods(), method => method == "update_block_logic");
-        Assert.Equal("contentHash", Assert.Single(response.Verification!.Operations).Check);
+        Assert.Empty(response.Verification!.Operations);
+        using var record = JsonDocument.Parse(Assert.Single(NetworkGuardedWriteMcpTests.AuditLines(audit.Path)));
+        Assert.True(record.RootElement.GetProperty("items")[0].TryGetProperty("resolvedOperation", out _));
     }
 
     [Theory]
@@ -959,7 +955,7 @@ public sealed class PlcGuardedWriteDomainTests
 
     [Theory]
     [InlineData("validation", McpAccessMode.ReadWrite, "error", "none")]
-    [InlineData("blocked", McpAccessMode.ReadWrite, "blocked", "none")]
+    [InlineData("singleton", McpAccessMode.ReadWrite, "applied", "none")]
     [InlineData("dryRun", McpAccessMode.ReadWrite, "preview", "none")]
     [InlineData("applied", McpAccessMode.ReadWrite, "applied", "none")]
     [InlineData("applied", McpAccessMode.Full, "applied", "policy")]
@@ -970,7 +966,7 @@ public sealed class PlcGuardedWriteDomainTests
         var items = kind switch
         {
             "validation" => new[] { new PlcOperationRequest { OperationId = "bad", Operation = "create_tag", TableName = "Default tag table" } },
-            "blocked" => new[] { CreateOb("first", "PLC_2/ProgErr1", "ProgrammingError"), CreateOb("second", "PLC_2/ProgErr2", "ProgrammingError") },
+            "singleton" => new[] { CreateOb("first", "PLC_2/ProgErr1", "ProgrammingError"), CreateOb("second", "PLC_2/ProgErr2", "ProgrammingError") },
             _ => new[] { CreateTag("tag", "Fresh") },
         };
 

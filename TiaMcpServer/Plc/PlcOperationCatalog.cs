@@ -1,5 +1,6 @@
 using TiaMcpServer.OperationBatches;
 using TiaMcpServer.Contracts.Block;
+using TiaMcpServer.Contracts.Plc;
 using TiaMcpServer.Contracts.Safety;
 using TiaMcpServer.Contracts.Shared;
 using TiaMcpServer.Contracts.Worker;
@@ -247,6 +248,17 @@ public static class PlcOperationCatalog
         if (GroupPathOperations.Contains(operation.Operation) && !string.IsNullOrWhiteSpace(operation.BlockPath))
         {
             ValidateGroupPath(operation.BlockPath, prefix, errors);
+        }
+        else if (!string.IsNullOrWhiteSpace(operation.BlockPath))
+        {
+            try { _ = BlockAddress.Parse(operation.BlockPath); }
+            catch (ArgumentException exception) { errors.Add($"{prefix}: {exception.Message}"); }
+        }
+
+        if (!string.IsNullOrWhiteSpace(operation.TypePath))
+        {
+            try { _ = PlcTypeAddress.Parse(operation.TypePath); }
+            catch (ArgumentException exception) { errors.Add($"{prefix}: {exception.Message}"); }
         }
 
         if (operation.Operation == "create_block")

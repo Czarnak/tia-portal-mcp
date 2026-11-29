@@ -166,7 +166,7 @@ public sealed class PlcGuardedWriteMcpTests
         var previewRoot = CanonicalToolDocument.Read(preview);
         Assert.False(preview.IsError == true);
         Assert.True(previewRoot.GetProperty("success").GetBoolean(), previewRoot.GetRawText());
-        Assert.Equal("2.1", previewRoot.GetProperty("contractVersion").GetString());
+        Assert.Equal("3.0", previewRoot.GetProperty("contractVersion").GetString());
         Assert.Equal("preview", previewRoot.GetProperty("phase").GetString());
         var effect = Assert.Single(previewRoot.GetProperty("effects").EnumerateArray()).GetProperty("effect");
         Assert.Equal("patch_block_logic", effect.GetProperty("operation").GetString());
@@ -239,7 +239,7 @@ public sealed class PlcGuardedWriteMcpTests
 
         var root = CanonicalToolDocument.Read(reply);
         Assert.False(reply.IsError == true);
-        Assert.Equal("2.1", root.GetProperty("contractVersion").GetString());
+        Assert.Equal("3.0", root.GetProperty("contractVersion").GetString());
         Assert.False(root.GetProperty("success").GetBoolean(), root.GetRawText());
         Assert.Equal("succeeded", Assert.Single(root.GetProperty("batch").GetProperty("operations").EnumerateArray())
             .GetProperty("status").GetString());
@@ -301,7 +301,7 @@ public sealed class PlcGuardedWriteMcpTests
     }
 
     [Fact]
-    public async Task RegisteredMixedBatch_InvalidPatchAnchorRejectsWholePlanBeforeEarlierCreate()
+    public async Task RegisteredMixedBatch_InvalidPatchAnchorRetainsEarlierCreateAndSkipsLaterItems()
     {
         using var audit = new TempAuditDirectory();
         Directory.CreateDirectory(audit.Path);
@@ -310,17 +310,31 @@ public sealed class PlcGuardedWriteMcpTests
         var original = await ReadBlockAsync(harness.Client);
         var reply = await harness.Client.CallToolAsync("plc_write", new Dictionary<string, object?>
         {
-            ["operations"] = new object[] { CreateTag("early", "NeverCreated"),
+            ["operations"] = new object[] { CreateTag("early", "RetainedPrefix"),
                 new { operationId = "invalid", operation = "patch_block_logic", blockPath = "PLC_2/Main", expectedContentHash = original.Hash,
-                    edits = new[] { new { oldText = "missing anchor", newText = "new" } } } },
+                    edits = new[] { new { oldText = "missing anchor", newText = "new" } } }, CreateTag("after", "NeverReached") },
         });
 
         var root = CanonicalToolDocument.Read(reply);
-        Assert.True(reply.IsError == true);
-        Assert.Equal("validation_error", root.GetProperty("error").GetProperty("category").GetString());
-        Assert.Contains("edits[0]", root.GetProperty("error").GetProperty("message").GetString());
-        Assert.DoesNotContain("create_tag", requests.Methods());
+        Assert.False(reply.IsError == true);
+        Assert.False(root.GetProperty("success").GetBoolean());
+        Assert.Equal("applied", root.GetProperty("phase").GetString());
+        Assert.Equal(JsonValueKind.Null, root.GetProperty("error").ValueKind);
+        var items = root.GetProperty("batch").GetProperty("operations").EnumerateArray().ToArray();
+        Assert.Equal(new[] { "succeeded", "failed", "skipped" }, items.Select(item => item.GetProperty("status").GetString()));
+        Assert.Equal("validation_error", items[1].GetProperty("failure").GetProperty("category").GetString());
+        Assert.Contains("edits[0]", items[1].GetProperty("failure").GetProperty("message").GetString());
+        Assert.Equal(1, requests.Methods().Count(method => method == "create_tag"));
         Assert.DoesNotContain("update_block_logic", requests.Methods());
+        var record = AssertCanonicalAudit(reply, Assert.Single(NetworkGuardedWriteMcpTests.AuditLines(audit.Path)));
+        Assert.False(record.GetProperty("items")[1].TryGetProperty("resolvedOperation", out _));
+        var read = await harness.Client.CallToolAsync("plc_read", new Dictionary<string, object?>
+        {
+            ["operations"] = new[] { new { operationId = "inventory", operation = "list_tag_tables", plcName = "PLC_2" } },
+        });
+        var inventory = CanonicalToolDocument.Read(read).GetRawText();
+        Assert.Contains("RetainedPrefix", inventory);
+        Assert.DoesNotContain("NeverReached", inventory);
     }
 
     [Theory]
@@ -525,7 +539,7 @@ public sealed class PlcGuardedWriteMcpTests
         Assert.False(reply.IsError == true);
         Assert.True(root.GetProperty("success").GetBoolean(), root.GetRawText());
         Assert.Equal(dryRun == true ? "preview" : "applied", root.GetProperty("phase").GetString());
-        Assert.Equal("2.1", root.GetProperty("contractVersion").GetString());
+        Assert.Equal("3.0", root.GetProperty("contractVersion").GetString());
         Assert.Equal(0, prompts);
         Assert.Equal(dryRun != true, requests.Methods().Contains("create_tag"));
         Assert.Single(NetworkGuardedWriteMcpTests.AuditLines(audit.Path));

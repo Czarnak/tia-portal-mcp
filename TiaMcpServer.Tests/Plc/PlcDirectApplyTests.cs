@@ -25,8 +25,11 @@ public sealed class PlcDirectApplyTests
     public async Task EveryWriteOperation_AppliesWithoutDescriptivePlanning(string operation)
     {
         using var audit = new TempAuditDirectory();
+        using var requests = new FakeWorkerRequestLog(audit.Path);
         using var fixture = await PlcGuardedWriteFixture.CreateAsync(audit, "plc-write-roundtrip");
         var request = await RequestAsync(fixture, operation);
+        var auditCount = NetworkGuardedWriteMcpTests.AuditLines(audit.Path).Count();
+        var before = requests.Methods().Length;
         var domain = new PlannerForbidden(new PlcWriteDomain(fixture.Client));
 
         var raw = await fixture.Runner.RunAsync(domain, new WriteCall<PlcOperationRequest>(new[] { request }, false));
@@ -39,7 +42,9 @@ public sealed class PlcDirectApplyTests
         Assert.Equal("succeeded", Assert.Single(response.Batch!.Operations).Status);
         Assert.Equal(operation, response.Batch.Operations[0].Operation);
         Assert.True(response.Verification!.Success);
-        Assert.Single(NetworkGuardedWriteMcpTests.AuditLines(audit.Path));
+        Assert.Equal(auditCount + 1, NetworkGuardedWriteMcpTests.AuditLines(audit.Path).Count());
+        Assert.DoesNotContain("list_tag_tables", requests.Methods().Skip(before));
+        Assert.DoesNotContain("browse_project_tree_v3_snapshot", requests.Methods().Skip(before));
     }
 
     [Fact]
@@ -114,6 +119,36 @@ public sealed class PlcDirectApplyTests
         Assert.Equal(before, requests.Methods());
     }
 
+    [Theory]
+    [InlineData("block", "PLC_2/Blocks")]
+    [InlineData("block", "PLC_2/Groups/Main")]
+    [InlineData("block", "PLC_2//Main")]
+    [InlineData("type", "PLC_2/Types")]
+    [InlineData("type", "PLC_2/Groups/UDT")]
+    [InlineData("type", "PLC_2//UDT")]
+    public async Task MalformedLaterContentPath_RejectsWholeCallBeforeAnyMutation(string kind, string path)
+    {
+        using var audit = new TempAuditDirectory();
+        using var requests = new FakeWorkerRequestLog(audit.Path);
+        using var fixture = await PlcGuardedWriteFixture.CreateAsync(audit, "plc-write-roundtrip");
+        var malformed = kind == "block"
+            ? new PlcOperationRequest { OperationId = "bad", Operation = "update_block_logic", BlockPath = path,
+                Format = "source", Content = "FUNCTION Main : Void\nBEGIN\nEND_FUNCTION", ExpectedContentHash = "source:sha256:" + new string('0', 64) }
+            : new PlcOperationRequest { OperationId = "bad", Operation = "update_type_content", TypePath = path,
+                Format = "source", Content = "TYPE UDT\nSTRUCT\nEND_STRUCT;\nEND_TYPE", ExpectedContentHash = "source:sha256:" + new string('0', 64) };
+        var before = requests.Methods();
+
+        var raw = await fixture.RunRawAsync(false, CreateTag("first", "MustNotBeCreated"), malformed);
+
+        var response = Document(raw);
+        Assert.True(raw.IsError);
+        Assert.Equal("error", response.Phase);
+        Assert.Equal(WorkerFailureCategories.ValidationError, response.Error!.Category);
+        Assert.Null(response.Batch);
+        Assert.Equal(before, requests.Methods());
+        Assert.DoesNotContain("MustNotBeCreated", await fixture.InventoryAsync());
+    }
+
     private static async Task<PlcOperationRequest> RequestAsync(PlcGuardedWriteFixture fixture, string operation)
     {
         const string table = "Default tag table";
@@ -181,6 +216,7 @@ public sealed class PlcDirectApplyTests
         public IReadOnlyList<FiredGuard> EvaluateGuards(IReadOnlyList<PlcOperationRequest> items, IReadOnlyList<ItemPlan<PlcWriteEffect>> plans)
             => inner.EvaluateGuards(items, plans);
         public Task<WorkerCallResult> MutateAsync(PlcOperationRequest item) => inner.MutateAsync(item);
+        public bool? MayHaveMutated(PlcOperationRequest item, WorkerCallResult result) => inner.MayHaveMutated(item, result);
         public JsonElement? ResolvedOperationForAudit(PlcOperationRequest item) => inner.ResolvedOperationForAudit(item);
         public StructuredOperationItem Project(PlcOperationRequest item, WorkerCallResult result) => inner.Project(item, result);
         public Task<PlcWriteVerification?> VerifyAsync(StructuredOperationBatch batch) => inner.VerifyAsync(batch);
