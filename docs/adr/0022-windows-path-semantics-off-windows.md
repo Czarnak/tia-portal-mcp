@@ -25,16 +25,17 @@ Engineering paths go through `TiaMcpServer.Contracts.Paths.WindowsPath`; local r
 - Off Windows a path starting with a single `/` is native and uses `System.IO.Path` (tests do
   real I/O under the temp directory), a relative engineering part joined to a native root has
   its `\` turned into `/`, and a plain relative path resolves against the native working
-  directory. Every other path uses `WindowsPathEmulation` (drive, UNC, drive-relative and
+  directory (a `/x` path is native, not rooted-without-drive). Every other path uses `WindowsPathEmulation` (drive, UNC, drive-relative and
   rooted forms, `..` clamped at the root, trailing dots/spaces trimmed, the net10 Windows
   invalid-character sets). Drive-relative and rooted-without-drive paths throw off Windows.
-- Openness `FileInfo`/`DirectoryInfo` locations are read with `WindowsPath.FullNameOf`, which is
-  `FullName` on Windows.
+- Openness `FileInfo`/`DirectoryInfo` locations are read with `WindowsPath.FullNameOf` (or
+  `RequiredFullNameOf` where the location must exist, keeping the `NullReferenceException`), which
+  is `FullName` on Windows.
 - `WindowsPathParityTests` compare every emulated member with the real BCL on the Windows CI job;
   the same table carries literal expectations that run on every OS.
 - Tests about Windows itself use `[WindowsFact]`/`[WindowsTheory]` (`Windows-only: <subject>`);
   scripted fake workers are C# FakeWorker scenarios (`--scripted <name> --root <dir>`) using file
-  signals; a required `build-and-test-linux` CI job keeps Linux green.
+  signals; the `build-and-test-linux` job (`.github/workflows/linux.yml`) keeps Linux green.
 
 Rejected alternatives:
 - Skipping path-dependent tests off Windows: drops binding, lifecycle and write-pipeline coverage

@@ -139,7 +139,7 @@ dotnet test TiaMcpServer.Tests/TiaMcpServer.Tests.csproj --filter "Category=Pack
 
 The server only runs on Windows, but the solution builds with reference stubs and the default
 test suite runs on Linux and macOS, as it does in cloud agent sessions and in the
-`build-and-test-linux` CI job. Install the .NET 10 SDK (for example with
+`build-and-test-linux` job of the Linux CI workflow (`.github/workflows/linux.yml`). Install the .NET 10 SDK (for example with
 [`dotnet-install.sh`](https://learn.microsoft.com/dotnet/core/tools/dotnet-install-script)
 `--channel 10.0`), then run the same commands as CI:
 

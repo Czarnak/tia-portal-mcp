@@ -68,7 +68,7 @@ internal static class LibraryWriter
             case "open_global":
                 var path = LibraryReader.CanonicalPath(item.FilePath!);
                 var alreadyOpen = portal.GlobalLibraries.Any(x => x.Path is { } nativePath
-                    && string.Equals(LibraryReader.CanonicalPath(WindowsPath.FullNameOf(nativePath)!), path, StringComparison.OrdinalIgnoreCase));
+                    && string.Equals(LibraryReader.CanonicalPath(WindowsPath.RequiredFullNameOf(nativePath)), path, StringComparison.OrdinalIgnoreCase));
                 var opened = Result(portal.GlobalLibraries.Open(new FileInfo(item.FilePath!), Mode(item.OpenMode)));
                 opened.AlreadyOpen = alreadyOpen;
                 return opened;

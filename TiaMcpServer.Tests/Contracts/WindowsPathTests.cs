@@ -64,6 +64,15 @@ public sealed class WindowsPathTests
     }
 
     [Fact]
+    public void RequiredFullNameOf_NullThrowsLikeTheFullNameItReplaces()
+    {
+        // Sites that read a non-null Openness location (workspace.RootPath.FullName) must keep
+        // throwing NullReferenceException on null, as before the WindowsPath migration.
+        Assert.Throws<NullReferenceException>(() => WindowsPath.RequiredFullNameOf(null!));
+        Assert.Equal(@"C:\Work\Vci", WindowsPath.RequiredFullNameOf(new DirectoryInfo(@"C:\Work\Vci")));
+    }
+
+    [Fact]
     public void UncWithForwardSlashes_IsNotNative()
         => Assert.False(WindowsPath.IsNativeUnixPath("//server/share/A.ap21"));
 

@@ -79,7 +79,7 @@ public static class VciWriter
                                 Attempt(new VciLastAttemptedInfo { Path = leaf.Path, Operation = write.Operation, Format = format.Format });
                                 if (format.IsFallback) outcome.FormatFallbacks++;
                                 var key = VciMirroredPath.Build(write.RelativeDirectory, leaf.Path, leaf.IsPcStation);
-                                var problem = VciMirroredPath.FirstProblem(WindowsPath.FullNameOf(workspace.RootPath)!, key, format.Format);
+                                var problem = VciMirroredPath.FirstProblem(WindowsPath.RequiredFullNameOf(workspace.RootPath), key, format.Format);
                                 if (problem is not null) throw new InvalidOperationException(problem);
                                 var directory = ExportDirectory(workspace, key);
                                 Directory.CreateDirectory(directory);
@@ -101,8 +101,8 @@ public static class VciWriter
                                 continue;
                             }
                             if (write.Operation == "sync_to_workspace" || ShouldSynchronize(mapping, VciSyncDirection.ToProject))
-                                candidates.Add((VciFileKey.FromMapping(WindowsPath.FullNameOf(workspace.RootPath)!,
-                                    WindowsPath.FullNameOf(mapping.DirectoryPath)!, mapping.FileNameWithoutExtension), lastAttempted!));
+                                candidates.Add((VciFileKey.FromMapping(WindowsPath.RequiredFullNameOf(workspace.RootPath),
+                                    WindowsPath.RequiredFullNameOf(mapping.DirectoryPath), mapping.FileNameWithoutExtension), lastAttempted!));
                         }
                         catch (NonRecoverableException) { throw; }
                         catch (Exception ex) { outcome.Failed++; log.Record(lastAttempted!, ex); }
@@ -215,7 +215,7 @@ public static class VciWriter
 
     private static string ExportDirectory(Workspace workspace, VciFileKey key)
     {
-        var root = WindowsPath.FullNameOf(workspace.RootPath)!;
+        var root = WindowsPath.RequiredFullNameOf(workspace.RootPath);
         var directory = VciPathPolicy.ResolveRelativeDirectory(root, key.Directory.TrimStart('\\'));
         if (!directory.IsValid) throw new InvalidOperationException(directory.Reason);
         return directory.CanonicalPath!;
@@ -225,7 +225,7 @@ public static class VciWriter
         IReadOnlyList<ProjectTreeSelectorSegment> selector)
     {
         var matches = workspace.MappedObjects.Where(mapping => key.Equals(VciFileKey.FromMapping(
-            WindowsPath.FullNameOf(workspace.RootPath)!, WindowsPath.FullNameOf(mapping.DirectoryPath)!, mapping.FileNameWithoutExtension))).ToList();
+            WindowsPath.RequiredFullNameOf(workspace.RootPath), WindowsPath.RequiredFullNameOf(mapping.DirectoryPath), mapping.FileNameWithoutExtension))).ToList();
         if (matches.Count != 1) throw new InvalidOperationException("The VCI mapping changed or is ambiguous.");
         // Imports can recreate objects; prove ownership against the current selector, not a stale handle.
         var selected = VciScopeResolver.Expand(project, selector);

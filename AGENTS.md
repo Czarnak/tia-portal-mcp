@@ -69,7 +69,7 @@ dotnet test TiaMcpServer.Tests --filter "Category!=Packaging"
 
 The same build (with stubs) and test commands run on Linux and macOS; tests about Windows itself
 skip there with a `Windows-only:` reason (`[WindowsFact]`/`[WindowsTheory]`, only for that), and
-the required `build-and-test-linux` CI job keeps it green.
+the `build-and-test-linux` job in `.github/workflows/linux.yml` keeps it green.
 
 Packaging tests (`Category=Packaging`) are excluded from the default run and run in their own CI
 workflow only when packaging files change. When you touch a product `.csproj`,

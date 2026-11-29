@@ -43,7 +43,7 @@ public static class VciReader
             Limit = limit,
             Mappings = mappings.Skip(offset).Take(limit).Select(entry => new VciMappingInfo
             {
-                FileKey = VciFileKey.FromMapping(WindowsPath.FullNameOf(workspace.RootPath)!, WindowsPath.FullNameOf(entry.Mapping.DirectoryPath)!,
+                FileKey = VciFileKey.FromMapping(WindowsPath.RequiredFullNameOf(workspace.RootPath), WindowsPath.RequiredFullNameOf(entry.Mapping.DirectoryPath),
                     entry.Mapping.FileNameWithoutExtension),
                 Format = entry.Mapping.FileFormat,
                 Path = entry.Path,

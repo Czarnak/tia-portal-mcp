@@ -50,7 +50,7 @@ internal static class LibraryWritePlanReader
             {
                 var path = LibraryReader.CanonicalPath(item.FilePath!);
                 var matches = portal.GlobalLibraries.Where(x => x.Path is { } nativePath
-                    && string.Equals(LibraryReader.CanonicalPath(WindowsPath.FullNameOf(nativePath)!), path, StringComparison.OrdinalIgnoreCase)).Take(2).ToList();
+                    && string.Equals(LibraryReader.CanonicalPath(WindowsPath.RequiredFullNameOf(nativePath)), path, StringComparison.OrdinalIgnoreCase)).Take(2).ToList();
                 plan.AlreadyOpen = matches.Count != 0;
                 if (matches.Count != 0) opened = LibraryReader.Exact(matches, "open global library path");
             });

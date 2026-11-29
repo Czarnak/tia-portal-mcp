@@ -98,6 +98,17 @@ public static class WindowsPath
         return string.IsNullOrEmpty(original) || IsNativeUnixPath(original) ? info.FullName : GetFullPath(original);
     }
 
+    /// <summary>
+    /// <see cref="FullNameOf"/> for a location that must exist: a null <paramref name="info"/>
+    /// throws <see cref="NullReferenceException"/> exactly as the <c>info.FullName</c> read it
+    /// replaces, so callers keep their failure behaviour on Windows.
+    /// </summary>
+    public static string RequiredFullNameOf(FileSystemInfo info)
+    {
+        var fullName = info.FullName;
+        return IsWindows ? fullName : FullNameOf(info)!;
+    }
+
     /// <summary>The separator to append to <paramref name="path"/>: <c>/</c> for a native Unix path, else <c>\</c>.</summary>
     public static char SeparatorFor(string path) => IsNativeUnixPath(path) ? '/' : '\\';
 

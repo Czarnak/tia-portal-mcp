@@ -37,7 +37,7 @@ public static class VciPlanner
             foreach (var candidate in service.WorkspaceGroup.Workspaces)
             {
                 if (candidate.RootPath is not null && string.Equals(
-                        WindowsPath.TrimEndingSeparators(WindowsPath.GetFullPath(WindowsPath.FullNameOf(candidate.RootPath)!)),
+                        WindowsPath.TrimEndingSeparators(WindowsPath.GetFullPath(WindowsPath.RequiredFullNameOf(candidate.RootPath))),
                         plan.WorkspaceRootPath, StringComparison.OrdinalIgnoreCase))
                 {
                     plan.WorkspaceConflict = "An existing workspace uses this root: " + candidate.Name;
