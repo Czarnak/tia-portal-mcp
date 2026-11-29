@@ -11,7 +11,7 @@ namespace TiaMcpServer.Tests.TestSupport;
 /// variables, and every worker started meanwhile inherits them, so two such classes running at
 /// once would leak settings into each other's workers. <see cref="ProcessEnvironmentIsolationTests"/>
 /// fails when one of them is not in a serial collection.</item>
-/// <item>Classes that spawn a scripted powershell.exe worker behind a fixed 1-5 s request timeout,
+/// <item>Classes that spawn a scripted FakeWorker worker behind a fixed 1-5 s request timeout,
 /// which can time out when several start at once on a runner with few cores.</item>
 /// </list>
 /// </summary>

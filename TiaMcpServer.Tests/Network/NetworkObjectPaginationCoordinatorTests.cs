@@ -338,10 +338,6 @@ public sealed class NetworkObjectPaginationCoordinatorTests
         private readonly string _directory = Path.Combine(Path.GetTempPath(), "network-object-cursor-" + Guid.NewGuid().ToString("N"));
         private readonly string _requestLog;
         private readonly AuthenticatedCursorProtector _protector = AuthenticatedCursorProtector.CreateProcessScoped();
-        private readonly string _enteredName = "Local\\object-page-entered-" + Guid.NewGuid().ToString("N");
-        private readonly string _releaseName = "Local\\object-page-release-" + Guid.NewGuid().ToString("N");
-        private readonly EventWaitHandle _entered;
-        private readonly EventWaitHandle _release;
         internal ProjectSessionBinding Binding { get; } = new(null);
         internal OpennessWorkerClient Client { get; }
         internal NetworkObjectPageCursorCodec Codec { get; }
@@ -355,8 +351,6 @@ public sealed class NetworkObjectPaginationCoordinatorTests
         {
             Directory.CreateDirectory(_directory);
             _requestLog = Path.Combine(_directory, "requests.jsonl");
-            _entered = new EventWaitHandle(false, EventResetMode.ManualReset, _enteredName);
-            _release = new EventWaitHandle(false, EventResetMode.ManualReset, _releaseName);
             Assert.True(Binding.BindVerified(Identity(path), false, out var error), error);
             Client = new OpennessWorkerClient(Binding);
             Codec = new NetworkObjectPageCursorCodec(_protector);
@@ -364,12 +358,8 @@ public sealed class NetworkObjectPaginationCoordinatorTests
             var hardwareCodec = new HardwarePageCursorCodec(_protector);
             Executor = new NetworkReadOperationExecutor(Client,
                 new HardwarePaginationCoordinator(Client, hardwareCodec, new HardwarePageProjector(hardwareCodec)), Coordinator);
-            var script = Path.Combine(_directory, "worker.ps1");
-            File.WriteAllText(script, Script, new UTF8Encoding(false));
             File.WriteAllText(Path.Combine(_directory, "responses.json"), JsonSerializer.Serialize(responses, WorkerJson.Envelope));
-            var powershell = Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe");
-            var transport = new PersistentWorkerTransport(powershell, TimeSpan.FromSeconds(3), workerArgs:
-                $"-NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File \"{script}\" -Directory \"{_directory}\" -Entered \"{_enteredName}\" -Release \"{_releaseName}\"");
+            var transport = ScriptedWorker.CreateTransport("network-pagination", _directory, TimeSpan.FromSeconds(3));
             typeof(OpennessWorkerClient).GetField("_transport", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(Client, transport);
         }
 
@@ -391,43 +381,21 @@ public sealed class NetworkObjectPaginationCoordinatorTests
             Assert.True(Binding.Clear(null, out _));
             Assert.True(Binding.BindVerified(identity, false, out var error), error);
         }
+        // File signals: the worker creates "entered" and waits for "release" (both stay set once created).
         internal async Task WaitForInventoryAsync()
-            => Assert.True(await Task.Run(() => _entered.WaitOne(TimeSpan.FromSeconds(10))));
-        internal void ReleaseInventory() => _release.Set();
+        {
+            var entered = Path.Combine(_directory, "entered");
+            var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(10);
+            while (!File.Exists(entered) && DateTime.UtcNow < deadline) await Task.Delay(10);
+            Assert.True(File.Exists(entered));
+        }
+        internal void ReleaseInventory() => File.WriteAllText(Path.Combine(_directory, "release"), "1");
         public void Dispose()
         {
-            _release.Set();
+            ReleaseInventory();
             Client.Dispose();
-            _entered.Dispose();
-            _release.Dispose();
             _protector.Dispose();
             Directory.Delete(_directory, recursive: true);
         }
-
-        private static string Script => $$"""
-            param([string]$Directory, [string]$Entered, [string]$Release)
-            trap { [IO.File]::AppendAllText((Join-Path $Directory 'errors.log'), ($_ | Out-String)); exit 7 }
-            $responses = ConvertFrom-Json -InputObject ([IO.File]::ReadAllText((Join-Path $Directory 'responses.json')))
-            $next = 0
-            while (($line = [Console]::In.ReadLine()) -ne $null) {
-                $request = $line | ConvertFrom-Json
-                if ($request.method -eq 'hello') {
-                    $response = @{ success = $true; payload = '{}'; protocolVersion = '{{WorkerProtocol.Version}}'; capabilities = @({{string.Join(",", WorkerProtocol.RequiredCapabilities.Select(c => $"'{c}'"))}}) }
-                } else {
-                    [IO.File]::AppendAllText((Join-Path $Directory 'requests.jsonl'), $line + [Environment]::NewLine)
-                    if ($request.method -eq 'list_network_objects' -and (Test-Path (Join-Path $Directory 'block'))) {
-                        [Threading.EventWaitHandle]::OpenExisting($Entered).Set() | Out-Null
-                        [Threading.EventWaitHandle]::OpenExisting($Release).WaitOne() | Out-Null
-                    }
-                    if ($next -ge $responses.Count) { exit 2 }
-                    $response = $responses[$next]
-                    $next++
-                    if ($response.error -eq 'crash') { exit 3 }
-                    if ($response.error -eq 'timeout') { [Threading.EventWaitHandle]::OpenExisting($Release).WaitOne() | Out-Null }
-                }
-                [Console]::Out.WriteLine(($response | ConvertTo-Json -Compress -Depth 40))
-                [Console]::Out.Flush()
-            }
-            """;
     }
 }

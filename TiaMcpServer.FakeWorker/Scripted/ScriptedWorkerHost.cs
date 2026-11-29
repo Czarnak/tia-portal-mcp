@@ -26,6 +26,7 @@ internal static class ScriptedWorkerHost
         ["library-planner"] = PlannerScenarios.LibraryPlanner,
         ["library-domain"] = PlannerScenarios.LibraryDomain,
         ["transport-lifetime"] = PlannerScenarios.TransportLifetime,
+        ["network-pagination"] = PaginationScenario.Run,
     };
 
     /// <summary>Null when <paramref name="args"/> do not select a scripted scenario; otherwise its exit code.</summary>
