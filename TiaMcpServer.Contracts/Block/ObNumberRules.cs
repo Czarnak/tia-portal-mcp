@@ -8,18 +8,14 @@ public static class ObNumberRules
     /// <summary>
     /// A singleton gets its base number; a multi-instance class gets its base number if no OB holds it,
     /// otherwise the lowest number in 123-32767 no OB holds. <paramref name="usedObNumbers"/> holds OB
-    /// numbers only. Returns null when the singleton's number is held or the range is exhausted.
+    /// numbers only. A singleton keeps its native base number even when occupied; Portal decides
+    /// whether to accept the creation. Returns null only when a multi-instance range is exhausted.
     /// </summary>
     public static int? Pick(ObEventClass cls, ICollection<int> usedObNumbers)
     {
-        if (!usedObNumbers.Contains(cls.BaseNumber))
+        if (cls.IsSingleton || !usedObNumbers.Contains(cls.BaseNumber))
         {
             return cls.BaseNumber;
-        }
-
-        if (cls.IsSingleton)
-        {
-            return null;
         }
 
         for (var number = FirstFree; number <= Max; number++)

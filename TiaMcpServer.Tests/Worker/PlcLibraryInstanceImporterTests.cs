@@ -8,6 +8,7 @@ using Siemens.Engineering.SW.Blocks;
 using Siemens.Engineering.SW.ExternalSources;
 using Siemens.Engineering.SW.Types;
 using TiaMcpServer.Contracts.Block;
+using TiaMcpServer.Contracts.Plc;
 using TiaMcpServer.Contracts.Shared;
 using TiaMcpServer.Contracts.Worker;
 using TiaMcpServer.OpennessWorker.Openness.Block;
@@ -37,6 +38,190 @@ public sealed class PlcLibraryInstanceImporterTests
         from route in new[] { "xmlOnly", "xml", "simaticSd" }
         from drift in new[] { "target", "group", "owner" }
         select new object[] { kind, route, drift };
+
+    [Theory]
+    [MemberData(nameof(Routes))]
+    public void ExecutionEvidence_UsesResolvedOwnerAndNestedPathForLegacyAlias(string kind, string route)
+    {
+        var fixture = new Fixture(kind, route, nested: true);
+        fixture.Plc.BlockGroup.Groups.Items.Add(new PlcBlockUserGroup
+            { Name = "Unrelated", NameFailure = new EngineeringException("unrelated folder name is not target evidence") });
+        fixture.Plc.TypeGroup.Groups.Items.Add(new PlcTypeUserGroup
+            { Name = "Unrelated", NameFailure = new EngineeringException("unrelated folder name is not target evidence") });
+        using var scope = new PlcWriteExecutionScope(fixture.IsType ? "update_type_content" : "update_block_logic");
+
+        fixture.ImportAtPath("Station/Object");
+
+        AssertExecutionTarget(scope, fixture.IsType, PlcWriteMutationStates.Possible, nested: true);
+        Assert.Equal(1, fixture.NativeMutationCalls);
+        fixture.AssertSourcesRemoved();
+    }
+
+    [Theory]
+    [MemberData(nameof(Routes))]
+    public void ExecutionEvidence_StaleHashRetainsTargetWithoutPossibleMutation(string kind, string route)
+    {
+        var fixture = new Fixture(kind, route, nested: true);
+        fixture.CommitRequestedMarker();
+        using var scope = new PlcWriteExecutionScope(fixture.IsType ? "update_type_content" : "update_block_logic");
+
+        fixture.AssertPreMutationFailure(Record.Exception(fixture.Import), WorkerFailureCategories.StateChanged);
+
+        AssertExecutionTarget(scope, fixture.IsType, PlcWriteMutationStates.None, nested: true);
+        Assert.Equal(0, fixture.SourceCreateCalls);
+        Assert.Equal(0, fixture.NativeMutationCalls);
+    }
+
+    [Theory]
+    [InlineData("FB")]
+    [InlineData("UDT")]
+    public void ExecutionEvidence_CleanedSourceStillRecordsPossibleMutationAfterLateRefusal(string kind)
+    {
+        var fixture = new Fixture(kind, "source", nested: true);
+        fixture.AfterSourceCreated = fixture.RemoveTarget;
+        using var scope = new PlcWriteExecutionScope(fixture.IsType ? "update_type_content" : "update_block_logic");
+
+        fixture.AssertPreMutationFailure(Record.Exception(fixture.Import), WorkerFailureCategories.TargetNotFound);
+
+        AssertExecutionTarget(scope, fixture.IsType, PlcWriteMutationStates.Possible, nested: true);
+        Assert.Equal(1, fixture.SourceCreateCalls);
+        Assert.Equal(0, fixture.NativeMutationCalls);
+        fixture.AssertSourcesRemoved();
+    }
+
+    [Theory]
+    [InlineData("FB")]
+    [InlineData("UDT")]
+    public void ExecutionEvidence_ThrowingSourceRegistrationRetainsPossibleMutationAndTarget(string kind)
+    {
+        var fixture = new Fixture(kind, "source", nested: true);
+        var nativeFailure = new EngineeringTargetInvocationException("source registration did not return");
+        fixture.AfterSourceCreated = () => throw nativeFailure;
+        using var scope = new PlcWriteExecutionScope(fixture.IsType ? "update_type_content" : "update_block_logic");
+
+        var error = Record.Exception(fixture.Import);
+
+        if (fixture.IsType) Assert.Same(nativeFailure, error);
+        else Assert.IsType<WorkerOperationException>(error);
+        AssertExecutionTarget(scope, fixture.IsType, PlcWriteMutationStates.Possible, nested: true);
+        Assert.Equal(1, fixture.SourceCreateCalls);
+        Assert.Equal(0, fixture.NativeMutationCalls);
+    }
+
+    [Theory]
+    [InlineData("FB")]
+    [InlineData("UDT")]
+    public void ExecutionEvidence_LateSourceRefusalWithCleanupResidueRetainsPossibleMutation(string kind)
+    {
+        var fixture = new Fixture(kind, "source", nested: true);
+        fixture.AfterSourceCreated = fixture.RemoveTarget;
+        fixture.SourceDeleteFailure = new EngineeringException("source cleanup refused");
+        using var scope = new PlcWriteExecutionScope(fixture.IsType ? "update_type_content" : "update_block_logic");
+
+        var failure = Assert.IsType<WorkerOperationException>(Record.Exception(fixture.Import));
+
+        Assert.Equal(WorkerFailureCategories.WorkerOperationFailed, failure.FailureCategory);
+        Assert.Contains(BlockImportDiagnosticSanitizer.SourceNodeCleanupWarning(), failure.Warnings);
+        AssertExecutionTarget(scope, fixture.IsType, PlcWriteMutationStates.Possible, nested: true);
+        Assert.Equal(1, fixture.SourceCreateCalls);
+        Assert.Equal(0, fixture.NativeMutationCalls);
+        Assert.Single(fixture.Plc.ExternalSourceGroup.ExternalSources.Items);
+        Assert.Equal(1, Assert.Single(fixture.Sources).DeleteCalls);
+    }
+
+    [Theory]
+    [MemberData(nameof(Routes))]
+    public void ExecutionEvidence_NativeFailureRetainsPossibleMutationAndCanonicalTarget(string kind, string route)
+    {
+        var fixture = new Fixture(kind, route, nested: true);
+        var nativeFailure = new EngineeringTargetInvocationException("native call failed after possible change");
+        fixture.AtNativeMutation = () =>
+        {
+            fixture.CommitRequestedMarker();
+            throw nativeFailure;
+        };
+        using var scope = new PlcWriteExecutionScope(fixture.IsType ? "update_type_content" : "update_block_logic");
+
+        fixture.AssertNativeFailure(Record.Exception(fixture.Import), nativeFailure);
+
+        AssertExecutionTarget(scope, fixture.IsType, PlcWriteMutationStates.Possible, nested: true);
+        Assert.Equal(1, fixture.NativeMutationCalls);
+        fixture.AssertSourcesRemoved();
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ExecutionEvidence_DisabledForReadsDoesNotDemandLegacyAncestorNames(bool isType)
+    {
+        var fixture = new Fixture(isType ? "UDT" : "FB", "xml", nested: true);
+        var unreadable = new EngineeringException("legacy reads did not need the selected ancestor name");
+        if (isType) fixture.Plc.TypeGroup.Groups.Single().NameFailure = unreadable;
+        else fixture.Plc.BlockGroup.Groups.Single().NameFailure = unreadable;
+        using var scope = new PlcWriteExecutionScope(isType ? "get_type_content" : "get_block_content");
+
+        NamedObject actual = isType
+            ? PlcTypeTargetResolver.ResolveForExport(fixture.Project, PlcTypeAddress.Parse("Station/Object")).Type!
+            : BlockTargetResolver.ResolveForExport(fixture.Project, BlockAddress.Parse("Station/Object")).Block!;
+
+        Assert.Same(fixture.Target, actual);
+        Assert.Null(scope.Snapshot());
+        Assert.Equal(0, fixture.NativeMutationCalls);
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void ExecutionEvidence_ResolverRetainsActualSoftwareUnitPlacement(bool isType, bool deterministic)
+    {
+        var fixture = new Fixture(isType ? "UDT" : "FB", "xml", nested: true);
+        var unit = new Siemens.Engineering.SW.Units.PlcUnit { Name = "UnitA" };
+        fixture.Plc.UnitProvider = new Siemens.Engineering.SW.Units.PlcUnitProvider();
+        fixture.Plc.UnitProvider.UnitGroup.Units.Items.Add(unit);
+        unit.BlockGroup.Groups.Items.Add(fixture.Plc.BlockGroup.Groups.Single());
+        fixture.Plc.BlockGroup.Groups.Items.Clear();
+        unit.TypeGroup.Groups.Items.Add(fixture.Plc.TypeGroup.Groups.Single());
+        fixture.Plc.TypeGroup.Groups.Items.Clear();
+        using var scope = new PlcWriteExecutionScope(isType ? "update_type_content" : "update_block_logic");
+        var targetPath = deterministic
+            ? "station/Units/unita/" + (isType ? "Types/" : "Blocks/") + "nested/Object"
+            : "station/Object";
+        (string? DeviceName, string? PlcName, string? GroupPath) actual;
+
+        if (isType)
+        {
+            var target = PlcTypeTargetResolver.ResolveForImport(fixture.Project, PlcTypeAddress.Parse(targetPath));
+            Assert.Same(fixture.Target, target.Type);
+            actual = (target.DeviceName, target.PlcName, target.CanonicalGroupPath);
+        }
+        else
+        {
+            var target = BlockTargetResolver.ResolveForImport(fixture.Project, BlockAddress.Parse(targetPath));
+            Assert.Same(fixture.Target, target.Block);
+            actual = (target.DeviceName, target.PlcName, target.CanonicalGroupPath);
+        }
+
+        Assert.Equal("Station", actual.DeviceName);
+        Assert.Equal("PLC", actual.PlcName);
+        Assert.Equal("PLC/Units/UnitA/" + (isType ? "Types/" : "Blocks/") + "Nested", actual.GroupPath);
+        Assert.Equal(PlcWriteMutationStates.None, scope.Snapshot()!.MutationState);
+        Assert.Equal(0, fixture.NativeMutationCalls);
+    }
+
+    private static void AssertExecutionTarget(PlcWriteExecutionScope scope, bool isType, string mutationState, bool nested)
+    {
+        var execution = Assert.IsType<PlcWriteExecutionInfo>(scope.Snapshot());
+        Assert.Equal(mutationState, execution.MutationState);
+        var target = Assert.IsType<PlcWriteExecutionTargetInfo>(execution.Target);
+        Assert.Equal("Station", target.DeviceName);
+        Assert.Equal("PLC", target.PlcName);
+        Assert.Equal(isType ? "Type" : "Block", target.Kind);
+        Assert.Equal("Object", target.Name);
+        var expected = "PLC/" + (isType ? "Types/" : "Blocks/") + (nested ? "Nested/" : "") + "Object";
+        Assert.Equal(expected, isType ? target.TypePath : target.BlockPath);
+    }
 
     [Theory]
     [MemberData(nameof(Routes))]
@@ -509,10 +694,12 @@ public sealed class PlcLibraryInstanceImporterTests
             ? PlcTypeExporter.Export(Project, path, route == "source" ? "source" : "xml")
             : BlockExporter.Export(Project, path, route == "source" ? "source" : "xml");
 
-        public void Import()
+        public void Import() => ImportAtPath(path);
+
+        public void ImportAtPath(string targetPath)
         {
-            if (IsType) PlcTypeImporter.Import(Project, path, content, route == "source" ? "source" : "xml", expectedHash);
-            else BlockImporter.Import(Project, path, content, route == "source" ? "source" : "xml", expectedHash);
+            if (IsType) PlcTypeImporter.Import(Project, targetPath, content, route == "source" ? "source" : "xml", expectedHash);
+            else BlockImporter.Import(Project, targetPath, content, route == "source" ? "source" : "xml", expectedHash);
         }
 
         public WorkerOperationException AssertPreMutationFailure(Exception? error, string category)

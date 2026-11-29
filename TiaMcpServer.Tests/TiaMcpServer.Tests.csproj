@@ -26,6 +26,7 @@
     <Compile Include="..\TiaMcpServer.OpennessWorker\Openness\Plc\PlcTypeImporter.cs" Link="Plc\PlcTypeImporter.cs" />
     <Compile Include="..\TiaMcpServer.OpennessWorker\Openness\Plc\PlcTypePostconditionVerifier.cs" Link="Plc\PlcTypePostconditionVerifier.cs" />
     <Compile Include="..\TiaMcpServer.OpennessWorker\Openness\Plc\ExternalSourceScope.cs" Link="Plc\ExternalSourceScope.cs" />
+    <Compile Include="..\TiaMcpServer.OpennessWorker\Openness\Plc\PlcWriteExecutionScope.cs" Link="Plc\PlcWriteExecutionScope.cs" />
     <Compile Include="..\TiaMcpServer.OpennessWorker\Openness\Plc\PlcTypeTargetResolver.cs" Link="Plc\PlcTypeTargetResolver.cs" />
     <Compile Include="..\TiaMcpServer.OpennessWorker\Worker\WorkerExecution.cs" Link="Worker\WorkerExecution.cs" />
     <Compile Include="..\TiaMcpServer.OpennessWorker\Openness\Network\NetworkConfigurationTargetBinding.cs" Link="Network\NetworkConfigurationTargetBinding.cs" />

@@ -1,3 +1,5 @@
+using TiaMcpServer.OpennessWorker.Openness.Plc;
+
 namespace TiaMcpServer.OpennessWorker.Openness.Block;
 
 internal enum BlockImportReturnedState
@@ -33,6 +35,7 @@ internal sealed class BlockImportInvocationBoundary
     {
         if (_started)
             throw new InvalidOperationException("The Siemens target call was already started.");
+        PlcWriteExecutionScope.MarkPossible();
         _started = true;
     }
 

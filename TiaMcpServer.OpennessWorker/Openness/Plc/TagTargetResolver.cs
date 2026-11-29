@@ -11,7 +11,10 @@ internal sealed record ResolvedTagTarget(
     string PlcName,
     string FolderPath,
     PlcTagTable Table,
-    PlcTag Tag);
+    PlcTag Tag)
+{
+    internal string DeviceName { get; init; } = string.Empty;
+}
 
 internal static class TagTargetResolver
 {
@@ -25,21 +28,35 @@ internal static class TagTargetResolver
         RequireName(tableName, "TableName");
         RequireName(name, "Name");
 
-        var normalizedFolderPath = NormalizeFolderPath(folderPath);
-        var plcSoftware = PlcSoftwareLocator.FindUnique(project, plcName).Software;
-        PlcTagTableGroup group = plcSoftware.TagTableGroup;
-        foreach (var segment in SplitFolderPath(folderPath))
-        {
-            group = group.Groups.Find(segment)
-                ?? throw NotFound($"Tag table folder '{normalizedFolderPath}' was not found.");
-        }
+        var found = PlcSoftwareLocator.FindUnique(project, plcName);
+        var plcSoftware = found.Software;
+        var resolved = ResolveFolder(plcSoftware.TagTableGroup, folderPath);
+        var normalizedFolderPath = resolved.FolderPath;
+        var group = resolved.Group;
 
         var table = group.TagTables.Find(tableName)
             ?? throw NotFound($"Tag table '{tableName}' was not found in '{normalizedFolderPath}'.");
         var tag = table.Tags.Find(name)
             ?? throw NotFound($"Tag '{name}' was not found in tag table '{tableName}'.");
 
-        return new ResolvedTagTarget(plcSoftware, plcSoftware.Name, normalizedFolderPath, table, tag);
+        return new ResolvedTagTarget(plcSoftware, plcSoftware.Name, normalizedFolderPath, table, tag)
+        {
+            DeviceName = found.DeviceName
+        };
+    }
+
+    internal static (PlcTagTableGroup Group, string FolderPath) ResolveFolder(
+        PlcTagTableGroup root, string? folderPath)
+    {
+        var group = root;
+        var names = new List<string>();
+        foreach (var segment in SplitFolderPath(folderPath))
+        {
+            group = group.Groups.Find(segment)
+                ?? throw NotFound($"Tag table folder '{NormalizeFolderPath(folderPath)}' was not found.");
+            names.Add(PlcWriteExecutionScope.IsEnabled ? group.Name : segment);
+        }
+        return (group, names.Count == 0 ? "/" : "/" + string.Join("/", names));
     }
 
     private static WorkerOperationException NotFound(string message)

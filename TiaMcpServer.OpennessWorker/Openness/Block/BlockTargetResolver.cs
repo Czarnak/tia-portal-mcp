@@ -25,23 +25,25 @@ internal static class BlockTargetResolver
 {
     public static ResolvedBlockTarget ResolveForExport(ProjectBase project, BlockAddress address)
     {
-        PlcSoftware plcSoftware = PlcSoftwareLocator.FindUnique(project, address.PlcName).Software;
-        return ResolveForExport(plcSoftware, address);
+        var owner = PlcSoftwareLocator.FindUnique(project, address.PlcName);
+        return ResolveForExport(owner.Software, address, owner.DeviceName);
     }
 
-    public static ResolvedBlockTarget ResolveForExport(PlcSoftware plcSoftware, BlockAddress address)
+    public static ResolvedBlockTarget ResolveForExport(PlcSoftware plcSoftware, BlockAddress address, string? deviceName = null)
     {
         if (address.IsDeterministic)
         {
             var owner = ResolveOwnerForDeterministicPath(plcSoftware, address);
-            var group = FindBlockGroup(owner.RootBlockGroup, address.FolderPath);
-            var block = group.Blocks.Find(address.BlockName)
+            var path = ResolveBlockGroupPath(owner.RootBlockGroup, address.FolderPath);
+            var block = path.Group.Blocks.Find(address.BlockName)
                 ?? throw new WorkerOperationException(WorkerFailureCategories.TargetNotFound, $"Block '{address.BlockName}' was not found at '{address.ToDisplayPath()}'.");
 
-            return new ResolvedBlockTarget(owner.ExternalSourceGroup, group, block, address.BlockName);
+            return new ResolvedBlockTarget(owner.ExternalSourceGroup, path.Group, block, address.BlockName,
+                deviceName, PlcWriteExecutionScope.IsEnabled ? owner.PlcName : null,
+                PlcWriteExecutionScope.IsEnabled ? CanonicalGroupPath(owner.RootBlocksPath, path.ResolvedFolderNames) : null);
         }
 
-        var matches = FindLegacyMatches(plcSoftware, address.BlockName);
+        var matches = FindLegacyMatches(plcSoftware, address.BlockName, deviceName);
         if (matches.Count == 0)
         {
             throw new WorkerOperationException(WorkerFailureCategories.TargetNotFound, $"Block '{address.BlockName}' not found.");
@@ -59,18 +61,21 @@ internal static class BlockTargetResolver
 
     public static ResolvedBlockTarget ResolveForImport(ProjectBase project, BlockAddress address)
     {
-        PlcSoftware plcSoftware = PlcSoftwareLocator.FindUnique(project, address.PlcName).Software;
+        var resolvedPlc = PlcSoftwareLocator.FindUnique(project, address.PlcName);
+        var plcSoftware = resolvedPlc.Software;
 
         if (address.IsDeterministic)
         {
             var owner = ResolveOwnerForDeterministicPath(plcSoftware, address);
-            var group = FindBlockGroup(owner.RootBlockGroup, address.FolderPath);
-            var existing = group.Blocks.Find(address.BlockName);
-            return new ResolvedBlockTarget(owner.ExternalSourceGroup, group, existing, address.BlockName);
+            var path = ResolveBlockGroupPath(owner.RootBlockGroup, address.FolderPath);
+            var existing = path.Group.Blocks.Find(address.BlockName);
+            return new ResolvedBlockTarget(owner.ExternalSourceGroup, path.Group, existing, address.BlockName,
+                resolvedPlc.DeviceName, PlcWriteExecutionScope.IsEnabled ? owner.PlcName : null,
+                PlcWriteExecutionScope.IsEnabled ? CanonicalGroupPath(owner.RootBlocksPath, path.ResolvedFolderNames) : null);
         }
 
         // No root-group fallback: a name that matches nothing is not a place to import into.
-        var matches = FindLegacyMatches(plcSoftware, address.BlockName);
+        var matches = FindLegacyMatches(plcSoftware, address.BlockName, resolvedPlc.DeviceName);
         if (matches.Count > 1)
         {
             throw new WorkerOperationException(
@@ -160,13 +165,13 @@ internal static class BlockTargetResolver
         return new ResolvedBlockGroupPath(current, resolvedFolderNames.AsReadOnly());
     }
 
-    private static List<ResolvedBlockTarget> FindLegacyMatches(PlcSoftware plcSoftware, string blockName)
+    private static List<ResolvedBlockTarget> FindLegacyMatches(PlcSoftware plcSoftware, string blockName, string? deviceName)
     {
         var matches = new List<ResolvedBlockTarget>();
 
         foreach (var owner in EnumerateOwners(plcSoftware))
         {
-            CollectMatches(owner, owner.RootBlockGroup, blockName, matches);
+            CollectMatches(owner, owner.RootBlockGroup, blockName, matches, deviceName, new List<PlcBlockGroup>());
         }
 
         return matches;
@@ -208,19 +213,30 @@ internal static class BlockTargetResolver
         ResolvedBlockOwner owner,
         PlcBlockGroup group,
         string blockName,
-        List<ResolvedBlockTarget> matches)
+        List<ResolvedBlockTarget> matches,
+        string? deviceName,
+        List<PlcBlockGroup> ancestors)
     {
         var block = group.Blocks.Find(blockName);
         if (block is not null)
         {
-            matches.Add(new ResolvedBlockTarget(owner.ExternalSourceGroup, group, block, blockName));
+            matches.Add(new ResolvedBlockTarget(owner.ExternalSourceGroup, group, block, blockName,
+                deviceName, PlcWriteExecutionScope.IsEnabled ? owner.PlcName : null,
+                PlcWriteExecutionScope.IsEnabled
+                    ? CanonicalGroupPath(owner.RootBlocksPath, ancestors.Select(ancestor => ancestor.Name))
+                    : null));
         }
 
         foreach (PlcBlockGroup childGroup in group.Groups)
         {
-            CollectMatches(owner, childGroup, blockName, matches);
+            ancestors.Add(childGroup);
+            CollectMatches(owner, childGroup, blockName, matches, deviceName, ancestors);
+            ancestors.RemoveAt(ancestors.Count - 1);
         }
     }
+
+    private static string CanonicalGroupPath(string rootPath, IEnumerable<string> folderNames)
+        => string.Join("/", new[] { rootPath }.Concat(folderNames));
 }
 
 internal sealed class ResolvedBlockGroupPath
@@ -275,12 +291,18 @@ internal sealed class ResolvedBlockTarget
         PlcExternalSourceSystemGroup externalSourceGroup,
         PlcBlockGroup group,
         PlcBlock? block,
-        string documentName)
+        string documentName,
+        string? deviceName = null,
+        string? plcName = null,
+        string? canonicalGroupPath = null)
     {
         ExternalSourceGroup = externalSourceGroup;
         Group = group;
         Block = block;
         DocumentName = documentName;
+        DeviceName = deviceName;
+        PlcName = plcName;
+        CanonicalGroupPath = canonicalGroupPath;
     }
 
     /// <summary>
@@ -296,6 +318,12 @@ internal sealed class ResolvedBlockTarget
     public PlcBlock? Block { get; }
 
     public string DocumentName { get; }
+
+    public string? DeviceName { get; }
+
+    public string? PlcName { get; }
+
+    public string? CanonicalGroupPath { get; }
 
     /// <summary>
     /// GenerateBlocksFromSource targets a PlcBlockUserGroup; the root PlcBlockSystemGroup is not

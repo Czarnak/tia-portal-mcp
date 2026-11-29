@@ -46,6 +46,7 @@ internal static class PlcTypeImporter
         }
 
         var targetName = target.Type.Name;
+        CaptureExecutionTarget(target, targetName);
 
         // 3. Refuse if the submitted document declares a different object.
         if (!PlcTypeSourcePreflight.TryReadDeclaredName(
@@ -115,6 +116,7 @@ internal static class PlcTypeImporter
             File.WriteAllText(path, sourceContent, Encoding.UTF8);
 
             target = RequireCurrentTarget(project, address, expectedTarget, targetName);
+            PlcWriteExecutionScope.MarkPossible();
             var imported = target.Group.Types.Import(new FileInfo(path), ImportOptions.Override);
             return new ImportOutcome(projectNodeRemoved: true, imported?.Count ?? 0);
         }
@@ -150,6 +152,7 @@ internal static class PlcTypeImporter
         {
             target = scope.RecheckAfterRegistration(
                 () => RequireCurrentTarget(project, address, expectedTarget, targetName));
+            PlcWriteExecutionScope.MarkPossible();
             generated = target.UserGroup is not null
                 ? scope.Source.GenerateBlocksFromSource(target.UserGroup, GenerateBlockOption.None)
                 // The Types root is a PlcTypeSystemGroup, not a user group, so there is no group to
@@ -188,7 +191,21 @@ internal static class PlcTypeImporter
                 "The PLC data type target or owner changed after its content was checked. Read the current content before retrying.");
         }
 
+        CaptureExecutionTarget(current, targetName);
         return current;
+    }
+
+    private static void CaptureExecutionTarget(ResolvedTypeTarget target, string targetName)
+    {
+        if (!PlcWriteExecutionScope.IsEnabled) return;
+        PlcWriteExecutionScope.SetTarget(new PlcWriteExecutionTargetInfo
+        {
+            Kind = "Type",
+            DeviceName = target.DeviceName ?? string.Empty,
+            PlcName = target.PlcName ?? string.Empty,
+            Name = targetName,
+            TypePath = target.CanonicalGroupPath is null ? null : target.CanonicalGroupPath + "/" + targetName
+        });
     }
 
     private static void TryDeleteDirectory(string directory)
