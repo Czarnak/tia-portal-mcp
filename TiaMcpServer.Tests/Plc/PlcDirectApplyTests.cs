@@ -126,14 +126,18 @@ public sealed class PlcDirectApplyTests
         {
             var export = await fixture.Client.GetBlockContentAsync("PLC_2/Main", format: "xml");
             Assert.True(export.Success);
-            return new()
-            {
-                OperationId = "write", Operation = operation, BlockPath = "PLC_2/Main", Format = "xml",
-                ExpectedContentHash = ContentHashRules.Compute("xml", export.Payload),
-                Content = operation == "update_block_logic" ? export.Payload : null,
-                Edits = operation == "patch_block_logic"
-                    ? new[] { new PlcTextEdit { OldText = export.Payload, NewText = export.Payload } } : null,
-            };
+            return operation == "update_block_logic"
+                ? new()
+                {
+                    OperationId = "write", Operation = operation, BlockPath = "PLC_2/Main", Format = "xml",
+                    ExpectedContentHash = ContentHashRules.Compute("xml", export.Payload), Content = export.Payload,
+                }
+                : new()
+                {
+                    OperationId = "write", Operation = operation, BlockPath = "PLC_2/Main", Format = "xml",
+                    ExpectedContentHash = ContentHashRules.Compute("xml", export.Payload),
+                    Edits = new[] { new PlcTextEdit { OldText = export.Payload, NewText = export.Payload } },
+                };
         }
         if (operation == "update_type_content")
         {
