@@ -40,6 +40,29 @@ public sealed class PlcLibraryInstanceImporterTests
         select new object[] { kind, route, drift };
 
     [Theory]
+    [InlineData("FB", "source")]
+    [InlineData("FC", "source")]
+    [InlineData("UDT", "source")]
+    [InlineData("UDT", "xml")]
+    public void EmptyCurrentExportCannotAuthorizeReplacementEvenWithItsMatchingHash(string kind, string route)
+    {
+        var fixture = new Fixture(kind, route, nested: true);
+        // Keep the submitted replacement valid; only the fresh native export becomes empty.
+        fixture.ReplaceExportedText(string.Empty);
+        Assert.Empty(fixture.FreshExport());
+        var matchingEmptyHash = ContentHashRules.Compute(route, string.Empty);
+        using var scope = new PlcWriteExecutionScope(fixture.IsType ? "update_type_content" : "update_block_logic");
+
+        var failure = Record.Exception(() => fixture.ImportWithExpectedHash(matchingEmptyHash));
+
+        Assert.Equal(0, fixture.NativeMutationCalls);
+        Assert.Equal(0, fixture.SourceCreateCalls);
+        fixture.AssertPreMutationFailure(failure, WorkerFailureCategories.WorkerOperationFailed);
+        AssertExecutionTarget(scope, fixture.IsType, PlcWriteMutationStates.None, nested: true);
+        fixture.AssertSourcesRemoved();
+    }
+
+    [Theory]
     [MemberData(nameof(Routes))]
     public void ExecutionEvidence_UsesResolvedOwnerAndNestedPathForLegacyAlias(string kind, string route)
     {
@@ -696,10 +719,20 @@ public sealed class PlcLibraryInstanceImporterTests
 
         public void Import() => ImportAtPath(path);
 
-        public void ImportAtPath(string targetPath)
+        public void ReplaceExportedText(string exportedText)
         {
-            if (IsType) PlcTypeImporter.Import(Project, targetPath, content, route == "source" ? "source" : "xml", expectedHash);
-            else BlockImporter.Import(Project, targetPath, content, route == "source" ? "source" : "xml", expectedHash);
+            xml = exportedText;
+            sourceText = exportedText;
+        }
+
+        public void ImportWithExpectedHash(string suppliedHash) => ImportAtPath(path, suppliedHash);
+
+        public void ImportAtPath(string targetPath) => ImportAtPath(targetPath, expectedHash);
+
+        private void ImportAtPath(string targetPath, string suppliedHash)
+        {
+            if (IsType) PlcTypeImporter.Import(Project, targetPath, content, route == "source" ? "source" : "xml", suppliedHash);
+            else BlockImporter.Import(Project, targetPath, content, route == "source" ? "source" : "xml", suppliedHash);
         }
 
         public WorkerOperationException AssertPreMutationFailure(Exception? error, string category)

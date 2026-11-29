@@ -14,6 +14,7 @@ internal static class PlcWritePreconditions
     /// The supplied content hash must match the fresh export in the write's own
     /// format. A missing, malformed or differently formatted hash is a <c>validation_error</c>; a
     /// different hash means the supplied content state is stale, so it is <c>state_changed</c>.
+    /// An empty fresh export is unavailable concurrency evidence, even if its hash matches.
     /// </summary>
     internal static void RequireContentHash(string? expected, string format, string freshExport)
     {
@@ -29,6 +30,13 @@ internal static class PlcWritePreconditions
             throw new WorkerOperationException(
                 WorkerFailureCategories.ValidationError,
                 $"ExpectedContentHash is a '{expectedFormat}' hash but the write format is '{format}'.");
+        }
+
+        if (string.IsNullOrEmpty(freshExport))
+        {
+            throw new WorkerOperationException(
+                WorkerFailureCategories.WorkerOperationFailed,
+                "The current content export was empty; expectedContentHash cannot be checked. Nothing was imported.");
         }
 
         if (!string.Equals(ContentHashRules.Compute(format, freshExport), expected, StringComparison.Ordinal))

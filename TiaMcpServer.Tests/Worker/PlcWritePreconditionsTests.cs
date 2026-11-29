@@ -433,6 +433,39 @@ public sealed class PlcWritePreconditionsTests
         PlcWritePreconditions.RequireContentHash(hash, SourceFormatNames.Xml, "<doc/>");
     }
 
+    [Theory]
+    [InlineData("xml")]
+    [InlineData("source")]
+    public void RequireContentHash_EmptyCurrentExportCannotAuthorizeAWrite(string format)
+    {
+        var matchingHash = ContentHashRules.Compute(format, string.Empty);
+
+        Fails(() => PlcWritePreconditions.RequireContentHash(matchingHash, format, string.Empty),
+            WorkerFailureCategories.WorkerOperationFailed);
+    }
+
+    [Theory]
+    [InlineData("xml")]
+    [InlineData("source")]
+    public void RequireContentHash_WhitespaceExportKeepsExistingHashAdmission(string format)
+    {
+        const string exported = " \r\n\t";
+        var matchingHash = ContentHashRules.Compute(format, exported);
+
+        PlcWritePreconditions.RequireContentHash(matchingHash, format, exported);
+    }
+
+    [Fact]
+    public void RequireContentHash_EmptyCurrentExportDoesNotHideMalformedHash()
+        => Fails(() => PlcWritePreconditions.RequireContentHash("not-a-hash", "xml", string.Empty),
+            WorkerFailureCategories.ValidationError);
+
+    [Fact]
+    public void RequireContentHash_EmptyCurrentExportDoesNotHideWrongFormatHash()
+        => Fails(() => PlcWritePreconditions.RequireContentHash(
+            ContentHashRules.Compute("source", string.Empty), "xml", string.Empty),
+            WorkerFailureCategories.ValidationError);
+
     [Fact]
     public void RequireContentHash_DifferentContentIsStateChanged()
     {
