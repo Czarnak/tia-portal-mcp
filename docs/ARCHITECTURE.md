@@ -1449,7 +1449,9 @@ compilation tracking, verification and resolved audit input use it; public opera
 `WriteRun.Items` retain the patch. Preview resolution/diffs remain separate. Allowed empty
 replacements are not revalidated as public full replacements: Portal may reject the document.
 A host preparation refusal is a NotSent/none failed item with no resolved audit input or read-back,
-stopping the call and preserving the prefix.
+stopping the call and preserving the prefix. A dispatched worker refusal with valid `none` evidence
+(for example a stale content hash) likewise enters neither supersession nor content read-back;
+only successes and possible mutations become verification items.
 
 Pure request validation retains create-then-content-update refusal and existing short/root path
 normalization. An additional alias-equivalent earlier creation discovered during preparation is

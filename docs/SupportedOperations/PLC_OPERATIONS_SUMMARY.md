@@ -498,9 +498,11 @@ Verification (write contract `3.0`; `plc_read` stays `1.0`) reads back only cont
 - `trusted`: a completed non-content item. The Openness call returned without rejection and nothing
   was read back. The `exists`, `absent`, `values` and `observed` checks of contract `1.0` are gone.
 - `contentHash`: a completed `update_block_logic`/`patch_block_logic`/`update_type_content` item is re-exported and its
-  hash reported (`contentHash` and `actual`). A failed attempted content mutation can also report the
-  current hash, since a failed import may have committed. A preparation refusal sends no mutation and
-  receives no content read-back.
+  hash reported (`contentHash` and `actual`). A failed content item whose execution evidence shows a
+  possible mutation also reports the current hash, since a failed import may have committed. A refusal
+  confirmed before any native mutation receives no content read-back: a host preparation refusal, and
+  also a worker refusal such as a stale `expectedContentHash` (`state_changed`) or a declared-name
+  mismatch. Take a fresh hash from `plc_read` before retrying such an item.
 - `superseded`: an item whose object a later item changed or may have changed; only a later completed item or content check provides final
   state. Valid canonical execution targets match their actual owner/path. If identity is unavailable
   after uncertain dispatch, short-path (`PLC/Name`) targets retain conservative same-name/subtree
