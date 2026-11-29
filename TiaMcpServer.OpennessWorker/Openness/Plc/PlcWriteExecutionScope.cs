@@ -28,10 +28,7 @@ internal sealed class PlcWriteExecutionScope : IDisposable
     internal static bool IsEnabled => _current?._enabled == true;
 
     internal void EnableMethod(string? method)
-        => _enabled = method is "update_block_logic" or "update_type_content"
-            or "create_tag_table" or "delete_tag_table" or "create_tag" or "update_tag" or "delete_tag"
-            or "create_user_constant" or "update_user_constant" or "delete_user_constant"
-            or "create_block" or "delete_block" or "create_block_group" or "delete_block_group";
+        => _enabled = PlcWriteExecutionMethods.Contains(method);
 
     internal static void SetTarget(PlcWriteExecutionTargetInfo target)
     {

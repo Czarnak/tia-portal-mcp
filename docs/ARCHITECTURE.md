@@ -1313,6 +1313,10 @@ state starts `none`, becomes `possible` before the first mutating native boundar
 registration included) and never resets after cleanup. A genuine no-op can succeed with none.
 Missing/malformed Sent/Unknown evidence stays possible; confirmed pre-mutation/NotSent failures
 establish no dispatched mutation. Strict wire checks add no public result member or inspection RPC.
+When grounding a configured `--project` fails before a PLC write method
+(`PlcWriteExecutionMethods`, shared by worker evidence capture and the host), the host reports that
+original call as NotSent without post-operation failure: only the status read was dispatched. Other
+methods return the status read's result unchanged.
 The host requires worker capability `plc-write-execution-evidence-v1` during the handshake, so a
 worker that cannot supply this evidence is rejected before any engineering request is sent.
 

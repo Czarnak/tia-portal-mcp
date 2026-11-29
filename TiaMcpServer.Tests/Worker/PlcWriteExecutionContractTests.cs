@@ -1,5 +1,6 @@
 using TiaMcpServer.Contracts.Block;
 using TiaMcpServer.Contracts.Plc;
+using TiaMcpServer.Contracts.Safety;
 using TiaMcpServer.Contracts.Worker;
 using TiaMcpServer.Plc;
 using TiaMcpServer.Worker;
@@ -9,6 +10,20 @@ namespace TiaMcpServer.Tests.Worker;
 
 public sealed class PlcWriteExecutionContractTests
 {
+    [Fact]
+    public void ExecutionMethodsAreExactlyThePublicPlcWritesAfterPatchResolution()
+    {
+        // patch_block_logic is resolved on the host and dispatched as update_block_logic.
+        var expected = PlcOperationCatalog.WriteOperationNames.Where(name => name != "patch_block_logic")
+            .OrderBy(name => name, StringComparer.Ordinal);
+
+        Assert.Equal(expected, PlcWriteExecutionMethods.All.OrderBy(name => name, StringComparer.Ordinal));
+        Assert.All(PlcWriteExecutionMethods.All, method =>
+            Assert.Equal(OperationCapability.ProjectMutation, OperationPolicyCatalog.GetCapability(method)));
+        Assert.False(PlcWriteExecutionMethods.Contains("list_tag_tables"));
+        Assert.False(PlcWriteExecutionMethods.Contains(null));
+    }
+
     [Theory]
     [InlineData("create_tag", "Tag")]
     [InlineData("update_tag", "Tag")]
