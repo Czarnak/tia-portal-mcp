@@ -32,6 +32,12 @@ public sealed class WorkerProtocolHandshakeTests
     }
 
     [Fact]
+    public void ProtocolRequiresPlcWriteExecutionEvidenceCapability()
+    {
+        Assert.Contains("plc-write-execution-evidence-v1", WorkerProtocol.RequiredCapabilities);
+    }
+
+    [Fact]
     public async Task CurrentFakeWorker_CompletesHelloBeforeFirstEngineeringRequest()
     {
         using var uiOpen = FakeWorkerUiOpenProject.ForWorkerRelativePath("ok");
@@ -56,6 +62,7 @@ public sealed class WorkerProtocolHandshakeTests
     [InlineData("missing-hello-contract")]
     [InlineData("wrong-protocol-version")]
     [InlineData("missing-block-import-outcome-capability")]
+    [InlineData("missing-plc-write-execution-evidence-capability")]
     [InlineData("missing-portal-selection-capabilities")]
     public async Task LegacyWorker_HandshakeFailsBeforeOriginalEngineeringMethodIsSent(string legacyMode)
     {
@@ -88,6 +95,15 @@ public sealed class WorkerProtocolHandshakeTests
                     protocolVersion = WorkerProtocol.Version,
                     capabilities = WorkerProtocol.RequiredCapabilities
                         .Where(capability => capability != "typed-block-import-outcome-v1")
+                        .ToArray()
+                }),
+                "missing-plc-write-execution-evidence-capability" => JsonSerializer.Serialize(new
+                {
+                    success = true,
+                    payload = "{}",
+                    protocolVersion = WorkerProtocol.Version,
+                    capabilities = WorkerProtocol.RequiredCapabilities
+                        .Where(capability => capability != "plc-write-execution-evidence-v1")
                         .ToArray()
                 }),
                 "missing-portal-selection-capabilities" => JsonSerializer.Serialize(new

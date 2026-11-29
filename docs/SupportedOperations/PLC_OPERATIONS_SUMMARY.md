@@ -477,7 +477,9 @@ and becomes `possible` before the first mutating native boundary, including temp
 registration; cleanup does not reset it. A successful no-op can remain `none`. Sent/unknown
 transport results without usable evidence remain possible changes. A confirmed no-mutation
 refusal cannot supersede earlier success; possible partial mutation can, regardless of its error
-category. This internal evidence adds no public result member or inspection RPC.
+category. This internal evidence adds no public result member or inspection RPC. The host
+requires worker capability `plc-write-execution-evidence-v1` before it sends engineering requests,
+so an older worker without this evidence is rejected during the handshake instead of mutating.
 
 Read affected objects before retrying. Phases remain `preview`, `applied`, `blocked` and `error`;
 `isError` is true for canonical `error`/`blocked` rejections. Effective default delivery budgets are

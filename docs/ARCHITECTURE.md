@@ -1313,6 +1313,8 @@ state starts `none`, becomes `possible` before the first mutating native boundar
 registration included) and never resets after cleanup. A genuine no-op can succeed with none.
 Missing/malformed Sent/Unknown evidence stays possible; confirmed pre-mutation/NotSent failures
 establish no dispatched mutation. Strict wire checks add no public result member or inspection RPC.
+The host requires worker capability `plc-write-execution-evidence-v1` during the handshake, so a
+worker that cannot supply this evidence is rejected before any engineering request is sent.
 
 A Siemens `EngineeringTargetInvocationException` inside a mutation item that reaches `WorkerExecution`
 becomes `engineering_rejected` with `engineeringError`; other Siemens engineering errors remain
