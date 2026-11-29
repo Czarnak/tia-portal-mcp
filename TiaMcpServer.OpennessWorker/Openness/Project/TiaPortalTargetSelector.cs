@@ -1,3 +1,4 @@
+using TiaMcpServer.Contracts.Paths;
 using TiaMcpServer.Contracts.Diagnostics;
 using TiaMcpServer.Contracts.Project;
 using TiaMcpServer.Contracts.Worker;
@@ -45,7 +46,7 @@ internal static class TiaPortalTargetSelector
             // Process metadata advertises only one open project. A sole Portal is safe to
             // inspect for an exact typed local-owner path after attachment.
             if (candidates.Count == 1
-                && string.Equals(Path.GetExtension(projectPath), ".amc21", StringComparison.OrdinalIgnoreCase))
+                && string.Equals(WindowsPath.GetExtension(projectPath), ".amc21", StringComparison.OrdinalIgnoreCase))
                 return candidates[0].Id;
             throw new WorkerOperationException(
                 WorkerFailureCategories.TargetNotFound,

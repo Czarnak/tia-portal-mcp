@@ -1,3 +1,4 @@
+using TiaMcpServer.Contracts.Paths;
 using System.Text.Json;
 using ModelContextProtocol.Protocol;
 using TiaMcpServer.Contracts.Project;
@@ -49,9 +50,9 @@ public sealed class ProjectLifecyclePreviewSafetyTests
         internal string Physical(string path)
         {
             if (string.IsNullOrWhiteSpace(path)) return path;
-            var relative = Path.IsPathFullyQualified(path) ? path.Substring(Path.GetPathRoot(path)!.Length)
+            var relative = WindowsPath.IsPathFullyQualified(path) ? path.Substring(WindowsPath.GetPathRoot(path)!.Length)
                 : Path.Combine("FakeWorker", path + ".ap21");
-            var result = Path.Combine(Root, relative);
+            var result = WindowsPath.Combine(Root, relative);
             Directory.CreateDirectory(Path.GetDirectoryName(result)!);
             if (!File.Exists(result)) File.WriteAllText(result, "scripted fixture");
             return result;

@@ -83,6 +83,21 @@ public static class WindowsPath
     public static char[] GetInvalidPathChars()
         => IsWindows ? Path.GetInvalidPathChars() : WindowsPathEmulation.GetInvalidPathChars();
 
+    /// <summary>
+    /// The full path of a <see cref="FileInfo"/>/<see cref="DirectoryInfo"/> handed out by Openness
+    /// (project, library, VCI workspace and mapping locations). On Windows this is exactly
+    /// <see cref="FileSystemInfo.FullName"/>. Off Windows <c>FullName</c> would prefix the working
+    /// directory to a Windows path, so the original path (<see cref="FileSystemInfo.ToString"/>)
+    /// goes through <see cref="GetFullPath"/> instead.
+    /// </summary>
+    public static string? FullNameOf(FileSystemInfo? info)
+    {
+        if (info is null) return null;
+        if (IsWindows) return info.FullName;
+        var original = info.ToString();
+        return string.IsNullOrEmpty(original) || IsNativeUnixPath(original) ? info.FullName : GetFullPath(original);
+    }
+
     /// <summary>The separator to append to <paramref name="path"/>: <c>/</c> for a native Unix path, else <c>\</c>.</summary>
     public static char SeparatorFor(string path) => IsNativeUnixPath(path) ? '/' : '\\';
 

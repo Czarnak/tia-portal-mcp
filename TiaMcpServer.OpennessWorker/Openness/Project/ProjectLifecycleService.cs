@@ -1,3 +1,4 @@
+using TiaMcpServer.Contracts.Paths;
 using Siemens.Engineering;
 using TiaMcpServer.Contracts.Project;
 using TiaMcpServer.Contracts.Safety;
@@ -203,7 +204,7 @@ public static partial class ProjectLifecycleService
         RequireAbsoluteDirectory(targetDirectory, "TargetDirectory", mustExist: true);
         RequireName(targetName, "TargetName");
 
-        var copyDirectory = Path.Combine(targetDirectory, targetName);
+        var copyDirectory = WindowsPath.Combine(targetDirectory, targetName);
         ValidateExpectedImmediatelyBeforeMutation(session, expectedSessionIdentity);
         project.SaveAs(new DirectoryInfo(copyDirectory));
 
@@ -247,7 +248,7 @@ public static partial class ProjectLifecycleService
     }
 
     private static bool ProjectPathsEqual(string left, string right)
-        => string.Equals(Path.GetFullPath(left), Path.GetFullPath(right), StringComparison.OrdinalIgnoreCase);
+        => string.Equals(WindowsPath.GetFullPath(left), WindowsPath.GetFullPath(right), StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// Rejects before any Siemens-touching call (mirrors the save_project_as rebind=false defense
@@ -260,7 +261,7 @@ public static partial class ProjectLifecycleService
     /// </summary>
     private static void RequireArchiveDirectoryOutsideProjectFolder(Project project, string archiveDirectory)
     {
-        var projectFilePath = project.Path?.FullName;
+        var projectFilePath = WindowsPath.FullNameOf(project.Path);
         if (string.IsNullOrWhiteSpace(projectFilePath)
             || !ArchiveDirectoryGuard.IsWithinProjectFolder(archiveDirectory, projectFilePath!))
         {
@@ -396,7 +397,7 @@ public static partial class ProjectLifecycleService
         {
             IsOpen = true,
             Name = Read(() => project.Name),
-            Path = project.Path?.FullName,
+            Path = WindowsPath.FullNameOf(project.Path),
             Version = Read(() => project.Version),
             Author = Read(() => project.Author),
             IsModified = ReadNullable(() => project.IsModified),

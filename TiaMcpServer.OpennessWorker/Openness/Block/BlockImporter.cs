@@ -1,3 +1,4 @@
+using TiaMcpServer.Contracts.Paths;
 using Siemens.Engineering;
 using Siemens.Engineering.SW;
 using Siemens.Engineering.SW.ExternalSources;
@@ -34,7 +35,7 @@ public static class BlockImporter
         var preflight = BlockImportCoordinator.ExecuteWithPreTargetOutcome(
             () =>
             {
-                var fallbackDocumentName = Path.GetFileName(blockPath) + ".xml";
+                var fallbackDocumentName = WindowsPath.GetFileName(blockPath) + ".xml";
                 var prepared = BlockWritePreflight.PrepareUpdate(
                     blockPath,
                     fallbackDocumentName,
@@ -109,7 +110,7 @@ public static class BlockImporter
                     authoritative.LogicalName);
             }
 
-            var xmlPath = Path.Combine(directory.FullName, authoritative.SafeFileName);
+            var xmlPath = WindowsPath.Combine(directory.FullName, authoritative.SafeFileName);
             target = RequireCurrentTarget(project, address, expectedTarget, targetName);
             boundary.BeforeSiemensCall();
             target.Group.Blocks.Import(new FileInfo(xmlPath), ImportOptions.Override);

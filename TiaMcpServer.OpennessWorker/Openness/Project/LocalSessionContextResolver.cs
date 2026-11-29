@@ -1,3 +1,4 @@
+using TiaMcpServer.Contracts.Paths;
 using Siemens.Engineering.Multiuser;
 using TiaMcpServer.Contracts.Multiuser;
 using TiaMcpServer.Contracts.Project;
@@ -15,14 +16,14 @@ internal static class LocalSessionContextResolver
                 "TIA Portal returned a null local-session owner.");
 
         string? path;
-        try { path = owner.Project?.Path?.FullName; }
+        try { path = WindowsPath.FullNameOf(owner.Project?.Path); }
         catch (Exception)
         {
             throw new WorkerOperationException(WorkerFailureCategories.PostconditionFailed,
                 "The local-session engineering path could not be verified.");
         }
-        if (path is null || !Path.IsPathRooted(path)
-            || !string.Equals(Path.GetExtension(path), ".amc21", StringComparison.OrdinalIgnoreCase))
+        if (path is null || !WindowsPath.IsPathRooted(path)
+            || !string.Equals(WindowsPath.GetExtension(path), ".amc21", StringComparison.OrdinalIgnoreCase))
             throw new WorkerOperationException(WorkerFailureCategories.PostconditionFailed,
                 "The local-session owner did not expose an absolute .amc21 engineering path.");
 

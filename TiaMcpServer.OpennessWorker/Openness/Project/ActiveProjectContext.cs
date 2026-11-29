@@ -1,3 +1,4 @@
+using TiaMcpServer.Contracts.Paths;
 using Siemens.Engineering;
 using Siemens.Engineering.Multiuser;
 using TiaMcpServer.Contracts.Multiuser;
@@ -29,7 +30,7 @@ internal sealed class ActiveProjectContext
     }
 
     public ProjectBase EngineeringRoot => Owner.EngineeringRoot;
-    public string BindingPath => ProjectPathNormalization.Canonicalize(EngineeringRoot.Path?.FullName)
+    public string BindingPath => ProjectPathNormalization.Canonicalize(WindowsPath.FullNameOf(EngineeringRoot.Path))
         ?? throw new WorkerOperationException(WorkerFailureCategories.PostconditionFailed,
             "TIA Portal returned an engineering root without a readable path.");
     public ProjectLifecycleOwner Owner { get; }

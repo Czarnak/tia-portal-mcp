@@ -1,3 +1,4 @@
+using TiaMcpServer.Contracts.Paths;
 using Siemens.Engineering;
 using TiaMcpServer.Contracts.Worker;
 using TiaMcpServer.OpennessWorker.Worker;
@@ -13,7 +14,7 @@ public static partial class ProjectLifecycleService
             throw new WorkerOperationException(WorkerFailureCategories.ValidationError, $"{fieldName} is required.");
         }
 
-        if (!Path.IsPathRooted(path))
+        if (!WindowsPath.IsPathRooted(path))
         {
             throw new WorkerOperationException(WorkerFailureCategories.ValidationError, $"{fieldName} must be an absolute path.");
         }
@@ -31,7 +32,7 @@ public static partial class ProjectLifecycleService
             throw new WorkerOperationException(WorkerFailureCategories.ValidationError, $"{fieldName} is required.");
         }
 
-        if (!Path.IsPathRooted(path))
+        if (!WindowsPath.IsPathRooted(path))
         {
             throw new WorkerOperationException(WorkerFailureCategories.ValidationError, $"{fieldName} must be an absolute path.");
         }

@@ -1,3 +1,4 @@
+using TiaMcpServer.Contracts.Paths;
 using Siemens.Engineering;
 using Siemens.Engineering.SW;
 using Siemens.Engineering.SW.Blocks;
@@ -37,7 +38,7 @@ public static class BlockMutationService
                 return new BlockMutationResultInfo
                 {
                     Operation = "create_block",
-                    ProjectPath = project.Path?.FullName,
+                    ProjectPath = WindowsPath.FullNameOf(project.Path),
                     PlcName = address.PlcName ?? plcSoftware.Name,
                     BlockPath = blockPath,
                     BlockType = normalizedType,
@@ -93,7 +94,7 @@ public static class BlockMutationService
         return new BlockMutationResultInfo
         {
             Operation = "delete_block",
-            ProjectPath = project.Path?.FullName,
+            ProjectPath = WindowsPath.FullNameOf(project.Path),
             PlcName = address.PlcName ?? plcSoftware.Name,
             BlockPath = blockPath
         };
@@ -110,7 +111,7 @@ public static class BlockMutationService
         return new BlockMutationResultInfo
         {
             Operation = "create_block_group",
-            ProjectPath = project.Path?.FullName,
+            ProjectPath = WindowsPath.FullNameOf(project.Path),
             PlcName = address.PlcName ?? plcSoftware.Name,
             BlockPath = blockPath
         };
@@ -135,7 +136,7 @@ public static class BlockMutationService
         return new BlockMutationResultInfo
         {
             Operation = "delete_block_group",
-            ProjectPath = project.Path?.FullName,
+            ProjectPath = WindowsPath.FullNameOf(project.Path),
             PlcName = address.PlcName ?? plcSoftware.Name,
             BlockPath = blockPath
         };

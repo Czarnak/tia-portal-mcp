@@ -52,6 +52,18 @@ public sealed class WindowsPathTests
     }
 
     [Fact]
+    public void FullNameOf_OpennessFileInfo_KeepsItsWindowsMeaning()
+    {
+        // Openness hands out FileInfo/DirectoryInfo for Windows locations. On Windows this is
+        // FullName; off Windows FullName would prefix the working directory to "C:\...".
+        Assert.Equal(@"C:\Libs\Lib.al21", WindowsPath.FullNameOf(new FileInfo(@"C:\Libs\Lib.al21")));
+        Assert.Equal(@"C:\Work\Vci", WindowsPath.FullNameOf(new DirectoryInfo(@"C:\Work\Vci")));
+        Assert.Null(WindowsPath.FullNameOf(null));
+        var native = Path.Combine(Path.GetTempPath(), "x.al21");
+        Assert.Equal(new FileInfo(native).FullName, WindowsPath.FullNameOf(new FileInfo(native)));
+    }
+
+    [Fact]
     public void UncWithForwardSlashes_IsNotNative()
         => Assert.False(WindowsPath.IsNativeUnixPath("//server/share/A.ap21"));
 

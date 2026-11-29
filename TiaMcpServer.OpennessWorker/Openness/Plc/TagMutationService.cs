@@ -1,3 +1,4 @@
+using TiaMcpServer.Contracts.Paths;
 using Siemens.Engineering;
 using Siemens.Engineering.SW;
 using Siemens.Engineering.SW.Tags;
@@ -278,7 +279,7 @@ public static class TagMutationService
         return new TagMutationResultInfo
         {
             Operation = operation,
-            ProjectPath = project.Path?.FullName,
+            ProjectPath = WindowsPath.FullNameOf(project.Path),
             PlcName = plcName,
             TableName = tableName,
             FolderPath = folderPath,

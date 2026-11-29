@@ -1,3 +1,4 @@
+using TiaMcpServer.Contracts.Paths;
 using Siemens.Engineering;
 using TiaMcpServer.Contracts.Project;
 using TiaMcpServer.Contracts.Safety;
@@ -409,17 +410,17 @@ public class TiaPortalSession : IDisposable
         if (_activeContext?.ContainerKind == ProjectContainerKinds.ServerProject)
             throw new WorkerOperationException(WorkerFailureCategories.TargetKindUnsupported,
                 "A server-project owner cannot be replaced through open_project.");
-        if (string.IsNullOrWhiteSpace(projectPath) || !Path.IsPathRooted(projectPath))
+        if (string.IsNullOrWhiteSpace(projectPath) || !WindowsPath.IsPathRooted(projectPath))
             throw new WorkerOperationException(WorkerFailureCategories.ValidationError,
                 "ProjectPath must be an absolute .ap21 or .als21 file path.");
-        var extension = Path.GetExtension(projectPath);
+        var extension = WindowsPath.GetExtension(projectPath);
         var isLocal = string.Equals(extension, ".als21", StringComparison.OrdinalIgnoreCase);
         if (!isLocal && !string.Equals(extension, ".ap21", StringComparison.OrdinalIgnoreCase))
             throw new WorkerOperationException(WorkerFailureCategories.ValidationError,
                 "Only .ap21 and .als21 files can be opened.");
         if (!File.Exists(projectPath))
             throw new FileNotFoundException("TIA Portal project file was not found.", projectPath);
-        var requestedPath = Path.GetFullPath(projectPath);
+        var requestedPath = WindowsPath.GetFullPath(projectPath);
 
         if (!IsConnected)
             Connect(requestedPath);
@@ -667,7 +668,7 @@ public class TiaPortalSession : IDisposable
 
         try
         {
-            var currentPath = EngineeringRoot.Path?.FullName;
+            var currentPath = WindowsPath.FullNameOf(EngineeringRoot.Path);
             if (!string.IsNullOrWhiteSpace(currentPath))
             {
                 return currentPath;
@@ -898,7 +899,7 @@ public class TiaPortalSession : IDisposable
     {
         try
         {
-            return project.Path?.FullName;
+            return WindowsPath.FullNameOf(project.Path);
         }
         catch (EngineeringException ex)
         {

@@ -1,3 +1,4 @@
+using TiaMcpServer.Contracts.Paths;
 using Siemens.Engineering;
 using Siemens.Engineering.Library;
 using Siemens.Engineering.Library.MasterCopies;
@@ -67,7 +68,7 @@ internal static class LibraryWriter
             case "open_global":
                 var path = LibraryReader.CanonicalPath(item.FilePath!);
                 var alreadyOpen = portal.GlobalLibraries.Any(x => x.Path is { } nativePath
-                    && string.Equals(LibraryReader.CanonicalPath(nativePath.FullName), path, StringComparison.OrdinalIgnoreCase));
+                    && string.Equals(LibraryReader.CanonicalPath(WindowsPath.FullNameOf(nativePath)!), path, StringComparison.OrdinalIgnoreCase));
                 var opened = Result(portal.GlobalLibraries.Open(new FileInfo(item.FilePath!), Mode(item.OpenMode)));
                 opened.AlreadyOpen = alreadyOpen;
                 return opened;
@@ -111,7 +112,7 @@ internal static class LibraryWriter
             case "archive_global":
                 var name = ArchiveModeNames.EnsureExtension(item.Name!, LibraryWriteMethods.ArchiveExtension);
                 ((UserGlobalLibrary)library).Archive(new DirectoryInfo(item.Directory!), name, LibraryArchivationMode.Compressed);
-                result.ArchivePath = Path.Combine(item.Directory!, name);
+                result.ArchivePath = WindowsPath.Combine(item.Directory!, name);
                 return result;
             case "create_folder":
                 var createdName = item.FolderKind == "types"

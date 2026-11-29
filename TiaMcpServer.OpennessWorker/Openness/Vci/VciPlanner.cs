@@ -1,3 +1,4 @@
+using TiaMcpServer.Contracts.Paths;
 using Siemens.Engineering;
 using Siemens.Engineering.VersionControl;
 using TiaMcpServer.Contracts.Vci;
@@ -27,7 +28,7 @@ public static class VciPlanner
             try
             {
                 if (VciPathPolicy.HasInvalidRootCharacters(write.RootPath!)) throw new ArgumentException();
-                plan.WorkspaceRootPath = Path.GetFullPath(write.RootPath!).TrimEnd('\\', '/');
+                plan.WorkspaceRootPath = WindowsPath.TrimEndingSeparators(WindowsPath.GetFullPath(write.RootPath!));
             }
             catch (Exception e) when (e is ArgumentException || e is NotSupportedException || e is PathTooLongException)
             {
@@ -36,7 +37,7 @@ public static class VciPlanner
             foreach (var candidate in service.WorkspaceGroup.Workspaces)
             {
                 if (candidate.RootPath is not null && string.Equals(
-                        Path.GetFullPath(candidate.RootPath.FullName).TrimEnd('\\', '/'),
+                        WindowsPath.TrimEndingSeparators(WindowsPath.GetFullPath(WindowsPath.FullNameOf(candidate.RootPath)!)),
                         plan.WorkspaceRootPath, StringComparison.OrdinalIgnoreCase))
                 {
                     plan.WorkspaceConflict = "An existing workspace uses this root: " + candidate.Name;
@@ -47,7 +48,7 @@ public static class VciPlanner
         }
 
         var workspace = VciReader.FindWorkspace(service, write.WorkspaceName);
-        plan.WorkspaceRootPath = workspace.RootPath?.FullName;
+        plan.WorkspaceRootPath = WindowsPath.FullNameOf(workspace.RootPath);
         if ((write.Operation == "export" || write.Operation == "sync_to_workspace" || write.Operation == "sync_to_project")
             && string.IsNullOrWhiteSpace(plan.WorkspaceRootPath))
             throw new WorkerOperationException(WorkerFailureCategories.ValidationError,
