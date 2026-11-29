@@ -304,7 +304,7 @@ internal sealed class LifecycleScenarios
             });
         }
 
-        var isDrift = requestedDestination?.EndsWith(@"\open\Line.ap21", StringComparison.OrdinalIgnoreCase) == true;
+        var isDrift = requestedDestination?.Replace('/', '\\').EndsWith(@"\open\Line.ap21", StringComparison.OrdinalIgnoreCase) == true;
         var isModified = destinationName is "B-modified.ap21" or "B-ui-owned.ap21" ||
             string.Equals(requestedDestination, sourcePath, StringComparison.OrdinalIgnoreCase) ||
             (isDrift && ++lifecycleRebindProbeReadCount > 1);

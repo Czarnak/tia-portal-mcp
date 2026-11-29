@@ -1346,7 +1346,7 @@ string? ScenarioKey(string? path)
         if (name.StartsWith("lifecycle-rebind-probe", StringComparison.Ordinal)) return @"C:\FakeWorker\" + name + ".ap21";
         if (name is "lifecycle-probe-only" or "worker-error-with-category" or "save-as-uncertain-state") return name;
         if (name is "network-roundtrip" or "portal-lost" or "portal-disposed") return name;
-        if (path.EndsWith(@"\open\Line.ap21", StringComparison.OrdinalIgnoreCase)) return @"C:\open\Line.ap21";
+        if (path.Replace('/', '\\').EndsWith(@"\open\Line.ap21", StringComparison.OrdinalIgnoreCase)) return @"C:\open\Line.ap21";
         if (name == "B-ui-owned") return @"C:\Lifecycle\B-ui-owned.ap21";
     }
     if (string.IsNullOrWhiteSpace(path) || path.EndsWith(".ap21", StringComparison.OrdinalIgnoreCase))
