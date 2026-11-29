@@ -1,0 +1,76 @@
+using System.Runtime.InteropServices;
+
+namespace TiaMcpServer.Contracts.Paths;
+
+/// <summary>
+/// The only API for engineering paths: paths from the MCP caller, startup options or TIA Portal,
+/// which always denote Windows locations (projects, libraries, archives, VCI workspaces, export
+/// targets, TIA install roots, bundle member names). Local runtime paths (temp and staging
+/// directories, audit directory, worker locator, installer) keep <see cref="Path"/>.
+/// <para>
+/// On Windows every member calls <see cref="Path"/>, so production behaviour is the BCL's.
+/// The one exception is <see cref="IsPathFullyQualified"/>: netstandard2.0 has no BCL member,
+/// so it uses the BCL rule as ported in <see cref="WindowsPathEmulation"/>.
+/// </para>
+/// <para>
+/// Off Windows (development and CI only) a native path starting with a single <c>/</c> uses
+/// <see cref="Path"/>, so tests can still do real file I/O under the temp directory; every other
+/// path uses <see cref="WindowsPathEmulation"/>, so <c>C:\Projects\A.ap21</c> means what it means
+/// on Windows. <c>WindowsPathParityTests</c> guards the emulation against the BCL on Windows.
+/// </para>
+/// </summary>
+public static class WindowsPath
+{
+    private static readonly bool IsWindows = RuntimeInformation.IsOSPlatform(OSPlatform.Windows);
+
+    /// <summary>True only off Windows, for a path starting with one <c>/</c> (not a <c>//</c> UNC).</summary>
+    public static bool IsNativeUnixPath(string? path)
+        => !IsWindows && path is { Length: > 0 } && path[0] == '/' && !(path.Length > 1 && path[1] == '/');
+
+    private static bool UseBcl(string? path) => IsWindows || IsNativeUnixPath(path);
+
+    public static bool IsPathFullyQualified(string path)
+        => IsNativeUnixPath(path) ? Path.IsPathRooted(path) : WindowsPathEmulation.IsPathFullyQualified(path);
+
+    public static bool IsPathRooted(string? path)
+        => UseBcl(path) ? Path.IsPathRooted(path) : WindowsPathEmulation.IsPathRooted(path);
+
+    public static string GetFullPath(string path)
+        => UseBcl(path) ? Path.GetFullPath(path) : WindowsPathEmulation.GetFullPath(path);
+
+    public static string? GetPathRoot(string? path)
+        => UseBcl(path) ? Path.GetPathRoot(path) : WindowsPathEmulation.GetPathRoot(path);
+
+    public static string? GetDirectoryName(string? path)
+        => UseBcl(path) ? Path.GetDirectoryName(path) : WindowsPathEmulation.GetDirectoryName(path);
+
+    public static string? GetFileName(string? path)
+        => UseBcl(path) ? Path.GetFileName(path) : WindowsPathEmulation.GetFileName(path);
+
+    public static string? GetFileNameWithoutExtension(string? path)
+        => UseBcl(path) ? Path.GetFileNameWithoutExtension(path) : WindowsPathEmulation.GetFileNameWithoutExtension(path);
+
+    public static string? GetExtension(string? path)
+        => UseBcl(path) ? Path.GetExtension(path) : WindowsPathEmulation.GetExtension(path);
+
+    public static string Combine(string path1, string path2)
+        => UseBcl(path1) || IsNativeUnixPath(path2) ? Path.Combine(path1, path2) : WindowsPathEmulation.Combine(path1, path2);
+
+    public static char[] GetInvalidFileNameChars()
+        => IsWindows ? Path.GetInvalidFileNameChars() : WindowsPathEmulation.GetInvalidFileNameChars();
+
+    public static char[] GetInvalidPathChars()
+        => IsWindows ? Path.GetInvalidPathChars() : WindowsPathEmulation.GetInvalidPathChars();
+
+    /// <summary>The separator to append to <paramref name="path"/>: <c>/</c> for a native Unix path, else <c>\</c>.</summary>
+    public static char SeparatorFor(string path) => IsNativeUnixPath(path) ? '/' : '\\';
+
+    public static string TrimEndingSeparators(string path) => path.TrimEnd('\\', '/');
+
+    /// <summary>Same location: full paths compared case-insensitively, trailing separators ignored.</summary>
+    public static bool PathsEqual(string left, string right)
+        => string.Equals(
+            TrimEndingSeparators(GetFullPath(left)),
+            TrimEndingSeparators(GetFullPath(right)),
+            StringComparison.OrdinalIgnoreCase);
+}
