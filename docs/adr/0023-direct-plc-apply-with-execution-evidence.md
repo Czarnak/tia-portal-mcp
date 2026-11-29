@@ -40,3 +40,4 @@ Rejected alternatives:
 - Approved rollout: PR #245, commit `4fa0eab1`; focused PLC execution plan: commit `68e08c8c`.
 - [Library apply separation](0017-library-writes-apply-without-planning.md).
 - [October 8 native OB spike](../superpowers/acceptance/reports/2026-10-08-ob-creation-spike.md): T4b performed the requested duplicate creation and reported multiplicity through full compilation, supporting native authority rather than a singleton veto.
+- [Frozen direct-apply candidate verification](../superpowers/acceptance/reports/2026-11-29-plc-direct-apply-live-verification.md): all 15 PLC operations, ordered failure and supersession controls, native singleton creation followed by a separate full-compile error, and scoped restoration.

@@ -1,0 +1,11 @@
+FUNCTION "PR245Native_P2L1129B_O50583a86d0AFC" : Void
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+VAR_OUTPUT
+    ProbeOriginal : Bool;
+    ProbeAdded_50583a86d0 : Bool;
+END_VAR
+BEGIN
+    #ProbeOriginal := FALSE;
+    #ProbeAdded_50583a86d0 := TRUE;
+END_FUNCTION

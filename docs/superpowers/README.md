@@ -33,6 +33,7 @@ The PR 5 and PR 6 safety-scope reports (2026-09-05/06) qualified token-bound sna
 
 | Date | Document |
 | --- | --- |
+| 2026-11-29 | [PLC direct apply — all 15 operations on the frozen standalone candidate, read-write no-prompt control, ordered failures, native singleton acceptance, exact audits and scoped restoration](acceptance/reports/2026-11-29-plc-direct-apply-live-verification.md) |
 | 2026-11-28 | [PLC native-authority replacement candidate — scoped live acceptance: 13 cases/14 calls, exact canonical audit and restored baselines; borrowed project left open modified and unsaved](acceptance/reports/2026-11-28-plc-native-authority-candidate-verification.md) |
 | 2026-11-28 | [PLC raw native write behavior — 28 unique cases: 12 applied, six applied with linkage removal and ten explicit native refusals; original structural baseline restored, owned fixtures removed, Portal left open modified and unsaved](acceptance/reports/2026-11-28-plc-native-write-behavior.md) |
 | 2026-11-28 | [PLC library-instance guards (historical: guards removed before release, see ADR-0021) — scoped PASS for the full Debug suite, installed-reference Release build and executed V21 guards/committed controls; fixture inventories restored, Portal left open modified and unsaved; instrumented Release startup failures and pending CI remain explicit](acceptance/reports/2026-11-28-plc-library-instance-guards-verification.md) |

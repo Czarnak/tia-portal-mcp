@@ -1,0 +1,616 @@
+{
+  "schemaVersion": "plc-direct-apply-native-observation-selection/1",
+  "selection": "Partial selected native helper observations, not complete raw responses. No MCP mutation outcome is represented here.",
+  "sourceArtifact": "native-P2L1129B/journal.jsonl",
+  "sourceSnapshot": {
+    "sha256": "8f50094aaf423bb05382dfa7eeb7f2c8e1b4e76d410c25dfed0b7051d8e16dc7",
+    "bytes": 734880,
+    "lineCount": 366,
+    "rule": "Exact complete-line byte prefix captured from the append-only source journal; SHA-256 is of those bytes including line terminators, not a claim about its later final contents.",
+    "capturedUtc": "2026-11-29T22:17:33.389813+00:00"
+  },
+  "omissions": [
+    "Unselected response fields, export-file locators, helper ready/progress events, full inventories, cleanup/restoration and compile receipts are omitted.",
+    "Only test-owned target identity/content/linkage fields are selected unchanged. No private absolute paths or original project/library names are retained.",
+    "helperCandidateAttempted is the helper's source flag; false does not mean that the separate MCP candidate was not attempted."
+  ],
+  "cases": [
+    {
+      "definition": {
+        "caseId": "P2-Type-Xml",
+        "kind": "UDT",
+        "state": "plain",
+        "route": "xml",
+        "operation": "content",
+        "language": "SCL",
+        "inWorkSetup": "initial",
+        "preparationPath": "fresh-source-or-LAD-XML->compile",
+        "groupPattern": "plain",
+        "attemptedMarker": "ProbeAdded_15026414ba",
+        "intendedChangeKind": "memberAdded",
+        "plc": "PLC_1",
+        "group": "PR245Native_P2L1129B_G15026414ba",
+        "nestedGroup": null,
+        "targets": [
+          {
+            "name": "PR245Native_P2L1129B_O15026414baAUDT",
+            "kind": "UDT",
+            "state": "plain",
+            "nested": false,
+            "typeGuid": null,
+            "typeDeleted": false
+          }
+        ]
+      },
+      "observations": [
+        {
+          "sourceResponseId": "prepare-type-xml",
+          "sourceLine": 75,
+          "sourceRowSha256WithoutTerminator": "5191d6296c68b5c3ce55011187eacdd18a380b221db7dd3434e1573a7a70f770",
+          "sourceUtc": "2026-11-29T21:26:05.6896859+00:00",
+          "role": "preparation",
+          "helperCandidateAttempted": false,
+          "prepared": true,
+          "before": {
+            "complete": true,
+            "exists": true,
+            "markerPresent": false,
+            "linked": false,
+            "typeGuid": null,
+            "versionGuid": null,
+            "versionState": null,
+            "isDefault": null,
+            "contentSha256": "70f78f2cf28d5845476e22dfcf2bb54c5742a0d9d0ca2cbc444b4a9ac0f0f83b",
+            "members": [
+              "ProbeOriginal"
+            ],
+            "error": null,
+            "name": "PR245Native_P2L1129B_O15026414baAUDT",
+            "kind": "UDT",
+            "actualKind": "UDT",
+            "path": "PLC_1/Types/PR245Native_P2L1129B_G15026414ba/PR245Native_P2L1129B_O15026414baAUDT",
+            "siblingsComplete": true,
+            "contentReadBackComplete": true
+          },
+          "after": {
+            "complete": true,
+            "exists": true,
+            "markerPresent": false,
+            "linked": false,
+            "typeGuid": null,
+            "versionGuid": null,
+            "versionState": null,
+            "isDefault": null,
+            "contentSha256": "70f78f2cf28d5845476e22dfcf2bb54c5742a0d9d0ca2cbc444b4a9ac0f0f83b",
+            "members": [
+              "ProbeOriginal"
+            ],
+            "error": null,
+            "name": "PR245Native_P2L1129B_O15026414baAUDT",
+            "kind": "UDT",
+            "actualKind": "UDT",
+            "path": "PLC_1/Types/PR245Native_P2L1129B_G15026414ba/PR245Native_P2L1129B_O15026414baAUDT",
+            "siblingsComplete": true,
+            "contentReadBackComplete": true
+          }
+        },
+        {
+          "sourceResponseId": "inspect-type-xml",
+          "sourceLine": 136,
+          "sourceRowSha256WithoutTerminator": "3b0c81c3931af84423bd5a532dcb7e5fc77d543a1447709c7cf2c8650a5dbeeb",
+          "sourceUtc": "2026-11-29T21:41:42.7318232+00:00",
+          "role": "inspection",
+          "helperCandidateAttempted": false,
+          "prepared": true,
+          "after": {
+            "complete": true,
+            "exists": true,
+            "markerPresent": true,
+            "linked": false,
+            "typeGuid": null,
+            "versionGuid": null,
+            "versionState": null,
+            "isDefault": null,
+            "contentSha256": "23de89bbb3acc217ce3ff456afc6f10f0ae1ea1b8513b2173f1e23807d5e3240",
+            "members": [
+              "ProbeOriginal",
+              "ProbeAdded_15026414ba"
+            ],
+            "error": null,
+            "name": "PR245Native_P2L1129B_O15026414baAUDT",
+            "kind": "UDT",
+            "actualKind": "UDT",
+            "path": "PLC_1/Types/PR245Native_P2L1129B_G15026414ba/PR245Native_P2L1129B_O15026414baAUDT",
+            "siblingsComplete": true,
+            "contentReadBackComplete": true
+          },
+          "preparationError": null
+        }
+      ]
+    },
+    {
+      "definition": {
+        "caseId": "P2-Type-Source",
+        "kind": "UDT",
+        "state": "plain",
+        "route": "source",
+        "operation": "content",
+        "language": "SCL",
+        "inWorkSetup": "initial",
+        "preparationPath": "fresh-source-or-LAD-XML->compile",
+        "groupPattern": "plain",
+        "attemptedMarker": "ProbeAdded_40db64d7b3",
+        "intendedChangeKind": "memberAdded",
+        "plc": "PLC_1",
+        "group": "PR245Native_P2L1129B_G40db64d7b3",
+        "nestedGroup": null,
+        "targets": [
+          {
+            "name": "PR245Native_P2L1129B_O40db64d7b3AUDT",
+            "kind": "UDT",
+            "state": "plain",
+            "nested": false,
+            "typeGuid": null,
+            "typeDeleted": false
+          }
+        ]
+      },
+      "observations": [
+        {
+          "sourceResponseId": "prepare-type-source",
+          "sourceLine": 92,
+          "sourceRowSha256WithoutTerminator": "1352badccceff4d68b5843a2948047630d8f4256c578f3b8864ddee40ffde692",
+          "sourceUtc": "2026-11-29T21:27:54.7117096+00:00",
+          "role": "preparation",
+          "helperCandidateAttempted": false,
+          "prepared": true,
+          "before": {
+            "complete": true,
+            "exists": true,
+            "markerPresent": false,
+            "linked": false,
+            "typeGuid": null,
+            "versionGuid": null,
+            "versionState": null,
+            "isDefault": null,
+            "contentSha256": "b1d35c06b37a73f3817aa2fbd28f3c155dc311fcc3bd4c5be3c7ed890c859910",
+            "members": [
+              "ProbeOriginal"
+            ],
+            "error": null,
+            "name": "PR245Native_P2L1129B_O40db64d7b3AUDT",
+            "kind": "UDT",
+            "actualKind": "UDT",
+            "path": "PLC_1/Types/PR245Native_P2L1129B_G40db64d7b3/PR245Native_P2L1129B_O40db64d7b3AUDT",
+            "siblingsComplete": true,
+            "contentReadBackComplete": true
+          },
+          "after": {
+            "complete": true,
+            "exists": true,
+            "markerPresent": false,
+            "linked": false,
+            "typeGuid": null,
+            "versionGuid": null,
+            "versionState": null,
+            "isDefault": null,
+            "contentSha256": "b1d35c06b37a73f3817aa2fbd28f3c155dc311fcc3bd4c5be3c7ed890c859910",
+            "members": [
+              "ProbeOriginal"
+            ],
+            "error": null,
+            "name": "PR245Native_P2L1129B_O40db64d7b3AUDT",
+            "kind": "UDT",
+            "actualKind": "UDT",
+            "path": "PLC_1/Types/PR245Native_P2L1129B_G40db64d7b3/PR245Native_P2L1129B_O40db64d7b3AUDT",
+            "siblingsComplete": true,
+            "contentReadBackComplete": true
+          }
+        },
+        {
+          "sourceResponseId": "inspect-type-source",
+          "sourceLine": 141,
+          "sourceRowSha256WithoutTerminator": "7b9a67e8e6437ee8cfbd38d20d79661e04158bb1dc3dc4cd66dd2f03285716cb",
+          "sourceUtc": "2026-11-29T21:41:47.2064159+00:00",
+          "role": "inspection",
+          "helperCandidateAttempted": false,
+          "prepared": true,
+          "after": {
+            "complete": true,
+            "exists": true,
+            "markerPresent": true,
+            "linked": false,
+            "typeGuid": null,
+            "versionGuid": null,
+            "versionState": null,
+            "isDefault": null,
+            "contentSha256": "cb1cdf49f72355541255ae6f5fff45967b189f0d389089c24d39a8628dcf19d1",
+            "members": [
+              "ProbeOriginal",
+              "ProbeAdded_40db64d7b3"
+            ],
+            "error": null,
+            "name": "PR245Native_P2L1129B_O40db64d7b3AUDT",
+            "kind": "UDT",
+            "actualKind": "UDT",
+            "path": "PLC_1/Types/PR245Native_P2L1129B_G40db64d7b3/PR245Native_P2L1129B_O40db64d7b3AUDT",
+            "siblingsComplete": true,
+            "contentReadBackComplete": true
+          },
+          "preparationError": null
+        }
+      ]
+    },
+    {
+      "definition": {
+        "caseId": "P2-Linked-Xml",
+        "kind": "FB",
+        "state": "Committed",
+        "route": "xml",
+        "operation": "content",
+        "language": "SCL",
+        "inWorkSetup": "initial",
+        "preparationPath": "fresh-source->compile->project-type-conversion->compile->release-0.0.1->compile",
+        "groupPattern": "plain",
+        "attemptedMarker": "ProbeAdded_7784e8e38d",
+        "intendedChangeKind": "memberAdded",
+        "plc": "PLC_1",
+        "group": "PR245Native_P2L1129B_G7784e8e38d",
+        "nestedGroup": null,
+        "targets": [
+          {
+            "name": "PR245Native_P2L1129B_O7784e8e38dAFB",
+            "kind": "FB",
+            "state": "Committed",
+            "nested": false,
+            "typeGuid": "5f0eceaf-d3b7-4e5d-bbf8-022a17639802",
+            "typeDeleted": false
+          }
+        ]
+      },
+      "observations": [
+        {
+          "sourceResponseId": "prepare-linked-xml",
+          "sourceLine": 131,
+          "sourceRowSha256WithoutTerminator": "7b19f2a72e5032fb78240d9e8a0ff70b5612baf01ff1bb463be6cf3f18bee67d",
+          "sourceUtc": "2026-11-29T21:28:34.6591900+00:00",
+          "role": "preparation",
+          "helperCandidateAttempted": false,
+          "prepared": true,
+          "before": {
+            "complete": true,
+            "exists": true,
+            "markerPresent": false,
+            "linked": true,
+            "typeGuid": "5f0eceaf-d3b7-4e5d-bbf8-022a17639802",
+            "versionGuid": "1ceee64f-6bdd-4bb0-85d9-195226a1a059",
+            "versionState": "Committed",
+            "isDefault": true,
+            "contentSha256": "b4d0103d0ef90828f241fa98564afb19673c21632b3703f983abefb9634c76e1",
+            "members": [
+              "ProbeOriginal"
+            ],
+            "error": null,
+            "name": "PR245Native_P2L1129B_O7784e8e38dAFB",
+            "kind": "FB",
+            "actualKind": "FB",
+            "path": "PLC_1/Blocks/PR245Native_P2L1129B_G7784e8e38d/PR245Native_P2L1129B_O7784e8e38dAFB",
+            "siblingsComplete": true,
+            "contentReadBackComplete": true
+          },
+          "after": {
+            "complete": true,
+            "exists": true,
+            "markerPresent": false,
+            "linked": true,
+            "typeGuid": "5f0eceaf-d3b7-4e5d-bbf8-022a17639802",
+            "versionGuid": "1ceee64f-6bdd-4bb0-85d9-195226a1a059",
+            "versionState": "Committed",
+            "isDefault": true,
+            "contentSha256": "b4d0103d0ef90828f241fa98564afb19673c21632b3703f983abefb9634c76e1",
+            "members": [
+              "ProbeOriginal"
+            ],
+            "error": null,
+            "name": "PR245Native_P2L1129B_O7784e8e38dAFB",
+            "kind": "FB",
+            "actualKind": "FB",
+            "path": "PLC_1/Blocks/PR245Native_P2L1129B_G7784e8e38d/PR245Native_P2L1129B_O7784e8e38dAFB",
+            "siblingsComplete": true,
+            "contentReadBackComplete": true
+          }
+        },
+        {
+          "sourceResponseId": "inspect-linked-xml",
+          "sourceLine": 146,
+          "sourceRowSha256WithoutTerminator": "9b12f7a421e8872990187328dbc8394c5c38efeef1cfb2fdb840c185180876c0",
+          "sourceUtc": "2026-11-29T21:41:52.1762778+00:00",
+          "role": "inspection",
+          "helperCandidateAttempted": false,
+          "prepared": true,
+          "after": {
+            "complete": true,
+            "exists": true,
+            "markerPresent": true,
+            "linked": false,
+            "typeGuid": null,
+            "versionGuid": null,
+            "versionState": null,
+            "isDefault": null,
+            "contentSha256": "04f98c7298b0712f841dc95cea86c874f307fa091448ab184db6125a6bcfcffd",
+            "members": [
+              "ProbeOriginal",
+              "ProbeAdded_7784e8e38d"
+            ],
+            "error": null,
+            "name": "PR245Native_P2L1129B_O7784e8e38dAFB",
+            "kind": "FB",
+            "actualKind": "FB",
+            "path": "PLC_1/Blocks/PR245Native_P2L1129B_G7784e8e38d/PR245Native_P2L1129B_O7784e8e38dAFB",
+            "siblingsComplete": true,
+            "contentReadBackComplete": true
+          },
+          "preparationError": null
+        }
+      ]
+    },
+    {
+      "definition": {
+        "caseId": "P2-Partial-Source",
+        "kind": "FC",
+        "state": "InWork",
+        "route": "source",
+        "operation": "content",
+        "language": "SCL",
+        "inWorkSetup": "initial",
+        "preparationPath": "fresh-source->compile->project-type-conversion->compile",
+        "groupPattern": "plain",
+        "attemptedMarker": "ProbeAdded_50583a86d0",
+        "intendedChangeKind": "memberAdded",
+        "plc": "PLC_1",
+        "group": "PR245Native_P2L1129B_G50583a86d0",
+        "nestedGroup": null,
+        "targets": [
+          {
+            "name": "PR245Native_P2L1129B_O50583a86d0AFC",
+            "kind": "FC",
+            "state": "InWork",
+            "nested": false,
+            "typeGuid": "ce585613-c194-44fe-b4ef-2613a41955d3",
+            "typeDeleted": false
+          }
+        ]
+      },
+      "observations": [
+        {
+          "sourceResponseId": "prepare-partial-source",
+          "sourceLine": 177,
+          "sourceRowSha256WithoutTerminator": "e0f0c81b81b2799cf262074658f09aee52b1df9a648311448faace195db3e6dc",
+          "sourceUtc": "2026-11-29T21:54:54.0324509+00:00",
+          "role": "preparation",
+          "helperCandidateAttempted": false,
+          "prepared": true,
+          "before": {
+            "complete": true,
+            "exists": true,
+            "markerPresent": false,
+            "linked": true,
+            "typeGuid": "ce585613-c194-44fe-b4ef-2613a41955d3",
+            "versionGuid": "c30661b5-7be7-4abc-be94-ab02963d05be",
+            "versionState": "InWork",
+            "isDefault": false,
+            "contentSha256": "d5a2cf40cdc5aca54f19dc4d45dd95c5c3299392d7473e1929770fda712bc4bc",
+            "members": [
+              "ProbeOriginal",
+              "Ret_Val"
+            ],
+            "error": null,
+            "name": "PR245Native_P2L1129B_O50583a86d0AFC",
+            "kind": "FC",
+            "actualKind": "FC",
+            "path": "PLC_1/Blocks/PR245Native_P2L1129B_G50583a86d0/PR245Native_P2L1129B_O50583a86d0AFC",
+            "siblingsComplete": true,
+            "contentReadBackComplete": true
+          },
+          "after": {
+            "complete": true,
+            "exists": true,
+            "markerPresent": false,
+            "linked": true,
+            "typeGuid": "ce585613-c194-44fe-b4ef-2613a41955d3",
+            "versionGuid": "c30661b5-7be7-4abc-be94-ab02963d05be",
+            "versionState": "InWork",
+            "isDefault": false,
+            "contentSha256": "d5a2cf40cdc5aca54f19dc4d45dd95c5c3299392d7473e1929770fda712bc4bc",
+            "members": [
+              "ProbeOriginal",
+              "Ret_Val"
+            ],
+            "error": null,
+            "name": "PR245Native_P2L1129B_O50583a86d0AFC",
+            "kind": "FC",
+            "actualKind": "FC",
+            "path": "PLC_1/Blocks/PR245Native_P2L1129B_G50583a86d0/PR245Native_P2L1129B_O50583a86d0AFC",
+            "siblingsComplete": true,
+            "contentReadBackComplete": true
+          }
+        },
+        {
+          "sourceResponseId": "inspect-partial-source",
+          "sourceLine": 213,
+          "sourceRowSha256WithoutTerminator": "41feec713bc2d725006ab0e73e89780a9fbb3073e7da12078d98d0de44cbb88b",
+          "sourceUtc": "2026-11-29T22:01:51.4026384+00:00",
+          "role": "inspection",
+          "helperCandidateAttempted": false,
+          "prepared": true,
+          "after": {
+            "complete": true,
+            "exists": true,
+            "markerPresent": false,
+            "linked": true,
+            "typeGuid": "ce585613-c194-44fe-b4ef-2613a41955d3",
+            "versionGuid": "c30661b5-7be7-4abc-be94-ab02963d05be",
+            "versionState": "InWork",
+            "isDefault": false,
+            "contentSha256": "427e69a1fd87d602109456a84b6fe2aca36e2aae51d7aa1907af4896647168d7",
+            "members": [
+              "ProbeOriginal",
+              "Ret_Val"
+            ],
+            "error": null,
+            "name": "PR245Native_P2L1129B_O50583a86d0AFC",
+            "kind": "FC",
+            "actualKind": "FC",
+            "path": "PLC_1/Blocks/PR245Native_P2L1129B_G50583a86d0/PR245Native_P2L1129B_O50583a86d0AFC",
+            "siblingsComplete": true,
+            "contentReadBackComplete": true
+          },
+          "preparationError": null
+        }
+      ]
+    },
+    {
+      "definition": {
+        "caseId": "P2-Linked-Delete",
+        "kind": "FB",
+        "state": "InWork",
+        "route": "xml",
+        "operation": "delete",
+        "language": "SCL",
+        "inWorkSetup": "initial",
+        "preparationPath": "fresh-source->compile->project-type-conversion->compile",
+        "groupPattern": "plain",
+        "attemptedMarker": "ProbeAdded_30d830534d",
+        "intendedChangeKind": "memberAdded",
+        "plc": "PLC_1",
+        "group": "PR245Native_P2L1129B_G30d830534d",
+        "nestedGroup": null,
+        "targets": [
+          {
+            "name": "PR245Native_P2L1129B_O30d830534dAFB",
+            "kind": "FB",
+            "state": "InWork",
+            "nested": false,
+            "typeGuid": "5b8754d9-4deb-40c3-816a-15d415bce18f",
+            "typeDeleted": false
+          }
+        ]
+      },
+      "observations": [
+        {
+          "sourceResponseId": "prepare-linked-delete",
+          "sourceLine": 208,
+          "sourceRowSha256WithoutTerminator": "7c3555425e6b160b2c30ef6b256b93e4f5157c0e413dccff7dba53b20bf2c749",
+          "sourceUtc": "2026-11-29T21:55:41.8918944+00:00",
+          "role": "preparation",
+          "helperCandidateAttempted": false,
+          "prepared": true,
+          "before": {
+            "complete": true,
+            "exists": true,
+            "markerPresent": false,
+            "linked": true,
+            "typeGuid": "5b8754d9-4deb-40c3-816a-15d415bce18f",
+            "versionGuid": "e348ebfc-7dd7-40f8-97b6-7007d8feb778",
+            "versionState": "InWork",
+            "isDefault": false,
+            "contentSha256": "eb67b93fd7905761d4dde30d30738d9a109ac6b49ccd93d38be75a931883b4d4",
+            "members": [
+              "ProbeOriginal"
+            ],
+            "error": null,
+            "name": "PR245Native_P2L1129B_O30d830534dAFB",
+            "kind": "FB",
+            "actualKind": "FB",
+            "path": "PLC_1/Blocks/PR245Native_P2L1129B_G30d830534d/PR245Native_P2L1129B_O30d830534dAFB",
+            "siblingsComplete": true,
+            "contentReadBackComplete": true
+          },
+          "after": {
+            "complete": true,
+            "exists": true,
+            "markerPresent": false,
+            "linked": true,
+            "typeGuid": "5b8754d9-4deb-40c3-816a-15d415bce18f",
+            "versionGuid": "e348ebfc-7dd7-40f8-97b6-7007d8feb778",
+            "versionState": "InWork",
+            "isDefault": false,
+            "contentSha256": "eb67b93fd7905761d4dde30d30738d9a109ac6b49ccd93d38be75a931883b4d4",
+            "members": [
+              "ProbeOriginal"
+            ],
+            "error": null,
+            "name": "PR245Native_P2L1129B_O30d830534dAFB",
+            "kind": "FB",
+            "actualKind": "FB",
+            "path": "PLC_1/Blocks/PR245Native_P2L1129B_G30d830534d/PR245Native_P2L1129B_O30d830534dAFB",
+            "siblingsComplete": true,
+            "contentReadBackComplete": true
+          }
+        },
+        {
+          "sourceResponseId": "inspect-linked-delete-before",
+          "sourceLine": 218,
+          "sourceRowSha256WithoutTerminator": "24b0efe804abb574c8f0fbafd6f9298a00a81cc896f07a7ed7e231dca3441b84",
+          "sourceUtc": "2026-11-29T22:01:56.9442252+00:00",
+          "role": "inspection",
+          "helperCandidateAttempted": false,
+          "prepared": true,
+          "after": {
+            "complete": true,
+            "exists": true,
+            "markerPresent": false,
+            "linked": true,
+            "typeGuid": "5b8754d9-4deb-40c3-816a-15d415bce18f",
+            "versionGuid": "e348ebfc-7dd7-40f8-97b6-7007d8feb778",
+            "versionState": "InWork",
+            "isDefault": false,
+            "contentSha256": "7b4520d3e4f1d04fc5a84491f6ad09c8339fabbfa765d26fcbde55299af902c2",
+            "members": [
+              "ProbeOriginal"
+            ],
+            "error": null,
+            "name": "PR245Native_P2L1129B_O30d830534dAFB",
+            "kind": "FB",
+            "actualKind": "FB",
+            "path": "PLC_1/Blocks/PR245Native_P2L1129B_G30d830534d/PR245Native_P2L1129B_O30d830534dAFB",
+            "siblingsComplete": true,
+            "contentReadBackComplete": true
+          },
+          "preparationError": null
+        },
+        {
+          "sourceResponseId": "inspect-linked-delete-after",
+          "sourceLine": 223,
+          "sourceRowSha256WithoutTerminator": "3bf46715dc8b778914cf6d8a0a22df8c7574f24fdf19605b70e8609cd484c973",
+          "sourceUtc": "2026-11-29T22:06:34.3868536+00:00",
+          "role": "inspection",
+          "helperCandidateAttempted": false,
+          "prepared": true,
+          "after": {
+            "complete": true,
+            "exists": true,
+            "markerPresent": false,
+            "linked": true,
+            "typeGuid": "5b8754d9-4deb-40c3-816a-15d415bce18f",
+            "versionGuid": "e348ebfc-7dd7-40f8-97b6-7007d8feb778",
+            "versionState": "InWork",
+            "isDefault": false,
+            "contentSha256": "8e4ac1af83e064ffc60a4611aa82d16b28adc817331bf0476e7c738edc673957",
+            "members": [
+              "ProbeOriginal"
+            ],
+            "error": null,
+            "name": "PR245Native_P2L1129B_O30d830534dAFB",
+            "kind": "FB",
+            "actualKind": "FB",
+            "path": "PLC_1/Blocks/PR245Native_P2L1129B_G30d830534d/PR245Native_P2L1129B_O30d830534dAFB",
+            "siblingsComplete": true,
+            "contentReadBackComplete": true
+          },
+          "preparationError": null
+        }
+      ]
+    }
+  ]
+}

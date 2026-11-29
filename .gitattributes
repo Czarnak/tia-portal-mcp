@@ -38,3 +38,8 @@
 # Preserve every executed native probe payload, including CRLF and XML whitespace.
 /docs/superpowers/acceptance/reports/inputs/2026-11-28-plc-native-write-behavior/core-b-inputs/** binary
 /docs/superpowers/acceptance/reports/inputs/2026-11-28-plc-native-write-behavior/core-c-inputs/** binary
+# Preserve the exact submitted PLC fixture inputs, including LF endings and XML whitespace.
+/docs/superpowers/acceptance/reports/inputs/2026-11-29-plc-direct-apply/type-xml.xml binary
+/docs/superpowers/acceptance/reports/inputs/2026-11-29-plc-direct-apply/type-source.udt binary
+/docs/superpowers/acceptance/reports/inputs/2026-11-29-plc-direct-apply/linked-fb.xml binary
+/docs/superpowers/acceptance/reports/inputs/2026-11-29-plc-direct-apply/partial-fc.scl binary
