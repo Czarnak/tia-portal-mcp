@@ -1,3 +1,4 @@
+using TiaMcpServer.Tests.TestSupport;
 using System.Reflection;
 using System.Text.Json;
 using TiaMcpServer.Contracts.CrossReferences;
@@ -407,32 +408,10 @@ public class HmiWritePlannerTests
         {
             Directory.CreateDirectory(directory);
             binding = new ProjectSessionBinding(null); Client = new(binding);
-            var script = """
-                param([string]$Root)
-                while (($line = [Console]::In.ReadLine()) -ne $null) {
-                    $r = $line | ConvertFrom-Json
-                    [IO.File]::AppendAllText((Join-Path $Root 'requests'), $line + [Environment]::NewLine)
-                    $envelope = Get-Content -Raw (Join-Path $Root 'envelope') | ConvertFrom-Json
-                    if ($r.method -eq 'hello') { $envelope = Get-Content -Raw (Join-Path $Root 'hello') | ConvertFrom-Json }
-                    elseif ($r.method -ne 'get_project_status') {
-                        $data = Get-Content -Raw (Join-Path $Root 'payloads') | ConvertFrom-Json
-                        $key = $r.method
-                        if ($r.hmiQuery.tagName) { $key += '|' + $r.hmiQuery.tagName }
-                        elseif ($r.hmiQuery.alarmName) { $key += '|' + $r.hmiQuery.alarmName }
-                        elseif ($r.hmiQuery.offset -gt 0) { $key += '|' + $r.hmiQuery.offset }
-                        $value = $data.PSObject.Properties[$key]
-                        if (!$value) { $value = $data.PSObject.Properties[$r.method] }
-                        if ($value) { $envelope.payload = $value.Value }
-                        else { $envelope.success = $false; $envelope | Add-Member failureCategory 'target_not_found'; $envelope | Add-Member error 'No fixture target' }
-                    }
-                    [Console]::Out.WriteLine(($envelope | ConvertTo-Json -Compress -Depth 30)); [Console]::Out.Flush()
-                }
-                """;
-            File.WriteAllText(Path.Combine(directory, "worker.ps1"), script);
             var identity = new WorkerSessionIdentity { WorkerSessionId = "planner", SessionGeneration = 1, PortalProcessId = 4242, ProjectPath = Path.Combine(directory, "fixture.ap21") };
             File.WriteAllText(Path.Combine(directory, "envelope"), JsonSerializer.Serialize(new WorkerResponse { Success = true, Payload = "{}", SessionIdentity = identity, ResolvedProjectPath = identity.ProjectPath }, WorkerJson.Envelope));
             File.WriteAllText(Path.Combine(directory, "hello"), JsonSerializer.Serialize(new WorkerResponse { Success = true, ProtocolVersion = WorkerProtocol.Version, Capabilities = WorkerProtocol.RequiredCapabilities.ToList() }, WorkerJson.Envelope));
-            var transport = new PersistentWorkerTransport(Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe"), TimeSpan.FromSeconds(15), workerArgs: $"-NoProfile -NonInteractive -ExecutionPolicy Bypass -File \"{Path.Combine(directory, "worker.ps1")}\" -Root \"{directory}\"");
+            var transport = ScriptedWorker.CreateTransport("hmi-planner", directory, TimeSpan.FromSeconds(15));
             typeof(OpennessWorkerClient).GetField("_transport", BindingFlags.NonPublic | BindingFlags.Instance)!.SetValue(Client, transport);
             Put("hmi_list_hmi_devices", new HmiDeviceListInfo { Devices = [new() { DeviceName = "Device", SoftwareName = "H", Kind = "unified" }] });
             Put("hmi_list_tag_tables", new HmiTagTableTreeInfo { Tables = [new() { Name = "Table", TagCount = 1 }] });

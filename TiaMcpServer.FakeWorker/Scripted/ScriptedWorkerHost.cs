@@ -20,6 +20,12 @@ internal static class ScriptedWorkerHost
         ["legacy-hello"] = StatusScenarios.LegacyHello,
         ["lifecycle-identity"] = StatusScenarios.LifecycleIdentity,
         ["write-safety-lease"] = StatusScenarios.WriteSafetyLease,
+        ["hmi-planner"] = PlannerScenarios.HmiPlanner,
+        ["vci-planner"] = PlannerScenarios.VciPlanner,
+        ["vci-domain"] = PlannerScenarios.VciDomain,
+        ["library-planner"] = PlannerScenarios.LibraryPlanner,
+        ["library-domain"] = PlannerScenarios.LibraryDomain,
+        ["transport-lifetime"] = PlannerScenarios.TransportLifetime,
     };
 
     /// <summary>Null when <paramref name="args"/> do not select a scripted scenario; otherwise its exit code.</summary>

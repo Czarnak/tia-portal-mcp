@@ -258,23 +258,7 @@ public sealed class PersistentWorkerTransportLifetimeTests
             File.WriteAllText(Path.Combine(directory, "response"), response);
             File.WriteAllText(Path.Combine(directory, "hello"), JsonSerializer.Serialize(new WorkerResponse
             { Success = true, ProtocolVersion = WorkerProtocol.Version, Capabilities = WorkerProtocol.RequiredCapabilities.ToList() }, WorkerJson.Envelope));
-            File.WriteAllText(Path.Combine(directory, "worker.ps1"), """
-                param([string]$Root)
-                $sequence = 0
-                while (($line = [Console]::In.ReadLine()) -ne $null) {
-                    $r = $line | ConvertFrom-Json
-                    if ($r.method -eq 'hello') { $response = [IO.File]::ReadAllText((Join-Path $Root 'hello')) }
-                    else {
-                        $sequence++
-                        [IO.File]::AppendAllText((Join-Path $Root 'requests'), $r.method + [Environment]::NewLine)
-                        $response = if ($r.method -eq 'get_project_status') { '{"success":true,"payload":"' + $sequence + '"}' }
-                            else { [IO.File]::ReadAllText((Join-Path $Root 'response')) }
-                    }
-                    [Console]::Out.WriteLine($response); [Console]::Out.Flush()
-                }
-                """);
-            Transport = new(Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe"),
-                TimeSpan.FromSeconds(15), workerArgs: $"-NoProfile -NonInteractive -ExecutionPolicy Bypass -File \"{Path.Combine(directory, "worker.ps1")}\" -Root \"{directory}\"");
+            Transport = ScriptedWorker.CreateTransport("transport-lifetime", directory, TimeSpan.FromSeconds(15));
         }
         public void Dispose() { Transport.Dispose(); Directory.Delete(directory, true); }
     }

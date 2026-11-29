@@ -1,3 +1,4 @@
+using TiaMcpServer.Tests.TestSupport;
 using System.Text.Json;
 using TiaMcpServer.Contracts.Json;
 using TiaMcpServer.Contracts.Vci;
@@ -155,15 +156,7 @@ public class VciGuardedWriteDomainTests
             Directory.CreateDirectory(directory);
             File.WriteAllText(Path.Combine(directory, "response"), response);
             File.WriteAllText(Path.Combine(directory, "hello"), JsonSerializer.Serialize(new WorkerResponse { Success = true, ProtocolVersion = WorkerProtocol.Version, Capabilities = WorkerProtocol.RequiredCapabilities.ToList() }, WorkerJson.Envelope));
-            File.WriteAllText(Path.Combine(directory, "worker.ps1"), """
-                param([string]$Root)
-                while (($line = [Console]::In.ReadLine()) -ne $null) {
-                    $r = $line | ConvertFrom-Json
-                    $file = if ($r.method -eq 'hello') { 'hello' } else { 'response' }
-                    [Console]::Out.WriteLine([IO.File]::ReadAllText((Join-Path $Root $file))); [Console]::Out.Flush()
-                }
-                """);
-            Transport = new(Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe"), TimeSpan.FromSeconds(15), workerArgs: $"-NoProfile -NonInteractive -ExecutionPolicy Bypass -File \"{Path.Combine(directory, "worker.ps1")}\" -Root \"{directory}\"");
+            Transport = ScriptedWorker.CreateTransport("vci-domain", directory, TimeSpan.FromSeconds(15));
         }
         public void Dispose() { Transport.Dispose(); Directory.Delete(directory, true); }
     }

@@ -1,3 +1,4 @@
+using TiaMcpServer.Tests.TestSupport;
 using System.Reflection;
 using System.Text.Json;
 using TiaMcpServer.Contracts.Json;
@@ -262,19 +263,6 @@ public sealed class LibraryGuardedWriteDomainTests
             var binding = new ProjectSessionBinding(null);
             Assert.True(binding.BindVerified(identity, false, out _));
             Client = new(binding, accessPolicy: new OperationAccessPolicy(McpAccessMode.ReadWrite));
-            File.WriteAllText(Path.Combine(directory, "worker.ps1"), """
-                param([string]$Root)
-                while (($line = [Console]::In.ReadLine()) -ne $null) {
-                    $r = $line | ConvertFrom-Json
-                    [IO.File]::AppendAllText((Join-Path $Root 'requests'), $line + [Environment]::NewLine)
-                    $file = if ($r.method -eq 'hello') { 'hello' } elseif ($r.method -eq 'library_global_plan') { if ($r.libraryWrite.operationId -eq 'b') { 'plan-b' } else { 'plan' } } elseif ($r.method -eq 'library_global_delete_master_copy') { if ($r.libraryWrite.operationId -eq 'b') { 'failure' } else { 'mutation' } } else { 'status' }
-                    if ($r.method -eq 'library_project_create_type') { $typeCreated = $true; $file = 'type-result' }
-                    if ($r.method -eq 'library_project_release_type_version') { $file = if ($typeCreated) { 'type-result' } else { 'missing-type' } }
-                    $recorded = if ($r.method -in @('library_global_plan','library_project_plan')) { 'recorded-plan-' + $r.libraryWrite.operationId } else { 'recorded-mutation-' + $r.libraryWrite.operationId }
-                    if (Test-Path (Join-Path $Root $recorded)) { $file = $recorded }
-                    [Console]::Out.WriteLine([IO.File]::ReadAllText((Join-Path $Root $file))); [Console]::Out.Flush()
-                }
-                """);
             Save("hello", new() { Success = true, ProtocolVersion = WorkerProtocol.Version, Capabilities = WorkerProtocol.RequiredCapabilities.ToList() });
             Save("status", Response("{}"));
             Save("type-result", Response(WorkerJson.SerializePayload(new LibraryWriteResultInfo {
@@ -287,8 +275,7 @@ public sealed class LibraryGuardedWriteDomainTests
                 Target = new() { Scope = "global", Kind = "masterCopy", FolderKind = "masterCopies", Name = "Copy" } })));
             Save("failure", new() { Success = false, FailureCategory = "worker_operation_failed", Error = "fixture rejection", SessionIdentity = identity, ResolvedProjectPath = identity.ProjectPath });
             PutPlan("C:/Fixture/First.al21");
-            var transport = new PersistentWorkerTransport(Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe"),
-                TimeSpan.FromSeconds(15), workerArgs: $"-NoProfile -NonInteractive -ExecutionPolicy Bypass -File \"{Path.Combine(directory, "worker.ps1")}\" -Root \"{directory}\"");
+            var transport = ScriptedWorker.CreateTransport("library-domain", directory, TimeSpan.FromSeconds(15));
             typeof(OpennessWorkerClient).GetField("_transport", BindingFlags.NonPublic | BindingFlags.Instance)!.SetValue(Client, transport);
         }
         public static async Task<Fixture> Create()
