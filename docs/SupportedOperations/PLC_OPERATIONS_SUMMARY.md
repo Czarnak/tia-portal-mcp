@@ -218,6 +218,8 @@ devices; several matches are `target_ambiguous`.
 `patch_block_logic` instead takes small text replacements in `edits`, using the same hash precondition.
 The worker checks that hash against a fresh whole export immediately before import. A stale hash
 fails that ordered item with `state_changed`; earlier items remain applied and later items are skipped.
+An empty fresh export is unavailable concurrency evidence and fails `worker_operation_failed`
+before import, even when the supplied hash matches empty text.
 Patch preparation also checks its fresh whole-export hash before resolving anchors. The public read
 value budget (60,000 characters by default) can omit content and its hash, but is a delivery limit,
 not an editing limit: a valid fresh hash obtained from a complete same-format export, for example
