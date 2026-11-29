@@ -1,0 +1,35 @@
+name: Linux
+
+permissions:
+  contents: read
+
+on:
+    push:
+        branches: ["main"]
+    pull_request:
+        branches: ["main"]
+
+jobs:
+
+    # The product is Windows-only, but development and the default test suite also run on Linux
+    # (cloud sessions, contributors). Tests whose subject is Windows itself are skipped there with a
+    # "Windows-only:" reason; coverage and reference-stub verification stay on the Windows job.
+    build-and-test-linux:
+        runs-on: ubuntu-latest
+        steps:
+            - name: Checkout repository
+              uses: actions/checkout@v7
+
+            - name: Setup .NET 10.0
+              uses: actions/setup-dotnet@v6
+              with:
+                  dotnet-version: "10.0.x"
+
+            - name: Restore
+              run: dotnet restore TiaMcpServer.slnx -m:1
+
+            - name: Build
+              run: dotnet build TiaMcpServer.slnx -m:1 --no-restore --configuration Release /p:UseTiaPortalReferenceStubs=true
+
+            - name: Test
+              run: dotnet test TiaMcpServer.Tests/TiaMcpServer.Tests.csproj --no-build --configuration Release --filter "Category!=Packaging"

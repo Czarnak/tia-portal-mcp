@@ -39,6 +39,27 @@ public class CiWorkflowTests
     }
 
     [Fact]
+    public void LinuxWorkflow_BuildsWithStubsAndRunsTheDefaultSuiteWithoutCoverage()
+    {
+        var linuxWorkflowPath = Path.Combine(RepositoryFiles.Root, ".github", "workflows", "linux.yml");
+        Assert.True(File.Exists(linuxWorkflowPath), $"Expected the Linux workflow to exist at {linuxWorkflowPath}");
+
+        var workflowText = File.ReadAllText(linuxWorkflowPath);
+        Assert.Contains("runs-on: ubuntu-latest", workflowText, StringComparison.Ordinal);
+        Assert.Contains("10.0.x", workflowText, StringComparison.Ordinal);
+        var commands = ReadRunCommandBlocks(linuxWorkflowPath)
+            .SelectMany(block => block.Split('\n'))
+            .Select(command => command.Trim())
+            .ToArray();
+        var build = Assert.Single(commands, command => command.StartsWith("dotnet build TiaMcpServer.slnx", StringComparison.Ordinal));
+        Assert.Matches(SingleNodeBuildFlagPattern, build);
+        Assert.Contains("/p:UseTiaPortalReferenceStubs=true", build, StringComparison.Ordinal);
+        var test = Assert.Single(commands, command => command.StartsWith("dotnet test", StringComparison.Ordinal));
+        Assert.Contains("--filter \"Category!=Packaging\"", test, StringComparison.Ordinal);
+        Assert.DoesNotContain("--collect", test, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void ReferenceStubVerificationRunsAfterRestoreAndBeforeBuild()
     {
         var ciWorkflowPath = Path.Combine(RepositoryFiles.Root, ".github", "workflows", "ci.yml");
