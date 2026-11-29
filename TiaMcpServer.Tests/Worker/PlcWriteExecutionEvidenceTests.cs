@@ -1,0 +1,278 @@
+using Siemens.Engineering;
+using Siemens.Engineering.Compiler;
+using Siemens.Engineering.HW;
+using Siemens.Engineering.HW.Features;
+using Siemens.Engineering.SW;
+using Siemens.Engineering.SW.Blocks;
+using Siemens.Engineering.SW.Tags;
+using TiaMcpServer.Contracts.Plc;
+using TiaMcpServer.Contracts.Worker;
+using TiaMcpServer.OpennessWorker.Openness.Block;
+using TiaMcpServer.OpennessWorker.Openness.Plc;
+using TiaMcpServer.OpennessWorker.Worker;
+using Xunit;
+using SiemensProject = Siemens.Engineering.Project;
+
+namespace TiaMcpServer.Tests.Worker;
+
+public sealed class PlcWriteExecutionEvidenceTests
+{
+    private sealed class Fixture
+    {
+        public SiemensProject Project { get; } = new() { Path = new FileInfo(@"C:\p\p.ap21") };
+        public PlcSoftware Plc { get; } = new() { Name = "PLC_1" };
+        public PlcTagTable Table { get; }
+        public PlcBlockUserGroup Area { get; } = new() { Name = "Area" };
+
+        public Fixture()
+        {
+            var device = new Device { Name = "ActualDevice" };
+            device.DeviceItems.Items.Add(new DeviceItem { Container = new SoftwareContainer { Software = Plc } });
+            Project.Devices.Items.Add(device);
+            var folder = new PlcTagTableGroup { Name = "Area" };
+            Plc.TagTableGroup.Groups.Items.Add(folder);
+            Table = folder.TagTables.Create("Main");
+            Table.Tags.Create("ExistingTag", "Bool", "%I0.0");
+            Table.UserConstants.Create("ExistingConstant");
+            Plc.BlockGroup.Groups.Items.Add(Area);
+            Area.Blocks.Items.Add(new FB { Name = "ExistingBlock" });
+        }
+    }
+
+    [Theory]
+    [InlineData("create_tag_table", "TagTable", null)]
+    [InlineData("delete_tag_table", "TagTable", null)]
+    [InlineData("create_tag", "Tag", "CreatedTag")]
+    [InlineData("update_tag", "Tag", "RenamedTag")]
+    [InlineData("delete_tag", "Tag", "ExistingTag")]
+    [InlineData("create_user_constant", "UserConstant", "CreatedConstant")]
+    [InlineData("update_user_constant", "UserConstant", "ExistingConstant")]
+    [InlineData("delete_user_constant", "UserConstant", "ExistingConstant")]
+    public void TagWrites_CaptureResolvedOwnerFolderAndActualMember(string operation, string kind, string? name)
+    {
+        var f = new Fixture();
+        using var scope = new PlcWriteExecutionScope(operation);
+
+        switch (operation)
+        {
+            case "create_tag_table":
+                TagMutationService.CreateTagTable(f.Project, "actualdevice", "CreatedTable", "/area");
+                break;
+            case "delete_tag_table":
+                TagMutationService.DeleteTagTable(f.Project, "actualdevice", "main", "/area");
+                break;
+            case "create_tag":
+                TagMutationService.CreateTag(f.Project, "actualdevice", "main", "/area", "CreatedTag", "Bool", null);
+                break;
+            case "update_tag":
+                TagMutationService.UpdateTag(f.Project, "actualdevice", "main", "/area", "existingtag", "RenamedTag",
+                    "Int", "%IW2", true, true, true);
+                break;
+            case "delete_tag":
+                TagMutationService.DeleteTag(f.Project, "actualdevice", "main", "/area", "existingtag");
+                break;
+            case "create_user_constant":
+                TagMutationService.CreateUserConstant(f.Project, "actualdevice", "main", "/area", "CreatedConstant", "Int", "2");
+                break;
+            case "update_user_constant":
+                TagMutationService.UpdateUserConstant(f.Project, "actualdevice", "main", "/area", "existingconstant", "Int", "2");
+                break;
+            case "delete_user_constant":
+                TagMutationService.DeleteUserConstant(f.Project, "actualdevice", "main", "/area", "existingconstant");
+                break;
+        }
+
+        var evidence = Assert.IsType<PlcWriteExecutionInfo>(scope.Snapshot());
+        Assert.Equal(PlcWriteMutationStates.Possible, evidence.MutationState);
+        var target = Assert.IsType<PlcWriteExecutionTargetInfo>(evidence.Target);
+        Assert.Equal("ActualDevice", target.DeviceName);
+        Assert.Equal("PLC_1", target.PlcName);
+        Assert.Equal("/Area", target.FolderPath);
+        Assert.Equal(operation == "create_tag_table" ? "CreatedTable" : "Main", target.TableName);
+        Assert.Equal(kind, target.Kind);
+        Assert.Equal(name, target.Name);
+    }
+
+    [Theory]
+    [InlineData("create_block", "Block", "PLC_1/Blocks/Area/CREATED")]
+    [InlineData("delete_block", "Block", "PLC_1/Blocks/Area/ExistingBlock")]
+    [InlineData("create_block_group", "BlockGroup", "PLC_1/Blocks/Area/CreatedGroup")]
+    [InlineData("delete_block_group", "BlockGroup", "PLC_1/Blocks/Area")]
+    public void BlockWrites_CaptureCanonicalPathInsteadOfCallerAlias(string operation, string kind, string path)
+    {
+        var f = new Fixture();
+        var created = new FB { Name = "CREATED", Number = 19, CompilerService = new SuccessCompiler() };
+        f.Area.Blocks.ImportResult.Add(created);
+        using var scope = new PlcWriteExecutionScope(operation);
+
+        switch (operation)
+        {
+            case "create_block":
+                BlockMutationService.CreateBlock(f.Project, "actualdevice/Blocks/area/created", "FB", "SCL", null);
+                break;
+            case "delete_block":
+                BlockMutationService.DeleteBlock(f.Project, "actualdevice/Blocks/area/existingblock");
+                break;
+            case "create_block_group":
+                BlockMutationService.CreateBlockGroup(f.Project, "actualdevice/Blocks/area/CreatedGroup");
+                break;
+            case "delete_block_group":
+                BlockMutationService.DeleteBlockGroup(f.Project, "actualdevice/area");
+                break;
+        }
+
+        var evidence = Assert.IsType<PlcWriteExecutionInfo>(scope.Snapshot());
+        Assert.Equal(PlcWriteMutationStates.Possible, evidence.MutationState);
+        var target = Assert.IsType<PlcWriteExecutionTargetInfo>(evidence.Target);
+        Assert.Equal("ActualDevice", target.DeviceName);
+        Assert.Equal("PLC_1", target.PlcName);
+        Assert.Equal(kind, target.Kind);
+        Assert.Equal(path, target.BlockPath);
+    }
+
+    [Fact]
+    public void NativeRenameRefusal_RetainsActualNameAndPossibleMutationBeforeOtherProperties()
+    {
+        var f = new Fixture();
+        var tag = f.Table.Tags.Single();
+        tag.IgnoreNameWrites = true;
+        using var scope = new PlcWriteExecutionScope("update_tag");
+
+        var exception = Assert.Throws<WorkerOperationException>(() => TagMutationService.UpdateTag(
+            f.Project, "ActualDevice", "Main", "/Area", "ExistingTag", "CollidingName", "Int", "%IW2", true, true, true));
+
+        Assert.Equal(WorkerFailureCategories.PostconditionFailed, exception.FailureCategory);
+        Assert.Equal("Bool", tag.DataTypeName);
+        Assert.Equal("%I0.0", tag.LogicalAddress);
+        Assert.False(tag.ExternalVisible);
+        Assert.Equal(PlcWriteMutationStates.Possible, scope.Snapshot()!.MutationState);
+        Assert.Equal("ExistingTag", scope.Snapshot()!.Target!.Name);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void InterruptedRename_DoesNotReportCachedOldNameAsObservedTarget(bool throwInSetter)
+    {
+        var f = new Fixture();
+        var tag = f.Table.Tags.Single();
+        var failure = new EngineeringException(throwInSetter ? "setter failed after renaming" : "rename read-back failed");
+        tag.AfterNameWrite = () =>
+        {
+            if (throwInSetter) throw failure;
+            tag.NameFailure = failure;
+        };
+        using var scope = new PlcWriteExecutionScope("update_tag");
+
+        var observed = Assert.Throws<EngineeringException>(() => TagMutationService.UpdateTag(
+            f.Project, "ActualDevice", "Main", "/Area", "ExistingTag", "RenamedTag", "Int", "%IW2", true, true, true));
+
+        Assert.Same(failure, observed);
+        tag.AfterNameWrite = null;
+        tag.NameFailure = null;
+        Assert.Equal("RenamedTag", tag.Name);
+        Assert.Equal("Bool", tag.DataTypeName);
+        Assert.Equal("%I0.0", tag.LogicalAddress);
+        Assert.False(tag.ExternalVisible);
+        Assert.Equal(PlcWriteMutationStates.Possible, scope.Snapshot()!.MutationState);
+        Assert.Null(scope.Snapshot()!.Target);
+    }
+
+    [Fact]
+    public void NoSetterConstantUpdate_SucceedsWithKnownTargetAndNoMutation()
+    {
+        var f = new Fixture();
+        f.Table.UserConstants.Single().ValueFailure = new EngineeringException("old value is descriptive");
+        using var scope = new PlcWriteExecutionScope("update_user_constant");
+
+        TagMutationService.UpdateUserConstant(f.Project, "ActualDevice", "Main", "/Area", "ExistingConstant", null, null);
+
+        Assert.Equal(PlcWriteMutationStates.None, scope.Snapshot()!.MutationState);
+        Assert.Equal("ExistingConstant", scope.Snapshot()!.Target!.Name);
+    }
+
+    [Fact]
+    public void MissingMemberRefusal_HasNoMutationAndDoesNotInventTarget()
+    {
+        var f = new Fixture();
+        using var scope = new PlcWriteExecutionScope("delete_tag");
+
+        var exception = Assert.Throws<WorkerOperationException>(() =>
+            TagMutationService.DeleteTag(f.Project, "ActualDevice", "Main", "/Area", "Missing"));
+
+        Assert.Equal(WorkerFailureCategories.TargetNotFound, exception.FailureCategory);
+        Assert.Equal(PlcWriteMutationStates.None, scope.Snapshot()!.MutationState);
+        Assert.Null(scope.Snapshot()!.Target);
+        Assert.Single(f.Table.Tags);
+    }
+
+    [Fact]
+    public void ClassifiedPortalLoss_AttachesCachedTargetAndPossibleMutation()
+    {
+        using var scope = new PlcWriteExecutionScope("delete_tag");
+        PlcWriteExecutionScope.SetTarget(Target("BeforeLoss"));
+        var response = scope.Complete(WorkerExecution.Execute(() =>
+        {
+            PlcWriteExecutionScope.MarkPossible();
+            throw new NonRecoverableException("lost");
+        }, () => 0, mutates: true));
+
+        Assert.Equal(WorkerFailureCategories.PortalLost, response.FailureCategory);
+        Assert.Equal(PlcWriteMutationStates.Possible, response.PlcWriteExecution!.MutationState);
+        Assert.Equal("BeforeLoss", response.PlcWriteExecution.Target!.Name);
+    }
+
+    [Fact]
+    public void NestedReadAndSubsequentRequest_DoNotLeakOrResetEvidence()
+    {
+        using (var outer = new PlcWriteExecutionScope("create_tag"))
+        {
+            PlcWriteExecutionScope.SetTarget(Target("Outer"));
+            PlcWriteExecutionScope.MarkPossible();
+            using (var read = new PlcWriteExecutionScope("compile_check"))
+            {
+                PlcWriteExecutionScope.SetTarget(Target("Ignored"));
+                PlcWriteExecutionScope.MarkPossible();
+                Assert.Null(read.Snapshot());
+            }
+            Assert.Equal("Outer", outer.Snapshot()!.Target!.Name);
+            Assert.Equal(PlcWriteMutationStates.Possible, outer.Snapshot()!.MutationState);
+        }
+        using var next = new PlcWriteExecutionScope("create_tag");
+        Assert.Null(next.Snapshot()!.Target);
+        Assert.Equal(PlcWriteMutationStates.None, next.Snapshot()!.MutationState);
+    }
+
+    [Fact]
+    public void Snapshot_DoesNotChangeWhenSourceOrLaterTargetChanges()
+    {
+        using var scope = new PlcWriteExecutionScope("update_tag");
+        var target = Target("Original");
+        PlcWriteExecutionScope.SetTarget(target);
+        var snapshot = scope.Snapshot()!;
+        target.Name = "CallerChanged";
+        PlcWriteExecutionScope.SetTarget(Target("Later"));
+        PlcWriteExecutionScope.MarkPossible();
+
+        Assert.Equal("Original", snapshot.Target!.Name);
+        Assert.Equal(PlcWriteMutationStates.None, snapshot.MutationState);
+        Assert.Equal("Later", scope.Snapshot()!.Target!.Name);
+        Assert.Equal(PlcWriteMutationStates.Possible, scope.Snapshot()!.MutationState);
+    }
+
+    private static PlcWriteExecutionTargetInfo Target(string name)
+        => new()
+        {
+            DeviceName = "Device",
+            PlcName = "PLC",
+            Kind = "Tag",
+            FolderPath = "/",
+            TableName = "Main",
+            Name = name
+        };
+
+    private sealed class SuccessCompiler : ICompilable
+    {
+        public CompilerResult Compile() => new() { State = CompilerResultState.Success };
+    }
+}

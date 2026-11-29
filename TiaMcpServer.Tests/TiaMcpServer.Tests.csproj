@@ -26,6 +26,7 @@
     <Compile Include="..\TiaMcpServer.OpennessWorker\Openness\Plc\PlcTypeImporter.cs" Link="Plc\PlcTypeImporter.cs" />
     <Compile Include="..\TiaMcpServer.OpennessWorker\Openness\Plc\PlcTypePostconditionVerifier.cs" Link="Plc\PlcTypePostconditionVerifier.cs" />
     <Compile Include="..\TiaMcpServer.OpennessWorker\Openness\Plc\ExternalSourceScope.cs" Link="Plc\ExternalSourceScope.cs" />
+    <Compile Include="..\TiaMcpServer.OpennessWorker\Openness\Plc\PlcWriteExecutionScope.cs" Link="Plc\PlcWriteExecutionScope.cs" />
     <Compile Include="..\TiaMcpServer.OpennessWorker\Openness\Plc\PlcTypeTargetResolver.cs" Link="Plc\PlcTypeTargetResolver.cs" />
     <Compile Include="..\TiaMcpServer.OpennessWorker\Worker\WorkerExecution.cs" Link="Worker\WorkerExecution.cs" />
     <Compile Include="..\TiaMcpServer.OpennessWorker\Openness\Network\NetworkConfigurationTargetBinding.cs" Link="Network\NetworkConfigurationTargetBinding.cs" />
@@ -232,6 +233,9 @@
     <Compile Include="..\TiaMcpServer\Plc\PlcToolResponses.cs" Link="Host\Plc\PlcToolResponses.cs" />
     <Compile Include="..\TiaMcpServer\Plc\PlcWorkerInvoker.cs" Link="Host\Plc\PlcWorkerInvoker.cs" />
     <Compile Include="..\TiaMcpServer\Plc\PlcGuardDefinitions.cs" Link="Host\Plc\PlcGuardDefinitions.cs" />
+    <Compile Include="..\TiaMcpServer\Plc\PlcWriteExecutionContract.cs" Link="Host\Plc\PlcWriteExecutionContract.cs" />
+    <Compile Include="..\TiaMcpServer\Plc\PlcExecutionLedger.cs" Link="Host\Plc\PlcExecutionLedger.cs" />
+    <Compile Include="..\TiaMcpServer\Plc\PlcPatchExecutionPreparation.cs" Link="Host\Plc\PlcPatchExecutionPreparation.cs" />
     <Compile Include="..\TiaMcpServer\Plc\PlcWriteModels.cs" Link="Host\Plc\PlcWriteModels.cs" />
     <Compile Include="..\TiaMcpServer\Plc\PlcWorkingState.cs" Link="Host\Plc\PlcWorkingState.cs" />
     <Compile Include="..\TiaMcpServer\Plc\PlcWritePlanner.cs" Link="Host\Plc\PlcWritePlanner.cs" />

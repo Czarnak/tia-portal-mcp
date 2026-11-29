@@ -63,8 +63,8 @@ public sealed class ObNumberRulesTests
         => Assert.Equal(125, ObNumberRules.Pick(Get("ProgramCycle"), new[] { 1, 123, 124 }));
 
     [Fact]
-    public void PickSingletonHeldReturnsNull()
-        => Assert.Null(ObNumberRules.Pick(Get("DiagnosticErrorInterrupt"), new[] { 82 }));
+    public void PickSingletonHeldReturnsItsNativeBaseNumber()
+        => Assert.Equal(82, ObNumberRules.Pick(Get("DiagnosticErrorInterrupt"), new[] { 82 }));
 
     [Fact]
     public void PickSingletonFreeReturnsBase()

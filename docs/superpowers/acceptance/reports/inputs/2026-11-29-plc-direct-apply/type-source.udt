@@ -1,0 +1,7 @@
+TYPE "PR245Native_P2L1129B_O40db64d7b3AUDT"
+VERSION : 0.1
+   STRUCT
+      ProbeOriginal : Bool;
+    ProbeAdded_40db64d7b3 : Bool;
+   END_STRUCT;
+END_TYPE

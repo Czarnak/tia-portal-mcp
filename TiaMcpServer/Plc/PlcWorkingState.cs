@@ -75,7 +75,7 @@ internal sealed class PlcWorkingState
 
     /// <summary>
     /// Block deletes resolve their target and enumerate what they remove from the tree; an OB create
-    /// needs the OB inventory for <see cref="PlcGuardDefinitions.ObSingletonExists"/>. Nothing else reads it.
+    /// uses the OB inventory to describe automatic number allocation. Actual apply does not read this state.
     /// </summary>
     public static bool NeedsTree(PlcOperationRequest item)
         => item.Operation is "delete_block" or "delete_block_group" || item.Operation == "create_block" && IsOb(item);
@@ -298,9 +298,11 @@ internal sealed class PlcWorkingState
                 var path = PlannedPath(address);
                 var cls = IsOb(item) ? ObClass(item) : null;
                 string? number = null;
+                // Informational only (ADR-0021): Portal accepts a duplicate singleton OB, and block-only
+                // creation compilation does not detect it; a whole-PLC compile reports multiplicity.
                 if (cls is not null && cls.IsSingleton && ObBlocks().FirstOrDefault(o => o.Block.Number == cls.BaseNumber) is { Block: not null } holder)
-                    guards.Add(Fire(ObSingletonExists, item, $"OB number {cls.BaseNumber} of singleton event class '{cls.Name}' is already held by '{holder.Group.Path}/{holder.Block.Name}'; only one OB of that class can exist."));
-                else if (cls is not null)
+                    guards.Add(Fire(ObSingletonNumberHeld, item, $"OB number {cls.BaseNumber} of singleton event class '{cls.Name}' is already held by '{holder.Group.Path}/{holder.Block.Name}'. Portal accepts the creation, but a whole-PLC compile_check will report the multiplicity error."));
+                if (cls is not null)
                     number = (PlanObNumber(cls) ?? throw new ArgumentException($"no OB number from {ObNumberRules.FirstFree} to {ObNumberRules.Max} is free in PLC '{_plc}'."))
                         .ToString(CultureInfo.InvariantCulture);
                 return Effect(item, new(PlcNameRules.Block, _plc, _device, null, null, address.BlockName, path, null),

@@ -1,0 +1,128 @@
+{
+  "schemaVersion": "plc-direct-apply-retained-inputs/1",
+  "selection": "Native helper observation selection and exact submitted fixture content only; source MCP artifacts are referenced by role/hash and not retained.",
+  "files": {
+    "README.md": {
+      "bytes": 2137,
+      "sha256": "f074ea45690cc0a3fd86454837062791eb094c96be33c8515d3b6a63a024dbaa"
+    },
+    "selected-native-observations.json": {
+      "bytes": 23371,
+      "sha256": "6cf58ec21b8959560d9f8a12035ea38a253be3ee52ce520ac190004f8524f665"
+    },
+    "type-xml.xml": {
+      "bytes": 2563,
+      "sha256": "92016dde3b5415f2398667148d23e892ac35168b414dedae5d28dadf0d4cdb0f"
+    },
+    "type-source.udt": {
+      "bytes": 154,
+      "sha256": "f1da59def581dcd9a2c6876685061c9b30dacb7806c88d0c0d74d74418d982c8"
+    },
+    "linked-fb.xml": {
+      "bytes": 6213,
+      "sha256": "c8b0af58f2af865da3579170c9a413ff77452e6ef8f5eadc3c3c9a089a9eb67b"
+    },
+    "partial-fc.scl": {
+      "bytes": 265,
+      "sha256": "584ea8f6dbd9966fb2247e2da81f87419140190f4d7dbdc545a846b002a4decd"
+    }
+  },
+  "inputs": [
+    {
+      "caseId": "P2-Type-Xml",
+      "file": "type-xml.xml",
+      "operationId": "P2-Type-Xml-Apply-write",
+      "operation": "update_type_content",
+      "format": "xml",
+      "bytes": 2563,
+      "sha256": "92016dde3b5415f2398667148d23e892ac35168b414dedae5d28dadf0d4cdb0f",
+      "encoding": "UTF-8 without BOM",
+      "lineEndings": "LF",
+      "redacted": false,
+      "sourceCheck": "candidate-type-xml-apply.json",
+      "sourceCheckSha256": "b4b89fd0eb961e1d03756481b85a76ff652e2365dd2e3ad33c2261bcce0fcd67",
+      "sourceField": "auditRecord.requestedOperations[operationId=P2-Type-Xml-Apply-write].content",
+      "requestSpecSha256": "a36f24598734fc88aadbe7ab38aed97aebda27157583cd0b8b062eb3a9645c7f",
+      "resolvedRequestSpecContentEqual": true,
+      "requestReferencedFileSha256": "e9f54226e69f2971ed03d54cf1fc8ec8ca2724f7d766569ceccaf5b73dc5e7e2",
+      "helperPayload": "cases/P2-Type-Xml/candidate-request.xml",
+      "helperPayloadBytes": 2638,
+      "helperPayloadSha256": "e9f54226e69f2971ed03d54cf1fc8ec8ca2724f7d766569ceccaf5b73dc5e7e2",
+      "helperPayloadDecodedContentEqual": false,
+      "conversion": "Helper payload decoded as UTF-8; Python universal-newline reading converted CRLF to LF before submission. Retained file reproduces the submitted content encoded as UTF-8 without BOM, not the helper file bytes.",
+      "convertedHelperPayloadContentEqual": true
+    },
+    {
+      "caseId": "P2-Type-Source",
+      "file": "type-source.udt",
+      "operationId": "P2-Type-Source-Apply-write",
+      "operation": "update_type_content",
+      "format": "source",
+      "bytes": 154,
+      "sha256": "f1da59def581dcd9a2c6876685061c9b30dacb7806c88d0c0d74d74418d982c8",
+      "encoding": "UTF-8 without BOM",
+      "lineEndings": "LF",
+      "redacted": false,
+      "sourceCheck": "candidate-type-source-apply.json",
+      "sourceCheckSha256": "1c3c117e77ffc2543d2e1bf25f6458a98a85d8ba0b45928f6754656927b4a3e0",
+      "sourceField": "auditRecord.requestedOperations[operationId=P2-Type-Source-Apply-write].content",
+      "requestSpecSha256": "aaf2206e9c9b726e50e6ced386001247d2d78ff4de5432d428b98bd9f26a57ab",
+      "resolvedRequestSpecContentEqual": true,
+      "requestReferencedFileSha256": "ebb54b32893c28ddcb38dee0cac09b863aa2d02c281a54bd38e3c2228e1aad2b",
+      "helperPayload": "cases/P2-Type-Source/candidate-request.udt",
+      "helperPayloadBytes": 161,
+      "helperPayloadSha256": "ebb54b32893c28ddcb38dee0cac09b863aa2d02c281a54bd38e3c2228e1aad2b",
+      "helperPayloadDecodedContentEqual": false,
+      "conversion": "Helper payload decoded as UTF-8; Python universal-newline reading converted CRLF to LF before submission. Retained file reproduces the submitted content encoded as UTF-8 without BOM, not the helper file bytes.",
+      "convertedHelperPayloadContentEqual": true
+    },
+    {
+      "caseId": "P2-Linked-Xml",
+      "file": "linked-fb.xml",
+      "operationId": "P2-Linked-Xml-Apply-write",
+      "operation": "update_block_logic",
+      "format": "xml",
+      "bytes": 6213,
+      "sha256": "c8b0af58f2af865da3579170c9a413ff77452e6ef8f5eadc3c3c9a089a9eb67b",
+      "encoding": "UTF-8 without BOM",
+      "lineEndings": "LF",
+      "redacted": false,
+      "sourceCheck": "candidate-linked-xml-apply.json",
+      "sourceCheckSha256": "ec1a45d3ae89a7685ec36b45b4d51ba338d32eb92ed6ccce7133cbe7b875d694",
+      "sourceField": "auditRecord.requestedOperations[operationId=P2-Linked-Xml-Apply-write].content",
+      "requestSpecSha256": "ad28b755dd543c4aaaf612dcf1d57eee05ad0ec27ad89a01cae76f48bd1ac997",
+      "resolvedRequestSpecContentEqual": true,
+      "requestReferencedFileSha256": "586ba1ba1c1e9b26529a989345d9324a9e756e5ecfab1496ad15dcdceeb3c550",
+      "helperPayload": "cases/P2-Linked-Xml/candidate-request.xml",
+      "helperPayloadBytes": 6380,
+      "helperPayloadSha256": "586ba1ba1c1e9b26529a989345d9324a9e756e5ecfab1496ad15dcdceeb3c550",
+      "helperPayloadDecodedContentEqual": false,
+      "conversion": "Helper payload decoded as UTF-8; Python universal-newline reading converted CRLF to LF before submission. Retained file reproduces the submitted content encoded as UTF-8 without BOM, not the helper file bytes.",
+      "convertedHelperPayloadContentEqual": true
+    },
+    {
+      "caseId": "P2-Partial-Source",
+      "file": "partial-fc.scl",
+      "operationId": "P2-Partial-Source-Apply-second",
+      "operation": "update_block_logic",
+      "format": "source",
+      "bytes": 265,
+      "sha256": "584ea8f6dbd9966fb2247e2da81f87419140190f4d7dbdc545a846b002a4decd",
+      "encoding": "UTF-8 without BOM",
+      "lineEndings": "LF",
+      "redacted": false,
+      "sourceCheck": "candidate-partial-source-apply.json",
+      "sourceCheckSha256": "4ed708ad6362a193979a61f44b3f2075ebf0a5de56edb2656861126fa536e89d",
+      "sourceField": "auditRecord.requestedOperations[operationId=P2-Partial-Source-Apply-second].content",
+      "requestSpecSha256": "54a9e7df02bc3e04f4d64976bc55f8671a78635732d5b135917d69b85b7bcea9",
+      "resolvedRequestSpecContentEqual": true,
+      "requestReferencedFileSha256": "a5980cfb503ddf1af1e46eff3b2ff2ee7ff4dbb88d326c4bbe71fc641c19c5ea",
+      "helperPayload": "cases/P2-Partial-Source/candidate-request.scl",
+      "helperPayloadBytes": 276,
+      "helperPayloadSha256": "a5980cfb503ddf1af1e46eff3b2ff2ee7ff4dbb88d326c4bbe71fc641c19c5ea",
+      "helperPayloadDecodedContentEqual": false,
+      "conversion": "Helper payload decoded as UTF-8; Python universal-newline reading converted CRLF to LF before submission. Retained file reproduces the submitted content encoded as UTF-8 without BOM, not the helper file bytes.",
+      "convertedHelperPayloadContentEqual": true
+    }
+  ]
+}

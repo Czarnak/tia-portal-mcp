@@ -495,7 +495,7 @@ public sealed class ToolOutputContractConformanceTests
         {
             var document = result.StructuredContent!.Value;
             Assert.Equal("plc_write", document.GetProperty("tool").GetString());
-            Assert.Equal("2.1", document.GetProperty("contractVersion").GetString());
+            Assert.Equal("3.0", document.GetProperty("contractVersion").GetString());
             Assert.Equal(System.Text.Json.JsonValueKind.Array, document.GetProperty("warnings").ValueKind);
             var shared = probe.Case is "sharedSucceeded" or "sharedRejected";
             Assert.Equal(shared ? "shared-per-plc" : "per-operation", document.GetProperty("compilationMode").GetString());

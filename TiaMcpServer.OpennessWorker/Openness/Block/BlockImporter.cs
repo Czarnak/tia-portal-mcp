@@ -3,6 +3,7 @@ using Siemens.Engineering;
 using Siemens.Engineering.SW;
 using Siemens.Engineering.SW.ExternalSources;
 using TiaMcpServer.Contracts.Block;
+using TiaMcpServer.Contracts.Plc;
 using TiaMcpServer.Contracts.Worker;
 using TiaMcpServer.OpennessWorker.Openness.Plc;
 using TiaMcpServer.OpennessWorker.Worker;
@@ -53,6 +54,7 @@ public static class BlockImporter
                 }
 
                 var targetName = existing.Block.Name;
+                CaptureExecutionTarget(existing, targetName);
 
                 // Kept for the companion check: one export serves both checks of this request.
                 var currentExport = BlockExporter.Export(project, blockPath, SourceFormatNames.Xml);
@@ -156,6 +158,7 @@ public static class BlockImporter
 
                 var decision = BlockExporter.DecideSourceFormat(target.Block, address);
                 var targetName = target.Block.Name;
+                CaptureExecutionTarget(target, targetName);
                 if (!PlcTypeSourcePreflight.TryReadDeclaredName(
                         sourceContent,
                         SourceFormatNames.Source,
@@ -257,7 +260,21 @@ public static class BlockImporter
                 "The block target or owner changed after its content was checked. Read the current content before retrying.");
         }
 
+        CaptureExecutionTarget(current, targetName);
         return current;
+    }
+
+    private static void CaptureExecutionTarget(ResolvedBlockTarget target, string targetName)
+    {
+        if (!PlcWriteExecutionScope.IsEnabled) return;
+        PlcWriteExecutionScope.SetTarget(new PlcWriteExecutionTargetInfo
+        {
+            Kind = "Block",
+            DeviceName = target.DeviceName ?? string.Empty,
+            PlcName = target.PlcName ?? string.Empty,
+            Name = targetName,
+            BlockPath = target.CanonicalGroupPath is null ? null : target.CanonicalGroupPath + "/" + targetName
+        });
     }
 
     private sealed class XmlImportPreflight

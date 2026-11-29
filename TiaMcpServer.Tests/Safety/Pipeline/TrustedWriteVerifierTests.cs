@@ -16,6 +16,11 @@ public sealed class TrustedWriteVerifierTests
         public string ReadTool => "fake_read";
         public IReadOnlyList<string> ObjectKeys(FakeWriteItem item, bool asLater) => Keys[item.OperationId];
         public bool HasReadBack(FakeWriteItem item) => ReadBack.Contains(item.OperationId);
+        public Func<FakeWriteItem, StructuredOperationItem, bool>? MutationEvidenceOverride { get; set; }
+        public bool MayHaveChanged(FakeWriteItem item, StructuredOperationItem outcome)
+            => MutationEvidenceOverride?.Invoke(item, outcome)
+                ?? (outcome.Result is not null || outcome.Failure is not { } failure
+                    || !TiaMcpServer.Contracts.Worker.WorkerFailureCategories.IsPreconditionRefusal(failure.Category));
         public Task<WriteOperationVerification> ReadBackAsync(FakeWriteItem item, StructuredOperationFailure? failure)
         {
             ReadBackCalls.Add(item.OperationId);
@@ -71,6 +76,30 @@ public sealed class TrustedWriteVerifierTests
     public async Task LaterPreconditionRefusal_DoesNotSupersede()
     {
         var result = await Verify(Policy("x", "x"), Outcome("a"), Outcome("b", "failed", new("target_not_found", "missing")));
+        Assert.Equal("trusted", Assert.Single(result.Operations).Check);
+    }
+
+    [Fact]
+    public async Task LaterExplicitMutationEvidence_SupersedesDespitePreconditionCategory()
+    {
+        var policy = Policy("x", "x");
+        policy.MutationEvidenceOverride = (_, _) => true;
+
+        var result = await Verify(policy, Outcome("a"),
+            Outcome("b", "failed", new("state_changed", "late refusal after source allocation")));
+
+        Assert.Equal("superseded", Assert.Single(result.Operations).Check);
+    }
+
+    [Fact]
+    public async Task LaterExplicitNoMutationEvidence_DoesNotSupersedeDespiteFailureCategory()
+    {
+        var policy = Policy("x", "x");
+        policy.MutationEvidenceOverride = (_, _) => false;
+
+        var result = await Verify(policy, Outcome("a"),
+            Outcome("b", "failed", new("worker_operation_failed", "host preparation failed")));
+
         Assert.Equal("trusted", Assert.Single(result.Operations).Check);
     }
 

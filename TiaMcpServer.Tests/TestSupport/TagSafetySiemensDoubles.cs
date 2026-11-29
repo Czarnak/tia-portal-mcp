@@ -22,10 +22,16 @@ namespace Siemens.Engineering
         public Exception? NameFailure { get; set; }
         /// <summary>Models Portal silently keeping the old name (a colliding rename does not throw).</summary>
         public bool IgnoreNameWrites { get; set; }
+        /// <summary>Models an interruption after a name setter has already had its effect.</summary>
+        public Action? AfterNameWrite { get; set; }
         public string Name
         {
             get => NameFailure is null ? name : throw NameFailure;
-            set { if (!IgnoreNameWrites) name = value; }
+            set
+            {
+                if (!IgnoreNameWrites) name = value;
+                AfterNameWrite?.Invoke();
+            }
         }
         public CrossReference.CrossReferenceService? CrossReferenceService { get; set; }
         public Library.Types.LibraryTypeInstanceInfo? LibraryTypeInstanceInfo { get; set; }

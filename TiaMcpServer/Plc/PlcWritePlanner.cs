@@ -20,11 +20,11 @@ public sealed record PlcWriteReplanResult(
     PlcOperationRequest? ResolvedOperation);
 
 /// <summary>
-/// Plans plc_write items from public reads only, each at most once per call: the tag inventory
+/// Describes plc_write previews from public reads only, each at most once per call: the tag inventory
 /// (which also resolves the PLC), the project tree of a PLC only when one of its items needs it
 /// (<see cref="PlcWorkingState.NeedsTree"/>) and one export per content item. Earlier items are
-/// applied to a working state so later items see them and carry <c>DependsOn</c>; only those
-/// dependent items are re-planned before their mutation. The shared runner owns sequencing and mutation.
+/// applied to a simulated state so later preview items carry <c>DependsOn</c>. Actual apply does
+/// not use this planner or its replan helper; the execution domain resolves current items directly.
 /// </summary>
 public sealed class PlcWritePlanner(OpennessWorkerClient client)
 {

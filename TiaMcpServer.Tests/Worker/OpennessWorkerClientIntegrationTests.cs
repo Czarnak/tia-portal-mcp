@@ -1158,6 +1158,56 @@ public class OpennessWorkerClientIntegrationTests
         Assert.False(binding.IsVerified);
     }
 
+    [Theory]
+    [InlineData("worker-error", "delete_tag")]
+    [InlineData("worker-error", "delete_block")]
+    [InlineData("missing-session-identity", "delete_tag")]
+    [InlineData("missing-session-identity", "delete_block")]
+    public async Task ConfiguredGroundingRefusal_OriginalCallIsNotSentAndCannotSupersede(string scenario, string operation)
+    {
+        using var directory = new TempAuditDirectory();
+        Directory.CreateDirectory(directory.Path);
+        using var requests = new FakeWorkerRequestLog(directory.Path);
+        using var uiOpen = new FakeWorkerUiOpenProject(scenario);
+        var binding = new ProjectSessionBinding(scenario);
+        using var client = FakeWorkerClients.Create(McpAccessMode.Full, binding: binding);
+
+        var result = await (operation switch
+        {
+            "delete_tag" => client.DeleteTagAsync("PLC", "Table", "/", "Tag"),
+            _ => client.DeleteBlockAsync("PLC/Blocks/Main"),
+        });
+
+        Assert.False(result.Success);
+        Assert.Equal(new[] { "get_project_status" }, requests.Methods().Where(method => method != "hello"));
+        Assert.Equal(WorkerDispatchState.NotSent, result.DispatchState);
+        Assert.False(result.IsPostOperationFailure);
+        Assert.False(TiaMcpServer.Plc.PlcWriteExecutionContract.MayHaveMutated(result));
+    }
+
+    [Theory]
+    [InlineData("worker-error")]
+    [InlineData("missing-session-identity")]
+    public async Task ConfiguredGroundingRefusal_NonPlcWriteKeepsTheStatusReadResult(string scenario)
+    {
+        using var directory = new TempAuditDirectory();
+        Directory.CreateDirectory(directory.Path);
+        using var requests = new FakeWorkerRequestLog(directory.Path);
+        using var uiOpen = new FakeWorkerUiOpenProject(scenario);
+        using var statusClient = FakeWorkerClients.Create(McpAccessMode.Full, binding: new ProjectSessionBinding(scenario));
+        var status = await statusClient.GetProjectStatusAsync(scenario);
+        using var client = FakeWorkerClients.Create(McpAccessMode.Full, binding: new ProjectSessionBinding(scenario));
+
+        // Only PLC write methods are rewritten to NotSent; other domains keep their existing contract.
+        var result = await client.ListTagTablesAsync(plcName: null);
+
+        Assert.False(result.Success);
+        Assert.Equal(status.DispatchState, result.DispatchState);
+        Assert.NotEqual(WorkerDispatchState.NotSent, result.DispatchState);
+        Assert.Equal(status.IsPostOperationFailure, result.IsPostOperationFailure);
+        Assert.Equal(status.FailureCategory, result.FailureCategory);
+    }
+
     [Fact]
     public async Task UnboundSession_DirectStatusSuccess_DoesNotBindSession()
     {

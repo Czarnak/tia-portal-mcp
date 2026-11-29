@@ -112,9 +112,17 @@ public sealed class PlcWriteInvokerTests
         using var client = FakeWorkerClients.Create(McpAccessMode.Full, binding: binding);
         await FakeWorkerBinding.BindVerifiedAsync(client, binding, "echo");
 
-        var result = await new PlcWriteDomain(client).MutateAsync(request);
+        // Isolate request forwarding; domain execution-evidence admission is covered by PlcDirectApplyTests.
+        var result = await PlcWorkerInvoker.InvokeWriteAsync(client, request);
 
         Assert.True(result.Success, result.Error);
+        if (operation == "update_block_logic")
+        {
+            // The echo fixture supplies a real-shaped import outcome, still validated by the client.
+            Assert.NotNull(result.BlockImportOutcome);
+            Assert.Equal("success", result.BlockImportOutcome.ImportResultState);
+            Assert.True(result.BlockImportOutcome.TargetMutationCommitted);
+        }
         using var echoed = JsonDocument.Parse(result.Payload);
         Assert.Equal(Path.GetFullPath("echo"), echoed.RootElement.GetProperty("projectPath").GetString());
     }

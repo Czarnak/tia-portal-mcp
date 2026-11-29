@@ -16,6 +16,9 @@ public static class WorkerProtocol
         "typed-project-tree-selector",
         "typed-block-import-outcome-v1",
         "portal-process-listing-v1",
-        "portal-project-selection-v1"
+        "portal-project-selection-v1",
+        // PLC writes require typed execution evidence; a worker without it must fail the handshake
+        // before it can mutate, instead of every successful write becoming a late protocol_error.
+        "plc-write-execution-evidence-v1"
     };
 }

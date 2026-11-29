@@ -606,7 +606,7 @@ registered tool is now structured; the three batch tools were removed rather tha
 - `VciWritePayloadContract` validates success and carried failure outcomes with their bounded typed
   leaf-failure lists. Rejected evidence becomes `protocol_error` and is never echoed. VCI outcome
   evidence remains separate from conditional `failure.engineeringError` and can survive `portal_lost`.
-- Network/PLC/VCI reads use version `1.0`, HMI reads use `1.1`, PLC writes use `2.1`, and Network/HMI/VCI writes use `2.0`,
+- Network/PLC/VCI reads use version `1.0`, HMI reads use `1.1`, PLC writes use `3.0`, and Network/HMI/VCI writes use `2.0`,
   with warnings arrays and explicit nulls.
   `CanonicalWriteSafety`, token preview DTOs, `WriteSafetyService`, `WriteSafetyTooling`,
   `SafetyRead` and the legacy write audit are retired.
@@ -895,11 +895,11 @@ or Portal-attachment loss and never opens, retrieves, saves, closes or changes a
 
 `library_write` is an `IWriteDomain` (`LibraryWriteDomain`) on `Safety/Pipeline`. `LibraryWriteCatalog` validates 1-50 flat `LibraryWriteItem`s through `LibraryWriteMethods.Validate`; the 22 closed operations include global-library lifecycle, folders, master copies, eight type operations and two global metadata operations. There are 16 global mutation methods, 14 project mutation methods and two Observe plan methods (32 total); tool discovery remains 9/21/21. `LibrarySelectorRules` shares library, name/GUID type and number/GUID version selectors with `library_read`. The shared run mutates in caller order, stops at the first failure and never rolls back the batch or replays. Contracts remain write `2.0` and read `1.0`.
 
-Three hooks preserve the shared pipeline. `ConfirmsCall(items)` defaults to `ConfirmsEveryCall`, with library calls prompting once only for global-library lifecycle in read-write. `CapabilityOperations(items)` defaults to `[ToolName]`, with library items gated individually as `library_global_*` to `library_write` or `library_project_*` to standalone-only `library_project_write`; any unsupported item refuses the whole call before worker activity. `PlansBeforeApply(items)` defaults to true and returns false for libraries. Planning still runs for every dry run and prompting call. The hook is safe only for domains without acknowledge guards; other domains keep their existing planning behavior. See [ADR-0016](adr/0016-library-write-staging-and-lifecycle-prompt.md) and [ADR-0017](adr/0017-library-writes-apply-without-planning.md).
+Three hooks preserve the shared pipeline. `ConfirmsCall(items)` defaults to `ConfirmsEveryCall`, with library calls prompting once only for global-library lifecycle in read-write. `CapabilityOperations(items)` defaults to `[ToolName]`, with library items gated individually as `library_global_*` to `library_write` or `library_project_*` to standalone-only `library_project_write`; any unsupported item refuses the whole call before worker activity. `PlansBeforeApply(items)` defaults to true and returns false for libraries and PLC. Planning still runs for every dry run and prompting call. The hook is safe only for domains without acknowledge guards; other domains keep their existing planning behavior. See [ADR-0016](adr/0016-library-write-staging-and-lifecycle-prompt.md) and [ADR-0017](adr/0017-library-writes-apply-without-planning.md).
 
 `LibraryWritePlanner` makes one Observe plan call per item only when required. Planned calls can describe targets created earlier with `createdByItem`; a library created/opened/retrieved by a lifecycle item is used in a later prompting call. Unplanned apply returns `effects:[]`: each worker mutation resolves its target and runs tool-owned checks beside its native call, so later items can consume earlier creations. A collision or missing target fails that item after earlier mutations rather than blocking the whole call. `LibraryWriteTargets`, `LibraryWritePlanReader`, `LibraryWriter` and `LibraryTypeWriter` own resolution, preview evidence and mutation.
 
-`create_type` uses `ExclusiveAccess` and one project transaction to replace a plain FB, FC or PLC UDT with a linked library instance. It exports to operation-owned storage, deletes the source, calls `Types.CreateFromDocuments`, checks linkage and commits; failure rolls back the conversion. `create_type_version` resolves a project type through a PLC instance, compares its fresh export to the `plc_read` hash and stages SimaticML XML for `Versions.CreateFromDocuments` without a test-environment argument. `replaceInWork` controls native replacement. Release never creates/releases dependencies automatically. Release, set-default and synchronization report default changes and never restore the prior default. A compile-first workflow is recommended for library-placed PLC objects. Portal can require compilation for inconsistent instances, although current uncompiled-instance exports also succeeded; use a fresh content hash rather than inferring exportability from compilation state. Content updates use the library version route, because `plc_write` is not a type-instance edit path.
+`create_type` uses `ExclusiveAccess` and one project transaction to replace a plain FB, FC or PLC UDT with a linked library instance. It exports to operation-owned storage, deletes the source, calls `Types.CreateFromDocuments`, checks linkage and commits; failure rolls back the conversion. `create_type_version` resolves a project type through a PLC instance, compares its fresh export to the `plc_read` hash and stages SimaticML XML for `Versions.CreateFromDocuments` without a test-environment argument. `replaceInWork` controls native replacement. Release never creates/releases dependencies automatically. Release, set-default and synchronization report default changes and never restore the prior default. A compile-first workflow is recommended for library-placed PLC objects. Portal can require compilation for inconsistent instances, although current uncompiled-instance exports also succeeded; use a fresh content hash rather than inferring exportability from compilation state. Managed version changes use the library version workflow; direct `plc_write` replacements reach Portal and may remove library linkage.
 
 Global-library lifecycle is Portal-scope and has no worker-owned/borrowed distinction. Its existing binding lease already carries and rechecks the Portal process id. Library/type identities and conditional `type` details travel in typed success results and `LibraryWriteOutcomeInfo`; `PersistentWorkerTransport` validates raw `libraryWriteOutcome` before the permissive reader. `LibraryVerificationPolicy` derives keys from resolved library/folder/master-copy/type/version identities. `TrustedWriteVerifier` marks completed items `trusted` or `superseded`; it performs no additional native read-back. Type writers supply native receipt evidence separately. An attempted failure without outcome falls back conservatively to library-level supersession, except when it is a precondition refusal. Delete scans are preview/planned-call evidence; native apply decides deletion. Hazards, default behavior and verification scope are in the [library operations summary](SupportedOperations/LIBRARY_OPERATIONS_SUMMARY.md#writes-library_write).
 
@@ -1263,41 +1263,68 @@ cleanup and automatic opener replay remain absent.
 
 ### PLC writes (`plc_write`)
 
-`PlcWriteDomain` implements the guarded runner with `ConfirmsEveryCall=false` and only `block` and
-`info` guards (`PlcGuardDefinitions`), so no mode and no dry run elicits. Audit confirmation is
-`none` in read-write and `policy` in full. The principle is that TIA Portal is the authority on its
-own rejections: the host and worker do not re-implement name collisions, existing blocks, existing
-groups or tables, or the default tag table. `PlcWritePlanner` plans from ordinary read evidence,
-using only reads a kept guard or a target pre-flight needs: the tag inventory for PLC selection and tag, table and
-constant targets, a project-tree snapshot only for `delete_block`, `delete_block_group` and OB
-creates, and one export per content item. It applies earlier items to an in-call working state
-(identity overlay and `DependsOn` marking, no collision evaluation) and fires guards:
+`PlcWriteDomain` uses `ConfirmsEveryCall=false` and `PlansBeforeApply=false`. All 15 operations
+prepare and execute each current item without descriptive planning or replanning. Actual apply
+returns `effects:[]`; confirmation is `none` in read-write and `policy` in full. Request, access,
+binding, current target/owner, representation, fresh hash and cleanup protections remain. TIA
+Portal decides native semantics. See [ADR-0023](adr/0023-direct-plc-apply-with-execution-evidence.md).
 
-| Guard | Severity | Fires when |
+`PlcWritePlanner`/`PlcWorkingState` serve previews: read evidence, identity overlays, `DependsOn`,
+field changes, consequences and content diffs. Their descriptive guards are preview-only:
+
+| Preview guard | Severity | Evidence described |
 | --- | --- | --- |
-| `plc_state_unverifiable` | block | The PLC inventory is incomplete, the update or delete target or what a delete removes is unreadable, the user-constant value an update replaces is unreadable, or content cannot be exported |
-| `plc_ob_singleton_exists` | block | `create_block` creates an OB of a singleton event class whose number an OB already holds, or an earlier item in the call creates it; native duplicate OB82 imports were accepted and full compile failed |
-| `plc_deletes_block` | info | `delete_block` removes the block and its content |
-| `plc_deletes_group_contents` | info | `delete_block_group` removes every block and group inside it |
-| `plc_deletes_table_contents` | info | `delete_tag_table` removes its tags and user constants |
-| `plc_address_overlap` | info | The requested logical address is already used by another tag (exact string match) |
+| `plc_state_unverifiable` | block | Incomplete inventory, target, old-value, deletion or export evidence |
+| `plc_deletes_block` | info | Removed block/content |
+| `plc_deletes_group_contents` | info | Removed blocks/groups |
+| `plc_deletes_table_contents` | info | Removed tags/constants |
+| `plc_address_overlap` | info | An already-used logical address (exact string match) |
+| `plc_ob_singleton_number_held` | info | A singleton OB number already held by an existing or in-call OB |
 
-Native import, generation and deletion decide library-instance acceptance. Linked content replacements,
-resolved patches and InWork block/group deletions reach Portal after the ordinary target, owner and
-full-export hash checks. A completed replacement can remove library linkage; the Library type-version
-workflow remains available for managed version changes. Update-only targeting, patch admission,
-import/source cleanup and original fatal-error propagation remain in force. PLC calls still plan before
-execution. The [direct-native evidence](superpowers/acceptance/reports/2026-11-28-plc-native-write-behavior.md)
-has its own scope; public-candidate acceptance is separate.
+Actual apply collects no consequence inventory or old constant value merely to describe effects.
+Worker old-value/descendant readability gates are removed; inability to establish current selected
+target/owner uniqueness still fails the contract. Shared partial-write warnings remain.
 
-Singleton protection remains in the current guard set pending classification under [ADR-0021](adr/0021-native-evidence-before-write-guards.md).
-The [October 8 native spike](superpowers/acceptance/reports/2026-10-08-ob-creation-spike.md) T4a/T4b accepted
-duplicate OB82 creation and then failed full PLC compile. October 26 L6 stopped in the host guard;
-neither result establishes every singleton event class's native behavior.
+The singleton-OB host/worker vetoes are removed under
+[ADR-0021](adr/0021-native-evidence-before-write-guards.md). The
+[October 8 native spike](superpowers/acceptance/reports/2026-10-08-ob-creation-spike.md) T4b used
+`ImportOptions.None`, explicit OB82 and no `AutoNumber`: creation succeeded and full PLC compilation
+explicitly rejected multiplicity. October 9 L4 and October 26 L6 were host refusals, not native
+qualification. Singleton creation uses its base number even when occupied; non-singleton free-number
+selection remains. Creation retains block-only compilation, which does not detect that multiplicity.
+Preview therefore describes an occupied number with the informational `plc_ob_singleton_number_held`
+guard, and `PlcWriteDomain.Project` adds a static whole-PLC `compile_check` warning to every completed
+singleton OB creation, because apply reads no OB inventory. Other event classes remain outside the
+exact native evidence.
 
-Update and delete targets are resolved before the first mutation (`target_not_found` fails the whole
-call); creates are not, so a create into a missing parent group or folder fails at mutation. A
-Siemens `EngineeringTargetInvocationException` inside a mutation item that reaches `WorkerExecution`
+Native import/generation/deletion also decides linked-instance acceptance. A replacement can remove
+linkage; the Library type-version workflow remains available. Update-only targeting, patch admission,
+cleanup and already-classified fatal handling retain their contracts. The
+[raw matrix](superpowers/acceptance/reports/2026-11-28-plc-native-write-behavior.md) and
+[PR1 candidate report](superpowers/acceptance/reports/2026-11-28-plc-native-authority-candidate-verification.md)
+have their own source/scope boundaries and do not qualify direct-apply changes. Known block/type
+import-observation catches that can hide fatal loss remain a separate improvement-log follow-up.
+
+Current-item target/hash/anchor preparation refusals are non-throwing failed items in an `applied`
+batch (`success:false`, root `error:null`, MCP `isError:false`), even for the first item. The
+first failure stops the call; earlier changes remain and later items skip. Raw shape/access/initial
+binding denials stay pre-execution canonical root rejections.
+
+`PlcExecutionLedger` supplies verification identity and possible change independently of effects.
+Internal typed evidence carries actual canonical owner/target identity: existing resolution, native
+returned create identity and actual rename Name read-back, retaining before/after aliases. Mutation
+state starts `none`, becomes `possible` before the first mutating native boundary (temporary-source
+registration included) and never resets after cleanup. A genuine no-op can succeed with none.
+Missing/malformed Sent/Unknown evidence stays possible; confirmed pre-mutation/NotSent failures
+establish no dispatched mutation. Strict wire checks add no public result member or inspection RPC.
+When grounding a configured `--project` fails before a PLC write method
+(`PlcWriteExecutionMethods`, shared by worker evidence capture and the host), the host reports that
+original call as NotSent without post-operation failure: only the status read was dispatched. Other
+methods return the status read's result unchanged.
+The host requires worker capability `plc-write-execution-evidence-v1` during the handshake, so a
+worker that cannot supply this evidence is rejected before any engineering request is sent.
+
+A Siemens `EngineeringTargetInvocationException` inside a mutation item that reaches `WorkerExecution`
 becomes `engineering_rejected` with `engineeringError`; other Siemens engineering errors remain
 `worker_operation_failed` (see §6 on the worker mapping and §7a on the member). The item's failure is
 projected by the shared `WriteRun`, the audit keeps the actual statuses, and later items are
@@ -1341,19 +1368,24 @@ still compiles committed selectors unless the first failed item reports `portal_
 `skipped`. Existing cancellation gates can leave deferred imports uncompiled, requiring an explicit
 `compile_check`; no cancellation token, rollback or replay is added to the domain.
 
-Verification (`TrustedWriteVerifier` with `PlcVerificationPolicy`, PLC write contract `2.1`) reads back content only: `contentHash` for a
+Verification (`TrustedWriteVerifier` with `PlcVerificationPolicy`, PLC write contract `3.0`) reads back content only: `contentHash` for a
 content item (one re-export, whose hash cannot be predicted because the export carries a generated
 id), `trusted` for every other completed item, and `superseded` for an item a later item changed
-again or may have changed after an attempted failure; a failed non-content item has no entry and leaves final state unverified, requiring `plc_read`. The conservative supersede rule treats an unresolved
-`PLC/Name` content target as owned by any later same-name block item or any later group delete on
-that PLC.
+again or may have changed after an attempted failure; a failed non-content item has no entry and leaves final state unverified, requiring `plc_read`. Canonical execution keys match actual owner/path. After uncertain dispatch without identity,
+selector aliases, omitted owners and short paths retain conservative eligible-owner/name/subtree
+matching. Confirmed no-mutation refusals cannot supersede earlier success regardless of category.
 
-Content writes require `expectedContentHash`. The planner compares it with a fresh export in the
-write's format: a mismatch fails the call as `state_changed` at plan time, and the worker re-checks
-the hash immediately before import, failing the item with `state_changed` if the content changed
-in between. Content over the value budget (60,000 characters by default) is omitted from `plc_read`, has no hash, and
-cannot be written. A content preview may include a bounded `contentDiff` (40 excerpt lines and
-8,192 characters per side, 32,768 characters per call).
+Content writes require a valid same-format `expectedContentHash`. Full replacements retain the
+worker's fresh whole-export check immediately before import. Actual patch preparation checks a
+fresh export before anchors, then the worker checks again before mutation. A mismatch fails that
+ordered item with `state_changed`, leaving the prefix applied. Preview checks stay separate and
+its resolved content is never reused by apply. Oversized public read values can omit content/hash,
+but this delivery limit is not an editing limit: a valid hash from a complete same-format export,
+for example a larger-budget read, remains usable. No extra host export/size admission pass is added
+to replacements; execution never uses truncated content. Preview can include bounded `contentDiff`.
+
+`compile_check` remains direct, without descriptive planning or preview references. Compilation
+required within a content write retains its existing scope and outcome policy.
 
 `BlockBundleText` in Contracts owns bundle parsing and composition for both host and worker;
 worker adapters map format refusals to `validation_error` while preserving their messages.
@@ -1370,9 +1402,10 @@ PLC verification also compares resolved execution content with its existing none
 after shared compilation. `PlcVerificationPolicy` collects typed `PlcReadBackEvidence` by ordinal
 operation ID, then `PlcWriteVerification.From` joins it into conditional
 `verification.operations[].readBack` after the unchanged shared verifier completes. Patches use
-the resolved full candidate and format. Failed content attempts can expose current observations;
+the resolved full candidate and format. Failed content mutations that may have changed state can expose current observations;
 successful superseded items, previews, non-content items and unavailable/empty exports omit the
-field. No worker protocol, capability, Siemens call or shared verification contract is added.
+field. This comparison adds no Siemens call or public shared verification shape; the separate
+execution-evidence envelope remains internal.
 A mismatch leaves mutation status, verification success and the full-export `actual`/`contentHash`
 unchanged.
 
@@ -1384,9 +1417,9 @@ CRLF and lone CR to LF only. Side SHA-256 values are diagnostic selected-text ha
 concurrency hashes. Changed-span counts include unchanged intervening lines. Differences remain
 observational and can include compilation effects without proving import success or causation.
 
-One `PlcWriteDomain`-owned `PlcContentDiffBudget` passes through initial planning, late replanning
-and verification: 40 lines and 8,192 raw characters per side, 512 characters per line, 320 lines
-and 32,768 raw excerpt characters across the call. Spent allowance is not refunded. Generation
+One `PlcWriteDomain`-owned `PlcContentDiffBudget` bounds preview diffs or actual read-back: 40 lines and 8,192 raw characters per side, 512 characters per line, 320 lines
+and 32,768 raw excerpt characters across the call. Actual apply spends none on descriptive
+planning/replanning. Spent allowance is not refunded. Generation
 truncation keeps flags/counts/hashes and records excerpt omission counts and `budgetExhausted`
 without failing execution or verification. Equal text may report prior exhaustion with zero
 omissions.
@@ -1408,7 +1441,8 @@ are validated and authorized before binding, reads or normalization. A patch sup
 selector, expected hash, optional format (XML by default) and nonempty `edits` containing required
 `oldText`/`newText` strings. Types retain full-document writes.
 
-The planner checks the whole fresh served-export hash before resolving anchors. For XML it selects
+Preview planning and actual per-item patch preparation independently check the whole fresh
+served-export hash before resolving anchors. For XML it selects
 the authoritative `.xml` document through the shared `BlockBundleText` parser and resolves to
 XML-only content, while companions and separator bytes remain protected by the hash. Source uses
 the whole export. `PlcBlockLogicPatch` matches unique, non-overlapping original spans with CRLF/LF
@@ -1417,25 +1451,21 @@ matched span or original starting line, and rejects introduced bundle delimiter 
 replacement text is valid. It introduces no translation, working copy, export format or worker
 method.
 
-Successful resolution creates one internal `update_block_logic` request with explicit format,
-resolved full content, original selector/hash and no edits. A `PlcWriteDomain` instance owns the
-per-call map from public operation IDs to execution requests. Working-state resolution/apply,
-content diff, worker invocation, typed payload decoding and verification all consume that same
-normalized request; public effects, batch operation names and `WriteRun.Items` retain the original
-patch. The planner reuses its export for the existing diff path, so XML-only diff hashes describe
-the XML part while the precondition protects the whole bundle. It does not publicly revalidate
-normalized content as a full-replacement request, since an allowed deletion can produce empty
-content that the importer itself may reject.
+Successful actual preparation creates one internal `update_block_logic` request with explicit
+format, full resolved content, original selector/hash and no edits. Invocation, typed decoding,
+compilation tracking, verification and resolved audit input use it; public operation names and
+`WriteRun.Items` retain the patch. Preview resolution/diffs remain separate. Allowed empty
+replacements are not revalidated as public full replacements: Portal may reject the document.
+A host preparation refusal is a NotSent/none failed item with no resolved audit input or read-back,
+stopping the call and preserving the prefix. A dispatched worker refusal with valid `none` evidence
+(for example a stale content hash) likewise enters neither supersession nor content read-back;
+only successes and possible mutations become verification items.
 
-Initial patch-resolution failure rejects the whole plan before mutation. Existing dependency
-tracking remains: dependent patches re-export and replace their mapped execution request at late
-replan, clearing any earlier resolution before a failed replan; independent items are not made
-dependent. A late replan or worker recheck failure can leave prior items applied. Creating a block
-and patching it in the same call is refused. The existing importer, separate compile evidence,
-verification hashes, stop-on-first-failure behavior and no-replay policy remain in force.
-
-Later items may use objects created earlier in the same call; such items carry `DependsOn` and are
-re-planned just before their own mutation; the runner does not re-plan independent items. `PlcWritePayloadBudget`
+Pure request validation retains create-then-content-update refusal and existing short/root path
+normalization. An additional alias-equivalent earlier creation discovered during preparation is
+refused at that item without a whole-batch inventory. Later items otherwise use current state and
+earlier creations without `DependsOn` replanning. The importer, separate compile evidence, hashes
+and no-replay policy retain their contracts. `PlcWritePayloadBudget`
 applies the configured value and document budgets (60,000/180,000 by default) and omits whole values.
 Worker resolution uses `PlcSoftwareLocator.FindUnique`, which considers every PLC including grouped
 devices and fails `target_ambiguous` on several matches; the shared target resolvers make
@@ -1468,11 +1498,12 @@ can make root `success` false while execution statuses and verification truth re
 `IWriteDomain<TItem, TEffect, TVerification, TResponse>` supplies validation, target planning, guard
 evaluation, the mutation, verification, and the response shape. Planning runs for previews,
 prompting calls, or a domain whose `PlansBeforeApply(items)` returns true (the default).
-Library apply opts out; its checks run next to native mutation and its response has no planned effects.
+Library and PLC apply opt out; checks run next to current work and responses have no planned effects.
 
 `TrustedWriteVerifier<TItem>` shares the completion/supersedence algorithm for PLC, Network, HMI, VCI and Library.
-`IWriteVerificationPolicy<TItem>` supplies object keys, the read tool and any domain read-back.
-A successful item is `superseded` by a later attempted item's equal key or container key unless
+`IWriteVerificationPolicy<TItem>` supplies object keys, the read tool, read-back and
+`MayHaveChanged(item,outcome)`. Its default retains the category/result rule below; PLC uses its
+execution ledger. A successful item is `superseded` by a later attempted item's equal key or container key unless
 that later failure was a precondition refusal with no result. A non-null failed-item result keeps
 the possibility of mutation even for a normally precondition-only category such as `target_not_found`
 (the HMI R1 case). Such a failure, or a later `engineering_rejected`, can supersede an earlier item;
@@ -1482,8 +1513,8 @@ are `trusted`, and failed items without one have no entry. Skipped items have no
 `WriteVerification` contains `{success,operations,omission}` with per-entry
 `{operationId,success,check,expected,actual,message}`; success is the conjunction of entries.
 
-`PlcVerificationPolicy` retains the existing object/container keys and content re-export hash
-read-back. `PlcWriteDomain` maps shared `contentHash` entries back to its unchanged public content
+`PlcVerificationPolicy` uses execution-derived object/container keys and retains content re-export
+hash read-back, excluding confirmed preparation/no-dispatch failures. `PlcWriteDomain` maps shared `contentHash` entries back to its unchanged public content
 hash members. `NetworkVerificationPolicy` has no read-back. Its configure key includes the
 case-normalized device name, interface path names/positions and ordinal raw node ID; optional type
 evidence does not change identity. Update/delete share the ordinal subnet key; a create has no
@@ -1502,15 +1533,18 @@ Pipeline stages, in order:
    Input JSON cannot select that strategy. Stale revisions and continuity failures deny the call.
 3. **Lease.** Everything that follows, including the audit append, runs in `RunUnderLeaseAsync`
    under the pinned snapshot; a refused lease is `binding_conflict`.
-4. **Plan.** `PlanAsync` returns one `ItemPlan` (effect, optional `DependsOn`, checked
+4. **Plan when required.** Previews, prompting calls and domains without an apply opt-out call
+   `PlanAsync`, which returns one `ItemPlan` (effect, optional `DependsOn`, checked
    preconditions) per item, or fails the call (`target_not_found`, `target_ambiguous`, and so on).
-   A count mismatch is a programming error and throws.
+   A count mismatch is a programming error and throws. Nonprompting PLC/Library apply skips
+   descriptive planning and its guard evaluation.
 5. **Guards and confirmation.** `EvaluateGuards` is pure. A `dryRun` stops as `phase: preview`
    without mutation or elicitation and reports guards even when they would block an actual call.
    Block guards refuse without prompting. Read-write lifecycle asks once for every actual call;
    full uses policy without server elicitation. After an accepted prompt, re-plan and re-evaluate
    under the same binding lease before dispatch: the TIA UI can edit while the prompt is visible.
-6. **Mutate** sequentially. The first item that does not succeed stops the call; later items are
+6. **Prepare/mutate** sequentially. PLC prepares the current item; Library keeps adjacent native
+   checks. The first item that does not succeed stops the call; later items are
    `skipped`. A domain that declares `DependsOn` re-plans that item just before its own mutation;
    HMI plans declare no dependencies and use their initial caller-order simulation; VCI leaves later
    same-workspace items unplanned and declares no `DependsOn`.
@@ -1534,13 +1568,13 @@ guard acknowledgement is null. See the [seven lifecycle guards](SupportedOperati
 
 #### Dependent items
 
-Every item is planned and every guard evaluated before the first mutation. An item planned with
+For a call that plans, its descriptive items/guards are resolved before mutation. An item planned with
 `DependsOn` is re-planned just before its own mutation, against state the earlier items changed.
 `DecideLate` judges re-planned guards: any `block` guard stops the item with `guard_blocked`.
 In read-write a newly discovered acknowledge-severity guard not covered by initial client
 acceptance also stops the item; full satisfies that severity by policy. Lifecycle calls are
-single-item; `plc_write` uses this mechanism for items that depend on objects created earlier in
-the call. A re-planned guard identical to one already reported for the item is reported once.
+single-item. PLC actual apply instead resolves each current item after earlier mutations; preview
+`DependsOn` remains descriptive. A re-planned guard identical to one already reported is reported once.
 HMI simulates in-call dependencies during initial planning and does not enter this re-plan path.
 VCI also stays out of this path: only the first item per workspace is planned, and dependents
 execute without their own inventory or evidence guards.
@@ -1551,11 +1585,14 @@ There is no rollback. In a multi-item call, the failed item that was attempted c
 `partial_write_no_rollback` guard and warning (`WriteExecution.PartialWriteMessage`). An item that
 stopped the call before its own mutation (a failed re-plan or late guard) gets a separate "not
 mutated" warning that says only earlier items stay applied. A single-item call and a first-item
-failure before mutation add neither.
+failure before mutation add neither. `IWriteDomain.MayHaveMutated(item,result)` can supply explicit
+execution evidence; its null default preserves the old category/projected-outcome rule for other
+domains. PLC evidence takes precedence over that heuristic; unexpected exceptions retain the
+conservative pre-await mutation mark.
 
 #### Audit stream
 
-Every call, in every phase, appends exactly one record to `writes-yyyy-MM-dd.jsonl` (UTC date,
+Every entered guarded call, in every phase, appends exactly one record to `writes-yyyy-MM-dd.jsonl` (UTC date,
 UTF-8 without a BOM). The legacy write audit stream was retired. The record has
 `recordKind: "write"` and `recordVersion: 2`, and holds the tool, contract version, access mode,
 project path, the pinned binding, the requested operations, the phase, the response text and its
@@ -1574,7 +1611,7 @@ and edits. Immediately before invoking the worker, the domain captures the exact
 `update_block_logic` request selected for that attempt, including content, explicit format, selector
 and original hash. This input remains recorded for worker rejection, transport failure and
 `NotSent` dispatch evidence; it is not evidence that dispatch or application occurred. Previews,
-pre-mutation denials, skipped items and failed late replans have no resolved member. The audit
+host preparation refusals before invocation and skipped items have no resolved member. The audit
 input is not abbreviated or budgeted by the public-response limits.
 
 An exception after the lease starts is audited as an `error` record and then rethrown unchanged.
@@ -1588,17 +1625,19 @@ again. A failed append is reported on stderr and never hides the write result.
 
 #### Content hash
 
-`plc_read` returns `contentHash` on each succeeded `get_block_content` and `get_type_content` read:
-`xml:sha256:<hex>` or `source:sha256:<hex>` over the exact served text
-(`ContentHashes.Compute`). It is an explicit `null` on `withDependencies` reads, and a result over the
-configured value budget is omitted whole, so no hash is reported for it. `plc_write`
-compares an expected hash with a fresh read through `ContentHashes.Check` (hashing is shared with
-the worker through Contracts `ContentHashRules`): a malformed hash or a
-format that differs from the write's format is `validation_error`, content that no longer matches
-is `state_changed`, and the comparison is recorded as a `contentHash` precondition.
-For XML block patches the hash covers the whole served bundle, including companions and separator
-bytes, even though resolution and the requested diff operate only on its `.xml` part. Patches
-still need a hash-bearing eligible read in the same format; they cannot write an omitted export.
+`plc_read` returns `contentHash` on complete succeeded content values: `xml:sha256:<hex>` or
+`source:sha256:<hex>` over exact served text (`ContentHashes.Compute`). It is null for
+`withDependencies`; oversized values are omitted whole and supply no hash in that response. This
+delivery limit does not prohibit a write with a valid hash from a complete same-format export.
+
+Actual replacement checks the fresh worker export through Contracts `ContentHashRules`; patch
+preparation also checks its fresh export before anchors. Malformed/wrong-format hashes are
+`validation_error`; mismatches are `state_changed`. An empty fresh export is unavailable concurrency
+evidence and fails `worker_operation_failed` before import, even when its empty-text hash matches.
+Expected current-state preparation refusals
+fail that ordered item; public request validation still precedes execution. XML patch hashes protect
+the whole bundle, including companions/separators, while anchors/preview diffs address its
+authoritative XML. Submitted replacement content cannot predict the next export hash.
 
 ## 9. Diagnostics
 

@@ -4,6 +4,7 @@ using TiaMcpServer.Contracts.Block;
 using TiaMcpServer.Contracts.Worker;
 using TiaMcpServer.Contracts.Vci;
 using TiaMcpServer.Contracts.Library;
+using TiaMcpServer.Contracts.Plc;
 
 namespace TiaMcpServer.Worker;
 
@@ -43,6 +44,9 @@ public sealed record WorkerCallResult(
 
     /// <summary>Typed update_block_logic evidence; absent for unrelated calls.</summary>
     public BlockImportOutcomeInfo? BlockImportOutcome { get; init; }
+
+    /// <summary>Internal canonical target and conservative mutation provenance for a PLC call.</summary>
+    public PlcWriteExecutionInfo? PlcWriteExecution { get; init; }
 
     /// <summary>The Siemens exception behind a worker failure; absent for host-side failures.</summary>
     public EngineeringErrorInfo? EngineeringError { get; init; }

@@ -18,6 +18,7 @@ using TiaMcpServer.OpennessWorker.Openness.Infrastructure;
 using TiaMcpServer.OpennessWorker.Openness.Library;
 using TiaMcpServer.OpennessWorker.Openness.Multiuser;
 using TiaMcpServer.OpennessWorker.Openness.Network;
+using TiaMcpServer.OpennessWorker.Openness.Plc;
 using TiaMcpServer.OpennessWorker.Openness.Project;
 using TiaMcpServer.OpennessWorker.Openness.Vci;
 using TiaMcpServer.OpennessWorker.Worker;
@@ -108,6 +109,12 @@ internal static partial class Program
 
     private static WorkerResponse HandleLine(string line)
     {
+        using var execution = new PlcWriteExecutionScope();
+        return execution.Complete(HandleLineCore(line, execution));
+    }
+
+    private static WorkerResponse HandleLineCore(string line, PlcWriteExecutionScope execution)
+    {
         try
         {
             var request = JsonSerializer.Deserialize<WorkerRequest>(line, WorkerJson.Envelope);
@@ -115,6 +122,8 @@ internal static partial class Program
             {
                 throw new WorkerOperationException(WorkerFailureCategories.ValidationError, "Worker request was empty.");
             }
+
+            execution.EnableMethod(request.Method);
 
             // Protocol compatibility is established before authorization, Attach(), or any
             // Siemens API call. This prevents a stale same-major worker from performing a

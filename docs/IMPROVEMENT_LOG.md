@@ -389,19 +389,18 @@ blocks it. Known limits are also listed in the
   PLC guard is acknowledge-level today, so `plc_write` is unaffected.
 - **plc_write review minors (Tasks 1–8),** one line each:
   - `PlcSoftwareLocator` keeps two near-identical device walkers and a duplicated name filter.
-  - `RequireReadableValue`'s `EngineeringException` branch and nested system-block group recursion are untested.
-  - No behavioural test drives `BlockImporter`/`PlcTypeImporter` into a hash mismatch; the `IndexOf` source-order contracts are brittle.
+  - Nested system-block group recursion remains a qualification gap; the old-value readability gate is removed from actual apply.
+  - Behavioural stale-hash tests cover importer routes; replace the remaining brittle `IndexOf` source-order contracts where they add no distinct guarantee.
   - Duplicated "No block exists at…" message; the XML path resolves the target twice.
-  - `PlcTypeTargetResolver` throw sites are covered only by a source contract.
   - `blockImportOutcome` on failures sits outside the document-budget drop order.
   - `ConditionalMemberRegisterTests` scans one host type by hand.
-  - `Apply` re-runs `Resolve` (double resolution per item); `RequireTable` is called twice in one case.
+  - Preview working-state `Apply` re-runs `Resolve`; actual direct apply no longer uses that simulation. Review remaining duplicate target lookup separately.
   - The `"Type"` kind is a string literal instead of a `PlcNameRules` constant.
   - The `StaleContentHash` test's "before any write" assertion can never fail.
-  - `HiddenAt` is over-conservative: a skipped sibling makes a miss in a fully read group unverifiable (block, never a wrong not-found).
+  - Preview `HiddenAt` is conservative: a skipped sibling can make a miss in a fully read group unverifiable. This descriptive inventory gate no longer vetoes actual apply.
   - Effect-presentation omission reason is ambiguous (diff versus whole effect).
   - The `uiOpen` list was not edited for the `plc_write` probes (default branch used).
-  - Rename `Start`→`Go` then create `Start` supersedes the rename on the shared key, so `Go` is never verified; verifier and planner supersession keys differ.
+  - Revisit rename `Start`→`Go` then create `Start` against execution-derived identity/alias keys. The original supersession observation used planned keys; it is not proof of current behavior.
   - `WorkerTransportFailureGuidanceTests` rows for retired names only test the unknown-operation path.
 
 ## Open: plc_write native rejections follow-ups (2026-10-26)
@@ -431,12 +430,17 @@ and its [live verification](superpowers/acceptance/reports/2026-10-26-plc-write-
 - **`engineeringError` bounds are silent.** `WorkerExecution.Describe` cuts a message at 4,000
   characters and the inner chain at 8 entries without a marker, which contradicts "verbatim". Drop the
   caps or add a truncation marker.
-- **Classify the retained singleton-OB guard under the native-evidence policy.** This PLC change leaves
-  `plc_ob_singleton_exists` for the next standardization step. The
-  [October 8 native spike](superpowers/acceptance/reports/2026-10-08-ob-creation-spike.md) T4a/T4b accepted
-  duplicate DiagnosticErrorInterrupt OB82 imports and then failed full PLC compile. October 26 L6 stopped
-  in the host guard and is not native rejection evidence. Reuse the existing evidence for classification;
-  untested event classes alone do not justify a block under [ADR-0021](adr/0021-native-evidence-before-write-guards.md).
+- **Singleton-OB native scope remains limited.** The host/worker veto is removed by
+  [ADR-0023](adr/0023-direct-plc-apply-with-execution-evidence.md), applying the
+  [ADR-0021](adr/0021-native-evidence-before-write-guards.md) policy to existing evidence. The
+  [October 8 spike](superpowers/acceptance/reports/2026-10-08-ob-creation-spike.md) T4b imported occupied
+  DiagnosticErrorInterrupt OB82 with `ImportOptions.None` and no `AutoNumber`; creation succeeded,
+  followed by an explicit full-PLC multiplicity error. October 9 L4 and October 26 L6 were host
+  refusals. Other event classes and containers are not exhaustively qualified; that uncertainty
+  does not justify a block. Block creation still compiles only the created block, so it does not
+  detect the demonstrated multiplicity; preview informs with `plc_ob_singleton_number_held` and
+  completed singleton creations warn to run a whole-PLC `compile_check`. Candidate direct-apply acceptance remains separate from
+  this native policy evidence.
 - **Namespace coverage remains scoped.** Additional probes cover cross-table tag creation, a constant against an existing tag, a tag against an FC and child-folder tag-table creation against an existing root-table name. Cross-group block duplicates, the reverse cross-kind directions and arbitrary pairs of child
   folders remain unverified; do not generalize those four rejection cases.
 - **`update_tag` partial application (review finding, not exercised live).** An unsupported external-access flag can fail mid-update, after a

@@ -1,4 +1,5 @@
 using TiaMcpServer.OperationBatches;
+using TiaMcpServer.Contracts.Worker;
 
 namespace TiaMcpServer.Safety.Pipeline;
 
@@ -21,5 +22,9 @@ public interface IWriteVerificationPolicy<TItem> where TItem : IOperationBatchIt
     /// <summary>Normalized keys the item owns (asLater:false) or offers to later items (asLater:true); newline-joined segments, container prefixes member.</summary>
     IReadOnlyList<string> ObjectKeys(TItem item, bool asLater);
     bool HasReadBack(TItem item);
+    /// <summary>Whether this outcome can supersede an earlier item on the same object.</summary>
+    bool MayHaveChanged(TItem item, StructuredOperationItem outcome)
+        => outcome.Result is not null || outcome.Failure is not { } failure
+            || !WorkerFailureCategories.IsPreconditionRefusal(failure.Category);
     Task<WriteOperationVerification> ReadBackAsync(TItem item, StructuredOperationFailure? failure);
 }

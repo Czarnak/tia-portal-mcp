@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
 using TiaMcpServer.Diagnostics;
+using TiaMcpServer.Contracts.Plc;
 using TiaMcpServer.Contracts.Project;
 using TiaMcpServer.Contracts.Safety;
 using TiaMcpServer.Contracts.Worker;
@@ -80,8 +81,15 @@ public partial class OpennessWorkerClient
             !string.Equals(method, "get_project_status", StringComparison.Ordinal) &&
             await GroundConfiguredProjectAsync().ConfigureAwait(false) is { } verification)
         {
-            return method == "update_block_logic"
-                ? verification with { DispatchState = WorkerDispatchState.NotSent }
+            // The status read was dispatched, but the originally requested call was not. PLC write
+            // provenance needs that distinction to prove no mutation; other domains keep the status
+            // read's result unchanged so their public rejection/failure contracts stay as they were.
+            return PlcWriteExecutionMethods.Contains(method)
+                ? verification with
+                {
+                    DispatchState = WorkerDispatchState.NotSent,
+                    IsPostOperationFailure = false,
+                }
                 : verification;
         }
 
@@ -197,6 +205,7 @@ public partial class OpennessWorkerClient
                     VciWriteOutcome = response.VciWriteOutcome,
                     LibraryWriteOutcome = response.LibraryWriteOutcome,
                     BlockImportOutcome = response.BlockImportOutcome,
+                    PlcWriteExecution = response.PlcWriteExecution,
                     DispatchState = WorkerDispatchState.Sent
                 };
             }
@@ -218,6 +227,7 @@ public partial class OpennessWorkerClient
                 VciWriteOutcome = response.VciWriteOutcome,
                 LibraryWriteOutcome = response.LibraryWriteOutcome,
                 BlockImportOutcome = response.BlockImportOutcome,
+                PlcWriteExecution = response.PlcWriteExecution,
                 DispatchState = WorkerDispatchState.Sent
             };
             if ((failureCategory is WorkerFailureCategories.BindingConflict or WorkerFailureCategories.PortalLost)

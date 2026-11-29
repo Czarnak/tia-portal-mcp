@@ -6,8 +6,8 @@ public static class PlcContractVersion
     public const string Current = "1.0";
 }
 
-/// <summary>Version of the plc_write JSON contract; 2.1 adds block text patches and shared source compilation.</summary>
+/// <summary>Version of plc_write; 3.0 separates descriptive preview from ordered direct execution.</summary>
 public static class PlcWriteContractVersion
 {
-    public const string Current = "2.1";
+    public const string Current = "3.0";
 }

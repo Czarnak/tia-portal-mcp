@@ -33,6 +33,7 @@ internal sealed class WriteRun<TItem, TEffect, TVerification, TResponse>
     private readonly ItemPlan<TEffect>?[] _plans;
     private readonly StructuredOperationItem?[] _outcomes;
     private readonly bool[] _mutated;
+    private readonly bool?[] _mutationEvidence;
     private readonly long?[] _durations;
     private ProjectBindingSnapshot _binding;
     private StructuredOperationBatch? _batch;
@@ -70,6 +71,7 @@ internal sealed class WriteRun<TItem, TEffect, TVerification, TResponse>
         _plans = new ItemPlan<TEffect>?[count];
         _outcomes = new StructuredOperationItem?[count];
         _mutated = new bool[count];
+        _mutationEvidence = new bool?[count];
         _durations = new long?[count];
     }
 
@@ -419,6 +421,7 @@ internal sealed class WriteRun<TItem, TEffect, TVerification, TResponse>
         _cancellationToken.ThrowIfCancellationRequested();
         _mutated[index] = true;
         var result = await _domain.MutateAsync(item).ConfigureAwait(false);
+        _mutationEvidence[index] = _domain.MayHaveMutated(item, result);
         return WithEngineeringError(_domain.Project(item, result), result);
     }
 
@@ -468,9 +471,9 @@ internal sealed class WriteRun<TItem, TEffect, TVerification, TResponse>
     {
         var index = items.FindIndex(
             item => string.Equals(item.Status, OperationBatchStatus.Failed, StringComparison.Ordinal));
-        var mutated = index >= 0 && _mutated[index]
-            && (items[index].Result is not null
-                || !WorkerFailureCategories.IsPreconditionRefusal(items[index].Failure?.Category));
+        var mutated = index >= 0 && (_mutationEvidence[index]
+            ?? (_mutated[index] && (items[index].Result is not null
+                || !WorkerFailureCategories.IsPreconditionRefusal(items[index].Failure?.Category))));
         var message = items.Count < 2 || index < 0 ? null
             : mutated ? WriteExecution.PartialWriteMessage
             : index > 0 ? WriteExecution.PartialWriteNotMutatedMessage
