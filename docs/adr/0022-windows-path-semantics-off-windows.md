@@ -56,5 +56,5 @@ Rejected alternatives:
 
 ## Evidence
 
-- Spec, plan and Linux run records were working files of the pull request that introduced this
-  decision on branch `feat/linux-test-support`; they are removed before merge.
+- Spec, plan and Linux run records: PR #246, commits `b572dda` (spec), `cf050ea` (plan) and
+  `c530a98` (final Linux run record); removed from the tree before merge.
