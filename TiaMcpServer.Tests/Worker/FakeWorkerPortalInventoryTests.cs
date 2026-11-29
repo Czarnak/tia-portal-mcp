@@ -1,3 +1,4 @@
+using TiaMcpServer.Contracts.Paths;
 using System.Text.Json;
 using TiaMcpServer.Contracts.Diagnostics;
 using TiaMcpServer.Contracts.Json;
@@ -180,7 +181,7 @@ public sealed class FakeWorkerPortalInventoryTests
     public async Task OpenReplacement_UsesOpenedProjectModifiedStateForStatusAndDetach(
         bool sourceModified, string openedFile, bool openedModified)
     {
-        var opened = Path.Combine(@"C:\Fixture", openedFile);
+        var opened = WindowsPath.Combine(@"C:\Fixture", openedFile);
         using var ui = new FakeWorkerUiOpenProject(Source);
         using var portals = new FakeWorkerPortals(new(200, Source, false, Modified: sourceModified), new(900, Target));
         using var transport = new PersistentWorkerTransport(FakeWorkerLocator.Locate(),
@@ -298,7 +299,7 @@ public sealed class FakeWorkerPortalInventoryTests
     [InlineData("portal-switch-crash.ap21", false)]
     public async Task Select_TransportFailureScenario_InterruptsResponse(string file, bool timeout)
     {
-        var target = Path.Combine(@"C:\Fixture", file);
+        var target = WindowsPath.Combine(@"C:\Fixture", file);
         using var ui = new FakeWorkerUiOpenProject(Source);
         using var portals = new FakeWorkerPortals(new(200, Source), new(900, target));
         using var transport = CreateTransport();

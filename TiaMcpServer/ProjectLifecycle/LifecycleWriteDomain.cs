@@ -1,3 +1,4 @@
+using TiaMcpServer.Contracts.Paths;
 using System.Text.Json;
 using TiaMcpServer.Json;
 using TiaMcpServer.OperationBatches;
@@ -70,9 +71,9 @@ public sealed class LifecycleWriteDomain(OpennessWorkerClient workerClient, Life
             {
                 case "open_project":
                     if (string.IsNullOrWhiteSpace(item.ProjectPath)) return Invalid("Project path is required.");
-                    if (!Path.IsPathFullyQualified(item.ProjectPath))
+                    if (!WindowsPath.IsPathFullyQualified(item.ProjectPath))
                         return Invalid("ProjectPath must be an absolute path.");
-                    if (Path.GetExtension(item.ProjectPath) is { } extension
+                    if (WindowsPath.GetExtension(item.ProjectPath) is { } extension
                         && !string.Equals(extension, ".ap21", StringComparison.OrdinalIgnoreCase)
                         && !string.Equals(extension, ".als21", StringComparison.OrdinalIgnoreCase))
                         return Invalid("Only an existing .ap21 or .als21 file can be opened.");
@@ -118,8 +119,8 @@ public sealed class LifecycleWriteDomain(OpennessWorkerClient workerClient, Life
         string? destinationPath = item.Operation == "open_project" ? ProjectPathNormalization.Canonicalize(item.ProjectPath) : null;
         string? destinationDirectory = item.Operation switch
         {
-            "create_project" => Path.GetFullPath(Path.Combine(item.ProjectDirectory!, item.ProjectName!)),
-            "save_project_as" => Path.GetFullPath(Path.Combine(item.TargetDirectory!, item.TargetName!)),
+            "create_project" => WindowsPath.GetFullPath(WindowsPath.Combine(item.ProjectDirectory!, item.ProjectName!)),
+            "save_project_as" => WindowsPath.GetFullPath(WindowsPath.Combine(item.TargetDirectory!, item.TargetName!)),
             _ => null
         };
 
@@ -163,7 +164,7 @@ public sealed class LifecycleWriteDomain(OpennessWorkerClient workerClient, Life
             item.Operation is "open_project" or "create_project" or "save_project_as",
             destinationDirectory is not null && (Directory.Exists(destinationDirectory) || File.Exists(destinationDirectory)),
             item.Operation == "archive_project" ? archiveMode : null,
-            item.Operation == "archive_project" ? Path.GetFullPath(Path.Combine(item.ArchiveDirectory!,
+            item.Operation == "archive_project" ? WindowsPath.GetFullPath(WindowsPath.Combine(item.ArchiveDirectory!,
                 ArchiveModeNames.EnsureArchiveExtension(item.ArchiveName!, archiveMode))) : null,
             sourceContext);
         _planned = effect;
@@ -236,14 +237,14 @@ public sealed class LifecycleWriteDomain(OpennessWorkerClient workerClient, Life
             {
                 var expected = item.Operation switch
                 {
-                    "open_project" when string.Equals(Path.GetExtension(_planned!.DestinationProjectPath),
+                    "open_project" when string.Equals(WindowsPath.GetExtension(_planned!.DestinationProjectPath),
                         ".als21", StringComparison.OrdinalIgnoreCase) => null,
                     "open_project" => _planned!.DestinationProjectPath,
                     "save_project" or "archive_project" or "close_project" => _planned!.SourceProjectPath,
                     _ => workerClient.BindingSnapshot.ProjectPath
                 };
                 var payload = LifecyclePayloadContract.Decode(result, item.Operation, expected, _planned!.DestinationDirectory);
-                if (item.Operation == "open_project" && string.Equals(Path.GetExtension(item.ProjectPath),
+                if (item.Operation == "open_project" && string.Equals(WindowsPath.GetExtension(item.ProjectPath),
                         ".als21", StringComparison.OrdinalIgnoreCase)
                     && (!LifecyclePayloadContract.SamePath(payload.Project?.Context?.SessionContainerPath, item.ProjectPath)
                         || payload.Project?.Context?.OpenedByWorker != true))
@@ -401,9 +402,9 @@ public sealed class LifecycleWriteDomain(OpennessWorkerClient workerClient, Life
                 "The complete lifecycle value was omitted. Read current project status; inspect filesystem artifacts before deciding whether to retry the mutation.")
         };
 
-    private static bool ValidDirectory(string? path) => path is not null && Path.IsPathFullyQualified(path) && Directory.Exists(path);
+    private static bool ValidDirectory(string? path) => path is not null && WindowsPath.IsPathFullyQualified(path) && Directory.Exists(path);
     private static bool ValidName(string? name) => !string.IsNullOrWhiteSpace(name) && name is not "." and not ".."
-        && name.IndexOfAny(Path.GetInvalidFileNameChars()) < 0 && !name.EndsWith(' ') && !name.EndsWith('.');
+        && name.IndexOfAny(WindowsPath.GetInvalidFileNameChars()) < 0 && !name.EndsWith(' ') && !name.EndsWith('.');
     private static WriteValidation Invalid(string message) => WriteValidation.Invalid(WorkerFailureCategories.ValidationError, message);
     private static WritePlan<LifecycleEffects> FailedPlan(WorkerCallResult result) => WritePlan<LifecycleEffects>.Fail(
         result.FailureCategory ?? WorkerFailureCategories.ProtocolError, result.Error ?? "The lifecycle state probe failed.");

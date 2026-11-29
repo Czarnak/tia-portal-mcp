@@ -1,3 +1,4 @@
+using TiaMcpServer.Contracts.Paths;
 using Siemens.Engineering;
 using Siemens.Engineering.HW;
 using Siemens.Engineering.HW.Features;
@@ -336,7 +337,7 @@ public sealed class LibraryWriterTests
         var item = Item("archive_global");
         item.Directory = @"C:\Output";
         item.Name = name;
-        Assert.Equal(Path.Combine(@"C:\Output", expected), Write(item).ArchivePath);
+        Assert.Equal(WindowsPath.Combine(@"C:\Output", expected), Write(item).ArchivePath);
         Assert.Equal(1, calls);
     }
 

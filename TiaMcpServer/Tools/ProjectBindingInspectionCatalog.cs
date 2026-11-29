@@ -1,3 +1,4 @@
+using TiaMcpServer.Contracts.Paths;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using TiaMcpServer.Json;
@@ -36,8 +37,8 @@ internal static class ProjectBindingInspectionCatalog
             if (arguments.TryGetValue("portalProcessId", out var bindProcess)
                 && (bindProcess.ValueKind != JsonValueKind.Number || !bindProcess.TryGetInt32(out var id) || id <= 0)) return false;
             if (!arguments.TryGetValue("projectPath", out var path) || path.ValueKind == JsonValueKind.Null) return true;
-            return path.ValueKind == JsonValueKind.String && Path.IsPathFullyQualified(path.GetString()!)
-                && Path.GetExtension(path.GetString()) is { } extension
+            return path.ValueKind == JsonValueKind.String && WindowsPath.IsPathFullyQualified(path.GetString()!)
+                && WindowsPath.GetExtension(path.GetString()) is { } extension
                 && (string.Equals(extension, ".ap21", StringComparison.OrdinalIgnoreCase)
                     || string.Equals(extension, ".amc21", StringComparison.OrdinalIgnoreCase));
         }

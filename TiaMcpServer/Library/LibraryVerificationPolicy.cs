@@ -1,3 +1,4 @@
+using TiaMcpServer.Contracts.Paths;
 using TiaMcpServer.Contracts.Library;
 using TiaMcpServer.Json;
 using TiaMcpServer.OperationBatches;
@@ -73,7 +74,7 @@ public sealed class LibraryVerificationPolicy(IReadOnlyDictionary<string, Librar
     {
         if (library?.Scope == "project") return ["library", "project"];
         var path = library?.LibraryPath ?? openPath;
-        return string.IsNullOrWhiteSpace(path) ? null : ["library", "global", Path.GetFullPath(path).ToUpperInvariant()];
+        return string.IsNullOrWhiteSpace(path) ? null : ["library", "global", WindowsPath.GetFullPath(path).ToUpperInvariant()];
     }
 
     // Encode components so literal separators cannot manufacture parent/descendant ownership.

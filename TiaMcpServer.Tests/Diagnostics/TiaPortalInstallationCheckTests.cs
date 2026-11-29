@@ -1,3 +1,4 @@
+using TiaMcpServer.Contracts.Paths;
 using TiaMcpServer.Tests.TestSupport;
 using TiaMcpServer.Diagnostics;
 using TiaMcpServer.Diagnostics.Checks;
@@ -19,7 +20,7 @@ public class TiaPortalInstallationCheckTests
         var fileSystem = new FakeFileSystemService();
         fileSystem.AddDirectory(@"C:\TIA\PublicAPI\V21\net48");
         foreach (var asm in TiaPortalInstallationLocator.RequiredAssemblies)
-            fileSystem.AddFile(System.IO.Path.Combine(@"C:\TIA\PublicAPI\V21\net48", asm));
+            fileSystem.AddFile(WindowsPath.Combine(@"C:\TIA\PublicAPI\V21\net48", asm));
 
         var check = new TiaPortalInstallationCheck(env, registry, fileSystem);
         var result = check.Run();
@@ -60,7 +61,7 @@ public class TiaPortalInstallationCheckTests
         Assert.Contains("env:TiaPortalLocation", result.Message);
         Assert.Equal(root, result.Evidence!["selectedInstallationPath"]);
         Assert.Equal(
-            Path.Combine(root, @"PublicAPI\V21\net48"),
+            WindowsPath.Combine(root, @"PublicAPI\V21\net48"),
             result.Evidence["selectedPath"]);
     }
 
@@ -95,7 +96,7 @@ public class TiaPortalInstallationCheckTests
         var apiPath = @"C:\Program Files\Siemens\Automation\Portal V21\PublicAPI\V21\net48";
         fileSystem.AddDirectory(apiPath);
         foreach (var asm in TiaPortalInstallationLocator.RequiredAssemblies)
-            fileSystem.AddFile(System.IO.Path.Combine(apiPath, asm));
+            fileSystem.AddFile(WindowsPath.Combine(apiPath, asm));
 
         var check = new TiaPortalInstallationCheck(env, registry, fileSystem);
         var result = check.Run();
@@ -143,10 +144,10 @@ public class TiaPortalInstallationCheckTests
         var fileSystem = new FakeFileSystemService();
         fileSystem.AddDirectory(locationRoot);
         fileSystem.AddDirectory(registryRoot);
-        var registryApi = Path.Combine(registryRoot, @"PublicAPI\V21\net48");
+        var registryApi = WindowsPath.Combine(registryRoot, @"PublicAPI\V21\net48");
         fileSystem.AddDirectory(registryApi);
         foreach (var assembly in TiaPortalInstallationLocator.RequiredAssemblies)
-            fileSystem.AddFile(Path.Combine(registryApi, assembly));
+            fileSystem.AddFile(WindowsPath.Combine(registryApi, assembly));
 
         var result = new TiaPortalInstallationCheck(env, registry, fileSystem).Run();
 
@@ -168,10 +169,10 @@ public class TiaPortalInstallationCheckTests
         var fileSystem = new FakeFileSystemService();
         fileSystem.AddDirectory(registry64Root);
         fileSystem.AddDirectory(registry32Root);
-        var registry32Api = Path.Combine(registry32Root, @"PublicAPI\V21\net48");
+        var registry32Api = WindowsPath.Combine(registry32Root, @"PublicAPI\V21\net48");
         fileSystem.AddDirectory(registry32Api);
         foreach (var assembly in TiaPortalInstallationLocator.RequiredAssemblies)
-            fileSystem.AddFile(Path.Combine(registry32Api, assembly));
+            fileSystem.AddFile(WindowsPath.Combine(registry32Api, assembly));
 
         var result = new TiaPortalInstallationCheck(env, registry, fileSystem).Run();
 

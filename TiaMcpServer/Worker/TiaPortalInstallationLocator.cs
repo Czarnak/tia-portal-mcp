@@ -1,3 +1,4 @@
+using TiaMcpServer.Contracts.Paths;
 using Microsoft.Win32;
 using TiaMcpServer.Diagnostics;
 
@@ -69,7 +70,7 @@ public static class TiaPortalInstallationLocator
         if (!string.IsNullOrWhiteSpace(envLocation))
         {
             var root = envLocation!.Trim().Trim('"');
-            var path = Path.Combine(root, PublicApiSuffix);
+            var path = WindowsPath.Combine(root, PublicApiSuffix);
             AddCandidate(candidates, fileSystem, root, path, $"env:{TiaPortalLocationEnvironmentVariable}");
         }
 
@@ -86,7 +87,7 @@ public static class TiaPortalInstallationLocator
                 if (!string.IsNullOrWhiteSpace(installPath))
                 {
                     var root = installPath!.Trim().Trim('"');
-                    var path = Path.Combine(root, PublicApiSuffix);
+                    var path = WindowsPath.Combine(root, PublicApiSuffix);
                     AddCandidate(candidates, fileSystem, root, path, $"registry:{view}");
                 }
             }
@@ -96,7 +97,7 @@ public static class TiaPortalInstallationLocator
             candidates,
             fileSystem,
             StandardPortalInstallPath,
-            Path.Combine(StandardPortalInstallPath, PublicApiSuffix),
+            WindowsPath.Combine(StandardPortalInstallPath, PublicApiSuffix),
             "default");
 
         var selected = candidates.FirstOrDefault(c => c.InstallationPresent);
@@ -127,7 +128,7 @@ public static class TiaPortalInstallationLocator
         {
             foreach (var assembly in RequiredAssemblies)
             {
-                if (!fileSystem.FileExists(Path.Combine(apiPath, assembly)))
+                if (!fileSystem.FileExists(WindowsPath.Combine(apiPath, assembly)))
                 {
                     missing.Add(assembly);
                 }

@@ -1,3 +1,4 @@
+using TiaMcpServer.Contracts.Paths;
 using System.Text.Json;
 using TiaMcpServer.Json;
 using TiaMcpServer.OperationBatches;
@@ -44,7 +45,7 @@ internal static class ProjectBindingInspectionPayloadContract
                     Rows(value.Sessions);
                     if (value.Sessions.Select(row => row.SessionId).Distinct().Count() != value.Sessions.Count) throw new JsonException();
                     foreach (var row in value.Sessions)
-                        if (string.IsNullOrWhiteSpace(row.ProjectPath) || !Path.IsPathFullyQualified(row.ProjectPath)) throw new JsonException();
+                        if (string.IsNullOrWhiteSpace(row.ProjectPath) || !WindowsPath.IsPathFullyQualified(row.ProjectPath)) throw new JsonException();
                 }) },
                 "get_lock_state" => inspection with { LockState = Read<MultiuserLockStateInfo>(value =>
                 {
