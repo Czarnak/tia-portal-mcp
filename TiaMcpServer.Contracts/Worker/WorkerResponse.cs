@@ -4,6 +4,7 @@ using System.Text.Json.Serialization;
 using TiaMcpServer.Contracts.Block;
 using TiaMcpServer.Contracts.Vci;
 using TiaMcpServer.Contracts.Library;
+using TiaMcpServer.Contracts.Plc;
 
 namespace TiaMcpServer.Contracts.Worker;
 
@@ -39,6 +40,10 @@ public class WorkerResponse
     /// <summary>Typed evidence for update_block_logic; omitted for unrelated methods.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public BlockImportOutcomeInfo? BlockImportOutcome { get; set; }
+
+    /// <summary>Canonical PLC target and mutation-boundary evidence; omitted for unrelated calls.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public PlcWriteExecutionInfo? PlcWriteExecution { get; set; }
 
     /// <summary>Partial HMI mutation evidence; omitted for unrelated methods.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

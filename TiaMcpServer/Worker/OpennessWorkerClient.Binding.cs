@@ -813,6 +813,7 @@ public partial class OpennessWorkerClient
                 VciWriteOutcome = result.VciWriteOutcome,
                 LibraryWriteOutcome = result.LibraryWriteOutcome,
                 BlockImportOutcome = result.BlockImportOutcome,
+                PlcWriteExecution = result.PlcWriteExecution,
                 DispatchState = result.DispatchState
             };
         }
@@ -835,6 +836,7 @@ public partial class OpennessWorkerClient
                     VciWriteOutcome = result.VciWriteOutcome,
                     LibraryWriteOutcome = result.LibraryWriteOutcome,
                     BlockImportOutcome = result.BlockImportOutcome,
+                    PlcWriteExecution = result.PlcWriteExecution,
                     DispatchState = result.DispatchState
                 };
             }
@@ -862,6 +864,7 @@ public partial class OpennessWorkerClient
                 VciWriteOutcome = result.VciWriteOutcome,
                 LibraryWriteOutcome = result.LibraryWriteOutcome,
                 BlockImportOutcome = result.BlockImportOutcome,
+                PlcWriteExecution = result.PlcWriteExecution,
                 DispatchState = result.DispatchState
             };
         }
@@ -877,6 +880,7 @@ public partial class OpennessWorkerClient
             VciWriteOutcome = result.VciWriteOutcome,
             LibraryWriteOutcome = result.LibraryWriteOutcome,
             BlockImportOutcome = result.BlockImportOutcome,
+            PlcWriteExecution = result.PlcWriteExecution,
             DispatchState = result.DispatchState
         };
     }

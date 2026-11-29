@@ -121,6 +121,19 @@ public sealed class PersistentWorkerTransport : IDisposable
             using var document = JsonDocument.Parse(responseLine);
             try
             {
+                Plc.PlcWriteExecutionContract.ValidateEnvelope(document.RootElement);
+            }
+            catch (JsonException)
+            {
+                return new WorkerResponse
+                {
+                    Success = false,
+                    FailureCategory = WorkerFailureCategories.ProtocolError,
+                    Error = "The worker PLC execution evidence did not match its declared contract. Inspect current state before retrying."
+                };
+            }
+            try
+            {
                 Vci.VciWritePayloadContract.ValidateEnvelopeOutcome(document.RootElement);
             }
             catch (JsonException)

@@ -1158,6 +1158,36 @@ public class OpennessWorkerClientIntegrationTests
         Assert.False(binding.IsVerified);
     }
 
+    [Theory]
+    [InlineData("worker-error", "delete_tag")]
+    [InlineData("worker-error", "delete_block")]
+    [InlineData("worker-error", "list_tag_tables")]
+    [InlineData("missing-session-identity", "delete_tag")]
+    [InlineData("missing-session-identity", "delete_block")]
+    [InlineData("missing-session-identity", "list_tag_tables")]
+    public async Task ConfiguredGroundingRefusal_OriginalCallIsNotSentAndCannotSupersede(string scenario, string operation)
+    {
+        using var directory = new TempAuditDirectory();
+        Directory.CreateDirectory(directory.Path);
+        using var requests = new FakeWorkerRequestLog(directory.Path);
+        using var uiOpen = new FakeWorkerUiOpenProject(scenario);
+        var binding = new ProjectSessionBinding(scenario);
+        using var client = FakeWorkerClients.Create(McpAccessMode.Full, binding: binding);
+
+        var result = await (operation switch
+        {
+            "delete_tag" => client.DeleteTagAsync("PLC", "Table", "/", "Tag"),
+            "delete_block" => client.DeleteBlockAsync("PLC/Blocks/Main"),
+            _ => client.ListTagTablesAsync(plcName: null),
+        });
+
+        Assert.False(result.Success);
+        Assert.Equal(new[] { "get_project_status" }, requests.Methods().Where(method => method != "hello"));
+        Assert.Equal(WorkerDispatchState.NotSent, result.DispatchState);
+        Assert.False(result.IsPostOperationFailure);
+        Assert.False(TiaMcpServer.Plc.PlcWriteExecutionContract.MayHaveMutated(result));
+    }
+
     [Fact]
     public async Task UnboundSession_DirectStatusSuccess_DoesNotBindSession()
     {

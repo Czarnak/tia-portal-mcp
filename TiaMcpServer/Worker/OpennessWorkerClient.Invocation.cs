@@ -80,9 +80,13 @@ public partial class OpennessWorkerClient
             !string.Equals(method, "get_project_status", StringComparison.Ordinal) &&
             await GroundConfiguredProjectAsync().ConfigureAwait(false) is { } verification)
         {
-            return method == "update_block_logic"
-                ? verification with { DispatchState = WorkerDispatchState.NotSent }
-                : verification;
+            // The status read was dispatched, but the originally requested call was not.
+            // Its post-response identity failure is not a post-operation failure of this call.
+            return verification with
+            {
+                DispatchState = WorkerDispatchState.NotSent,
+                IsPostOperationFailure = false,
+            };
         }
 
         if (!_projectSessionBinding.TryResolveWithSnapshot(
@@ -197,6 +201,7 @@ public partial class OpennessWorkerClient
                     VciWriteOutcome = response.VciWriteOutcome,
                     LibraryWriteOutcome = response.LibraryWriteOutcome,
                     BlockImportOutcome = response.BlockImportOutcome,
+                    PlcWriteExecution = response.PlcWriteExecution,
                     DispatchState = WorkerDispatchState.Sent
                 };
             }
@@ -218,6 +223,7 @@ public partial class OpennessWorkerClient
                 VciWriteOutcome = response.VciWriteOutcome,
                 LibraryWriteOutcome = response.LibraryWriteOutcome,
                 BlockImportOutcome = response.BlockImportOutcome,
+                PlcWriteExecution = response.PlcWriteExecution,
                 DispatchState = WorkerDispatchState.Sent
             };
             if ((failureCategory is WorkerFailureCategories.BindingConflict or WorkerFailureCategories.PortalLost)

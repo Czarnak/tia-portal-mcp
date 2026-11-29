@@ -1,5 +1,7 @@
 using TiaMcpServer.Contracts.Block;
+using TiaMcpServer.Contracts.Plc;
 using TiaMcpServer.Contracts.Worker;
+using TiaMcpServer.Plc;
 
 namespace TiaMcpServer.Worker;
 
@@ -50,6 +52,16 @@ public partial class OpennessWorkerClient
             },
             string.Empty).ConfigureAwait(false);
 
+        return NormalizeBlockImportOutcome(result, validationFormat, deferCompilation);
+    }
+
+    internal static WorkerCallResult NormalizeBlockImportOutcome(WorkerCallResult result,
+        string? validationFormat, bool deferCompilation = false)
+    {
+        if (result.PlcWriteExecution is { MutationState: PlcWriteMutationStates.None }
+            && result.BlockImportOutcome?.TargetMutationCommitted == true)
+            return PlcWriteExecutionContract.Normalize(result);
+
         if (result.DispatchState != WorkerDispatchState.Sent)
         {
             return result with
@@ -59,6 +71,12 @@ public partial class OpennessWorkerClient
                     validationFormat)
             };
         }
+
+        // A preflight refusal before any native mutation has no import outcome to describe.
+        if (!result.Success && result.BlockImportOutcome is null
+            && result.PlcWriteExecution is { MutationState: PlcWriteMutationStates.None }
+            && !PlcWriteExecutionContract.MayHaveMutated(result))
+            return result;
 
         if (BlockImportOutcomeValidator.Validate(result.BlockImportOutcome, validationFormat, deferCompilation))
         {
@@ -72,6 +90,13 @@ public partial class OpennessWorkerClient
         {
             ResolvedProjectPath = result.ResolvedProjectPath,
             SessionIdentity = result.SessionIdentity,
+            PortalProcessId = result.PortalProcessId,
+            IsPostOperationFailure = result.IsPostOperationFailure,
+            PlcWriteExecution = new()
+            {
+                Target = result.PlcWriteExecution?.Target,
+                MutationState = PlcWriteMutationStates.Possible,
+            },
             DispatchState = WorkerDispatchState.Sent,
             BlockImportOutcome = BlockImportOutcomeSynthesizer.Synthesize(
                 WorkerDispatchState.Sent,
