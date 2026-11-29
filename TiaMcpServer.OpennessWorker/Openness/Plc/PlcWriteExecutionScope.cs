@@ -39,6 +39,13 @@ internal sealed class PlcWriteExecutionScope : IDisposable
             scope._target = Copy(target);
     }
 
+    /// <summary>A rename can invalidate the cached name before its fresh value can be observed.</summary>
+    internal static void ClearTarget()
+    {
+        if (_current is { _enabled: true } scope)
+            scope._target = null;
+    }
+
     /// <summary>Called before the first native mutation; cleanup never resets possible mutation.</summary>
     internal static void MarkPossible()
     {

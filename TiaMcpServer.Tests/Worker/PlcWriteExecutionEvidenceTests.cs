@@ -149,6 +149,35 @@ public sealed class PlcWriteExecutionEvidenceTests
         Assert.Equal("ExistingTag", scope.Snapshot()!.Target!.Name);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void InterruptedRename_DoesNotReportCachedOldNameAsObservedTarget(bool throwInSetter)
+    {
+        var f = new Fixture();
+        var tag = f.Table.Tags.Single();
+        var failure = new EngineeringException(throwInSetter ? "setter failed after renaming" : "rename read-back failed");
+        tag.AfterNameWrite = () =>
+        {
+            if (throwInSetter) throw failure;
+            tag.NameFailure = failure;
+        };
+        using var scope = new PlcWriteExecutionScope("update_tag");
+
+        var observed = Assert.Throws<EngineeringException>(() => TagMutationService.UpdateTag(
+            f.Project, "ActualDevice", "Main", "/Area", "ExistingTag", "RenamedTag", "Int", "%IW2", true, true, true));
+
+        Assert.Same(failure, observed);
+        tag.AfterNameWrite = null;
+        tag.NameFailure = null;
+        Assert.Equal("RenamedTag", tag.Name);
+        Assert.Equal("Bool", tag.DataTypeName);
+        Assert.Equal("%I0.0", tag.LogicalAddress);
+        Assert.False(tag.ExternalVisible);
+        Assert.Equal(PlcWriteMutationStates.Possible, scope.Snapshot()!.MutationState);
+        Assert.Null(scope.Snapshot()!.Target);
+    }
+
     [Fact]
     public void NoSetterConstantUpdate_SucceedsWithKnownTargetAndNoMutation()
     {

@@ -66,6 +66,7 @@ public static class TagMutationService
         if (!string.IsNullOrWhiteSpace(newName))
         {
             PlcWriteExecutionScope.MarkPossible();
+            PlcWriteExecutionScope.ClearTarget();
             tag.Name = newName!;
             actualName = tag.Name;
             Capture(resolved.DeviceName, resolved.PlcName, resolved.FolderPath, "Tag", actualTableName, actualName);
