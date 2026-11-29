@@ -112,15 +112,30 @@ public sealed class PlcWritePreconditionsTests
     // ---- Readability / default table
 
     [Fact]
-    public void UpdateConstant_NullValueRefused()
+    public void UpdateConstant_NullOldValueDoesNotPreventRequestedWrite()
     {
         var (project, _, table) = Single();
-        table.UserConstants.Create("K").Value = null!;
+        var constant = table.UserConstants.Create("K");
+        constant.Value = null!;
 
-        Fails(() => TagMutationService.UpdateUserConstant(project, "PLC_1", "Default", null, "K", null, "2"),
-            WorkerFailureCategories.WorkerOperationFailed);
+        TagMutationService.UpdateUserConstant(project, "PLC_1", "Default", null, "K", "Int", "2");
 
-        Assert.Single(table.UserConstants);
+        Assert.Equal("2", constant.Value);
+        Assert.Equal("Int", constant.DataTypeName);
+    }
+
+    [Fact]
+    public void UpdateConstant_UnreadableOldValueDoesNotPreventRequestedWrite()
+    {
+        var (project, _, table) = Single();
+        var constant = table.UserConstants.Create("K");
+        constant.ValueFailure = new EngineeringException("descriptive old value must not be read");
+
+        TagMutationService.UpdateUserConstant(project, "PLC_1", "Default", null, "K", "Int", "2");
+
+        constant.ValueFailure = null;
+        Assert.Equal("2", constant.Value);
+        Assert.Equal("Int", constant.DataTypeName);
     }
 
     [Fact]
@@ -277,17 +292,18 @@ public sealed class PlcWritePreconditionsTests
     }
 
     [Fact]
-    public void CreateOb_SingletonTakenSincePlanIsStateChanged()
+    public void CreateOb_OccupiedSingletonReachesNativeImport()
     {
         var (project, plc, _) = Single();
         plc.BlockGroup.Blocks.Items.Add(new OB { Name = "Diag", Number = 82 });
+        Imported(plc, new OB { Name = "NewOb", Number = 82 });
 
-        var ex = Fails(() => BlockMutationService.CreateBlock(project, "PLC_1/NewOb", "OB", "SCL", "DiagnosticErrorInterrupt"),
-            WorkerFailureCategories.StateChanged);
+        var result = BlockMutationService.CreateBlock(project, "PLC_1/NewOb", "OB", "SCL", "DiagnosticErrorInterrupt");
 
-        Assert.Contains("DiagnosticErrorInterrupt", ex.Message);
-        Assert.Contains("82", ex.Message);
-        Assert.Empty(plc.BlockGroup.Blocks.ImportCalls);
+        Assert.Equal(ImportOptions.None, Assert.Single(plc.BlockGroup.Blocks.ImportCalls));
+        Assert.Contains("<Number>82</Number>", Assert.Single(plc.BlockGroup.Blocks.ImportedDocuments));
+        Assert.Equal(82, result.Number);
+        Assert.Equal("DiagnosticErrorInterrupt", result.ObEventClass);
     }
 
     [Fact]
@@ -353,7 +369,7 @@ public sealed class PlcWritePreconditionsTests
     }
 
     [Fact]
-    public void DeleteBlockGroup_UnreadableDescendantRefused()
+    public void DeleteBlockGroup_UnreadableDescendantDoesNotPreventNativeDelete()
     {
         var (project, plc, _) = Single();
         var area = new PlcBlockUserGroup { Name = "Area" };
@@ -362,11 +378,9 @@ public sealed class PlcWritePreconditionsTests
         area.Groups.Items.Add(nested);
         plc.BlockGroup.Groups.Items.Add(area);
 
-        var ex = Fails(() => BlockMutationService.DeleteBlockGroup(project, "PLC_1/Area"),
-            WorkerFailureCategories.WorkerOperationFailed);
+        BlockMutationService.DeleteBlockGroup(project, "PLC_1/Area");
 
-        Assert.False(area.Deleted);
-        Assert.Contains("unreadable", ex.Message, StringComparison.Ordinal);
+        Assert.True(area.Deleted);
     }
 
     [Fact]

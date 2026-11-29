@@ -113,6 +113,11 @@ public sealed class FakeWriteDomain : IWriteDomain<FakeWriteItem, FakeEffect, Fa
 
     public Func<FakeWriteItem, WorkerCallResult>? MutationResultOverride { get; set; }
 
+    public Func<FakeWriteItem, WorkerCallResult, bool?>? MutationEvidenceOverride { get; set; }
+
+    public bool? MayHaveMutated(FakeWriteItem item, WorkerCallResult result)
+        => MutationEvidenceOverride?.Invoke(item, result);
+
     public JsonElement? ResolvedOperationForAudit(FakeWriteItem item)
         => _resolvedAttempts.TryGetValue(item.OperationId, out var resolved) ? resolved : null;
 

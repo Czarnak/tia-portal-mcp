@@ -12,6 +12,53 @@ namespace TiaMcpServer.Tests.Worker;
 public sealed class PersistentWorkerTransportLifetimeTests
 {
     [Theory]
+    [InlineData("\"PlcWriteExecution\":{\"target\":null,\"mutationState\":\"none\"}")]
+    [InlineData("\"plcWriteExecution\":null,\"plcWriteExecution\":null")]
+    [InlineData("\"plcWriteExecution\":null,\"PlcWriteExecution\":null")]
+    [InlineData("\"plcWriteExecution\":[]")]
+    [InlineData("\"plcWriteExecution\":{}")]
+    [InlineData("\"plcWriteExecution\":{\"target\":null}")]
+    [InlineData("\"plcWriteExecution\":{\"mutationState\":\"none\"}")]
+    [InlineData("\"plcWriteExecution\":{\"target\":null,\"mutationState\":null}")]
+    [InlineData("\"plcWriteExecution\":{\"target\":null,\"mutationState\":\"committed\"}")]
+    [InlineData("\"plcWriteExecution\":{\"target\":null,\"mutationState\":\"NONE\"}")]
+    [InlineData("\"plcWriteExecution\":{\"target\":null,\"mutationState\":\"none\",\"PRIVATE_MARKER\":true}")]
+    [InlineData("\"plcWriteExecution\":{\"Target\":null,\"mutationState\":\"none\"}")]
+    [InlineData("\"plcWriteExecution\":{\"target\":null,\"mutationState\":\"none\",\"mutationState\":\"possible\"}")]
+    [InlineData("\"plcWriteExecution\":{\"target\":{},\"mutationState\":\"possible\"}")]
+    [InlineData("\"plcWriteExecution\":{\"target\":{\"kind\":\"Block\",\"deviceName\":\"Device\",\"plcName\":\"PLC\"},\"mutationState\":\"possible\"}")]
+    public async Task MalformedPlcExecution_FailsClosedWithoutReplayOrWorkerRestart(string member)
+    {
+        using var wire = new ConfigureWireFixture("{\"success\":false,\"failureCategory\":\"worker_operation_failed\",\"error\":\"PRIVATE_MARKER\",\"warnings\":[\"PRIVATE_MARKER\"]," + member + "}");
+
+        var response = await wire.Transport.SendAsync(new() { Method = "update_tag" });
+
+        Assert.False(response.Success);
+        Assert.Equal("protocol_error", response.FailureCategory);
+        Assert.Null(response.Payload);
+        Assert.Null(response.EngineeringError);
+        Assert.Null(response.Warnings);
+        Assert.Null(response.SessionIdentity);
+        Assert.Null(response.ResolvedProjectPath);
+        Assert.DoesNotContain("PRIVATE_MARKER", response.Error);
+        var next = await wire.Transport.SendAsync(new() { Method = "get_project_status" });
+        Assert.True(next.Success, next.Error);
+        Assert.Equal("2", next.Payload);
+        Assert.Equal(new[] { "update_tag", "get_project_status" }, File.ReadAllLines(wire.RequestLog));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData(",\"plcWriteExecution\":null")]
+    public async Task PlcFailure_AbsentOrNullExecution_RemainsUnknown(string member)
+    {
+        using var wire = new ConfigureWireFixture("{\"success\":false,\"failureCategory\":\"worker_operation_failed\",\"error\":\"Synthetic failure\"" + member + "}");
+        var response = await wire.Transport.SendAsync(new() { Method = "update_tag" });
+        Assert.False(response.Success);
+        Assert.Equal("worker_operation_failed", response.FailureCategory);
+    }
+
+    [Theory]
     [InlineData("\"LibraryWriteOutcome\":{\"saved\":true,\"actualName\":null}")]
     [InlineData("\"libraryWriteOutcome\":null,\"libraryWriteOutcome\":{\"saved\":true,\"actualName\":null}")]
     [InlineData("\"libraryWriteOutcome\":null,\"LibraryWriteOutcome\":null")]

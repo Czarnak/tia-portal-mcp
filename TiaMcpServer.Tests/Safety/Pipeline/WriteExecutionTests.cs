@@ -155,6 +155,43 @@ public sealed class WriteExecutionTests
             GuardById(doc, WriteGuardCatalog.PartialWriteGuardId).GetProperty("message").GetString());
     }
 
+    [Theory]
+    [InlineData(WorkerFailureCategories.StateChanged)]
+    [InlineData(WorkerFailureCategories.TargetNotFound)]
+    public async Task PartialWrite_ExplicitMutationEvidence_OverridesPreconditionCategory(string category)
+    {
+        _domain.PlanBeforeApply = false;
+        _domain.MutationEvidenceOverride = (_, _) => true;
+
+        var (_, doc) = await RunAsync(new[] { Item("a", failWith: category), Item("b") });
+
+        Assert.Contains(doc.GetProperty("guards").EnumerateArray(),
+            guard => guard.GetProperty("message").GetString() == WriteExecution.PartialWriteMessage);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task PartialWrite_ExplicitNoMutationEvidence_OverridesFailureCategory(bool earlierSuccess)
+    {
+        _domain.PlanBeforeApply = false;
+        _domain.MutationEvidenceOverride = (_, _) => false;
+        var items = new List<FakeWriteItem>();
+        if (earlierSuccess) items.Add(Item("a"));
+        items.Add(Item("b", failWith: WorkerFailureCategories.WorkerOperationFailed));
+        items.Add(Item("c"));
+
+        var (_, doc) = await RunAsync(items);
+
+        Assert.DoesNotContain(doc.GetProperty("guards").EnumerateArray(),
+            guard => guard.GetProperty("message").GetString() == WriteExecution.PartialWriteMessage);
+        if (earlierSuccess)
+            Assert.Equal(WriteExecution.PartialWriteNotMutatedMessage,
+                GuardById(doc, WriteGuardCatalog.PartialWriteGuardId).GetProperty("message").GetString());
+        else
+            Assert.Empty(doc.GetProperty("guards").EnumerateArray());
+    }
+
     [Fact]
     public async Task DefaultDomain_StillPlansOnApply()
     {
