@@ -45,6 +45,17 @@ files explicitly through the existing guarded lifecycle pipeline. Content/compil
 and terminal-session operations remain deferred. See [the Multiuser boundary](SupportedOperations/MULTIUSER_OPERATIONS_SUMMARY.md) and
 [build boundary and qualification](development/building.md#generated-openness-references).
 
+### Engineering paths (`WindowsPath`)
+
+Paths from the MCP caller, startup options and TIA Portal always denote Windows locations, so
+host, worker and FakeWorker handle them through `TiaMcpServer.Contracts.Paths.WindowsPath`
+(Openness `FileInfo`/`DirectoryInfo` through `WindowsPath.FullNameOf`); local runtime paths keep
+`System.IO.Path`. On Windows every member calls the BCL (`IsPathFullyQualified` uses the ported
+BCL rule because netstandard2.0 lacks it), so production behaviour is unchanged. Off Windows,
+which only development and CI use, native `/…` paths keep host rules and Windows-shaped paths use
+`WindowsPathEmulation`; `WindowsPathParityTests` compare the two on the Windows CI job. See
+[ADR-0022](adr/0022-windows-path-semantics-off-windows.md).
+
 ## 2. Host startup and access modes
 
 `TiaMcpServer/Program.cs` handles four entry paths:

@@ -7,6 +7,19 @@ History lives in the ADRs, the acceptance reports and the archive tag; see
 are recorded in the [orchestration ledger](https://github.com/Czarnak/tia-portal-mcp/blob/docs-archive-2026-10-30/docs/superpowers/plans/2026-10-24-workstream-c-followups-orchestration.md).
 An accepted implementation does not establish unexecuted native or plant acceptance.
 
+## Open: Linux test support follow-ups (2026-11-29)
+
+From [ADR-0022](adr/0022-windows-path-semantics-off-windows.md). The default suite is green on
+Linux with 33 skips; these could become platform-neutral later:
+
+- Registry-sourced installation tests (`OpennessAssembliesCheckTests`, `TiaPortalInstallationCheckTests`,
+  six tests) inject a fake registry, but `TiaPortalInstallationLocator` reads it only when
+  `OperatingSystem.IsWindows()`. Moving that guard into `RegistryService` would let them run everywhere.
+- `OpennessGroupCheckTests.FirstMappedSid_*` call `WindowsIdentityService` directly; an injected
+  SID translator would make them platform-neutral.
+- `WindowsPathParityTests` run only on Windows CI. Any divergence it reports is fixed in
+  `WindowsPathEmulation`, never by changing the BCL expectation.
+
 ## Open: library_read follow-ups (2026-11-06)
 
 Found while building and live-accepting [`library_read`](SupportedOperations/LIBRARY_OPERATIONS_SUMMARY.md)
