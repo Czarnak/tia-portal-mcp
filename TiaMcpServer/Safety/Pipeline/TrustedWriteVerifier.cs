@@ -1,5 +1,4 @@
 using TiaMcpServer.OperationBatches;
-using TiaMcpServer.Contracts.Worker;
 
 namespace TiaMcpServer.Safety.Pipeline;
 
@@ -45,9 +44,7 @@ public sealed class TrustedWriteVerifier<TItem>(IReadOnlyList<TItem> items, IWri
     {
         var own = policy.ObjectKeys(attempted[index], asLater: false);
         return attempted.Skip(index + 1)
-            // A categorized refusal can still carry a partial outcome after setters have run.
-            .Where(later => outcomes[later.OperationId].Result is not null
-                || outcomes[later.OperationId].Failure is not { } failure || !WorkerFailureCategories.IsPreconditionRefusal(failure.Category))
+            .Where(later => policy.MayHaveChanged(later, outcomes[later.OperationId]))
             .LastOrDefault(later => policy.ObjectKeys(later, asLater: true).Any(k => own.Any(o => o == k || o.StartsWith(k + "\n", StringComparison.Ordinal))));
     }
 

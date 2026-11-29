@@ -42,6 +42,9 @@ public interface IWriteDomain<TItem, TEffect, TVerification, TResponse>
 
     Task<WorkerCallResult> MutateAsync(TItem item);
 
+    /// <summary>Explicit execution evidence, or null to retain the existing projected-outcome rule.</summary>
+    bool? MayHaveMutated(TItem item, WorkerCallResult result) => null;
+
     /// <summary>The exact input selected for an attempted mutation, when the domain resolves a public request.</summary>
     JsonElement? ResolvedOperationForAudit(TItem item) => null;
 
