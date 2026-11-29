@@ -1,3 +1,4 @@
+using TiaMcpServer.Contracts.Paths;
 using System.Text.Json;
 using TiaMcpServer.Json;
 using TiaMcpServer.Contracts.Project;
@@ -16,7 +17,7 @@ internal static class ProjectRebindStatePayloadContract
         var state = CanonicalJson.DeserializeWorkerPayload<ProjectRebindStateInfo>(payload);
         ProjectContextPayloadContract.Validate(state.SourceContext, source);
         var willCloseSource = state.SourceOpenedByWorker && state.SourceContext is null
-            && string.Equals(Path.GetExtension(source), ".ap21", StringComparison.OrdinalIgnoreCase)
+            && string.Equals(WindowsPath.GetExtension(source), ".ap21", StringComparison.OrdinalIgnoreCase)
             && !SamePath(source, destination);
         if (state.SourceProjectPath is null
             || state.SourceIsModified is null

@@ -10,7 +10,7 @@ namespace TiaMcpServer.Tests.Diagnostics;
 /// </summary>
 public class CoverageThresholdScriptTests
 {
-    [Theory]
+    [RequiresPwshTheory("coverage threshold script")]
     [InlineData("0.79", 1)]
     [InlineData("0.80", 0)]
     [InlineData("0.81", 0)]
@@ -29,7 +29,7 @@ public class CoverageThresholdScriptTests
         }
     }
 
-    [Fact]
+    [RequiresPwshFact("coverage threshold script")]
     public void MissingFile_Fails()
     {
         var missingCoveragePath = Path.Combine(Path.GetTempPath(), $"coverage-missing-{Guid.NewGuid():N}.xml");
@@ -39,7 +39,7 @@ public class CoverageThresholdScriptTests
         Assert.NotEqual(0, result.ExitCode);
     }
 
-    [Fact]
+    [RequiresPwshFact("coverage threshold script")]
     public void MissingLineRate_Fails()
     {
         const string xmlWithoutLineRate = "<coverage><packages /></coverage>";
@@ -57,7 +57,7 @@ public class CoverageThresholdScriptTests
         }
     }
 
-    [Fact]
+    [RequiresPwshFact("coverage threshold script")]
     public void MalformedXml_Fails()
     {
         const string malformedXml = "<coverage line-rate=\"0.9\" <<not-well-formed>>";

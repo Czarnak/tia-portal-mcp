@@ -1,3 +1,4 @@
+using TiaMcpServer.Contracts.Paths;
 using TiaMcpServer.Contracts.Network;
 using TiaMcpServer.Contracts.Project;
 using TiaMcpServer.Contracts.Worker;
@@ -27,7 +28,7 @@ public class HardwarePageProjectorTests
         // The same length of CJK text now fits the UTF-8 cursor envelope.
         var pathSegment = new string(pathCharacter, pathCharacters);
         var path = ProjectPathNormalization.Canonicalize(@"C:\Projects\" + pathSegment + @"\Sample.ap21")!;
-        Assert.Equal(Path.GetFullPath(@"C:\Projects\" + pathSegment + @"\Sample.ap21"), path);
+        Assert.Equal(WindowsPath.GetFullPath(@"C:\Projects\" + pathSegment + @"\Sample.ap21"), path);
         if (pathCharacter == '\u2028')
             Assert.Equal(2 + 6 * pathCharacters, CanonicalJson.Serialize(pathSegment).Length);
         var identity = Identity();

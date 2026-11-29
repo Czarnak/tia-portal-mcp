@@ -1,3 +1,4 @@
+using TiaMcpServer.Contracts.Paths;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using TiaMcpServer.Contracts.Json;
@@ -174,8 +175,8 @@ internal sealed class LifecycleScenarios
         var path = ProjectPathNormalization.Canonicalize(response["resolvedProjectPath"]?.GetValue<string>() ?? currentProjectPath ?? fakeProjectPath);
         if (currentMethod == "save_project_as" && scenarioKey(currentProjectPath) == "lifecycle-probe-only")
         {
-            var directory = Path.Combine(ReadField(currentRequestLine!, "targetDirectory")!, ReadField(currentRequestLine!, "targetName")!);
-            path = Path.Combine(directory, "Copy.ap21");
+            var directory = WindowsPath.Combine(ReadField(currentRequestLine!, "targetDirectory")!, ReadField(currentRequestLine!, "targetName")!);
+            path = WindowsPath.Combine(directory, "Copy.ap21");
             response["resolvedProjectPath"] = path;
             ProbeOnlyCopiedPath = path;
         }
@@ -206,16 +207,16 @@ internal sealed class LifecycleScenarios
                 fakeProjectPath is not null && fixture.Contains("-ui-owned", StringComparison.OrdinalIgnoreCase) != true)));
         if (method == "create_project")
         {
-            var directory = Path.Combine(ReadField(requestLine, "projectDirectory")!, ReadField(requestLine, "projectName")!);
+            var directory = WindowsPath.Combine(ReadField(requestLine, "projectDirectory")!, ReadField(requestLine, "projectName")!);
             Directory.CreateDirectory(directory);
-            path = Path.Combine(directory, ReadField(requestLine, "projectName")! + ".ap21");
+            path = WindowsPath.Combine(directory, ReadField(requestLine, "projectName")! + ".ap21");
             File.WriteAllText(path, "FakeWorker lifecycle artifact");
         }
         if (method == "save_project_as")
         {
-            var directory = Path.Combine(ReadField(requestLine, "targetDirectory")!, ReadField(requestLine, "targetName")!);
+            var directory = WindowsPath.Combine(ReadField(requestLine, "targetDirectory")!, ReadField(requestLine, "targetName")!);
             Directory.CreateDirectory(directory);
-            path = Path.Combine(directory, Path.GetFileName(fakeProjectPath ?? "Project.ap21"));
+            path = WindowsPath.Combine(directory, WindowsPath.GetFileName(fakeProjectPath ?? "Project.ap21"));
             File.WriteAllText(path, "FakeWorker copied lifecycle artifact");
         }
         if (method is "save_project" or "save_project_as" or "create_project") guardedLifecycleModified = false;
@@ -223,7 +224,7 @@ internal sealed class LifecycleScenarios
         {
             ArchiveModeNames.TryNormalize(ReadField(requestLine, "archiveMode"), out var archiveMode, out _);
             var name = ArchiveModeNames.EnsureArchiveExtension(ReadField(requestLine, "archiveName")!, archiveMode);
-            var target = Path.Combine(ReadField(requestLine, "archiveDirectory")!, name);
+            var target = WindowsPath.Combine(ReadField(requestLine, "archiveDirectory")!, name);
             if (archiveMode is ArchiveModeNames.Compressed or ArchiveModeNames.DiscardRestorableDataAndCompressed)
                 File.WriteAllText(target, "FakeWorker archived lifecycle artifact");
             else Directory.CreateDirectory(target);
@@ -236,7 +237,7 @@ internal sealed class LifecycleScenarios
         {
             IsOpen = method != "close_project" && !noProject,
             Path = noProject ? null : path,
-            Name = noProject ? null : Path.GetFileNameWithoutExtension(path),
+            Name = noProject ? null : WindowsPath.GetFileNameWithoutExtension(path),
             IsModified = noProject || method == "close_project" ? null : guardedLifecycleModified,
             Version = noProject ? null : "V21",
             Author = fixture.Contains("-oversized", StringComparison.OrdinalIgnoreCase) ? new string('x', 70_000) : null
@@ -274,7 +275,7 @@ internal sealed class LifecycleScenarios
         const string uiOwnedDestinationPath = @"C:\Lifecycle\B-ui-owned.ap21";
         const string driftDestinationPath = @"C:\open\Line.ap21";
         var requestedDestination = ReadField(requestLine, "rebindDestinationProjectPath");
-        var destinationName = Path.GetFileName(requestedDestination);
+        var destinationName = WindowsPath.GetFileName(requestedDestination);
         var knownDestination = destinationName is "B.ap21" or "B-modified.ap21" or "B-ui-owned.ap21" or "Line.ap21" ||
             string.Equals(requestedDestination, destinationPath, StringComparison.OrdinalIgnoreCase) ||
             string.Equals(requestedDestination, modifiedDestinationPath, StringComparison.OrdinalIgnoreCase) ||
@@ -303,7 +304,7 @@ internal sealed class LifecycleScenarios
             });
         }
 
-        var isDrift = requestedDestination?.EndsWith(@"\open\Line.ap21", StringComparison.OrdinalIgnoreCase) == true;
+        var isDrift = requestedDestination?.Replace('/', '\\').EndsWith(@"\open\Line.ap21", StringComparison.OrdinalIgnoreCase) == true;
         var isModified = destinationName is "B-modified.ap21" or "B-ui-owned.ap21" ||
             string.Equals(requestedDestination, sourcePath, StringComparison.OrdinalIgnoreCase) ||
             (isDrift && ++lifecycleRebindProbeReadCount > 1);

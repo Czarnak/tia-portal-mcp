@@ -6,9 +6,11 @@ reference, [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the design, and the
 
 ## Before you start
 
-This project is Windows-only and requires a stable .NET 10 SDK, `10.0.400` or newer within the
+The product is Windows-only and requires a stable .NET 10 SDK, `10.0.400` or newer within the
 .NET 10 feature bands. `global.json` pins that version and excludes prerelease SDKs; see
-[building from source](docs/development/building.md) for details.
+[building from source](docs/development/building.md) for details. Building the solution with
+reference stubs and running the default test suite also work on Linux and macOS; see
+[Build and test on Linux or macOS](docs/development/building.md#build-and-test-on-linux-or-macos).
 
 ### Stub vs. real TIA Portal
 

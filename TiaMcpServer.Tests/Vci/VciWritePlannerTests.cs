@@ -1,3 +1,4 @@
+using TiaMcpServer.Tests.TestSupport;
 using System.Reflection;
 using System.Text.Json;
 using TiaMcpServer.Contracts.Json;
@@ -168,20 +169,10 @@ public sealed class VciWritePlannerTests
             var binding = new ProjectSessionBinding(null);
             Assert.True(binding.BindVerified(identity, forceRebind: false, out _));
             Client = new(binding);
-            var script = """
-                param([string]$Root)
-                while (($line = [Console]::In.ReadLine()) -ne $null) {
-                    $r = $line | ConvertFrom-Json
-                    [IO.File]::AppendAllText((Join-Path $Root 'requests'), $line + [Environment]::NewLine)
-                    $file = if ($r.method -eq 'hello') { 'hello' } elseif ($r.method -eq 'vci_plan') { 'plan' } else { 'status' }
-                    [Console]::Out.WriteLine([IO.File]::ReadAllText((Join-Path $Root $file))); [Console]::Out.Flush()
-                }
-                """;
-            File.WriteAllText(Path.Combine(directory, "worker.ps1"), script);
             response = new WorkerResponse { Success = true, Payload = "{}", SessionIdentity = identity, ResolvedProjectPath = identity.ProjectPath };
             File.WriteAllText(Path.Combine(directory, "status"), JsonSerializer.Serialize(response, WorkerJson.Envelope));
             File.WriteAllText(Path.Combine(directory, "hello"), JsonSerializer.Serialize(new WorkerResponse { Success = true, ProtocolVersion = WorkerProtocol.Version, Capabilities = WorkerProtocol.RequiredCapabilities.ToList() }, WorkerJson.Envelope));
-            var transport = new PersistentWorkerTransport(Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe"), TimeSpan.FromSeconds(15), workerArgs: $"-NoProfile -NonInteractive -ExecutionPolicy Bypass -File \"{Path.Combine(directory, "worker.ps1")}\" -Root \"{directory}\"");
+            var transport = ScriptedWorker.CreateTransport("vci-planner", directory, TimeSpan.FromSeconds(15));
             typeof(OpennessWorkerClient).GetField("_transport", BindingFlags.NonPublic | BindingFlags.Instance)!.SetValue(Client, transport);
             Put(new());
         }

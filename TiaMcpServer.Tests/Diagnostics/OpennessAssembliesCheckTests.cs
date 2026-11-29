@@ -1,3 +1,5 @@
+using TiaMcpServer.Contracts.Paths;
+using TiaMcpServer.Tests.TestSupport;
 using TiaMcpServer.Diagnostics;
 using TiaMcpServer.Diagnostics.Checks;
 using TiaMcpServer.Worker;
@@ -18,7 +20,7 @@ public class OpennessAssembliesCheckTests
         var fileSystem = new FakeFileSystemService();
         fileSystem.AddDirectory(@"C:\TIA\api");
         foreach (var asm in TiaPortalInstallationLocator.RequiredAssemblies)
-            fileSystem.AddFile(System.IO.Path.Combine(@"C:\TIA\api", asm));
+            fileSystem.AddFile(WindowsPath.Combine(@"C:\TIA\api", asm));
 
         var check = new OpennessAssembliesCheck(env, registry, fileSystem);
         var result = check.Run();
@@ -36,7 +38,7 @@ public class OpennessAssembliesCheckTests
         var fileSystem = new FakeFileSystemService();
         fileSystem.AddDirectory(@"C:\TIA\api");
         // Only add one of the required assemblies.
-        fileSystem.AddFile(System.IO.Path.Combine(@"C:\TIA\api", TiaPortalInstallationLocator.RequiredAssemblies[0]));
+        fileSystem.AddFile(WindowsPath.Combine(@"C:\TIA\api", TiaPortalInstallationLocator.RequiredAssemblies[0]));
 
         var check = new OpennessAssembliesCheck(env, registry, fileSystem);
         var result = check.Run();
@@ -67,7 +69,7 @@ public class OpennessAssembliesCheckTests
         Assert.Contains("Openness option", result.Remediation);
     }
 
-    [Fact]
+    [WindowsFact("registry")]
     public void RegistryRootWithoutApiDirectory_ReportsMissingApiDirectory()
     {
         const string root = @"C:\Program Files\Siemens\Automation\Portal V21";
@@ -90,7 +92,7 @@ public class OpennessAssembliesCheckTests
         Assert.Equal("registry:Registry64", result.Evidence["selectedSource"]);
     }
 
-    [Fact]
+    [WindowsFact("registry")]
     public void EarlyLocationRootAndLaterCompleteRegistry_UsesCompleteRegistryApi()
     {
         const string locationRoot = @"C:\TIA\Portal V21";
@@ -107,10 +109,10 @@ public class OpennessAssembliesCheckTests
         var fileSystem = new FakeFileSystemService();
         fileSystem.AddDirectory(locationRoot);
         fileSystem.AddDirectory(registryRoot);
-        var registryApi = Path.Combine(registryRoot, @"PublicAPI\V21\net48");
+        var registryApi = WindowsPath.Combine(registryRoot, @"PublicAPI\V21\net48");
         fileSystem.AddDirectory(registryApi);
         foreach (var assembly in TiaPortalInstallationLocator.RequiredAssemblies)
-            fileSystem.AddFile(Path.Combine(registryApi, assembly));
+            fileSystem.AddFile(WindowsPath.Combine(registryApi, assembly));
 
         var result = new OpennessAssembliesCheck(env, registry, fileSystem).Run();
 
@@ -119,7 +121,7 @@ public class OpennessAssembliesCheckTests
         Assert.Equal(registryApi, result.Evidence["selectedPath"]);
     }
 
-    [Fact]
+    [WindowsFact("registry")]
     public void EarlyRegistryRootAndLaterCompleteRegistry_UsesCompleteRegistryApi()
     {
         const string registry64Root = @"C:\Siemens\Portal V21";
@@ -132,10 +134,10 @@ public class OpennessAssembliesCheckTests
         var fileSystem = new FakeFileSystemService();
         fileSystem.AddDirectory(registry64Root);
         fileSystem.AddDirectory(registry32Root);
-        var registry32Api = Path.Combine(registry32Root, @"PublicAPI\V21\net48");
+        var registry32Api = WindowsPath.Combine(registry32Root, @"PublicAPI\V21\net48");
         fileSystem.AddDirectory(registry32Api);
         foreach (var assembly in TiaPortalInstallationLocator.RequiredAssemblies)
-            fileSystem.AddFile(Path.Combine(registry32Api, assembly));
+            fileSystem.AddFile(WindowsPath.Combine(registry32Api, assembly));
 
         var result = new OpennessAssembliesCheck(env, registry, fileSystem).Run();
 

@@ -1,3 +1,4 @@
+using TiaMcpServer.Contracts.Paths;
 using System.Text.Json;
 using TiaMcpServer.Json;
 using TiaMcpServer.OperationBatches;
@@ -68,9 +69,9 @@ public static class LifecyclePayloadContract
     {
         try
         {
-            var root = Path.GetFullPath(directory).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
-                + Path.DirectorySeparatorChar;
-            return Path.GetFullPath(projectPath).StartsWith(root, StringComparison.OrdinalIgnoreCase);
+            var fullDirectory = WindowsPath.TrimEndingSeparators(WindowsPath.GetFullPath(directory));
+            var root = fullDirectory + WindowsPath.SeparatorFor(fullDirectory);
+            return WindowsPath.GetFullPath(projectPath).StartsWith(root, StringComparison.OrdinalIgnoreCase);
         }
         catch (Exception exception) when (exception is ArgumentException or NotSupportedException or PathTooLongException)
         {

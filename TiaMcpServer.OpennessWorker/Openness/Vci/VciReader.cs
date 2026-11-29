@@ -1,3 +1,4 @@
+using TiaMcpServer.Contracts.Paths;
 using Siemens.Engineering;
 using Siemens.Engineering.VersionControl;
 using TiaMcpServer.Contracts.Project;
@@ -17,7 +18,7 @@ public static class VciReader
             Workspaces = service.WorkspaceGroup.Workspaces.Select(workspace => new VciWorkspaceInfo
             {
                 Name = workspace.Name,
-                RootPath = workspace.RootPath?.FullName,
+                RootPath = WindowsPath.FullNameOf(workspace.RootPath),
                 MappingCount = workspace.MappedObjects.Count
             }).ToList()
         };
@@ -42,7 +43,7 @@ public static class VciReader
             Limit = limit,
             Mappings = mappings.Skip(offset).Take(limit).Select(entry => new VciMappingInfo
             {
-                FileKey = VciFileKey.FromMapping(workspace.RootPath.FullName, entry.Mapping.DirectoryPath.FullName,
+                FileKey = VciFileKey.FromMapping(WindowsPath.RequiredFullNameOf(workspace.RootPath), WindowsPath.RequiredFullNameOf(entry.Mapping.DirectoryPath),
                     entry.Mapping.FileNameWithoutExtension),
                 Format = entry.Mapping.FileFormat,
                 Path = entry.Path,

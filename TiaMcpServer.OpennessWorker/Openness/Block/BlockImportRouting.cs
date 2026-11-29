@@ -1,3 +1,4 @@
+using TiaMcpServer.Contracts.Paths;
 using TiaMcpServer.Contracts.Block;
 using TiaMcpServer.Contracts.Worker;
 using TiaMcpServer.OpennessWorker.Worker;
@@ -41,7 +42,7 @@ internal static class BlockImportRouting
         if (bundle is null) throw new ArgumentNullException(nameof(bundle));
 
         // ImportFromDocuments resolves the document set by file name WITHOUT extension.
-        return Path.GetFileNameWithoutExtension(bundle.PrimaryDocumentName);
+        return WindowsPath.GetFileNameWithoutExtension(bundle.PrimaryDocumentName);
     }
 
     /// <summary>

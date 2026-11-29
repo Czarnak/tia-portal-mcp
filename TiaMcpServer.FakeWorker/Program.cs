@@ -1,3 +1,4 @@
+using TiaMcpServer.Contracts.Paths;
 using System.Text.Json;
 using static TiaMcpServer.FakeWorker.ScenarioSupport;
 using static TiaMcpServer.FakeWorker.Block.BlockScenarios;
@@ -22,6 +23,13 @@ using TiaMcpServer.OpennessWorker.Worker;
 // Mirrors the real worker's request loop: one JSON line in, one JSON line out, until
 // stdin closes. Scenarios use projectPath file names; UI-open and Portal-inventory environment
 // fixtures declare source state independently, so ordinary reads cannot select or open a project.
+// Scripted mode (tests needing exact replies, crashes or hangs) bypasses every scenario below.
+if (TiaMcpServer.FakeWorker.Scripted.ScriptedWorkerHost.TryRun(args) is int scriptedExitCode)
+{
+    Console.Out.Flush();
+    Environment.Exit(scriptedExitCode);
+}
+
 var launchLog = Environment.GetEnvironmentVariable("TIA_MCP_FAKE_WORKER_LAUNCH_LOG");
 if (!string.IsNullOrWhiteSpace(launchLog))
     AppendLogLine(launchLog, JsonSerializer.Serialize(new { processId = Environment.ProcessId, args }));
@@ -57,7 +65,7 @@ int? fakePortalProcessId = portalInventoryDeclared
 // Process metadata can omit the engineering path of a typed local-session owner. A sole
 // declared Portal still hosts the UI-open fixture; selection must inspect its typed owner.
 if (fakePortalProcessId is null && fakePortals.Count == 1
-    && string.Equals(Path.GetExtension(fakeProjectPath), ".amc21", StringComparison.OrdinalIgnoreCase))
+    && string.Equals(WindowsPath.GetExtension(fakeProjectPath), ".amc21", StringComparison.OrdinalIgnoreCase))
     fakePortalProcessId = fakePortals[0].ProcessId;
 if (fakePortalProcessId is null) fakeProjectPath = null;
 string? currentProjectPath = null;
@@ -170,7 +178,7 @@ while ((line = Console.In.ReadLine()) is not null)
     if (currentMethod == "list_tia_portal_processes")
     {
         // Script external loss observed while stamping a successful discovery response.
-        var observation = fakePortals.Select(portal => Path.GetFileNameWithoutExtension(portal.ProjectPath))
+        var observation = fakePortals.Select(portal => WindowsPath.GetFileNameWithoutExtension(portal.ProjectPath))
             .FirstOrDefault(key => key is "discovery-project-closed" or "discovery-portal-lost" or "discovery-missing-identity" or "discovery-portal-restarted");
         if (observation is "discovery-project-closed" or "discovery-portal-lost" or "discovery-portal-restarted")
         {
@@ -324,19 +332,19 @@ while ((line = Console.In.ReadLine()) is not null)
 
     if (portalInventoryDeclared && currentMethod == "get_project_status")
     {
-        if (Path.GetFileNameWithoutExtension(fakeProjectPath) == "local-owner-replaced"
+        if (WindowsPath.GetFileNameWithoutExtension(fakeProjectPath) == "local-owner-replaced"
             && ++localOwnerStatusReads == 2)
             fakeSessionGeneration++;
         var attached = AttachedPortal();
         var statusPayload = DirectStatusPayload(new ProjectStatusInfo
         {
             IsOpen = fakeProjectPath is not null, Path = fakeProjectPath,
-            Name = fakeProjectPath is null ? null : Path.GetFileNameWithoutExtension(fakeProjectPath),
+            Name = fakeProjectPath is null ? null : WindowsPath.GetFileNameWithoutExtension(fakeProjectPath),
             IsModified = fakeProjectPath is null ? null : attached?.Modified,
             Version = fakeProjectPath is null || IsLocalPath(fakeProjectPath) ? null : "V21",
             Context = LocalContext(fakeProjectPath, attached?.WorkerOpened == true)
         });
-        if (Path.GetFileNameWithoutExtension(fakeProjectPath) == "local-status-secret")
+        if (WindowsPath.GetFileNameWithoutExtension(fakeProjectPath) == "local-status-secret")
         {
             var corrupt = JsonNode.Parse(statusPayload)!.AsObject();
             corrupt["project"]!["context"]!["PRIVATE_STATUS_CONTEXT_MEMBER"] = "PRIVATE_STATUS_CONTEXT_VALUE";
@@ -373,7 +381,7 @@ while ((line = Console.In.ReadLine()) is not null)
         {
             IsOpen = true, Path = fakeProjectPath, IsModified = AttachedPortal()?.Modified,
             Context = LocalContext(fakeProjectPath, AttachedPortal()?.WorkerOpened == true,
-                Path.GetFileNameWithoutExtension(fakeSessionContainerPath) == "local-session-open-verification-mismatch"
+                WindowsPath.GetFileNameWithoutExtension(fakeSessionContainerPath) == "local-session-open-verification-mismatch"
                     ? "C:/Private/PRIVATE_VERIFICATION_OWNER.als21" : null)
         };
         Respond(SuccessWithResolvedPath(WorkerJson.SerializePayload(new ProjectLifecycleResultInfo
@@ -401,30 +409,30 @@ while ((line = Console.In.ReadLine()) is not null)
     }
 
     if (portalInventoryDeclared && currentMethod == "open_project"
-        && Path.GetFileNameWithoutExtension(currentProjectPath)?.StartsWith("local-session-open-failed-", StringComparison.Ordinal) == true)
+        && WindowsPath.GetFileNameWithoutExtension(currentProjectPath)?.StartsWith("local-session-open-failed-", StringComparison.Ordinal) == true)
     {
         fakeProjectPath = null;
         fakeSessionGeneration++;
         Respond(JsonSerializer.Serialize(new WorkerResponse
         {
             Success = false,
-            FailureCategory = Path.GetFileNameWithoutExtension(currentProjectPath)!["local-session-open-failed-".Length..],
+            FailureCategory = WindowsPath.GetFileNameWithoutExtension(currentProjectPath)!["local-session-open-failed-".Length..],
             Error = "The ALS replacement failed after source close; inspect before retrying."
         }, WorkerJson.Envelope), includeSessionIdentity: false);
         continue;
     }
 
     if (portalInventoryDeclared && currentMethod == "open_project"
-        && (Path.GetFileNameWithoutExtension(currentProjectPath) is "local-session-open" or "local-session-open-bad-result"
+        && (WindowsPath.GetFileNameWithoutExtension(currentProjectPath) is "local-session-open" or "local-session-open-bad-result"
             or "local-session-open-context-mismatch" or "local-session-open-verification-mismatch"
             or "local-session-open-passive-observation" or "local-session-open-malformed-identity"
             or "local-session-open-eof" or "local-session-open-timeout")
-        && string.Equals(Path.GetExtension(currentProjectPath), ".als21", StringComparison.OrdinalIgnoreCase))
+        && string.Equals(WindowsPath.GetExtension(currentProjectPath), ".als21", StringComparison.OrdinalIgnoreCase))
     {
-        if (Path.GetFileNameWithoutExtension(currentProjectPath) is "local-session-open-eof" or "local-session-open-timeout")
+        if (WindowsPath.GetFileNameWithoutExtension(currentProjectPath) is "local-session-open-eof" or "local-session-open-timeout")
         {
             File.WriteAllText(currentProjectPath + ".attempted", "opener reached");
-            if (Path.GetFileNameWithoutExtension(currentProjectPath) == "local-session-open-eof") Environment.Exit(17);
+            if (WindowsPath.GetFileNameWithoutExtension(currentProjectPath) == "local-session-open-eof") Environment.Exit(17);
             Thread.Sleep(TimeSpan.FromSeconds(30));
         }
         var openedPath = ProjectPathNormalization.Canonicalize("C:/Projects/Local.amc21")!;
@@ -437,7 +445,7 @@ while ((line = Console.In.ReadLine()) is not null)
         {
             Operation = "open_project", ProjectPath = openedPath, Project = status
         });
-        if (Path.GetFileNameWithoutExtension(currentProjectPath) == "local-session-open-bad-result")
+        if (WindowsPath.GetFileNameWithoutExtension(currentProjectPath) == "local-session-open-bad-result")
         {
             var badResult = JsonNode.Parse(payload)!.AsObject();
             badResult["project"]!["context"]!["PRIVATE_MUTATION_RESULT_MEMBER"] = "PRIVATE_MUTATION_RESULT_VALUE";
@@ -519,7 +527,7 @@ while ((line = Console.In.ReadLine()) is not null)
             Respond(ReadMethod(line) == "get_project_status" &&
                     currentExpectedSessionIdentity is null &&
                     currentProjectPath is not null &&
-                    Path.IsPathFullyQualified(currentProjectPath)
+                    WindowsPath.IsPathFullyQualified(currentProjectPath)
                 ? """{"success":true,"payload":"{\"isOpen\":true}"}"""
                 : """{"success":true,"payload":"{}","resolvedProjectPath":"C:\\resolved\\Ground.ap21"}""");
             break;
@@ -589,7 +597,7 @@ while ((line = Console.In.ReadLine()) is not null)
             Respond(ReadMethod(line) == "read_hardware_config" &&
                     currentExpectedSessionIdentity is null &&
                     currentProjectPath is not null &&
-                    Path.IsPathFullyQualified(currentProjectPath)
+                    WindowsPath.IsPathFullyQualified(currentProjectPath)
                 ? Success(HardwareConfigPayload())
                 : """{"success":false,"error":"boom"}""");
             break;
@@ -1173,7 +1181,7 @@ void Respond(string json, bool includeSessionIdentity = true)
                 if (isAuthorizedPathTransition)
                 {
                     fakeSessionContainerPath = currentMethod == "open_project"
-                        && string.Equals(Path.GetExtension(currentProjectPath), ".als21", StringComparison.OrdinalIgnoreCase)
+                        && string.Equals(WindowsPath.GetExtension(currentProjectPath), ".als21", StringComparison.OrdinalIgnoreCase)
                         && IsLocalPath(projectPath)
                         ? ProjectPathNormalization.Canonicalize(currentProjectPath) : null;
                     if (fakePortalProcessId is null)
@@ -1226,26 +1234,26 @@ void Respond(string json, bool includeSessionIdentity = true)
             if (response["sessionIdentity"]?["context"] is JsonObject context)
             {
                 if (currentMethod == "open_project"
-                    && Path.GetFileNameWithoutExtension(currentProjectPath) == "local-session-open-malformed-identity")
+                    && WindowsPath.GetFileNameWithoutExtension(currentProjectPath) == "local-session-open-malformed-identity")
                 {
                     context.Remove("remoteIdentity");
                     response["payload"] = "PRIVATE_MALFORMED_IDENTITY_PAYLOAD";
                 }
                 if (currentMethod == "open_project"
-                    && Path.GetFileNameWithoutExtension(currentProjectPath) == "local-session-open-context-mismatch")
+                    && WindowsPath.GetFileNameWithoutExtension(currentProjectPath) == "local-session-open-context-mismatch")
                     context["sessionContainerPath"] = "C:/Private/PRIVATE_ENVELOPE_OWNER.als21";
                 if (currentMethod == "open_project"
-                    && Path.GetFileNameWithoutExtension(currentProjectPath) == "local-session-open-passive-observation")
+                    && WindowsPath.GetFileNameWithoutExtension(currentProjectPath) == "local-session-open-passive-observation")
                     context["connectionObservation"]!["observedAt"] = "2026-01-01T00:00:00+00:00";
-                if (Path.GetFileNameWithoutExtension(projectPath) == "local-envelope-secret")
+                if (WindowsPath.GetFileNameWithoutExtension(projectPath) == "local-envelope-secret")
                     context["PRIVATE_IDENTITY_CONTEXT_MEMBER"] = "PRIVATE_IDENTITY_CONTEXT_VALUE";
-                if (Path.GetFileNameWithoutExtension(projectPath) == "local-envelope-missing-null")
+                if (WindowsPath.GetFileNameWithoutExtension(projectPath) == "local-envelope-missing-null")
                     context.Remove("sessionContainerPath");
-                if (Path.GetFileNameWithoutExtension(projectPath) == "local-envelope-invalid-mode")
+                if (WindowsPath.GetFileNameWithoutExtension(projectPath) == "local-envelope-invalid-mode")
                     context["sessionMode"] = "invalid_session_mode";
-                if (Path.GetFileNameWithoutExtension(projectPath) == "local-envelope-mismatched-path")
+                if (WindowsPath.GetFileNameWithoutExtension(projectPath) == "local-envelope-mismatched-path")
                     context["engineeringProjectPath"] = "C:/Projects/PRIVATE_OTHER_ENGINEERING_PATH.amc21";
-                if (Path.GetFileNameWithoutExtension(projectPath) == "local-envelope-forged-remote")
+                if (WindowsPath.GetFileNameWithoutExtension(projectPath) == "local-envelope-forged-remote")
                     context["remoteIdentity"] = new JsonObject { ["serverAlias"] = "PRIVATE_FORGED_SERVER_ALIAS" };
             }
             json = response.ToJsonString();
@@ -1331,14 +1339,14 @@ string? ScenarioKey(string? path)
         return "lifecycle-probe-only";
     if (path is not null && path.EndsWith(".ap21", StringComparison.OrdinalIgnoreCase))
     {
-        var name = Path.GetFileNameWithoutExtension(path);
+        var name = WindowsPath.GetFileNameWithoutExtension(path);
         if (name is "project-tree-v3-small" or "project-tree-v3-disposed") return name;
         if (name is "portal-switch-fails-after-detach" or "portal-switch-hang" or "portal-switch-crash"
             or "portal-selection-malformed" or "portal-selection-other-path") return name;
         if (name.StartsWith("lifecycle-rebind-probe", StringComparison.Ordinal)) return @"C:\FakeWorker\" + name + ".ap21";
         if (name is "lifecycle-probe-only" or "worker-error-with-category" or "save-as-uncertain-state") return name;
         if (name is "network-roundtrip" or "portal-lost" or "portal-disposed") return name;
-        if (path.EndsWith(@"\open\Line.ap21", StringComparison.OrdinalIgnoreCase)) return @"C:\open\Line.ap21";
+        if (path.Replace('/', '\\').EndsWith(@"\open\Line.ap21", StringComparison.OrdinalIgnoreCase)) return @"C:\open\Line.ap21";
         if (name == "B-ui-owned") return @"C:\Lifecycle\B-ui-owned.ap21";
     }
     if (string.IsNullOrWhiteSpace(path) || path.EndsWith(".ap21", StringComparison.OrdinalIgnoreCase))
@@ -1348,7 +1356,7 @@ string? ScenarioKey(string? path)
 
     // ProjectPathNormalization turns test scenario keywords into absolute paths once a startup
     // binding is configured. The final segment remains the scripted key.
-    return Path.GetFileName(path);
+    return WindowsPath.GetFileName(path);
 }
 
 // Tests read these logs while the worker runs. A reader holding the file makes Windows refuse the
@@ -1446,7 +1454,7 @@ bool HasNonNullField(string requestLine, string propertyName)
 }
 
 bool IsLocalPath(string? path)
-    => string.Equals(Path.GetExtension(path), ".amc21", StringComparison.OrdinalIgnoreCase);
+    => string.Equals(WindowsPath.GetExtension(path), ".amc21", StringComparison.OrdinalIgnoreCase);
 
 ProjectContextInfo? LocalContext(string? path, bool openedByWorker, string? sessionContainerPath = null)
     => !IsLocalPath(path) ? null : new ProjectContextInfo
@@ -1454,7 +1462,7 @@ ProjectContextInfo? LocalContext(string? path, bool openedByWorker, string? sess
         ContainerKind = ProjectContainerKinds.LocalSession,
         SessionMode = MultiuserSessionModes.Unknown,
         Capabilities = ProjectCapabilityCatalog.Describe(ProjectContainerKinds.LocalSession).ToList(),
-        RemoteIdentity = Path.GetFileNameWithoutExtension(path) == "local-context-oversized"
+        RemoteIdentity = WindowsPath.GetFileNameWithoutExtension(path) == "local-context-oversized"
             ? new MultiuserRemoteIdentity
             {
                 ServerAlias = new string('x', 61_000), Host = "server", Port = 1234,

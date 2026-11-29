@@ -1,3 +1,4 @@
+using TiaMcpServer.Contracts.Paths;
 namespace TiaMcpServer.Contracts.Project;
 
 /// <summary>
@@ -27,7 +28,7 @@ public static class ArchiveDirectoryGuard
             return false;
         }
 
-        var projectDirectory = Path.GetDirectoryName(projectFilePath);
+        var projectDirectory = WindowsPath.GetDirectoryName(projectFilePath);
         if (string.IsNullOrWhiteSpace(projectDirectory))
         {
             return false;
@@ -41,12 +42,12 @@ public static class ArchiveDirectoryGuard
             return true;
         }
 
-        var projectDirectoryWithSeparator = normalizedProjectDirectory + Path.DirectorySeparatorChar;
+        var projectDirectoryWithSeparator = normalizedProjectDirectory + WindowsPath.SeparatorFor(normalizedProjectDirectory);
         return normalizedArchiveDirectory.StartsWith(projectDirectoryWithSeparator, StringComparison.OrdinalIgnoreCase);
     }
 
     private static string Normalize(string path)
-        => Path.GetFullPath(path).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        => WindowsPath.TrimEndingSeparators(WindowsPath.GetFullPath(path));
 
     /// <summary>
     /// Shared rejection text for both call sites: the worker's apply-time check (last line of

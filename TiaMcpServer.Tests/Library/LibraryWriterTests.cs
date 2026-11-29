@@ -1,3 +1,4 @@
+using TiaMcpServer.Contracts.Paths;
 using Siemens.Engineering;
 using Siemens.Engineering.HW;
 using Siemens.Engineering.HW.Features;
@@ -48,7 +49,7 @@ public sealed class LibraryWriterTests
     {
         portal.GlobalLibraries.CreateAction = (directory, name) =>
         {
-            Assert.Equal(@"C:\Output", directory.FullName);
+            Assert.Equal(@"C:\Output", WindowsPath.FullNameOf(directory));
             Assert.Equal("New", name);
             return new UserGlobalLibrary { Name = name, Path = new FileInfo(@"C:\Output\Native\New.al21") };
         };
@@ -67,7 +68,7 @@ public sealed class LibraryWriterTests
         {
             Assert.Null(author);
             calls++;
-            Assert.Equal(@"C:\Output", directory.FullName);
+            Assert.Equal(@"C:\Output", WindowsPath.FullNameOf(directory));
             Assert.Equal("New", name);
             return library;
         };
@@ -79,7 +80,7 @@ public sealed class LibraryWriterTests
             var values = parameters.ToDictionary(pair => pair.Key, pair => pair.Value);
             Assert.Equal(new[] { "Author", "Name", "TargetDirectory" }, values.Keys.Order());
             Assert.Equal("New", values["Name"]);
-            Assert.Equal(@"C:\Output", Assert.IsType<DirectoryInfo>(values["TargetDirectory"]).FullName);
+            Assert.Equal(@"C:\Output", WindowsPath.FullNameOf(Assert.IsType<DirectoryInfo>(values["TargetDirectory"])));
             Assert.Equal(author, values["Author"]);
             return library;
         };
@@ -199,7 +200,7 @@ public sealed class LibraryWriterTests
         portal.GlobalLibraries.OpenAction = (path, actualMode) =>
         {
             calls++;
-            Assert.Equal(@"C:\Libraries\Fixture.al21", path.FullName);
+            Assert.Equal(@"C:\Libraries\Fixture.al21", WindowsPath.FullNameOf(path));
             Assert.Equal(nativeMode, actualMode);
             return new UserGlobalLibrary { Name = "Returned", Path = new FileInfo(@"C:\Native\Returned.al21") };
         };
@@ -214,8 +215,8 @@ public sealed class LibraryWriterTests
     {
         portal.GlobalLibraries.RetrieveAction = (path, directory, mode) =>
         {
-            Assert.Equal(@"C:\Input\Fixture.zal21", path.FullName);
-            Assert.Equal(@"C:\Output", directory.FullName);
+            Assert.Equal(@"C:\Input\Fixture.zal21", WindowsPath.FullNameOf(path));
+            Assert.Equal(@"C:\Output", WindowsPath.FullNameOf(directory));
             Assert.Equal(OpenMode.ReadWrite, mode);
             return new UserGlobalLibrary { Name = "Returned", Path = new FileInfo(@"C:\Output\Native\Returned.al21") };
         };
@@ -329,14 +330,14 @@ public sealed class LibraryWriterTests
         AddLibrary().ArchiveAction = (directory, actualName, mode) =>
         {
             calls++;
-            Assert.Equal(@"C:\Output", directory.FullName);
+            Assert.Equal(@"C:\Output", WindowsPath.FullNameOf(directory));
             Assert.Equal(expected, actualName);
             Assert.Equal(LibraryArchivationMode.Compressed, mode);
         };
         var item = Item("archive_global");
         item.Directory = @"C:\Output";
         item.Name = name;
-        Assert.Equal(Path.Combine(@"C:\Output", expected), Write(item).ArchivePath);
+        Assert.Equal(WindowsPath.Combine(@"C:\Output", expected), Write(item).ArchivePath);
         Assert.Equal(1, calls);
     }
 

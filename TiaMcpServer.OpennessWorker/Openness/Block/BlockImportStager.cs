@@ -1,3 +1,4 @@
+using TiaMcpServer.Contracts.Paths;
 using TiaMcpServer.Contracts.Block;
 using System.Text;
 using TiaMcpServer.Contracts.Worker;
@@ -23,7 +24,7 @@ internal static class BlockImportStager
 
         foreach (var document in bundle.Documents)
         {
-            var stagedPath = Path.GetFullPath(Path.Combine(canonicalRoot, document.SafeFileName));
+            var stagedPath = WindowsPath.GetFullPath(WindowsPath.Combine(canonicalRoot, document.SafeFileName));
             if (!IsDirectChildOfRoot(canonicalRoot, stagedPath))
             {
                 throw ValidationFailure("Block import document path must remain directly under the staging root.");
@@ -58,11 +59,11 @@ internal static class BlockImportStager
             throw new ArgumentException("Block import staging root is required.", nameof(stagingRoot));
         }
 
-        var canonicalRoot = Path.GetFullPath(stagingRoot);
-        var root = Path.GetPathRoot(canonicalRoot);
+        var canonicalRoot = WindowsPath.GetFullPath(stagingRoot);
+        var root = WindowsPath.GetPathRoot(canonicalRoot);
         if (!string.Equals(canonicalRoot, root, StringComparison.OrdinalIgnoreCase))
         {
-            canonicalRoot = canonicalRoot.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            canonicalRoot = WindowsPath.TrimEndingSeparators(canonicalRoot);
         }
 
         return canonicalRoot;
@@ -71,7 +72,7 @@ internal static class BlockImportStager
     private static bool IsDirectChildOfRoot(string canonicalRoot, string candidatePath)
     {
         return string.Equals(
-            Path.GetDirectoryName(candidatePath),
+            WindowsPath.GetDirectoryName(candidatePath),
             canonicalRoot,
             StringComparison.OrdinalIgnoreCase);
     }

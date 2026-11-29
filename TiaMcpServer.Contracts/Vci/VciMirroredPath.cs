@@ -1,3 +1,4 @@
+using TiaMcpServer.Contracts.Paths;
 using TiaMcpServer.Contracts.Project;
 
 namespace TiaMcpServer.Contracts.Vci;
@@ -17,8 +18,8 @@ public sealed class VciFileKey : IEquatable<VciFileKey>
 
     public static VciFileKey FromMapping(string workspaceRoot, string directoryPath, string fileName)
     {
-        var root = Path.GetFullPath(workspaceRoot).TrimEnd('\\', '/');
-        var directory = Path.GetFullPath(directoryPath).TrimEnd('\\', '/');
+        var root = WindowsPath.TrimEndingSeparators(WindowsPath.GetFullPath(workspaceRoot));
+        var directory = WindowsPath.TrimEndingSeparators(WindowsPath.GetFullPath(directoryPath));
         if (!VciPathPolicy.IsContained(root, directory))
             throw new ArgumentException("Mapping directory must be inside the workspace root.", nameof(directoryPath));
         return new VciFileKey(directory.Substring(root.Length), fileName);
@@ -75,7 +76,7 @@ public static class VciMirroredPath
         for (var i = 0; i < segments.Count - 1; i++)
         {
             var segment = segments[i];
-            if (string.IsNullOrWhiteSpace(segment) || segment.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0
+            if (string.IsNullOrWhiteSpace(segment) || segment.IndexOfAny(WindowsPath.GetInvalidFileNameChars()) >= 0
                 || segment.EndsWith(".", StringComparison.Ordinal) || segment.EndsWith(" ", StringComparison.Ordinal)
                 || IsReserved(segment))
                 return "Name is not representable: " + segment;

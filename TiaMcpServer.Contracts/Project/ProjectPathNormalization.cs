@@ -1,3 +1,4 @@
+using TiaMcpServer.Contracts.Paths;
 namespace TiaMcpServer.Contracts.Project;
 
 /// <summary>
@@ -28,7 +29,7 @@ public static class ProjectPathNormalization
         var trimmed = path!.Trim();
         try
         {
-            return Path.GetFullPath(trimmed);
+            return WindowsPath.GetFullPath(trimmed);
         }
         catch (Exception)
         {

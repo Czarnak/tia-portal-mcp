@@ -135,6 +135,32 @@ dotnet test TiaMcpServer.Tests/TiaMcpServer.Tests.csproj --filter "Category=Pack
 
 `coverage.runsettings` scopes the Cobertura report to `TiaMcpServer` and `TiaMcpServer.Contracts`; test assemblies, `TiaMcpServer.FakeWorker`, and `TiaMcpServer.OpennessWorker` are excluded. `verify-coverage-threshold.ps1` exits non-zero below the threshold.
 
+## Build and test on Linux or macOS
+
+The server only runs on Windows, but the solution builds with reference stubs and the default
+test suite runs on Linux and macOS, as it does in cloud agent sessions and in the
+`build-and-test-linux` job of the Linux CI workflow (`.github/workflows/linux.yml`). Install the .NET 10 SDK (for example with
+[`dotnet-install.sh`](https://learn.microsoft.com/dotnet/core/tools/dotnet-install-script)
+`--channel 10.0`), then run the same commands as CI:
+
+```bash
+dotnet build TiaMcpServer.slnx -m:1 /p:UseTiaPortalReferenceStubs=true
+dotnet test TiaMcpServer.Tests --no-build --filter "Category!=Packaging"
+```
+
+The SDK supplies the .NET Framework reference assemblies the net48 worker compiles against;
+the worker itself never runs there. Expect skipped tests, each with its reason:
+
+- `Windows-only: <subject>` (`[WindowsFact]`/`[WindowsTheory]`): the test is about Windows
+  itself, such as the registry, SID translation, `cmd.exe`, `where.exe`, mandatory file locks,
+  or the `WindowsPath` parity check against the real Windows `System.IO.Path`.
+- `Requires pwsh: <subject>`: the test runs a repository PowerShell script and `pwsh` is not on
+  `PATH` (GitHub's Ubuntu runners have it).
+
+Engineering paths such as `C:\Projects\Line.ap21` keep their Windows meaning on every OS
+because product code handles them through `WindowsPath` (see
+[ARCHITECTURE](../ARCHITECTURE.md)). Packaging tests stay Windows-only.
+
 ## Run Locally
 
 Start TIA Portal V21 first and open a project, then run:

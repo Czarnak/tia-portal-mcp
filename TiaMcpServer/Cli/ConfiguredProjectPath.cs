@@ -1,3 +1,4 @@
+using TiaMcpServer.Contracts.Paths;
 namespace TiaMcpServer.Cli;
 
 /// <summary>
@@ -11,9 +12,9 @@ internal static class ConfiguredProjectPath
     /// <summary>Returns null when valid, otherwise an error to prefix with the value's source.</summary>
     public static string? Validate(string? path) =>
         !string.IsNullOrWhiteSpace(path)
-        && Path.IsPathFullyQualified(path)
-        && (string.Equals(Path.GetExtension(path), ".ap21", StringComparison.OrdinalIgnoreCase)
-            || string.Equals(Path.GetExtension(path), ".amc21", StringComparison.OrdinalIgnoreCase))
+        && WindowsPath.IsPathFullyQualified(path)
+        && (string.Equals(WindowsPath.GetExtension(path), ".ap21", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(WindowsPath.GetExtension(path), ".amc21", StringComparison.OrdinalIgnoreCase))
             ? null
             : "must be an absolute .ap21 or .amc21 engineering path.";
 }

@@ -1,3 +1,4 @@
+using TiaMcpServer.Contracts.Paths;
 using System.Text;
 using System.Text.RegularExpressions;
 
@@ -167,14 +168,14 @@ public static class BlockBundleText
     private static void ValidateDocumentName(string name)
     {
         if (string.IsNullOrWhiteSpace(name) ||
-            Path.IsPathRooted(name) ||
-            !string.Equals(Path.GetFileName(name), name, StringComparison.Ordinal) ||
+            WindowsPath.IsPathRooted(name) ||
+            !string.Equals(WindowsPath.GetFileName(name), name, StringComparison.Ordinal) ||
             name == "." ||
             name == ".." ||
             name.EndsWith(".", StringComparison.Ordinal) ||
             name.EndsWith(" ", StringComparison.Ordinal) ||
-            name.IndexOfAny(new[] { Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar, '/', '\\' }) >= 0 ||
-            name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 ||
+            name.IndexOfAny(new[] { '/', '\\' }) >= 0 ||
+            name.IndexOfAny(WindowsPath.GetInvalidFileNameChars()) >= 0 ||
             ReservedDeviceName.IsMatch(name))
         {
             throw new BlockBundleFormatException("Block import document name is invalid.");

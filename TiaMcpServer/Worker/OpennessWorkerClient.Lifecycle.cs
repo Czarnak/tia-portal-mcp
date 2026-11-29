@@ -1,3 +1,4 @@
+using TiaMcpServer.Contracts.Paths;
 using System.Text.Json;
 using TiaMcpServer.ProjectLifecycle;
 using TiaMcpServer.Contracts.Project;
@@ -160,7 +161,7 @@ public partial class OpennessWorkerClient
                 _projectSessionBinding.TryInvalidate(bindingBeforeCall,
                     "The sent opener failed without proving the recovered empty Portal remained unchanged.");
             else if (result.DispatchState == WorkerDispatchState.Sent
-                && string.Equals(Path.GetExtension(projectPath), ".als21", StringComparison.OrdinalIgnoreCase))
+                && string.Equals(WindowsPath.GetExtension(projectPath), ".als21", StringComparison.OrdinalIgnoreCase))
                 // A failed response does not prove that the source survived the attempted replacement.
                 InvalidateVerifiedBinding("the sent ALS opener failed without proving source continuity");
             return result;
@@ -177,7 +178,7 @@ public partial class OpennessWorkerClient
                 with { DispatchState = result.DispatchState, IsPostOperationFailure = true };
         }
 
-        if (string.Equals(Path.GetExtension(projectPath), ".als21", StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(WindowsPath.GetExtension(projectPath), ".als21", StringComparison.OrdinalIgnoreCase))
         {
             try
             {

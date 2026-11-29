@@ -1,3 +1,4 @@
+using TiaMcpServer.Contracts.Paths;
 using Siemens.Engineering.Multiuser;
 using TiaMcpServer.OpennessWorker.Openness.Infrastructure;
 using TiaMcpServer.Contracts.Multiuser;
@@ -67,9 +68,9 @@ internal sealed class MultiuserInventoryService
             foreach (var row in rows)
             {
                 if (row is null || row.ProjectFileInfo is null || !ids.Add(row.SessionId)) throw Incomplete();
-                var path = row.ProjectFileInfo.FullName;
-                if (string.IsNullOrWhiteSpace(path) || !Path.IsPathRooted(path)) throw Incomplete();
-                result.Sessions.Add(new MultiuserLocalSessionInfo { SessionId = row.SessionId, ProjectPath = Path.GetFullPath(path) });
+                var path = WindowsPath.FullNameOf(row.ProjectFileInfo);
+                if (string.IsNullOrWhiteSpace(path) || !WindowsPath.IsPathRooted(path)) throw Incomplete();
+                result.Sessions.Add(new MultiuserLocalSessionInfo { SessionId = row.SessionId, ProjectPath = WindowsPath.GetFullPath(path) });
             }
         });
         return result;

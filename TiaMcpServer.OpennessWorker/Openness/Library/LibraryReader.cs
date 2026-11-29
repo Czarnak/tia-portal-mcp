@@ -1,3 +1,4 @@
+using TiaMcpServer.Contracts.Paths;
 using Siemens.Engineering;
 using Siemens.Engineering.Library;
 using Siemens.Engineering.Library.MasterCopies;
@@ -93,7 +94,7 @@ internal static class LibraryReader
         }
 
         var wantedPath = query.LibraryPath is null ? null : CanonicalPath(query.LibraryPath);
-        var opened = portal.GlobalLibraries.Where(x => Matches(x.Name, x.Path?.FullName, query.LibraryName, wantedPath)).Take(2).ToArray();
+        var opened = portal.GlobalLibraries.Where(x => Matches(x.Name, WindowsPath.FullNameOf(x.Path), query.LibraryName, wantedPath)).Take(2).ToArray();
         if (opened.Length == 0 && AvailableButNotOpen(portal, query.LibraryName, wantedPath))
         {
             throw new WorkerOperationException(WorkerFailureCategories.TargetNotFound,
@@ -126,7 +127,7 @@ internal static class LibraryReader
         try
         {
             var name = library.Name;
-            var path = FullPath(library.Path?.FullName);
+            var path = FullPath(WindowsPath.FullNameOf(library.Path));
             var infos = portal.GlobalLibraries.GetGlobalLibraryInfos()
                 .Where(x => path is null ? string.Equals(x.Name, name, StringComparison.Ordinal) : Matches(x.Name, InfoPath(x), null, path))
                 .Take(2).ToArray();
@@ -159,7 +160,7 @@ internal static class LibraryReader
     {
         try
         {
-            return FullPath(info.Path?.FullName);
+            return FullPath(WindowsPath.FullNameOf(info.Path));
         }
         catch (Exception exception) when (OpennessExceptions.IsRecoverablePropertyFailure(exception) || IsPathFailure(exception))
         {
@@ -174,7 +175,7 @@ internal static class LibraryReader
     {
         try
         {
-            return path is null ? null : System.IO.Path.GetFullPath(path);
+            return path is null ? null : WindowsPath.GetFullPath(path);
         }
         catch (Exception exception) when (IsPathFailure(exception))
         {
@@ -187,7 +188,7 @@ internal static class LibraryReader
     {
         try
         {
-            return System.IO.Path.GetFullPath(libraryPath);
+            return WindowsPath.GetFullPath(libraryPath);
         }
         catch (Exception exception) when (exception is ArgumentException or NotSupportedException or System.IO.PathTooLongException)
         {
@@ -415,7 +416,7 @@ internal static class LibraryReader
             var name = info.Name;
             var path = InfoPath(info);
             var candidates = (opened ?? Array.Empty<GlobalLibrary>())
-                .Where(x => path is null ? string.Equals(x.Name, name, StringComparison.Ordinal) : Matches(x.Name, x.Path?.FullName, null, path))
+                .Where(x => path is null ? string.Equals(x.Name, name, StringComparison.Ordinal) : Matches(x.Name, WindowsPath.FullNameOf(x.Path), null, path))
                 .Take(2).ToArray();
             var open = candidates.Length == 1 ? candidates[0] : null;
             var entry = open is null ? new LibraryEntryInfo() : LibraryEntry(open);
@@ -520,7 +521,7 @@ internal static class LibraryIdentities
         return new LibraryIdentityInfo
         {
             Scope = global is null ? "project" : "global", Kind = "library",
-            Name = global?.Name ?? project.Name, LibraryName = global?.Name, LibraryPath = global?.Path?.FullName,
+            Name = global?.Name ?? project.Name, LibraryName = global?.Name, LibraryPath = WindowsPath.FullNameOf(global?.Path),
         };
     }
 

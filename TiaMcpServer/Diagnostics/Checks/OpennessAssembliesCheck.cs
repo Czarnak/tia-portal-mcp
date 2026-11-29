@@ -1,3 +1,4 @@
+using TiaMcpServer.Contracts.Paths;
 using TiaMcpServer.Worker;
 
 namespace TiaMcpServer.Diagnostics.Checks;
@@ -62,7 +63,7 @@ public sealed class OpennessAssembliesCheck : IDiagnosticCheck
 
         foreach (var assembly in TiaPortalInstallationLocator.RequiredAssemblies)
         {
-            var assemblyPath = Path.Combine(path, assembly);
+            var assemblyPath = WindowsPath.Combine(path, assembly);
             var exists = _fileSystem.FileExists(assemblyPath);
             evidence[$"assembly.{assembly}.path"] = assemblyPath;
             evidence[$"assembly.{assembly}.exists"] = exists.ToString().ToLowerInvariant();

@@ -1,3 +1,4 @@
+using TiaMcpServer.Contracts.Paths;
 using Siemens.Engineering;
 
 namespace TiaMcpServer.OpennessWorker.Openness.Project;
@@ -23,7 +24,7 @@ internal static class TiaPortalProcessInventory
 
     private static string? TryReadAdvertisedProjectPath(TiaPortalProcess process)
     {
-        try { return process.ProjectPath?.FullName; }
+        try { return WindowsPath.FullNameOf(process.ProjectPath); }
         catch (Exception ex)
         {
             Console.Error.WriteLine($"Could not read advertised project path for TIA Portal PID {process.Id}: {ex.Message}");

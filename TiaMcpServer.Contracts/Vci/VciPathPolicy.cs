@@ -1,3 +1,4 @@
+using TiaMcpServer.Contracts.Paths;
 namespace TiaMcpServer.Contracts.Vci;
 
 public sealed class VciPathCheck
@@ -20,7 +21,7 @@ public sealed class VciPathCheck
 public static class VciPathPolicy
 {
     private static readonly char[] Separators = { '\\', '/' };
-    private static readonly char[] InvalidRootChars = Path.GetInvalidPathChars()
+    private static readonly char[] InvalidRootChars = WindowsPath.GetInvalidPathChars()
         .Concat(new[] { '"', '<', '>', '|' }).Distinct().ToArray();
 
     public static bool HasInvalidRootCharacters(string rootPath) => rootPath.IndexOfAny(InvalidRootChars) >= 0;
@@ -39,13 +40,13 @@ public static class VciPathPolicy
         if (!IsLocalAbsolute(rootPath)) return VciPathCheck.Reject("workspace_root_must_be_absolute");
 
         string candidate;
-        try { candidate = Path.GetFullPath(rootPath); }
+        try { candidate = WindowsPath.GetFullPath(rootPath); }
         catch (Exception e) when (IsPathException(e)) { return VciPathCheck.Reject("workspace_root_invalid"); }
 
-        if (PathsEqual(candidate, Path.GetPathRoot(candidate)!)) return VciPathCheck.Reject("workspace_root_is_drive_root");
+        if (PathsEqual(candidate, WindowsPath.GetPathRoot(candidate)!)) return VciPathCheck.Reject("workspace_root_is_drive_root");
         if (PathsEqual(candidate, userProfile)) return VciPathCheck.Reject("workspace_root_is_user_profile");
         if (File.Exists(candidate)) return VciPathCheck.Reject("workspace_root_is_file");
-        var parent = Path.GetDirectoryName(candidate);
+        var parent = WindowsPath.GetDirectoryName(candidate);
         if (parent is null || !Directory.Exists(parent)) return VciPathCheck.Reject("workspace_root_parent_missing");
 
         return InspectAncestors(candidate, isReparsePoint, "workspace_root_reparse_ancestor", "workspace_root_is_file")
@@ -55,9 +56,9 @@ public static class VciPathPolicy
     public static VciPathCheck ValidateRelativeSyntax(string? relativeDirectory)
     {
         if (string.IsNullOrEmpty(relativeDirectory)) return VciPathCheck.Accept(null);
-        if (relativeDirectory!.IndexOfAny(Path.GetInvalidPathChars()) >= 0)
+        if (relativeDirectory!.IndexOfAny(WindowsPath.GetInvalidPathChars()) >= 0)
             return VciPathCheck.Reject("relative_path_invalid");
-        if (HasUncOrDevicePrefix(relativeDirectory!) || Path.IsPathRooted(relativeDirectory!))
+        if (HasUncOrDevicePrefix(relativeDirectory!) || WindowsPath.IsPathRooted(relativeDirectory!))
             return VciPathCheck.Reject("relative_path_must_be_relative");
         if (relativeDirectory!.IndexOf(':') >= 0) return VciPathCheck.Reject("relative_path_alternate_data_stream");
         var segments = relativeDirectory.Split(Separators, StringSplitOptions.RemoveEmptyEntries);
@@ -73,12 +74,12 @@ public static class VciPathPolicy
     public static VciPathCheck ResolveRelativeDirectory(string rootPath, string? relativeDirectory, Func<string, bool> isReparsePoint)
     {
         string root;
-        try { root = Path.GetFullPath(rootPath); }
+        try { root = WindowsPath.GetFullPath(rootPath); }
         catch (Exception e) when (IsPathException(e)) { return VciPathCheck.Reject("workspace_root_invalid"); }
         var syntax = ValidateRelativeSyntax(relativeDirectory);
         if (!syntax.IsValid) return syntax;
         string candidate;
-        try { candidate = Path.GetFullPath(Path.Combine(root, relativeDirectory ?? string.Empty)); }
+        try { candidate = WindowsPath.GetFullPath(WindowsPath.Combine(root, relativeDirectory ?? string.Empty)); }
         catch (Exception e) when (IsPathException(e)) { return VciPathCheck.Reject("relative_path_invalid"); }
         if (!IsContained(root, candidate)) return VciPathCheck.Reject("relative_path_outside_workspace");
         if (File.Exists(root)) return VciPathCheck.Reject("workspace_root_is_file");
@@ -90,7 +91,7 @@ public static class VciPathPolicy
     {
         try
         {
-            for (string? current = path; current is not null; current = Path.GetDirectoryName(current))
+            for (string? current = path; current is not null; current = WindowsPath.GetDirectoryName(current))
             {
                 if (File.Exists(current)) return VciPathCheck.Reject(fileReason);
                 if (Directory.Exists(current) && isReparsePoint(current)) return VciPathCheck.Reject(reparseReason);
@@ -105,17 +106,17 @@ public static class VciPathPolicy
 
     internal static bool IsContained(string root, string candidate)
         => PathsEqual(root, candidate)
-            || candidate.StartsWith(root.TrimEnd(Separators) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
+            || candidate.StartsWith(WindowsPath.TrimEndingSeparators(root) + WindowsPath.SeparatorFor(root), StringComparison.OrdinalIgnoreCase);
 
+    // Off Windows a native /… path stands in for a local drive path (tests under the temp directory).
     private static bool IsLocalAbsolute(string path)
-        => path.Length >= 3 && ((path[0] >= 'A' && path[0] <= 'Z') || (path[0] >= 'a' && path[0] <= 'z'))
+        => WindowsPath.IsNativeUnixPath(path) || path.Length >= 3 && ((path[0] >= 'A' && path[0] <= 'Z') || (path[0] >= 'a' && path[0] <= 'z'))
             && path[1] == ':' && (path[2] == '\\' || path[2] == '/');
 
     private static bool HasUncOrDevicePrefix(string path)
         => path.StartsWith("\\\\", StringComparison.Ordinal) || path.StartsWith("//", StringComparison.Ordinal);
 
-    private static bool PathsEqual(string left, string right)
-        => string.Equals(Path.GetFullPath(left).TrimEnd(Separators), Path.GetFullPath(right).TrimEnd(Separators), StringComparison.OrdinalIgnoreCase);
+    private static bool PathsEqual(string left, string right) => WindowsPath.PathsEqual(left, right);
 
     private static bool IsPathException(Exception e)
         => e is ArgumentException || e is NotSupportedException || e is PathTooLongException;

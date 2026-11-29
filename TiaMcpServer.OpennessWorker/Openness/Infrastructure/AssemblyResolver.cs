@@ -1,3 +1,4 @@
+using TiaMcpServer.Contracts.Paths;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using Microsoft.Win32;
@@ -28,7 +29,7 @@ public static class AssemblyResolver
 
     internal static string ExpandTiaPortalLocation(string tiaPortalRoot)
     {
-        return Path.Combine(tiaPortalRoot.Trim().Trim('"'), PublicApiSuffix);
+        return WindowsPath.Combine(tiaPortalRoot.Trim().Trim('"'), PublicApiSuffix);
     }
 
     internal static IEnumerable<string> CreateCandidatePaths(
@@ -86,7 +87,7 @@ public static class AssemblyResolver
         }
 
         var opennessInstallPath = GetOpennessInstallPath();
-        var assemblyPath = Path.Combine(opennessInstallPath, $"{requestedName.Name}.dll");
+        var assemblyPath = WindowsPath.Combine(opennessInstallPath, $"{requestedName.Name}.dll");
 
         if (!File.Exists(assemblyPath))
         {
@@ -165,6 +166,6 @@ public static class AssemblyResolver
     private static bool ContainsRequiredAssemblies(string directoryPath)
     {
         return Directory.Exists(directoryPath) &&
-            RequiredAssemblies.All(assemblyName => File.Exists(Path.Combine(directoryPath, assemblyName)));
+            RequiredAssemblies.All(assemblyName => File.Exists(WindowsPath.Combine(directoryPath, assemblyName)));
     }
 }
