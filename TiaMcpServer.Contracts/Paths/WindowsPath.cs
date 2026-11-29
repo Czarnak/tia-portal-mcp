@@ -35,8 +35,21 @@ public static class WindowsPath
     public static bool IsPathRooted(string? path)
         => UseBcl(path) ? Path.IsPathRooted(path) : WindowsPathEmulation.IsPathRooted(path);
 
+    /// <summary>
+    /// Off Windows a plain relative path (no drive, no leading separator) resolves against the
+    /// native working directory, as Windows resolves it against its own; drive-relative
+    /// (<c>C:x</c>) and rooted-without-drive (<c>\x</c>) paths throw <see cref="ArgumentException"/>.
+    /// </summary>
     public static string GetFullPath(string path)
-        => UseBcl(path) ? Path.GetFullPath(path) : WindowsPathEmulation.GetFullPath(path);
+    {
+        if (UseBcl(path)) return Path.GetFullPath(path);
+        if (path is not null && !WindowsPathEmulation.IsPathRooted(path) && path.IndexOf('\0') < 0)
+        {
+            return Path.GetFullPath(path.Replace('\\', '/'));
+        }
+
+        return WindowsPathEmulation.GetFullPath(path!);
+    }
 
     public static string? GetPathRoot(string? path)
         => UseBcl(path) ? Path.GetPathRoot(path) : WindowsPathEmulation.GetPathRoot(path);
@@ -53,8 +66,16 @@ public static class WindowsPath
     public static string? GetExtension(string? path)
         => UseBcl(path) ? Path.GetExtension(path) : WindowsPathEmulation.GetExtension(path);
 
+    /// <summary>
+    /// Off Windows, a relative engineering part appended to a native root keeps its meaning:
+    /// its <c>\</c> separators become <c>/</c>.
+    /// </summary>
     public static string Combine(string path1, string path2)
-        => UseBcl(path1) || IsNativeUnixPath(path2) ? Path.Combine(path1, path2) : WindowsPathEmulation.Combine(path1, path2);
+    {
+        if (IsWindows || IsNativeUnixPath(path2)) return Path.Combine(path1, path2);
+        if (IsNativeUnixPath(path1)) return Path.Combine(path1, path2?.Replace('\\', '/')!);
+        return WindowsPathEmulation.Combine(path1, path2!);
+    }
 
     public static char[] GetInvalidFileNameChars()
         => IsWindows ? Path.GetInvalidFileNameChars() : WindowsPathEmulation.GetInvalidFileNameChars();

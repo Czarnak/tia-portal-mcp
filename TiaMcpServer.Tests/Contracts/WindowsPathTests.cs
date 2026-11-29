@@ -28,6 +28,30 @@ public sealed class WindowsPathTests
     }
 
     [Fact]
+    public void Combine_NativeRootWithWindowsRelativePart_UsesNativeSeparators()
+    {
+        if (OperatingSystem.IsWindows()) return;
+        Assert.Equal("/tmp/ws/missing/nested", WindowsPath.Combine("/tmp/ws", @"missing\nested"));
+    }
+
+    [Fact]
+    public void GetFullPath_RelativePath_ResolvesAgainstTheWorkingDirectory()
+    {
+        // Windows resolves a plain relative path against the working directory; off Windows the
+        // native working directory stands in, so keyword paths (FakeWorker "echo") canonicalize alike.
+        Assert.Equal(Path.GetFullPath("echo"), WindowsPath.GetFullPath("echo"));
+        Assert.Equal(Path.GetFullPath(Path.Combine("Projects", "A.ap21")), WindowsPath.GetFullPath(@"Projects\A.ap21"));
+    }
+
+    [Fact]
+    public void GetFullPath_DriveRelativeOrRootedWithoutDrive_IsRejectedOffWindows()
+    {
+        if (OperatingSystem.IsWindows()) return;
+        Assert.Throws<ArgumentException>(() => WindowsPath.GetFullPath("C:A.ap21"));
+        Assert.Throws<ArgumentException>(() => WindowsPath.GetFullPath(@"\A.ap21"));
+    }
+
+    [Fact]
     public void UncWithForwardSlashes_IsNotNative()
         => Assert.False(WindowsPath.IsNativeUnixPath("//server/share/A.ap21"));
 

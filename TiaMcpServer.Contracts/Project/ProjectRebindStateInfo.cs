@@ -1,3 +1,4 @@
+using TiaMcpServer.Contracts.Paths;
 using System.Text.Json.Serialization;
 
 namespace TiaMcpServer.Contracts.Project;
@@ -49,7 +50,7 @@ public sealed class ProjectRebindStateInfo
         if (source is null && sourceContext is not null)
             throw new ArgumentException("An absent source cannot have project context.", nameof(sourceContext));
         if (source is not null
-            && string.Equals(Path.GetExtension(source), ".amc21", StringComparison.OrdinalIgnoreCase)
+            && string.Equals(WindowsPath.GetExtension(source), ".amc21", StringComparison.OrdinalIgnoreCase)
             && sourceContext is null)
             throw new ArgumentException("A local-session source requires typed source context.", nameof(sourceContext));
         if (sourceContext is not null &&
@@ -67,7 +68,7 @@ public sealed class ProjectRebindStateInfo
             WillCloseSource = source is not null
                 && sourceOpenedByWorker
                 && sourceContext is null
-                && string.Equals(Path.GetExtension(source), ".ap21", StringComparison.OrdinalIgnoreCase)
+                && string.Equals(WindowsPath.GetExtension(source), ".ap21", StringComparison.OrdinalIgnoreCase)
                 && !string.Equals(source, destination, StringComparison.OrdinalIgnoreCase)
         };
     }
