@@ -21,14 +21,13 @@ public sealed class WriteSafetyLeaseConcurrencyTests
             Path.GetTempPath(),
             "tia-safety-lease-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempDirectory);
-        var scriptPath = Path.Combine(tempDirectory, "stateful-worker.ps1");
         var mutationLogPath = Path.Combine(tempDirectory, "mutations.log");
         var projectPath = Path.Combine(tempDirectory, "Line.ap21");
         OpennessWorkerClient? client = null;
 
         try
         {
-            await File.WriteAllTextAsync(scriptPath, StatefulWorkerScript, new UTF8Encoding(false));
+            await File.WriteAllTextAsync(Path.Combine(tempDirectory, "project-path"), projectPath, new UTF8Encoding(false));
 
             var identity = new WorkerSessionIdentity
             {
@@ -46,7 +45,7 @@ public sealed class WriteSafetyLeaseConcurrencyTests
                 accessPolicy: new OperationAccessPolicy(McpAccessMode.Full));
             InjectTransport(
                 client,
-                CreateStatefulTransport(scriptPath, mutationLogPath, projectPath));
+                ScriptedWorker.CreateTransport("write-safety-lease", tempDirectory, TimeSpan.FromSeconds(5)));
 
             var execution = LifecycleTestCalls.Execution(client, audit);
 
@@ -101,36 +100,6 @@ public sealed class WriteSafetyLeaseConcurrencyTests
         }
     }
 
-    private static PersistentWorkerTransport CreateStatefulTransport(
-        string scriptPath,
-        string mutationLogPath,
-        string projectPath)
-    {
-        var powershellPath = Path.Combine(
-            Environment.SystemDirectory,
-            "WindowsPowerShell",
-            "v1.0",
-            "powershell.exe");
-        Assert.True(File.Exists(powershellPath), $"Windows PowerShell was not found at '{powershellPath}'.");
-
-        var workerArgs = string.Join(
-            " ",
-            "-NoLogo",
-            "-NoProfile",
-            "-NonInteractive",
-            "-ExecutionPolicy Bypass",
-            "-File",
-            QuoteArgument(scriptPath),
-            "-MutationLogPath",
-            QuoteArgument(mutationLogPath),
-            "-ProjectPath",
-            QuoteArgument(projectPath));
-        return new PersistentWorkerTransport(
-            powershellPath,
-            requestTimeout: TimeSpan.FromSeconds(5),
-            workerArgs: workerArgs);
-    }
-
     private static void InjectTransport(
         OpennessWorkerClient client,
         PersistentWorkerTransport transport)
@@ -141,110 +110,4 @@ public sealed class WriteSafetyLeaseConcurrencyTests
         Assert.NotNull(field);
         field!.SetValue(client, transport);
     }
-
-    private static string QuoteArgument(string value)
-        => $"\"{value.Replace("\"", "\\\"")}\"";
-
-    private static string StatefulWorkerScript => $$"""
-        param(
-            [Parameter(Mandatory = $true)][string]$MutationLogPath,
-            [Parameter(Mandatory = $true)][string]$ProjectPath
-        )
-
-        $revision = 0
-        $capabilities = @(
-        {{string.Join("," + Environment.NewLine, WorkerProtocol.RequiredCapabilities.Select(capability => $"            '{capability}'"))}}
-        )
-
-        while (($line = [Console]::In.ReadLine()) -ne $null) {
-            $request = $line | ConvertFrom-Json
-            if ($request.method -eq 'hello') {
-                $hello = [ordered]@{
-                    success = $true
-                    payload = '{}'
-                    protocolVersion = '{{WorkerProtocol.Version}}'
-                    capabilities = $capabilities
-                }
-                [Console]::Out.WriteLine(($hello | ConvertTo-Json -Compress -Depth 6))
-                [Console]::Out.Flush()
-                continue
-            }
-
-            $identity = [ordered]@{
-                workerSessionId = 'stateful-test-worker'
-                sessionGeneration = 1
-                portalProcessId = 4242
-                projectPath = $ProjectPath
-            }
-
-            $status = [ordered]@{
-                isOpen = $true
-                name = 'Line'
-                path = $ProjectPath
-                version = $null
-                author = $null
-                isModified = ($revision -eq 0)
-                creationTime = $null
-                lastModified = $null
-                lastModifiedBy = $null
-                size = $null
-                metadata = $null
-            }
-            $statusPayload = [ordered]@{
-                success = $true
-                operation = 'get_project_status'
-                projectPath = $ProjectPath
-                project = $status
-            }
-            switch ($request.method) {
-                'probe_project_status_for_lifecycle' {
-                    [IO.File]::AppendAllText($MutationLogPath, 'probe:' + $revision + [Environment]::NewLine)
-                    $statusPayload.operation = 'probe_project_status_for_lifecycle'
-                    $payload = $statusPayload | ConvertTo-Json -Compress -Depth 8
-                    $response = [ordered]@{
-                        success = $true
-                        payload = $payload
-                        resolvedProjectPath = $ProjectPath
-                        sessionIdentity = $identity
-                    }
-                }
-                'save_project' {
-                    $revision += 1
-                    [IO.File]::AppendAllText($MutationLogPath, 'save:' + $revision + [Environment]::NewLine)
-                    $status.isModified = $false
-                    $lifecycle = [ordered]@{
-                        success = $true
-                        operation = 'save_project'
-                        projectPath = $ProjectPath
-                        project = $status
-                    }
-                    $response = [ordered]@{
-                        success = $true
-                        payload = ($lifecycle | ConvertTo-Json -Compress -Depth 8)
-                        resolvedProjectPath = $ProjectPath
-                        sessionIdentity = $identity
-                    }
-                }
-                'get_basic_project_status' {
-                    [IO.File]::AppendAllText($MutationLogPath, 'verify:' + $revision + [Environment]::NewLine)
-                    $response = [ordered]@{
-                        success = $true
-                        payload = ($statusPayload | ConvertTo-Json -Compress -Depth 8)
-                        resolvedProjectPath = $ProjectPath
-                        sessionIdentity = $identity
-                    }
-                }
-                default {
-                    $response = [ordered]@{
-                        success = $false
-                        failureCategory = 'worker_operation_failed'
-                        error = 'unexpected method ' + $request.method
-                    }
-                }
-            }
-
-            [Console]::Out.WriteLine(($response | ConvertTo-Json -Compress -Depth 8))
-            [Console]::Out.Flush()
-        }
-        """;
 }

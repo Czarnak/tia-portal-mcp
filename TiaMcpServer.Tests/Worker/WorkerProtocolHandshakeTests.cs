@@ -63,13 +63,10 @@ public sealed class WorkerProtocolHandshakeTests
             Path.GetTempPath(),
             "tia-worker-handshake-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempDirectory);
-        var scriptPath = Path.Combine(tempDirectory, "legacy-worker.ps1");
         var requestLogPath = Path.Combine(tempDirectory, "requests.ndjson");
 
         try
         {
-            await File.WriteAllTextAsync(scriptPath, LegacyWorkerScript, new UTF8Encoding(false));
-
             var helloResponse = legacyMode switch
             {
                 "missing-hello-contract" => JsonSerializer.Serialize(new
@@ -105,31 +102,8 @@ public sealed class WorkerProtocolHandshakeTests
                 }),
                 _ => throw new InvalidOperationException($"Unknown legacy mode '{legacyMode}'.")
             };
-            var encodedHelloResponse = Convert.ToBase64String(Encoding.UTF8.GetBytes(helloResponse));
-            var powershellPath = Path.Combine(
-                Environment.SystemDirectory,
-                "WindowsPowerShell",
-                "v1.0",
-                "powershell.exe");
-            Assert.True(File.Exists(powershellPath), $"Windows PowerShell was not found at '{powershellPath}'.");
-
-            var workerArgs = string.Join(
-                " ",
-                "-NoLogo",
-                "-NoProfile",
-                "-NonInteractive",
-                "-ExecutionPolicy Bypass",
-                "-File",
-                QuoteArgument(scriptPath),
-                "-LogPath",
-                QuoteArgument(requestLogPath),
-                "-HelloResponseBase64",
-                QuoteArgument(encodedHelloResponse));
-
-            using var transport = new PersistentWorkerTransport(
-                powershellPath,
-                requestTimeout: TimeSpan.FromSeconds(5),
-                workerArgs: workerArgs);
+            await File.WriteAllTextAsync(Path.Combine(tempDirectory, "hello-response"), helloResponse, new UTF8Encoding(false));
+            using var transport = ScriptedWorker.CreateTransport("legacy-hello", tempDirectory, TimeSpan.FromSeconds(5));
 
             var exception = await Assert.ThrowsAsync<PersistentWorkerTransport.WorkerProtocolMismatchException>(() =>
                 transport.SendAsync(new WorkerRequest
@@ -175,31 +149,4 @@ public sealed class WorkerProtocolHandshakeTests
             ? await File.ReadAllLinesAsync(path)
             : Array.Empty<string>();
     }
-
-    private static string QuoteArgument(string value)
-        => $"\"{value.Replace("\"", "\\\"")}\"";
-
-    private const string LegacyWorkerScript = """
-        param(
-            [Parameter(Mandatory = $true)][string]$LogPath,
-            [Parameter(Mandatory = $true)][string]$HelloResponseBase64
-        )
-
-        $hello = [Console]::In.ReadLine()
-        [IO.File]::AppendAllText($LogPath, $hello + [Environment]::NewLine)
-
-        $helloResponse = [Text.Encoding]::UTF8.GetString(
-            [Convert]::FromBase64String($HelloResponseBase64))
-        [Console]::Out.WriteLine($helloResponse)
-        [Console]::Out.Flush()
-
-        # A correct host stops after rejecting the hello response. If it regresses and sends the
-        # engineering request, record it and answer so the test fails promptly instead of timing out.
-        $next = [Console]::In.ReadLine()
-        if ($null -ne $next) {
-            [IO.File]::AppendAllText($LogPath, $next + [Environment]::NewLine)
-            [Console]::Out.WriteLine('{"success":true,"payload":"unexpected engineering request"}')
-            [Console]::Out.Flush()
-        }
-        """;
 }

@@ -129,13 +129,10 @@ public sealed class LifecycleIdentityContinuityTests
             Path.GetTempPath(),
             "tia-lifecycle-identity-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempDirectory);
-        var scriptPath = Path.Combine(tempDirectory, "lifecycle-worker.ps1");
         OpennessWorkerClient? client = null;
 
         try
         {
-            await File.WriteAllTextAsync(scriptPath, LifecycleWorkerScript, new UTF8Encoding(false));
-
             var binding = new ProjectSessionBinding(null);
             Assert.True(binding.BindVerified(
                 Identity("worker-a", generation: 5, portalProcessId: 4242, ProjectA),
@@ -145,7 +142,7 @@ public sealed class LifecycleIdentityContinuityTests
 
             client = new OpennessWorkerClient(binding, requestTimeout: TimeSpan.FromSeconds(5),
                 accessPolicy: new OperationAccessPolicy(McpAccessMode.Full));
-            InjectTransport(client, CreateTransport(scriptPath, response));
+            InjectTransport(client, CreateTransport(tempDirectory, response));
 
             var result = operation switch
             {
@@ -177,35 +174,15 @@ public sealed class LifecycleIdentityContinuityTests
     }
 
     private static PersistentWorkerTransport CreateTransport(
-        string scriptPath,
+        string root,
         WorkerResponse response)
     {
-        var powershellPath = Path.Combine(
-            Environment.SystemDirectory,
-            "WindowsPowerShell",
-            "v1.0",
-            "powershell.exe");
-        Assert.True(File.Exists(powershellPath), $"Windows PowerShell was not found at '{powershellPath}'.");
-
         var responseJson = JsonSerializer.Serialize(response, new JsonSerializerOptions
         {
             PropertyNamingPolicy = JsonNamingPolicy.CamelCase
         });
-        var responseBase64 = Convert.ToBase64String(Encoding.UTF8.GetBytes(responseJson));
-        var workerArgs = string.Join(
-            " ",
-            "-NoLogo",
-            "-NoProfile",
-            "-NonInteractive",
-            "-ExecutionPolicy Bypass",
-            "-File",
-            QuoteArgument(scriptPath),
-            "-ResponseBase64",
-            QuoteArgument(responseBase64));
-        return new PersistentWorkerTransport(
-            powershellPath,
-            requestTimeout: TimeSpan.FromSeconds(5),
-            workerArgs: workerArgs);
+        File.WriteAllText(Path.Combine(root, "response"), responseJson, new UTF8Encoding(false));
+        return ScriptedWorker.CreateTransport("lifecycle-identity", root, TimeSpan.FromSeconds(5));
     }
 
     private static WorkerResponse SuccessfulLifecycleResponse(
@@ -243,36 +220,8 @@ public sealed class LifecycleIdentityContinuityTests
         field!.SetValue(client, transport);
     }
 
-    private static string QuoteArgument(string value)
-        => $"\"{value.Replace("\"", "\\\"")}\"";
-
     private sealed record LifecycleOutcome(
         WorkerCallResult Result,
         ProjectBindingSnapshot Before,
         ProjectBindingSnapshot After);
-
-    private static string LifecycleWorkerScript => $$"""
-        param([Parameter(Mandatory = $true)][string]$ResponseBase64)
-
-        $operationResponse = [Text.Encoding]::UTF8.GetString(
-            [Convert]::FromBase64String($ResponseBase64))
-        while (($line = [Console]::In.ReadLine()) -ne $null) {
-            $request = $line | ConvertFrom-Json
-            if ($request.method -eq 'hello') {
-                $hello = [ordered]@{
-                    success = $true
-                    payload = '{}'
-                    protocolVersion = '{{WorkerProtocol.Version}}'
-                    capabilities = @(
-        {{string.Join("," + Environment.NewLine, WorkerProtocol.RequiredCapabilities.Select(capability => $"                        '{capability}'"))}}
-                    )
-                }
-                [Console]::Out.WriteLine(($hello | ConvertTo-Json -Compress -Depth 6))
-            }
-            else {
-                [Console]::Out.WriteLine($operationResponse)
-            }
-            [Console]::Out.Flush()
-        }
-        """;
 }

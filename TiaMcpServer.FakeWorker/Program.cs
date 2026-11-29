@@ -23,6 +23,13 @@ using TiaMcpServer.OpennessWorker.Worker;
 // Mirrors the real worker's request loop: one JSON line in, one JSON line out, until
 // stdin closes. Scenarios use projectPath file names; UI-open and Portal-inventory environment
 // fixtures declare source state independently, so ordinary reads cannot select or open a project.
+// Scripted mode (tests needing exact replies, crashes or hangs) bypasses every scenario below.
+if (TiaMcpServer.FakeWorker.Scripted.ScriptedWorkerHost.TryRun(args) is int scriptedExitCode)
+{
+    Console.Out.Flush();
+    Environment.Exit(scriptedExitCode);
+}
+
 var launchLog = Environment.GetEnvironmentVariable("TIA_MCP_FAKE_WORKER_LAUNCH_LOG");
 if (!string.IsNullOrWhiteSpace(launchLog))
     AppendLogLine(launchLog, JsonSerializer.Serialize(new { processId = Environment.ProcessId, args }));
