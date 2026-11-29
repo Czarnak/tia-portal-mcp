@@ -195,7 +195,10 @@ picks the OB number: a singleton class gets its base number; a multi-instance cl
 number if no OB in the PLC holds it, otherwise the lowest free number from 123 to 32767 (only OB
 numbers count, including OBs in software units and system groups). A singleton base number is used even
 when occupied: Portal decides native acceptance. Block creation retains its block-only compile, which
-does not detect the demonstrated duplicate-singleton multiplicity. `dryRun` shows the planned
+does not detect the demonstrated duplicate-singleton multiplicity. `dryRun` reports the informational
+guard `plc_ob_singleton_number_held` when an existing or earlier in-call OB holds that number, and
+every completed singleton OB creation carries an item warning to run `compile_check` for the whole
+PLC (apply reads no OB inventory, so it cannot tell whether the number was held). `dryRun` shows the planned
 `number` and `obEventClass` in the effect. Each applied `create_block` result carries `number` (the
 created block's number; null for other block operations) and `obEventClass` (null for non-OB), both
 always written. An unknown `obEventClass` is `validation_error` listing the valid names; so is
@@ -356,6 +359,7 @@ selected-target uniqueness still fails; an unrelated descriptive getter does not
 | `plc_deletes_group_contents` | info | `delete_block_group` removes every block and group inside it; the preview effect lists them. |
 | `plc_deletes_table_contents` | info | `delete_tag_table` removes its tags and user constants. |
 | `plc_address_overlap` | info | The requested logical address is already used by another tag; TIA Portal allows the overlap. |
+| `plc_ob_singleton_number_held` | info | `create_block` targets a singleton OB event class whose number an existing or earlier in-call OB holds. Portal accepts the creation; only a whole-PLC `compile_check` reports the multiplicity error. |
 
 These descriptive guards do not appear on actual apply. The shared partial-write warning remains
 when an ordered call stops after possible mutation. The worker no longer requires a readable old
@@ -608,7 +612,9 @@ of public-response budgets; inspect dispatch and outcome evidence separately.
   which no tool here configures. Motion Control, redundancy and ProDiag OBs are created by TIA Portal.
 - A multi-instance OB number can differ from the plan if another OB takes it in between; the result
   `number` is authoritative. An occupied singleton base number is passed to native creation;
-  block-only compilation is not a duplicate-multiplicity check.
+  block-only compilation is not a duplicate-multiplicity check. Preview informs with
+  `plc_ob_singleton_number_held`; apply adds a static `compile_check` warning to each completed
+  singleton OB creation.
 
 ## Tag safety acceptance boundary
 

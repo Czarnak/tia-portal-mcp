@@ -10,10 +10,12 @@ public static class PlcGuardDefinitions
     public const string DeletesGroupContents = "plc_deletes_group_contents";
     public const string DeletesTableContents = "plc_deletes_table_contents";
     public const string AddressOverlap = "plc_address_overlap";
+    public const string ObSingletonNumberHeld = "plc_ob_singleton_number_held";
 
     public static IReadOnlyList<WriteGuardDefinition> Definitions { get; } = WriteGuardCatalog.NonInteractive(new[]
     {
         new WriteGuardDefinition(StateUnverifiable, WriteGuardSeverities.Block, "The preview inventory, old values, deletion consequences or current content cannot be described completely; unreadable evidence is never treated as empty."),
+        new WriteGuardDefinition(ObSingletonNumberHeld, WriteGuardSeverities.Info, "create_block targets a singleton OB event class whose number an existing or in-call OB already holds. Portal accepts the creation; only a whole-PLC compile_check reports the multiplicity error."),
         new WriteGuardDefinition(DeletesBlock, WriteGuardSeverities.Info, "Deleting the block removes it and its content."),
         new WriteGuardDefinition(DeletesGroupContents, WriteGuardSeverities.Info, "Deleting the block group removes every block and group inside it."),
         new WriteGuardDefinition(DeletesTableContents, WriteGuardSeverities.Info, "Deleting the tag table removes its tags and user constants."),

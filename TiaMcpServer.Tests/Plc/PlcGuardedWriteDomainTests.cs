@@ -236,13 +236,31 @@ public sealed class PlcGuardedWriteDomainTests
         var applied = Document(actual);
 
         Assert.Equal("preview", preview.Phase);
-        Assert.Empty(preview.Guards);
+        var guard = Assert.Single(preview.Guards);
+        Assert.Equal((PlcGuardDefinitions.ObSingletonNumberHeld, "second", WriteGuardSeverities.Info),
+            (guard.Id, guard.OperationId, guard.Severity));
         Assert.False(actual.IsError);
         Assert.Equal("applied", applied.Phase);
         Assert.True(applied.Success);
         Assert.Empty(applied.Effects);
         Assert.Equal(2, applied.Batch!.Counts.Succeeded);
         Assert.Equal(2, requests.Methods().Count(method => method == "create_block"));
+        // Apply builds no OB inventory, so every completed singleton creation carries the static caveat.
+        Assert.All(applied.Batch.Operations, item =>
+            Assert.Contains(PlcWriteDomain.SingletonObCompileWarning("ProgrammingError"), item.Warnings));
+    }
+
+    [Fact]
+    public async Task NonSingletonObCreationCarriesNoMultiplicityWarning()
+    {
+        using var audit = new TempAuditDirectory();
+        using var fixture = await PlcGuardedWriteFixture.CreateAsync(audit, Roundtrip);
+
+        var applied = await fixture.RunAsync(false, CreateOb("cyclic", "PLC_2/Cyclic1", "CyclicInterrupt"));
+
+        Assert.True(applied.Success);
+        Assert.DoesNotContain(applied.Batch!.Operations[0].Warnings,
+            warning => warning.Contains("whole-PLC", StringComparison.Ordinal));
     }
 
     [Fact]

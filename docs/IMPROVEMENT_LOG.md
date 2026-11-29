@@ -438,7 +438,8 @@ and its [live verification](superpowers/acceptance/reports/2026-10-26-plc-write-
   followed by an explicit full-PLC multiplicity error. October 9 L4 and October 26 L6 were host
   refusals. Other event classes and containers are not exhaustively qualified; that uncertainty
   does not justify a block. Block creation still compiles only the created block, so it does not
-  detect the demonstrated multiplicity. Candidate direct-apply acceptance remains separate from
+  detect the demonstrated multiplicity; preview informs with `plc_ob_singleton_number_held` and
+  completed singleton creations warn to run a whole-PLC `compile_check`. Candidate direct-apply acceptance remains separate from
   this native policy evidence.
 - **Namespace coverage remains scoped.** Additional probes cover cross-table tag creation, a constant against an existing tag, a tag against an FC and child-folder tag-table creation against an existing root-table name. Cross-group block duplicates, the reverse cross-kind directions and arbitrary pairs of child
   folders remain unverified; do not generalize those four rejection cases.

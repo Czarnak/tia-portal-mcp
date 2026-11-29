@@ -1,6 +1,7 @@
 using TiaMcpServer.OperationBatches;
 using TiaMcpServer.Safety.Pipeline;
 using TiaMcpServer.Worker;
+using TiaMcpServer.Contracts.Block;
 using TiaMcpServer.Contracts.Safety;
 using TiaMcpServer.Contracts.Worker;
 using TiaMcpServer.Json;
@@ -97,7 +98,24 @@ public sealed class PlcWriteDomain(OpennessWorkerClient client)
         => PlcWriteExecutionContract.MayHaveMutated(result);
 
     public StructuredOperationItem Project(PlcOperationRequest item, WorkerCallResult result)
-        => PlcPayloadContract.ProjectWrite(_ledger.ExecutionItem(item), result) with { Operation = item.Operation };
+    {
+        var projected = PlcPayloadContract.ProjectWrite(_ledger.ExecutionItem(item), result) with { Operation = item.Operation };
+        return projected.Status == OperationBatchStatus.Succeeded && SingletonObClass(item) is { } singleton
+            ? projected with { Warnings = projected.Warnings.Append(SingletonObCompileWarning(singleton)).ToArray() }
+            : projected;
+    }
+
+    /// <summary>
+    /// Apply reads no OB inventory, so it cannot tell whether a singleton number was already held.
+    /// Block-only creation compilation does not detect a duplicate; only a whole-PLC compile does.
+    /// </summary>
+    public static string SingletonObCompileWarning(string eventClass)
+        => $"OB event class '{eventClass}' allows one OB per PLC. Creation compiled only the new block, which does not detect a duplicate; run compile_check for the whole PLC to confirm multiplicity.";
+
+    private static string? SingletonObClass(PlcOperationRequest item)
+        => item.Operation == "create_block" && string.Equals(item.BlockType, "OB", StringComparison.OrdinalIgnoreCase)
+            && ObEventClasses.TryGet(item.ObEventClass ?? ObEventClasses.Default, out var cls) && cls.IsSingleton
+                ? cls.Name : null;
 
     public JsonElement? ResolvedOperationForAudit(PlcOperationRequest item)
         => _attemptedInputs.TryGetValue(item.OperationId, out var snapshot) ? snapshot : null;

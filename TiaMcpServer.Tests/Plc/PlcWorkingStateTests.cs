@@ -129,7 +129,13 @@ public class PlcWorkingStateTests
     {
         var resolution = State().Resolve(Ob("ob", "PLC_1/ProgErr2", "ProgrammingError"));
 
-        Assert.Empty(resolution.Guards);
+        // Informational only: Portal accepts the duplicate; a whole-PLC compile reports multiplicity.
+        var guard = Assert.Single(resolution.Guards);
+        Assert.Equal(PlcGuardDefinitions.ObSingletonNumberHeld, guard.Id);
+        Assert.Contains("ProgrammingError", guard.Message);
+        Assert.Contains("121", guard.Message);
+        Assert.Contains("PLC_1/Blocks/OB_ProgErr", guard.Message);
+        Assert.Contains("compile_check", guard.Message);
         Assert.Equal("121", Planned(resolution, "number"));
     }
 
@@ -140,7 +146,9 @@ public class PlcWorkingStateTests
 
         Assert.Empty(results[0].Resolution.Guards);
         Assert.Equal("86", Planned(results[0].Resolution, "number"));
-        Assert.Empty(results[1].Resolution.Guards);
+        var guard = Assert.Single(results[1].Resolution.Guards);
+        Assert.Equal(PlcGuardDefinitions.ObSingletonNumberHeld, guard.Id);
+        Assert.Contains("PLC_1/Blocks/RackErr1", guard.Message);
         Assert.Equal("86", Planned(results[1].Resolution, "number"));
     }
 
@@ -148,7 +156,10 @@ public class PlcWorkingStateTests
     public void SystemGroupObDoesNotVetoSingletonCreation()
     {
         var resolution = State().Resolve(Ob("ob", "PLC_1/TimeErr", "TimeErrorInterrupt"));
-        Assert.Empty(resolution.Guards);
+        var guard = Assert.Single(resolution.Guards);
+        Assert.Equal(PlcGuardDefinitions.ObSingletonNumberHeld, guard.Id);
+        Assert.Contains("SysTimeErr", guard.Message);
+        Assert.Contains("System blocks", guard.Message);
         Assert.Equal("80", Planned(resolution, "number"));
     }
 
@@ -165,7 +176,9 @@ public class PlcWorkingStateTests
     public void UnitObDoesNotVetoSingletonCreation()
     {
         var resolution = State().Resolve(Ob("ob", "PLC_1/Diag", "DiagnosticErrorInterrupt"));
-        Assert.Empty(resolution.Guards);
+        var guard = Assert.Single(resolution.Guards);
+        Assert.Equal(PlcGuardDefinitions.ObSingletonNumberHeld, guard.Id);
+        Assert.Contains("PLC_1/Units/Unit_A/Blocks/UnitDiag", guard.Message);
         Assert.Equal("82", Planned(resolution, "number"));
     }
 
@@ -174,7 +187,9 @@ public class PlcWorkingStateTests
     {
         var state = State();
 
-        Assert.Empty(GuardIds(state.Resolve(Ob("a", "PLC_1/ProgErr2", "ProgrammingError", "ob"))));
+        // Lower-case type is still an OB: the occupied singleton is described, never vetoed.
+        Assert.Equal(new[] { PlcGuardDefinitions.ObSingletonNumberHeld },
+            GuardIds(state.Resolve(Ob("a", "PLC_1/ProgErr2", "ProgrammingError", "ob"))));
         var results = Run(state, Ob("b", "PLC_1/Cycle2", blockType: "ob"), Ob("c", "PLC_1/Cycle3", blockType: "Ob"));
         Assert.Equal("123", Planned(results[0].Resolution, "number"));
         Assert.Equal("124", Planned(results[1].Resolution, "number"));

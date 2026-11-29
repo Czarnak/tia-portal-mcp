@@ -1279,6 +1279,7 @@ field changes, consequences and content diffs. Their descriptive guards are prev
 | `plc_deletes_group_contents` | info | Removed blocks/groups |
 | `plc_deletes_table_contents` | info | Removed tags/constants |
 | `plc_address_overlap` | info | An already-used logical address (exact string match) |
+| `plc_ob_singleton_number_held` | info | A singleton OB number already held by an existing or in-call OB |
 
 Actual apply collects no consequence inventory or old constant value merely to describe effects.
 Worker old-value/descendant readability gates are removed; inability to establish current selected
@@ -1291,7 +1292,10 @@ The singleton-OB host/worker vetoes are removed under
 explicitly rejected multiplicity. October 9 L4 and October 26 L6 were host refusals, not native
 qualification. Singleton creation uses its base number even when occupied; non-singleton free-number
 selection remains. Creation retains block-only compilation, which does not detect that multiplicity.
-Other event classes remain outside the exact native evidence.
+Preview therefore describes an occupied number with the informational `plc_ob_singleton_number_held`
+guard, and `PlcWriteDomain.Project` adds a static whole-PLC `compile_check` warning to every completed
+singleton OB creation, because apply reads no OB inventory. Other event classes remain outside the
+exact native evidence.
 
 Native import/generation/deletion also decides linked-instance acceptance. A replacement can remove
 linkage; the Library type-version workflow remains available. Update-only targeting, patch admission,
