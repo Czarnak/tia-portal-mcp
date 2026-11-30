@@ -300,17 +300,6 @@ public static class NetworkIdentityResolver
         => NetworkIdentityResolution.Fail(WorkerFailureCategories.WorkerOperationFailed,
             $"Operation '{operationId}': required {identityNamespace} identities are unreadable; exact selection cannot be proved. Inspect the hardware configuration before retrying.");
 
-    /// <summary>Freezes the request and fills only an underspecified bare owner's path.</summary>
-    public static NetworkOperationRequest BindPreparedTarget(NetworkOperationRequest item, NetworkWriteTargetEvidence target)
-    {
-        var copy = TiaMcpServer.Json.CanonicalJson.Deserialize<NetworkOperationRequest>(TiaMcpServer.Json.CanonicalJson.Serialize(item));
-        if (copy.Operation == "configure_network_device" && copy.Target!.InterfacePath is null && copy.Target.ItemPath is null)
-            copy.Target.InterfacePath = target.InterfacePath?.Select(segment => new NetworkInterfacePathSegment
-            { Name = segment.Name, PositionNumber = segment.PositionNumber, TypeIdentifier = segment.TypeIdentifier }).ToArray()
-                ?? throw new InvalidOperationException("Prepared configuration target has no qualified owner identity.");
-        return copy;
-    }
-
     internal static NodeInfo PreparedNode(HardwareConfigInfo state, NetworkWriteTargetEvidence target)
     {
         var device = state.Devices.Single(d => NamesMatch(d.Name, target.DeviceName));

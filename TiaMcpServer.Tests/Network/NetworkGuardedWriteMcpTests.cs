@@ -13,13 +13,14 @@ namespace TiaMcpServer.Tests.Network;
 public sealed class NetworkGuardedWriteMcpTests
 {
     [Fact]
-    public async Task RegisteredSchema_NetworkWriteIsContractTwo()
+    public async Task RegisteredSchema_NetworkWriteUsesCurrentContract()
     {
         using var audit = new TempAuditDirectory();
         await using var harness = await McpProtocolTestHarness.StartProductionSurfaceAsync(McpAccessMode.Full, audit.Path, "network-guarded");
         var args = Arguments(); args["dryRun"] = true;
         var reply = await harness.Client.CallToolAsync("network_write", args);
-        Assert.Equal("2.0", CanonicalToolDocument.Read(reply).GetProperty("contractVersion").GetString());
+        Assert.Equal(TiaMcpServer.Network.NetworkWriteContractVersion.Current,
+            CanonicalToolDocument.Read(reply).GetProperty("contractVersion").GetString());
         Assert.Equal(JsonValueKind.Null, CanonicalToolDocument.Read(reply).GetProperty("verification").ValueKind);
         var tool = Assert.Single(await harness.Client.ListToolsAsync(), t => t.Name == "network_write").ProtocolTool;
         var properties = tool.OutputSchema!.Value.GetProperty("properties").GetProperty("verification").GetProperty("properties");
@@ -126,7 +127,7 @@ public sealed class NetworkGuardedWriteMcpTests
         Assert.True(validation.IsValid, validation.Error);
         var reply = await harness.Client.CallToolAsync("network_write", new Dictionary<string, object?> { ["operations"] = Array.Empty<object>(), ["dryRun"] = true });
         var publicRoot = CanonicalToolDocument.Read(reply);
-        Assert.Equal("2.0", publicRoot.GetProperty("contractVersion").GetString());
+        Assert.Equal(TiaMcpServer.Network.NetworkWriteContractVersion.Current, publicRoot.GetProperty("contractVersion").GetString());
     }
 
     [Theory]
@@ -194,12 +195,81 @@ public sealed class NetworkGuardedWriteMcpTests
         Assert.Equal(dryRun == true ? "preview" : "applied", root.GetProperty("phase").GetString());
         Assert.Equal(0, prompts);
         Assert.Equal(dryRun != true, requests.Methods().Contains("delete_subnet"));
-        var guard = Assert.Single(root.GetProperty("guards").EnumerateArray());
-        Assert.Equal("network_delete_connected_subnet", guard.GetProperty("id").GetString());
-        Assert.Equal("info", guard.GetProperty("severity").GetString());
-        Assert.Equal(JsonValueKind.Null, guard.GetProperty("acknowledged").ValueKind);
+        var guards = root.GetProperty("guards").EnumerateArray();
+        if (dryRun == true)
+        {
+            var guard = Assert.Single(guards);
+            Assert.Equal("network_delete_connected_subnet", guard.GetProperty("id").GetString());
+            Assert.Equal("info", guard.GetProperty("severity").GetString());
+            Assert.Equal(JsonValueKind.Null, guard.GetProperty("acknowledged").ValueKind);
+        }
+        else
+        {
+            Assert.Empty(guards);
+            Assert.Empty(root.GetProperty("effects").EnumerateArray());
+        }
         Assert.Single(AuditLines(audit.Path));
     }
+
+    [Fact]
+    public async Task Apply_AllFiveOperations_SkipsDescriptiveHardwareRead()
+    {
+        using var audit = new TempAuditDirectory();
+        Directory.CreateDirectory(audit.Path);
+        using var requests = new FakeWorkerRequestLog(audit.Path);
+        await using var harness = await McpProtocolTestHarness.StartProductionSurfaceAsync(McpAccessMode.Full, audit.Path, "network-guarded");
+        var reply = await harness.Client.CallToolAsync("network_write", new Dictionary<string, object?>
+        {
+            ["operations"] = AllFiveOperations("subnet-1"),
+        });
+
+        var root = CanonicalToolDocument.Read(reply);
+        Assert.False(reply.IsError == true);
+        Assert.True(root.GetProperty("success").GetBoolean(), root.GetRawText());
+        Assert.Equal("applied", root.GetProperty("phase").GetString());
+        Assert.Empty(root.GetProperty("effects").EnumerateArray());
+        Assert.Empty(root.GetProperty("guards").EnumerateArray());
+        var methods = requests.Methods();
+        Assert.DoesNotContain(methods, method => method is "read_hardware_config" or "list_network_objects" or "inspect_network_object");
+        Assert.Equal(AllFiveOperations("subnet-1").Select(item => item.Operation),
+            methods.Where(TiaMcpServer.Network.NetworkOperationCatalog.WriteOperationNames.Contains));
+    }
+
+    [Fact]
+    public async Task Preview_AllFiveOperations_UsesOneSnapshotWithoutMutation()
+    {
+        using var audit = new TempAuditDirectory();
+        Directory.CreateDirectory(audit.Path);
+        using var requests = new FakeWorkerRequestLog(audit.Path);
+        var prompts = 0;
+        await using var harness = await McpProtocolTestHarness.StartProductionSurfaceAsync(McpAccessMode.ReadWrite,
+            audit.Path, "network-guarded", Options(() => prompts++, "decline"));
+        var reply = await harness.Client.CallToolAsync("network_write", new Dictionary<string, object?>
+        {
+            ["dryRun"] = true, ["operations"] = AllFiveOperations("subnet-1"),
+        });
+
+        var root = CanonicalToolDocument.Read(reply);
+        Assert.True(root.GetProperty("success").GetBoolean(), root.GetRawText());
+        Assert.Equal("preview", root.GetProperty("phase").GetString());
+        Assert.Equal(5, root.GetProperty("effects").GetArrayLength());
+        Assert.Equal(0, prompts);
+        var methods = requests.Methods();
+        Assert.Single(methods, method => method == "read_hardware_config");
+        Assert.DoesNotContain(methods, method => method is "list_network_objects" or "inspect_network_object"
+            || TiaMcpServer.Network.NetworkOperationCatalog.WriteOperationNames.Contains(method));
+    }
+
+    internal static TiaMcpServer.Network.NetworkOperationRequest[] AllFiveOperations(string subnetId) =>
+    [
+        new() { OperationId = "create", Operation = "create_subnet", Subnet = new() { Name = "New subnet", NetworkType = "Ethernet" } },
+        new() { OperationId = "add", Operation = "add_network_device", TypeIdentifier = "OrderNumber:TEST", DeviceName = "New station" },
+        new() { OperationId = "configure", Operation = "configure_network_device", Target = new() { DeviceName = "PLC_Grouped", NodeId = "node-2" },
+            Changes = new() { Subnet = new() { SubnetId = subnetId } } },
+        new() { OperationId = "rename", Operation = "update_subnet", Target = new() { Kind = "subnet", SubnetId = subnetId },
+            SubnetChanges = new() { Name = "Renamed subnet" } },
+        new() { OperationId = "delete", Operation = "delete_subnet", Target = new() { Kind = "subnet", SubnetId = subnetId } },
+    ];
 
     [Fact]
     public async Task LifecycleStillConfirms()

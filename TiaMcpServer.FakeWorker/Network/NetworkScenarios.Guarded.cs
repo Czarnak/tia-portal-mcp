@@ -45,6 +45,7 @@ internal sealed partial class NetworkScenarios
         var disconnected = SelectableNode("PLC_Grouped", "Disconnected port", "node-disconnected", "Ethernet");
         disconnected.ConnectionEvidence = new NetworkNodeConnectionInfo { Complete = true };
         result.Devices[0].Items[0].NetworkInterfaces[0].Nodes.Add(disconnected);
+        NetworkNodeReadSelectorBuilder.Apply(result.Devices[0], true);
         var subnet = SelectableSubnet("Network", "subnet-1", "Ethernet", "Ethernet",
             Array.Empty<IoSystemInfo>(), new[] { "Same display name", "Same display name" });
         subnet.ConnectionEvidence = new NetworkSubnetConnectionsInfo
@@ -151,6 +152,10 @@ internal sealed partial class NetworkScenarios
         if (method is "create_subnet" or "update_subnet")
         {
             var id = method == "create_subnet" ? "subnet-created-" + guardedNetworkWrites : ReadField(request, "subnetId")!;
+            if (method == "create_subnet" && state.Subnets.Any(s => s.Name == ReadField(request, "subnetName")))
+                return NativeRejected("A subnet with that name already exists.");
+            if (method == "update_subnet" && FindWriteSubnet(state, id) is { } refusal)
+                return refusal;
             var subnet = method == "create_subnet"
                 ? SelectableSubnet(ReadField(request, "subnetName")!, id, ReadField(request, "subnetNetworkType")!, SubnetLifecycleContract.TypeIdentifierFor(ReadField(request, "subnetNetworkType")), Array.Empty<IoSystemInfo>(), Array.Empty<string>())
                 : state.Subnets.Single(s => s.SubnetId == id);
@@ -162,15 +167,43 @@ internal sealed partial class NetworkScenarios
             if (ReadField(request, "subnetName") is { } name) subnet.Name = name;
             if (ReadIntField(request, "subnetHighestAddress") is { } address) guardedSubnetAttributes[(id, "HighestAddress")] = address.ToString(System.Globalization.CultureInfo.InvariantCulture);
             if (ReadField(request, "subnetTransmissionSpeed") is { } speed) guardedSubnetAttributes[(id, "TransmissionSpeed")] = speed;
-            return Success(WorkerJson.SerializePayload(new SubnetLifecycleResultInfo
-            { SubnetId = id, Name = subnet.Name }));
+            return WriteSucceeded(new SubnetLifecycleResultInfo { SubnetId = id, Name = subnet.Name }, SubnetTarget(id));
         }
         if (method == "configure_network_device")
         {
-            var node = GuardedNodes(state).Single(n => n.NodeId == ReadField(request, "nodeId"));
+            var deviceName = ReadField(request, "deviceName");
+            if (state.Devices.Any(d => string.IsNullOrWhiteSpace(d.Name)))
+                return PreparationFailed(WorkerFailureCategories.WorkerOperationFailed, "Device identity is unreadable.");
+            var devices = state.Devices.Where(d => string.Equals(d.Name, deviceName, StringComparison.OrdinalIgnoreCase)).ToArray();
+            if (devices.Length != 1)
+                return PreparationFailed(devices.Length == 0 ? WorkerFailureCategories.TargetNotFound : WorkerFailureCategories.TargetAmbiguous,
+                    "The requested device was not resolved uniquely.");
+            var device = devices[0];
+            var candidates = device.Items.SelectMany(i => i.NetworkInterfaces).SelectMany(i => i.Nodes).ToArray();
+            if (candidates.Any(n => string.IsNullOrWhiteSpace(n.NodeId)))
+                return PreparationFailed(WorkerFailureCategories.WorkerOperationFailed, "Node identity is unreadable.");
+            var selection = NetworkNodeReadSelectorBuilder.MatchNode(candidates, ReadField(request, "nodeId"), null, n => n.NodeId);
+            if (!selection.Success)
+                return PreparationFailed(selection.FailureCategory!, selection.Error!);
+            var node = selection.Item!;
+            var target = NodeTarget(device.Name!, node);
             var applied = new Dictionary<string, string>();
             if (scenario == "network-guarded-no-io-connector" && ReadIntField(request, "ioSystemNumber") is not null)
-                return "{\"success\":false,\"failureCategory\":\"target_not_found\",\"error\":\"The selected interface exposes no IO connector.\"}";
+                return PreparationFailed(WorkerFailureCategories.TargetNotFound, "The selected interface exposes no IO connector.");
+            if (ReadField(request, "subnetId") is { } requestedSubnet && FindWriteSubnet(state, requestedSubnet) is { } missingSubnet)
+                return missingSubnet;
+            if (ReadIntField(request, "ioSystemNumber") is { } requestedNumber)
+            {
+                var ioSubnetId = ReadField(request, "ioSystemSubnetId")!;
+                if (FindWriteSubnet(state, ioSubnetId) is { } missingIoSubnet) return missingIoSubnet;
+                var ioSystems = state.Subnets.Single(s => s.SubnetId == ioSubnetId).IoSystems;
+                if (ioSystems.Any(io => io.Number is null))
+                    return PreparationFailed(WorkerFailureCategories.WorkerOperationFailed, "IO system identity is unreadable.");
+                var ioMatches = ioSystems.Count(io => io.Number == requestedNumber);
+                if (ioMatches != 1)
+                    return PreparationFailed(ioMatches == 0 ? WorkerFailureCategories.TargetNotFound : WorkerFailureCategories.TargetAmbiguous,
+                        "The IO system was not resolved uniquely.");
+            }
             var rejectedSettingScenario = scenario is "network-guarded-rejected-setting" or "network-guarded-rejected-contradiction";
             var rejectionMessage = rejectedSettingScenario && ReadField(request, "ipAddress") == "not-an-ip"
                 ? LiveAddressRejectionMessage : null;
@@ -183,13 +216,10 @@ internal sealed partial class NetworkScenarios
             }
             if (rejectionMessage is not null)
             {
-                var outcome = new ConfigureNetworkDeviceResultInfo { DeviceName = ReadField(request, "deviceName")!,
+                var outcome = new ConfigureNetworkDeviceResultInfo { DeviceName = deviceName!,
                     AppliedSettings = scenario == "network-guarded-rejected-contradiction"
                         ? new() { [NetworkSettingKeys.SubnetMask] = "255.0.0.0" } : applied };
-                return WorkerJson.SerializePayload(new { success = false, failureCategory = "engineering_rejected",
-                    error = "TIA Portal rejected the operation: " + rejectionMessage,
-                    engineeringError = new { type = "EngineeringTargetInvocationException", message = rejectionMessage, inner = Array.Empty<object>() },
-                    configureNetworkDeviceOutcome = outcome });
+                return NativeRejected(rejectionMessage, target, outcome);
             }
             if (ReadBoolField(request, "pnDeviceNameAutoGeneration") is { } generated)
             { guardedPnAutoGeneration[node.NodeId] = generated; applied[NetworkSettingKeys.PnDeviceNameAutoGeneration] = generated ? "true" : "false"; }
@@ -198,9 +228,9 @@ internal sealed partial class NetworkScenarios
             {
                 node.ConnectionEvidence = new() { Complete = true, SubnetId = id };
                 applied[NetworkSettingKeys.Subnet] = id;
-                foreach (var previous in state.Subnets) previous.ConnectionEvidence?.Nodes.RemoveAll(n => n.DeviceName == "PLC_Grouped" && n.NodeId == node.NodeId);
+                foreach (var previous in state.Subnets) previous.ConnectionEvidence?.Nodes.RemoveAll(n => n.DeviceName == device.Name && n.NodeId == node.NodeId);
                 var subnet = state.Subnets.Single(s => s.SubnetId == id);
-                subnet.ConnectionEvidence!.Nodes.Add(new() { DeviceName = "PLC_Grouped", NodeId = node.NodeId });
+                subnet.ConnectionEvidence!.Nodes.Add(new() { DeviceName = device.Name!, NodeId = node.NodeId });
             }
             if (ReadIntField(request, "ioSystemNumber") is { } ioNumber)
             {
@@ -212,16 +242,20 @@ internal sealed partial class NetworkScenarios
                 }
             }
             if (scenario == "network-guarded-unknown-result") return "{\"success\":false,\"error\":\"outcome unavailable after mutation\"}";
-            return Success(WorkerJson.SerializePayload(new ConfigureNetworkDeviceResultInfo
+            if (scenario == "network-guarded-unknown-after-first" && guardedNetworkWrites > 1)
+                return "{\"success\":false,\"error\":\"outcome unavailable after mutation\"}";
+            return WriteSucceeded(new ConfigureNetworkDeviceResultInfo
             {
-                DeviceName = ReadField(request, "deviceName")!, AppliedSettings = applied,
-            }));
+                DeviceName = deviceName!, AppliedSettings = applied,
+            }, target);
         }
         if (method == "add_network_device")
         {
             var name = ReadField(request, "deviceName")!;
             var itemName = ReadField(request, "deviceItemName") ?? name;
             var type = ReadField(request, "typeIdentifier")!;
+            if (state.Devices.Any(d => string.Equals(d.Name, name, StringComparison.OrdinalIgnoreCase)))
+                return NativeRejected("A device with that name already exists.");
             state.RootDeviceCount++;
             // ET200SP shape: the head module is top-level, and its sub-item repeats its name without a type.
             var head = GuardedItem(name, 1, itemName, type);
@@ -231,26 +265,39 @@ internal sealed partial class NetworkScenarios
             {
                 GuardedItem(name, 0, "Rack", "Rack:TEST"), head, GuardedItem(name, 2, "PowerSupply", "Supply:TEST")
             } });
-            return Success(WorkerJson.SerializePayload(new AddDeviceResultInfo
+            return WriteSucceeded(new AddDeviceResultInfo
             {
                 DeviceName = name, RootItemName = itemName, TypeIdentifier = type,
-            }));
+            }, new() { Kind = NetworkWriteExecutionTargetInfo.Device, DeviceName = name });
         }
         if (method == "delete_subnet")
         {
             var id = ReadField(request, "subnetId")!;
+            if (FindWriteSubnet(state, id) is { } refusal) return refusal;
             var subnet = state.Subnets.Single(s => s.SubnetId == id);
             state.Subnets.Remove(subnet);
             foreach (var node in GuardedNodes(state))
                 if (node.ConnectionEvidence?.SubnetId == id) node.ConnectionEvidence = new() { Complete = true };
             if (scenario == "network-guarded-lost-node") state.Devices.RemoveAt(1);
             if (scenario == "network-guarded-unknown-result") return "{\"success\":false,\"error\":\"delete outcome unavailable\"}";
-            return Success(WorkerJson.SerializePayload(new SubnetLifecycleResultInfo
+            return WriteSucceeded(new SubnetLifecycleResultInfo
             {
                 SubnetId = id, Name = subnet.Name,
-            }));
+            }, SubnetTarget(id));
         }
         return "{\"success\":false,\"error\":\"unsupported guarded fixture operation\"}";
+    }
+
+    private static string? FindWriteSubnet(HardwareConfigInfo state, string id)
+    {
+        if (state.Subnets.Any(s => string.IsNullOrWhiteSpace(s.SubnetId)))
+            return PreparationFailed(WorkerFailureCategories.WorkerOperationFailed, "Subnet identity is unreadable.");
+        return state.Subnets.Count(s => string.Equals(s.SubnetId, id, StringComparison.Ordinal)) switch
+        {
+            0 => PreparationFailed(WorkerFailureCategories.TargetNotFound, "The requested subnet was not found."),
+            > 1 => PreparationFailed(WorkerFailureCategories.TargetAmbiguous, "The requested subnet was ambiguous."),
+            _ => null,
+        };
     }
 
 }

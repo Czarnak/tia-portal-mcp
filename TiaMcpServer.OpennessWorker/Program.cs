@@ -109,11 +109,15 @@ internal static partial class Program
 
     private static WorkerResponse HandleLine(string line)
     {
-        using var execution = new PlcWriteExecutionScope();
-        return execution.Complete(HandleLineCore(line, execution));
+        using var plcExecution = new PlcWriteExecutionScope();
+        using var networkExecution = NetworkWriteExecutionScope.Begin();
+        var response = HandleLineCore(line, plcExecution, networkExecution);
+        response.NetworkWriteExecution = networkExecution.Snapshot();
+        return plcExecution.Complete(response);
     }
 
-    private static WorkerResponse HandleLineCore(string line, PlcWriteExecutionScope execution)
+    private static WorkerResponse HandleLineCore(
+        string line, PlcWriteExecutionScope plcExecution, NetworkWriteExecutionScope networkExecution)
     {
         try
         {
@@ -123,7 +127,8 @@ internal static partial class Program
                 throw new WorkerOperationException(WorkerFailureCategories.ValidationError, "Worker request was empty.");
             }
 
-            execution.EnableMethod(request.Method);
+            plcExecution.EnableMethod(request.Method);
+            networkExecution.EnableMethod(request.Method);
 
             // Protocol compatibility is established before authorization, Attach(), or any
             // Siemens API call. This prevents a stale same-major worker from performing a

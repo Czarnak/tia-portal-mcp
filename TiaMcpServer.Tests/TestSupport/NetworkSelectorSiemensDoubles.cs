@@ -9,12 +9,14 @@ namespace Siemens.Engineering
 
 namespace Siemens.Engineering.HW
 {
-    public enum NetType { Ethernet }
+    public enum NetType { Ethernet, Profibus, Other }
 
     public sealed class SubnetComposition : Composition<Subnet>
     {
+        public Func<string, string, Subnet>? CreateAction { get; set; }
         public Subnet Create(string typeIdentifier, string name)
-            => throw new NotSupportedException("Subnet creation is not modeled by this update test double.");
+            => CreateAction?.Invoke(typeIdentifier, name)
+                ?? throw new NotSupportedException("Subnet creation must be configured by the test.");
     }
 
     public sealed class Subnet : NamedObject
@@ -22,14 +24,25 @@ namespace Siemens.Engineering.HW
         public Dictionary<string, object> Attributes { get; } = new();
         public object? SubnetId { get; set; } = "subnet-a";
         public Exception? IdentityFailure { get; set; }
+        public Action? DeleteAction { get; set; }
+        public Exception? SetAttributeFailure { get; set; }
         public NetType NetType { get; set; }
         public string TypeIdentifier { get; set; } = "System:Subnet.Ethernet";
         public Composition<Features.IoSystem> IoSystems { get; } = new();
         public override object GetAttribute(string name) => name == "SubnetId"
             ? IdentityFailure is null ? SubnetId! : throw IdentityFailure
             : Attributes.TryGetValue(name, out var value) ? value : base.GetAttribute(name);
-        public override void SetAttribute(string name, object value) => Attributes[name] = value;
-        public void Delete() => throw new NotSupportedException("Subnet deletion is not modeled by this update test double.");
+        public override void SetAttribute(string name, object value)
+        {
+            if (SetAttributeFailure is not null) throw SetAttributeFailure;
+            Attributes[name] = value;
+        }
+        public int DeleteCalls { get; private set; }
+        public void Delete()
+        {
+            DeleteCalls++;
+            DeleteAction?.Invoke();
+        }
     }
 }
 
@@ -44,12 +57,30 @@ namespace Siemens.Engineering.HW.Features
         public InterfaceType InterfaceType { get; set; }
         public InterfaceOperatingMode InterfaceOperatingMode { get; set; }
         public Composition<Node> Nodes { get; } = new();
+        public Composition<IoConnector> IoConnectors { get; } = new();
     }
 
     public sealed class Node : NamedObject
     {
-        public string NodeId { get; set; } = "node-a";
+        private string nodeId = "node-a";
+        public Func<string>? ReadNodeId { get; set; }
+        public string NodeId { get => ReadNodeId?.Invoke() ?? nodeId; set => nodeId = value; }
         public NodeType NodeType { get; set; }
+        public Dictionary<string, object> Attributes { get; } = new();
+        public Action<string>? BeforeSetAttribute { get; set; }
+        public Action<HW.Subnet>? ConnectSubnet { get; set; }
+        public override void SetAttribute(string name, object value)
+        {
+            BeforeSetAttribute?.Invoke(name);
+            Attributes[name] = value;
+        }
+        public void ConnectToSubnet(HW.Subnet subnet) => ConnectSubnet?.Invoke(subnet);
+    }
+
+    public sealed class IoConnector : NamedObject
+    {
+        public IoSystem? ConnectedIoSystem { get; private set; }
+        public void ConnectToIoSystem(IoSystem ioSystem) => ConnectedIoSystem = ioSystem;
     }
 
     public sealed class IoSystem : NamedObject

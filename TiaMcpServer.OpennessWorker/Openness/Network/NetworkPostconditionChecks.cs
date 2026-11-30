@@ -7,11 +7,12 @@ internal static class NetworkPostconditionChecks
 {
     /// <summary>A partial discovery cannot prove either uniqueness or absence.</summary>
     public static string? ClassifySelection(int matchCount, bool complete)
-        => !complete ? WorkerFailureCategories.WorkerOperationFailed
-            : matchCount == 1 ? null : WorkerFailureCategories.PostconditionFailed;
-
-    public static string? ClassifyDependencySelection(int matchCount, bool complete)
-        => complete && matchCount == 1 ? null : WorkerFailureCategories.WorkerOperationFailed;
+        => !complete ? WorkerFailureCategories.WorkerOperationFailed : matchCount switch
+        {
+            0 => WorkerFailureCategories.TargetNotFound,
+            1 => null,
+            _ => WorkerFailureCategories.TargetAmbiguous
+        };
 
     /// <summary>
     /// The created item is the unique exact-name match among the device's top-level items.

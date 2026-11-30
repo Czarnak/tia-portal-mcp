@@ -15,7 +15,7 @@ internal sealed class GuardedWriteResponseBudget(string retryTool, string guidan
     internal TResponse Apply<TResponse>(Func<StructuredOperationBatch?, TResponse> present,
         Func<StructuredOperationBatch?> batch, IEnumerable<GuardedWriteBudgetRoot> itemRoots,
         Func<IEnumerable<GuardedWriteBudgetRoot>> documentRoots, int maxItemChars, int maxDocumentChars,
-        Action? beforeDocumentOmission = null)
+        Action? beforeDocumentOmission = null, Func<StructuredOperationItem, bool>? protectResult = null)
     {
         // Enumerate lazily: omitting a PLC diff changes the following whole-effect measurement.
         foreach (var root in itemRoots)
@@ -33,17 +33,18 @@ internal sealed class GuardedWriteResponseBudget(string retryTool, string guidan
         }
 
         return batch() is { } trusted
-            ? present(ApplyBatch(trusted, candidate => present(candidate), maxItemChars, maxDocumentChars))
+            ? present(ApplyBatch(trusted, candidate => present(candidate), maxItemChars, maxDocumentChars, protectResult))
             : present(null);
     }
 
     internal StructuredOperationBatch ApplyBatch<TResponse>(StructuredOperationBatch trusted,
-        Func<StructuredOperationBatch, TResponse> present, int maxItemChars, int maxDocumentChars)
+        Func<StructuredOperationBatch, TResponse> present, int maxItemChars, int maxDocumentChars,
+        Func<StructuredOperationItem, bool>? protectResult = null)
     {
         StructuredOperationBatch Restore(StructuredOperationBatch candidate) => StructuredOperationBatch.FromItems(
             candidate.Operations.Select((item, index) => item with { Status = trusted.Operations[index].Status }).ToArray(), candidate.Truncation);
         return Restore(StructuredOperationBatchPayloadBudget.Apply(trusted, candidate => present(Restore(candidate)),
-            retryTool, _ => guidance, maxItemChars, maxDocumentChars));
+            retryTool, _ => guidance, maxItemChars, maxDocumentChars, protectResult));
     }
 
     internal static bool HasOmission(StructuredOperationOmission? root, IEnumerable<StructuredOperationOmission?> effects,
@@ -115,11 +116,23 @@ internal sealed class GuardedWriteDiagnosticCompactor(string summary, bool omitW
         => guards.Select(g => g with { Message = Message(g.Message) }).ToArray();
 
     internal StructuredOperationBatch? Batch(StructuredOperationBatch? batch,
-        Func<StructuredOperationItem, JsonElement?>? rewriteResult = null)
+        Func<StructuredOperationItem, JsonElement?>? rewriteResult = null, bool omitEngineeringErrors = false)
         => batch is null ? null : StructuredOperationBatch.FromItems(batch.Operations.Select(item => item with
         {
             Result = rewriteResult is null ? item.Result : rewriteResult(item),
-            Failure = item.Failure is null ? null : item.Failure with { Message = Message(item.Failure.Message) },
+            Failure = Failure(item.Failure, omitEngineeringErrors),
             Warnings = Warnings(item.Warnings),
         }).ToArray(), batch.Truncation);
+
+    private StructuredOperationFailure? Failure(StructuredOperationFailure? failure, bool omitEngineeringErrors)
+    {
+        if (failure is null) return null;
+        var engineeringError = failure.EngineeringError;
+        if (omitEngineeringErrors && engineeringError is not null)
+        {
+            Omitted = true;
+            engineeringError = null;
+        }
+        return failure with { Message = Message(failure.Message), EngineeringError = engineeringError };
+    }
 }

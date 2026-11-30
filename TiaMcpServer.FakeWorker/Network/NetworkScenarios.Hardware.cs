@@ -69,29 +69,32 @@ internal sealed partial class NetworkScenarios
         var request = JsonSerializer.Deserialize<WorkerRequest>(line, WorkerJson.Envelope)!;
         NetworkObjectSelectorInfo target;
         try { target = NetworkConfigurationTargetBinding.Resolve(request); }
-        catch (WorkerOperationException ex) { return WorkerJson.SerializePayload(new WorkerResponse { Success = false, FailureCategory = ex.FailureCategory, Error = ex.Message }); }
+        catch (WorkerOperationException ex) { return PreparationFailed(ex.FailureCategory, ex.Message); }
         var device = state.Devices.Single();
         if (!string.Equals(device.Name, target.DeviceName, StringComparison.OrdinalIgnoreCase))
-            return WorkerJson.SerializePayload(new WorkerResponse { Success = false, FailureCategory = WorkerFailureCategories.TargetNotFound, Error = "Device not found." });
+            return PreparationFailed(WorkerFailureCategories.TargetNotFound, "Device not found.");
         if (target.InterfacePath is null)
-            return WorkerJson.SerializePayload(new WorkerResponse { Success = false, FailureCategory = WorkerFailureCategories.TargetAmbiguous, Error = "Use qualified interfacePath." });
+            return PreparationFailed(WorkerFailureCategories.TargetAmbiguous, "Use qualified interfacePath.");
         var owner = NetworkInterfacePathMatcher.Match(device.Items, target.InterfacePath, x => x.Items, x => x.Name, x => x.PositionNumber, x => x.TypeIdentifier);
-        if (!owner.Success) return WorkerJson.SerializePayload(new WorkerResponse { Success = false, FailureCategory = owner.FailureCategory, Error = owner.Error });
+        if (!owner.Success) return PreparationFailed(owner.FailureCategory!, owner.Error!);
         var networkInterface = owner.Item!.NetworkInterfaces.Single();
         var node = NetworkNodeReadSelectorBuilder.MatchNode(networkInterface.Nodes, target.NodeId, target.NodeIndex, x => x.NodeId);
         if (!node.Success || target.InterfaceName is not null && target.InterfaceName != networkInterface.Name)
-            return WorkerJson.SerializePayload(new WorkerResponse { Success = false, FailureCategory = node.FailureCategory ?? WorkerFailureCategories.TargetEvidenceMismatch, Error = node.Error ?? "Interface constraint mismatch." });
+            return PreparationFailed(node.FailureCategory ?? WorkerFailureCategories.TargetEvidenceMismatch, node.Error ?? "Interface constraint mismatch.");
         // Preflight all dependency selectors before any scalar mutation.
         if (request.SubnetId is not null || request.IoSystemNumber is not null)
-            return WorkerJson.SerializePayload(new WorkerResponse { Success = false, FailureCategory = WorkerFailureCategories.WorkerOperationFailed, Error = "Requested dependency was not found; no mutation." });
+            return PreparationFailed(WorkerFailureCategories.WorkerOperationFailed, "Requested dependency was not found.");
+        if (scenario == "network-qualified-owner-drift" && guardedNetworkWrites > 0)
+            return PreparationFailed(WorkerFailureCategories.PostconditionFailed, "The resolved owner changed before the first setter.");
+        var executionTarget = NodeTarget(device.Name!, node.Item!);
         if (scenario == "network-qualified-budget-known-observations")
         {
             // This scenario reports attempted assignments while retaining the old hardware state.
             guardedNetworkWrites++;
             var attempted = new Dictionary<string, string>
             { [NetworkSettingKeys.Address] = request.IpAddress!, [NetworkSettingKeys.SubnetMask] = request.SubnetMask!, [NetworkSettingKeys.PnDeviceName] = request.PnDeviceName! };
-            return Success(WorkerJson.SerializePayload(new ConfigureNetworkDeviceResultInfo
-            { DeviceName = request.DeviceName!, AppliedSettings = attempted }));
+            return WriteSucceeded(new ConfigureNetworkDeviceResultInfo
+            { DeviceName = target.DeviceName!, AppliedSettings = attempted }, executionTarget);
         }
         var applied = new Dictionary<string, string>();
         guardedNetworkWrites++;
@@ -101,7 +104,7 @@ internal sealed partial class NetworkScenarios
             if (scenario != "network-qualified-partial") { node.Item!.SubnetMask = request.SubnetMask; applied[NetworkSettingKeys.SubnetMask] = request.SubnetMask; }
         }
         if (request.PnDeviceName is not null) { node.Item!.PnDeviceName = request.PnDeviceName; applied[NetworkSettingKeys.PnDeviceName] = request.PnDeviceName; }
-        return Success(WorkerJson.SerializePayload(new ConfigureNetworkDeviceResultInfo { DeviceName = request.DeviceName!, AppliedSettings = applied }));
+        return WriteSucceeded(new ConfigureNetworkDeviceResultInfo { DeviceName = target.DeviceName!, AppliedSettings = applied }, executionTarget);
     }
 
     private static HardwareConfigInfo QualifiedHardwareFixture() => new()
@@ -331,7 +334,8 @@ internal sealed partial class NetworkScenarios
             Messages = new List<string> { $"configured nodeId '{nodeId}'" },
         };
 
-        return Success(WorkerJson.SerializePayload(result));
+        var current = MultiHomedHardwareConfig(plc, db);
+        return WriteSucceeded(result, NodeTarget("PC_1", GuardedNodes(current).Single(n => n.NodeId == nodeId)));
     }
 
     // Builds the Phase 3 list_network_objects fixture: one object of every kind (6 total), with the

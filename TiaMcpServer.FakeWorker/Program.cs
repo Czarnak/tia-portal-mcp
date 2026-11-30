@@ -941,6 +941,7 @@ while ((line = Console.In.ReadLine()) is not null)
         case "network-guarded-rejected-contradiction":
         case "network-guarded-no-io-connector":
         case "network-guarded":
+        case "network-guarded.amc21":
         case string traversalScenario when traversalScenario.StartsWith("network-guarded-traversal-", StringComparison.Ordinal):
         case string identityScenario when identityScenario.StartsWith("network-guarded-identity-", StringComparison.Ordinal):
         case "network-guarded-late-traversal":
@@ -960,6 +961,7 @@ while ((line = Console.In.ReadLine()) is not null)
         case "network-guarded-lost-node":
         case "network-guarded-postread-failure":
         case "network-guarded-unknown-result":
+        case "network-guarded-unknown-after-first":
         case "network-guarded-io-move":
         case "network-guarded-root-drift":
         case "network-guarded-node-inspect-unavailable":

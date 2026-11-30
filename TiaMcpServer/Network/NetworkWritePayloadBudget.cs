@@ -1,3 +1,4 @@
+using TiaMcpServer.Contracts.Network;
 using TiaMcpServer.OperationBatches;
 using TiaMcpServer.Safety.Pipeline;
 using static TiaMcpServer.Safety.Pipeline.GuardedWriteResponseBudget;
@@ -72,21 +73,28 @@ public static class NetworkWritePayloadBudget
 
         return Budget.Apply(Present,
             () => current.Batch,
-            ItemRoots(), DocumentRoots, maxItemChars, maxDocumentChars);
+            ItemRoots(), DocumentRoots, maxItemChars, maxDocumentChars,
+            protectResult: item => current.Phase == WritePhases.Applied
+                && item.Operation == "configure_network_device" && item.Status == OperationBatchStatus.Failed);
     }
 
     /// <summary>Reserves exact encoded identities and bounded diagnostic/omission shapes before binding.</summary>
     internal static int MeasureProtectedCore(IReadOnlyList<NetworkOperationRequest> items)
-        => Budget.MeasureProtectedCore(items.Select(i => (i.OperationId, i.Operation)).ToArray(), 2, 1, false,
-            core => new NetworkGuardedWriteResponse("network_write", NetworkWriteContractVersion.Current, WritePhases.Applied, false,
+        => MeasureProtectedCore(items, preview: false);
+
+    private static int MeasureProtectedCore(IReadOnlyList<NetworkOperationRequest> items, bool preview)
+        => Budget.MeasureProtectedCore(items.Select(i => (i.OperationId, i.Operation)).ToArray(), preview ? 2 : 0, 1, false,
+            core => new NetworkGuardedWriteResponse("network_write", NetworkWriteContractVersion.Current,
+                preview ? WritePhases.Preview : WritePhases.Applied, false,
                 core.Error, core.Warnings, core.Guards,
-                items.Select(i => new NetworkWriteEffectPresentation(i.OperationId, null, core.Omission)).ToArray(), core.Batch,
+                preview ? items.Select(i => new NetworkWriteEffectPresentation(i.OperationId, null, core.Omission)).ToArray() : [],
+                core.Batch,
                 new(false, items.Select(i => new WriteOperationVerification(i.OperationId, false, "trusted", null, null, DiagnosticSummary)).ToArray(),
                     core.Omission), core.Omission));
 
     public static int MeasurePreparedCore(IReadOnlyList<NetworkOperationRequest> items, IReadOnlyList<ItemPlan<NetworkWriteEffect>> plans)
     {
-        long chars = MeasureProtectedCore(items);
+        long chars = MeasureProtectedCore(items, preview: true);
         foreach (var plan in plans)
         {
             var effectChars = Size(plan.Effect);
@@ -94,6 +102,20 @@ public static class NetworkWritePayloadBudget
             chars += effectChars;
         }
         return chars > int.MaxValue ? int.MaxValue : (int)chars;
+    }
+
+    internal static bool CanAdmitConfigureOutcome(NetworkOperationRequest item, int protectedCoreChars)
+    {
+        if (item.Operation != "configure_network_device") return true;
+        var resultChars = Size(new ConfigureNetworkDeviceResultInfo
+        {
+            DeviceName = item.Target!.DeviceName!,
+            AppliedSettings = NetworkPayloadContract.RequestedConfigureSettings(item),
+        });
+        // The first failure stops the batch. Only this item's result needs a recovery reserve,
+        // and it replaces the result:null already measured in the protected structure.
+        return resultChars <= StructuredOperationBatchPayloadBudget.MaxItemChars
+            && (long)protectedCoreChars + resultChars - Size<object?>(null) <= StructuredOperationBatchPayloadBudget.MaxDocumentChars;
     }
 
     private static bool AnyOverItemLimit(NetworkGuardedWriteResponse response, int maxItemChars)
@@ -105,7 +127,8 @@ public static class NetworkWritePayloadBudget
     {
         var diagnostics = Budget.Diagnostics(omitWarnings: true, messageLimit: compact ? null : DiagnosticChars);
         var batch = diagnostics.Batch(response.Batch, item => item.Result is { } result
-            ? NetworkPayloadContract.CompactWriteDiagnostics(result, diagnostics.Message, diagnostics.Warnings) : item.Result);
+            ? NetworkPayloadContract.CompactWriteDiagnostics(result, diagnostics.Message, diagnostics.Warnings) : item.Result,
+            omitEngineeringErrors: compact);
         var verification = response.Verification is null ? null : response.Verification with
         { Operations = response.Verification.Operations.Select(o => o with { Message = o.Message is null ? null : diagnostics.Message(o.Message) }).ToArray() };
         return response with { Error = diagnostics.Error(response.Error), Warnings = diagnostics.Warnings(response.Warnings),

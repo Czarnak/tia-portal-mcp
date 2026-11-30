@@ -139,12 +139,16 @@ public sealed class NetworkQualifiedNodeIdentityTests
     {
         using var audit = new TempAuditDirectory(); using var f = await NetworkGuardedWriteFixture.CreateAsync(audit, "network-qualified-delete");
         var baseline = await NetworkWritePlanner.ReadCurrentStateAsync(f.Client);
+        var preview = await f.RunAsync(true, NetworkGuardedWriteFixture.Delete());
         var result = await f.RunAsync(false, NetworkGuardedWriteFixture.Delete());
         Assert.True(result.Success);
-        Assert.Equal(2, result.Effects[0].Effect!.AffectedNodes.Count);
-        Assert.Equal(2, new HashSet<NetworkNodeIdentityInfo>(result.Effects[0].Effect!.AffectedNodes, NetworkNodeIdentityComparer.Instance).Count);
-        Assert.Equal("network_delete_connected_subnet", Assert.Single(result.Guards).Id);
-        Assert.All(result.Effects[0].Effect!.AffectedNodes, n => Assert.NotNull(n.InterfacePath));
+        var affected = preview.Effects[0].Effect!.AffectedNodes;
+        Assert.Equal(2, affected.Count);
+        Assert.Equal(2, new HashSet<NetworkNodeIdentityInfo>(affected, NetworkNodeIdentityComparer.Instance).Count);
+        Assert.Equal("network_delete_connected_subnet", Assert.Single(preview.Guards).Id);
+        Assert.All(affected, n => Assert.NotNull(n.InterfacePath));
+        Assert.Empty(result.Effects);
+        Assert.Empty(result.Guards);
         Assert.Equal("trusted", Assert.Single(result.Verification!.Operations).Check);
         var final = await NetworkWritePlanner.ReadCurrentStateAsync(f.Client);
         Assert.Equal(baseline.State!.RootDeviceCount, final.State!.RootDeviceCount);
@@ -154,14 +158,15 @@ public sealed class NetworkQualifiedNodeIdentityTests
     [Theory]
     [InlineData(McpAccessMode.ReadWrite, false)][InlineData(McpAccessMode.Full, false)]
     [InlineData(McpAccessMode.ReadWrite, true)][InlineData(McpAccessMode.Full, true)]
-    public async Task LegacyAffectedIdentity_RequiresUniqueFreshUpgrade(McpAccessMode mode, bool dryRun)
+    public async Task LegacyAffectedIdentity_RequiresUniqueFreshUpgradeForPreview(McpAccessMode mode, bool dryRun)
     {
         using var audit = new TempAuditDirectory(); using var log = new FakeWorkerRequestLog(audit.Path);
         using var f = await NetworkGuardedWriteFixture.CreateAsync(audit, "network-qualified-legacy", mode);
         var result = await f.RunAsync(dryRun, NetworkGuardedWriteFixture.Delete());
-        Assert.Equal(dryRun ? "preview" : "blocked", result.Phase);
-        Assert.Contains(result.Guards, guard => guard.Id == "network_state_unverifiable" && guard.Severity == "block");
-        Assert.DoesNotContain("delete_subnet", log.Methods());
+        Assert.Equal(dryRun ? "preview" : "applied", result.Phase);
+        if (dryRun) Assert.Contains(result.Guards, guard => guard.Id == "network_state_unverifiable" && guard.Severity == "block");
+        else Assert.Empty(result.Guards);
+        Assert.Equal(!dryRun, log.Methods().Contains("delete_subnet"));
     }
     [Theory][InlineData("subnet")][InlineData("node")][InlineData("device")][InlineData("owner")][InlineData("root")]
     public async Task LateUnreadableCandidate_IsNotReadBackAfterDeletion(string kind)
@@ -221,7 +226,7 @@ public sealed class NetworkQualifiedNodeIdentityTests
         Assert.All(result.Batch!.Operations, item => Assert.Equal("succeeded", item.Status));
         Assert.Equal(new[] { "superseded", "trusted", "trusted" }, result.Verification!.Operations.Select(item => item.Check));
         Assert.Equal(3, log.Methods().Count(m => m == "configure_network_device"));
-        Assert.Single(log.Methods(), m => m == "read_hardware_config");
+        Assert.DoesNotContain("read_hardware_config", log.Methods());
         var final = (await NetworkWritePlanner.ReadCurrentStateAsync(f.Client)).State!;
         var nodes = final.Devices[0].Items[0].Items.SelectMany(i => i.NetworkInterfaces).SelectMany(i => i.Nodes).ToArray();
         Assert.Equal("192.168.12.9", nodes[0].IpAddress); Assert.Equal("192.168.13.8", nodes[1].IpAddress);

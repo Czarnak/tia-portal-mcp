@@ -100,7 +100,7 @@ public sealed class HardwareDiscoveryEvidenceTests
 
     [Theory]
     [MemberData(nameof(StructuralStages))]
-    public async Task TraversalFailure_BlocksEveryWrite(string stage)
+    public async Task TraversalFailure_BlocksEveryPreview(string stage)
     {
         using var audit = new TempAuditDirectory();
         using var requests = new FakeWorkerRequestLog(audit.Path);
@@ -113,7 +113,7 @@ public sealed class HardwareDiscoveryEvidenceTests
             new NetworkOperationRequest { OperationId = "update", Operation = "update_subnet", Target = new() { Kind = "subnet", SubnetId = "subnet-1" }, SubnetChanges = new() { Name = "new" } }
         })
         {
-            var response = await fixture.RunAsync(false, operation);
+            var response = await fixture.RunAsync(true, operation);
             Assert.Equal("error", response.Phase);
             Assert.Equal("worker_operation_failed", response.Error!.Category);
             Assert.Null(response.Batch);
@@ -122,7 +122,7 @@ public sealed class HardwareDiscoveryEvidenceTests
     }
 
     [Fact]
-    public async Task ReadableTarget_WithUnreadableCompetingIdentity_RefusesBeforeDispatch()
+    public async Task ReadableTarget_WithUnreadableCompetingIdentity_RefusesPreview()
     {
         foreach (var kind in new[] { "device", "node", "subnet", "io", "subnet-name" })
         {
@@ -133,12 +133,38 @@ public sealed class HardwareDiscoveryEvidenceTests
             if (kind == "subnet") operation = NetworkGuardedWriteFixture.Delete();
             if (kind == "io") operation.Changes = new() { IoSystem = new() { SubnetId = "subnet-1", Number = 1 } };
             if (kind == "subnet-name") operation = new() { OperationId = "create", Operation = "create_subnet", Subnet = new() { Name = "new", NetworkType = "Ethernet" } };
-            var response = await fixture.RunAsync(false, operation);
+            var response = await fixture.RunAsync(true, operation);
             Assert.Equal("error", response.Phase);
             Assert.Equal("worker_operation_failed", response.Error!.Category);
             Assert.Null(response.Batch);
             Assert.DoesNotContain(requests.Methods(), method => method is "configure_network_device" or "delete_subnet" or "create_subnet");
         }
+    }
+
+    [Theory]
+    [InlineData("device")]
+    [InlineData("node")]
+    [InlineData("subnet")]
+    [InlineData("io")]
+    public async Task Apply_UnreadableCompetingIdentity_RefusesAtCurrentItem(string kind)
+    {
+        using var audit = new TempAuditDirectory();
+        using var requests = new FakeWorkerRequestLog(audit.Path);
+        using var fixture = await NetworkGuardedWriteFixture.CreateAsync(audit, "network-guarded-identity-" + kind);
+        var operation = kind == "subnet" ? NetworkGuardedWriteFixture.Delete()
+            : NetworkGuardedWriteFixture.Configure("configure", "10.0.0.1");
+        if (kind == "io") operation.Changes = new() { IpAddress = "10.0.0.1", IoSystem = new() { SubnetId = "subnet-1", Number = 1 } };
+
+        var response = await fixture.RunAsync(false, operation);
+        Assert.Equal("applied", response.Phase);
+        Assert.Null(response.Error);
+        Assert.Equal("worker_operation_failed", Assert.Single(response.Batch!.Operations).Failure!.Category);
+        Assert.Empty(response.Verification!.Operations);
+        Assert.Single(requests.Methods(), method => method == operation.Operation);
+        Assert.DoesNotContain("read_hardware_config", requests.Methods());
+        var current = (await NetworkWritePlanner.ReadCurrentStateAsync(fixture.Client)).State!;
+        Assert.Null(current.Devices[0].Items[0].NetworkInterfaces[0].Nodes[0].IpAddress);
+        Assert.Contains(current.Subnets, subnet => subnet.SubnetId == "subnet-1");
     }
 
     [Fact]
@@ -155,7 +181,7 @@ public sealed class HardwareDiscoveryEvidenceTests
     }
 
     [Fact]
-    public async Task MissingEvidence_ReadsRemainCompatibleButWritesRefuse()
+    public async Task MissingDescriptiveEvidence_ReadsRemainCompatibleAndOnlyPreviewRefuses()
     {
         using var audit = new TempAuditDirectory();
         using var requests = new FakeWorkerRequestLog(audit.Path);
@@ -163,9 +189,14 @@ public sealed class HardwareDiscoveryEvidenceTests
         var read = await NetworkWritePlanner.ReadCurrentStateAsync(fixture.Client);
         Assert.True(read.Success);
         Assert.Null(read.State!.DiscoveryEvidence);
-        var response = await fixture.RunAsync(false, NetworkGuardedWriteFixture.Configure("configure", "10.0.0.1"));
-        Assert.Equal("error", response.Phase);
+        var operation = NetworkGuardedWriteFixture.Configure("configure", "10.0.0.1");
+        var preview = await fixture.RunAsync(true, operation);
+        Assert.Equal("error", preview.Phase);
         Assert.DoesNotContain("configure_network_device", requests.Methods());
+        var response = await fixture.RunAsync(false, operation);
+        Assert.True(response.Success);
+        Assert.Equal("applied", response.Phase);
+        Assert.Single(requests.Methods(), method => method == "configure_network_device");
     }
 
     [Fact]
@@ -183,7 +214,7 @@ public sealed class HardwareDiscoveryEvidenceTests
         Assert.Equal(new[] { "superseded", "trusted", "trusted" }, response.Verification!.Operations.Select(item => item.Check));
         Assert.Equal(2, requests.Methods().Count(method => method == "configure_network_device"));
         Assert.Single(requests.Methods(), method => method == "delete_subnet");
-        Assert.Single(requests.Methods(), method => method == "read_hardware_config");
+        Assert.DoesNotContain("read_hardware_config", requests.Methods());
     }
 
     private static IEnumerable<int> ThrowAfterFirst()

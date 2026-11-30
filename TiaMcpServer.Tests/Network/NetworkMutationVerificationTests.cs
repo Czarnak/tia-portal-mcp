@@ -11,21 +11,11 @@ namespace TiaMcpServer.Tests.Network;
 public class NetworkMutationVerificationTests
 {
     [Theory]
-    [InlineData(0, true, "worker_operation_failed")]
-    [InlineData(2, true, "worker_operation_failed")]
-    [InlineData(1, false, "worker_operation_failed")]
-    [InlineData(1, true, null)]
-    public void PreflightDependency_UsesPremutationFailureCategory(int count, bool complete, string? expected)
-    {
-        Assert.Equal(expected, NetworkPostconditionChecks.ClassifyDependencySelection(count, complete));
-    }
-
-    [Theory]
     [InlineData(1, false, "worker_operation_failed")]
     [InlineData(0, false, "worker_operation_failed")]
     [InlineData(1, true, null)]
-    [InlineData(0, true, "postcondition_failed")]
-    [InlineData(2, true, "postcondition_failed")]
+    [InlineData(0, true, "target_not_found")]
+    [InlineData(2, true, "target_ambiguous")]
     public void SelectionCertainty_UnknownCandidateDeniesEvenWithOneVisibleMatch(int count, bool complete, string? expected)
     {
         Assert.Equal(expected, NetworkPostconditionChecks.ClassifySelection(count, complete));
@@ -133,22 +123,75 @@ public class NetworkMutationVerificationTests
     [Fact]
     public void QualifiedKey_IgnoresOptionalEvidenceButPreservesOrdinalOwnerAndNodeIdentity()
     {
-        var target = new NetworkWriteTargetEvidence("configure", "configure_network_device", "PLC_1", null,
-            [], "X1", null, "E1", null, null, null, null,
-            new[] { new NetworkInterfacePathSegmentInfo { Name = "CPU/Owner", PositionNumber = 32768 } });
-        NetworkWriteEffect Effect(NetworkWriteTargetEvidence value) => new("configure_network_device", value,
-            new Dictionary<string, string>(), new Dictionary<string, string?>(), [], true);
-        var effects = new Dictionary<string, NetworkWriteEffect> { ["configure"] = Effect(target) };
-        var policy = new NetworkVerificationPolicy(effects);
-        var key = Assert.Single(policy.ObjectKeys(Configure(), false));
-        effects["configure"] = Effect(target with { DeviceName = "plc_1", NetworkInterfaceName = "Other evidence",
-            InterfacePath = new[] { new NetworkInterfacePathSegmentInfo { Name = "CPU/Owner", PositionNumber = 32768, TypeIdentifier = "Optional" } } });
-        Assert.Equal(key, Assert.Single(policy.ObjectKeys(Configure(), true)));
-        effects["configure"] = Effect(target with { NodeId = "e1" });
-        Assert.NotEqual(key, Assert.Single(policy.ObjectKeys(Configure(), true)));
-        effects["configure"] = Effect(target with { InterfacePath = new[] { new NetworkInterfacePathSegmentInfo { Name = "cpu/Owner", PositionNumber = 32768 } } });
-        Assert.NotEqual(key, Assert.Single(policy.ObjectKeys(Configure(), true)));
-        effects["configure"] = Effect(target with { InterfacePath = null });
-        Assert.Throws<InvalidOperationException>(() => policy.ObjectKeys(Configure(), false));
+        Assert.Equal(Key("PLC_1", "E1", "CPU/Owner"), Key("plc_1", "E1", "CPU/Owner", "Optional"));
+        Assert.NotEqual(Key("PLC_1", "E1", "CPU/Owner"), Key("PLC_1", "e1", "CPU/Owner"));
+        Assert.NotEqual(Key("PLC_1", "E1", "CPU/Owner"), Key("PLC_1", "E1", "cpu/Owner"));
+
+        static string Key(string device, string id, string owner, string? type = null)
+        {
+            var operation = Configure();
+            operation.Target = new() { DeviceName = device, NodeId = id };
+            var ledger = new NetworkExecutionLedger();
+            ledger.Record(operation, ConfigureSuccess(device, id, owner, type));
+            return Assert.Single(ledger.ObjectKeys(operation, false));
+        }
+    }
+
+    [Fact]
+    public void MalformedSentEvidence_CanSupersedeOnlyNodesMatchingTheSuppliedOwner()
+    {
+        var left = Configure();
+        left.OperationId = "left";
+        var right = Configure();
+        right.OperationId = "right";
+        var later = Configure();
+        later.OperationId = "later";
+        later.Target!.InterfacePath = [new() { Name = "Left", PositionNumber = 32768 }];
+        var ledger = new NetworkExecutionLedger();
+        ledger.Record(left, ConfigureSuccess("PLC_1", "node-1", "Left"));
+        ledger.Record(right, ConfigureSuccess("PLC_1", "node-1", "Right"));
+
+        var malformed = ConfigureSuccess("PLC_1", "node-1", "Right") with { DispatchState = WorkerDispatchState.Sent };
+        var rejected = NetworkWriteExecutionContract.Normalize(later, malformed);
+        ledger.Record(later, rejected);
+
+        Assert.Equal(WorkerFailureCategories.ProtocolError, rejected.FailureCategory);
+        Assert.Null(rejected.NetworkWriteExecution!.Target);
+        Assert.True(ledger.MayHaveChanged(later.OperationId));
+        var possibleKey = Assert.Single(ledger.ObjectKeys(later, true));
+        Assert.Equal(Assert.Single(ledger.ObjectKeys(left, false)), possibleKey);
+        Assert.NotEqual(Assert.Single(ledger.ObjectKeys(right, false)), possibleKey);
+    }
+
+    private static WorkerCallResult ConfigureSuccess(string device, string node, string owner, string? type = null) =>
+        WorkerCallResult.Ok(WorkerJson.SerializePayload(new ConfigureNetworkDeviceResultInfo { DeviceName = device })) with
+        {
+            NetworkWriteExecution = new()
+            {
+                MutationState = NetworkWriteExecutionInfo.Possible,
+                Target = new()
+                {
+                    Kind = NetworkWriteExecutionTargetInfo.Node, DeviceName = device, NodeId = node,
+                    InterfacePath = [new() { Name = owner, PositionNumber = 32768, TypeIdentifier = type }],
+                },
+            },
+        };
+
+    [Theory]
+    [InlineData("NotSent", null, false)]
+    [InlineData("Sent", NetworkWriteExecutionInfo.None, false)]
+    [InlineData("Sent", NetworkWriteExecutionInfo.Possible, true)]
+    [InlineData("Sent", null, true)]
+    [InlineData("Unknown", null, true)]
+    public void FailedWrite_MutationPossibility_UsesDispatchAndEvidence(string dispatch, string? state, bool possible)
+    {
+        var operation = Configure();
+        var ledger = new NetworkExecutionLedger();
+        ledger.Record(operation, WorkerCallResult.Fail(WorkerFailureCategories.ProtocolError, "Scripted failure") with
+        {
+            DispatchState = Enum.Parse<WorkerDispatchState>(dispatch),
+            NetworkWriteExecution = state is null ? null : new() { MutationState = state },
+        });
+        Assert.Equal(possible, ledger.MayHaveChanged(operation.OperationId));
     }
 }

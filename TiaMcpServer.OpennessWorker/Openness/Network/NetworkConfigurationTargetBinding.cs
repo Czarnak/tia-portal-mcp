@@ -19,6 +19,32 @@ public static class NetworkConfigurationTargetBinding
         if (string.IsNullOrWhiteSpace(target.DeviceName) || string.IsNullOrWhiteSpace(target.NodeId)
             || (target.Kind is not null && target.Kind != NetworkObjectKinds.Node))
             throw new WorkerOperationException(WorkerFailureCategories.ValidationError, "Configuration requires a deviceName and nodeId node selector.");
+        if (request.IoSystemNumber.HasValue && !string.IsNullOrWhiteSpace(request.SubnetId)
+            && !string.IsNullOrWhiteSpace(request.IoSystemSubnetId)
+            && !string.Equals(request.SubnetId, request.IoSystemSubnetId, StringComparison.Ordinal))
+            throw new WorkerOperationException(WorkerFailureCategories.ValidationError, "SubnetId and IoSystemSubnetId must identify the same subnet.");
         return JsonSerializer.Deserialize<NetworkObjectSelectorInfo>(JsonSerializer.Serialize(target, WorkerJson.Envelope), WorkerJson.Envelope)!;
+    }
+
+    internal static bool MatchesObservedNode(NetworkObjectSelectorInfo prepared, NetworkObjectSelectorInfo current)
+    {
+        if (!string.Equals(prepared.DeviceName, current.DeviceName, StringComparison.Ordinal)
+            || !string.Equals(prepared.NodeId, current.NodeId, StringComparison.Ordinal)
+            || prepared.InterfacePath is not { Count: > 0 } path
+            || current.InterfacePath is not { } currentPath || currentPath.Count != path.Count)
+            return false;
+
+        for (var index = 0; index < path.Count; index++)
+        {
+            var expected = path[index];
+            var observed = currentPath[index];
+            if (expected.PositionNumber != observed.PositionNumber
+                || !string.Equals(expected.Name, observed.Name, StringComparison.Ordinal)
+                || (expected.TypeIdentifier is not null
+                    && !string.Equals(expected.TypeIdentifier, observed.TypeIdentifier, StringComparison.Ordinal)))
+                return false;
+        }
+
+        return true;
     }
 }

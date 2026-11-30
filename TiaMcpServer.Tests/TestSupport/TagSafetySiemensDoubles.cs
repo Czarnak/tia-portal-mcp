@@ -263,6 +263,7 @@ namespace Siemens.Engineering.HW
         public int PositionNumber { get; set; }
         public DeviceItemComposition DeviceItems { get; } = new();
         public Features.SoftwareContainer? Container { get; set; }
+        public Features.NetworkInterface? NetworkInterface { get; set; }
         public Exception? ServiceFailure { get; set; }
         public Exception? TypeIdentifierFailure { get; set; }
         private string? typeIdentifier;
@@ -275,7 +276,7 @@ namespace Siemens.Engineering.HW
         {
             if (ServiceFailure is not null)
                 throw ServiceFailure;
-            return Container as T;
+            return Container as T ?? NetworkInterface as T;
         }
     }
 }

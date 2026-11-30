@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
 using TiaMcpServer.Diagnostics;
+using TiaMcpServer.Contracts.Network;
 using TiaMcpServer.Contracts.Plc;
 using TiaMcpServer.Contracts.Project;
 using TiaMcpServer.Contracts.Safety;
@@ -81,10 +82,9 @@ public partial class OpennessWorkerClient
             !string.Equals(method, "get_project_status", StringComparison.Ordinal) &&
             await GroundConfiguredProjectAsync().ConfigureAwait(false) is { } verification)
         {
-            // The status read was dispatched, but the originally requested call was not. PLC write
-            // provenance needs that distinction to prove no mutation; other domains keep the status
-            // read's result unchanged so their public rejection/failure contracts stay as they were.
-            return PlcWriteExecutionMethods.Contains(method)
+            // The status read was dispatched. Direct write provenance needs to record that its
+            // own call never went out.
+            return PlcWriteExecutionMethods.Contains(method) || NetworkWriteExecutionMethods.Contains(method)
                 ? verification with
                 {
                     DispatchState = WorkerDispatchState.NotSent,
@@ -201,6 +201,7 @@ public partial class OpennessWorkerClient
                     SessionIdentity = response.SessionIdentity,
                     PortalProcessId = response.PortalProcessId,
                     ConfigureNetworkDeviceOutcome = response.ConfigureNetworkDeviceOutcome,
+                    NetworkWriteExecution = response.NetworkWriteExecution,
                     HmiWriteOutcome = response.HmiWriteOutcome,
                     VciWriteOutcome = response.VciWriteOutcome,
                     LibraryWriteOutcome = response.LibraryWriteOutcome,
@@ -223,6 +224,7 @@ public partial class OpennessWorkerClient
                 PortalProcessId = response.PortalProcessId,
                 EngineeringError = response.EngineeringError,
                 ConfigureNetworkDeviceOutcome = response.ConfigureNetworkDeviceOutcome,
+                NetworkWriteExecution = response.NetworkWriteExecution,
                 HmiWriteOutcome = response.HmiWriteOutcome,
                 VciWriteOutcome = response.VciWriteOutcome,
                 LibraryWriteOutcome = response.LibraryWriteOutcome,

@@ -180,17 +180,9 @@ internal static partial class Program
 
             return WithEngineeringRoot(request, project =>
             {
-                // Capture the normalized owner while retaining supplied constraints for the final
-                // pre-setter resolver.
-                var prepared = NetworkObjectSelectorResolver.ResolveNode(project, target);
-                if (!prepared.Success) throw new WorkerOperationException(prepared.FailureCategory!, prepared.Error!);
-                var dispatchTarget = target.InterfacePath is not null || target.ItemPath is not null ? target : prepared.Resolved!.Target;
-                dispatchTarget.DeviceName = target.DeviceName;
-                dispatchTarget.InterfaceName = target.InterfaceName;
-                dispatchTarget.NodeIndex = target.NodeIndex;
                 var result = NetworkDeviceConfigurator.Configure(
                     project,
-                    dispatchTarget,
+                    target,
                     request.IpAddress,
                     request.SubnetMask,
                     request.PnDeviceName,

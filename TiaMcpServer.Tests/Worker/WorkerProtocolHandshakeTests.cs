@@ -38,6 +38,12 @@ public sealed class WorkerProtocolHandshakeTests
     }
 
     [Fact]
+    public void ProtocolRequiresNetworkWriteExecutionEvidenceCapability()
+    {
+        Assert.Contains("network-write-execution-evidence-v1", WorkerProtocol.RequiredCapabilities);
+    }
+
+    [Fact]
     public async Task CurrentFakeWorker_CompletesHelloBeforeFirstEngineeringRequest()
     {
         using var uiOpen = FakeWorkerUiOpenProject.ForWorkerRelativePath("ok");
@@ -63,6 +69,7 @@ public sealed class WorkerProtocolHandshakeTests
     [InlineData("wrong-protocol-version")]
     [InlineData("missing-block-import-outcome-capability")]
     [InlineData("missing-plc-write-execution-evidence-capability")]
+    [InlineData("missing-network-write-execution-evidence-capability")]
     [InlineData("missing-portal-selection-capabilities")]
     public async Task LegacyWorker_HandshakeFailsBeforeOriginalEngineeringMethodIsSent(string legacyMode)
     {
@@ -106,6 +113,15 @@ public sealed class WorkerProtocolHandshakeTests
                         .Where(capability => capability != "plc-write-execution-evidence-v1")
                         .ToArray()
                 }),
+                "missing-network-write-execution-evidence-capability" => JsonSerializer.Serialize(new
+                {
+                    success = true,
+                    payload = "{}",
+                    protocolVersion = WorkerProtocol.Version,
+                    capabilities = WorkerProtocol.RequiredCapabilities
+                        .Where(capability => capability != "network-write-execution-evidence-v1")
+                        .ToArray()
+                }),
                 "missing-portal-selection-capabilities" => JsonSerializer.Serialize(new
                 {
                     success = true,
@@ -120,16 +136,26 @@ public sealed class WorkerProtocolHandshakeTests
             };
             await File.WriteAllTextAsync(Path.Combine(tempDirectory, "hello-response"), helloResponse, new UTF8Encoding(false));
             using var transport = ScriptedWorker.CreateTransport("legacy-hello", tempDirectory, TimeSpan.FromSeconds(5));
-
-            var exception = await Assert.ThrowsAsync<PersistentWorkerTransport.WorkerProtocolMismatchException>(() =>
-                transport.SendAsync(new WorkerRequest
+            var unsentRequest = legacyMode == "missing-network-write-execution-evidence-capability"
+                ? new WorkerRequest
+                {
+                    Method = "configure_network_device",
+                    ProjectPath = "C:\\Projects\\MustNeverBeSent.ap21",
+                    DeviceName = "MustNeverBeSent",
+                    NodeId = "MustNeverBeSent",
+                    IpAddress = "192.168.1.2",
+                }
+                : new WorkerRequest
                 {
                     Method = "update_block_logic",
                     ProjectPath = "C:\\Projects\\MustNeverBeSent.ap21",
                     BlockPath = "PLC_1/Blocks/MustNeverBeSent",
                     Content = "MustNeverBeSentContent",
                     Format = SourceFormatNames.Source
-                }));
+                };
+
+            var exception = await Assert.ThrowsAsync<PersistentWorkerTransport.WorkerProtocolMismatchException>(() =>
+                transport.SendAsync(unsentRequest));
 
             Assert.Contains("protocol handshake failed before any Siemens operation", exception.Message);
             var sentLines = await ReadRequestLogAsync(requestLogPath);
@@ -140,7 +166,7 @@ public sealed class WorkerProtocolHandshakeTests
             Assert.Equal(
                 WorkerProtocol.Version,
                 helloDocument.RootElement.GetProperty("protocolVersion").GetString());
-            Assert.DoesNotContain("update_block_logic", sentLines[0]);
+            Assert.DoesNotContain(unsentRequest.Method, sentLines[0]);
             Assert.DoesNotContain("MustNeverBeSent", sentLines[0]);
             Assert.DoesNotContain("MustNeverBeSentContent", sentLines[0]);
         }

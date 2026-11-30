@@ -200,11 +200,16 @@ public sealed class LocalSessionCapabilityTests
     [Theory]
     [InlineData("compile_check", "compile_check")]
     [InlineData("plc_write", null)]
-    [InlineData("network_write", null)]
+    [InlineData("network_write", "create_subnet")]
     [InlineData("library_write", "library_global_plan")]
     public async Task LocalWriteAndCompile_PassCapabilityGate(string operation, string? workerMethod)
     {
-        var projectPath = operation == "library_write" ? "C:/Projects/library-write-roundtrip.amc21" : Amc;
+        var projectPath = operation switch
+        {
+            "library_write" => "C:/Projects/library-write-roundtrip.amc21",
+            "network_write" => "C:/Projects/network-guarded.amc21",
+            _ => Amc,
+        };
         using var portals = new FakeWorkerPortals(new FakeWorkerPortals.Entry(42, projectPath));
         using var ui = new FakeWorkerUiOpenProject(projectPath);
         using var audit = new TempAuditDirectory();
@@ -218,6 +223,14 @@ public sealed class LocalSessionCapabilityTests
         var response = await harness.Client.CallToolAsync(operation, LocalWriteArguments(operation));
         Assert.DoesNotContain(WorkerFailureCategories.UnsupportedCapability, response.StructuredContent!.Value.GetRawText());
         if (workerMethod is not null) Assert.Contains(workerMethod, log.Methods().Skip(before));
+        if (operation == "network_write")
+        {
+            var root = response.StructuredContent.Value;
+            Assert.True(root.GetProperty("success").GetBoolean(), root.GetRawText());
+            Assert.Equal("applied", root.GetProperty("phase").GetString());
+            Assert.Equal("trusted", root.GetProperty("verification").GetProperty("operations")[0].GetProperty("check").GetString());
+            Assert.DoesNotContain("read_hardware_config", log.Methods().Skip(before));
+        }
         if (operation == "library_write")
         {
             Assert.True(response.StructuredContent!.Value.GetProperty("success").GetBoolean(), response.StructuredContent.Value.GetRawText());
@@ -229,7 +242,7 @@ public sealed class LocalSessionCapabilityTests
     private static Dictionary<string, object?> LocalWriteArguments(string operation) => operation switch
     {
         "plc_write" => new Dictionary<string, object?> { ["operations"] = new[] { new { operationId = "w1", operation = "create_block_group", blockPath = "PLC_1/Blocks/New" } }, ["dryRun"] = true },
-        "network_write" => new Dictionary<string, object?> { ["operations"] = new[] { new { operationId = "w1", operation = "create_subnet", subnet = new { name = "New", networkType = "Ethernet" } } }, ["dryRun"] = true },
+        "network_write" => new Dictionary<string, object?> { ["operations"] = new[] { new { operationId = "w1", operation = "create_subnet", subnet = new { name = "New", networkType = "Ethernet" } } } },
         "library_write" => new Dictionary<string, object?> { ["operations"] = new[] { new { operationId = "w1", operation = "create_folder", scope = "global", libraryName = "Fixture", folderKind = "masterCopies", folderPath = Array.Empty<string>(), name = "Folder" } }, ["dryRun"] = true },
         _ => new Dictionary<string, object?>()
     };

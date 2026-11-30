@@ -1,6 +1,8 @@
 using System.Text.Json;
 using ModelContextProtocol.Protocol;
 using TiaMcpServer.Contracts.Safety;
+using TiaMcpServer.Contracts.Shared;
+using TiaMcpServer.Json;
 using TiaMcpServer.Tests.TestSupport;
 using Xunit;
 
@@ -19,8 +21,10 @@ public sealed class NetworkGuardedWriteAuditTests
     [InlineData(McpAccessMode.ReadWrite, false, "null-item", "error", "none")]
     [InlineData(McpAccessMode.ReadWrite, false, "binding", "error", "none")]
     [InlineData(McpAccessMode.ReadWrite, false, "network-guarded-rejected-setting", "applied", "none")]
-    [InlineData(McpAccessMode.ReadWrite, false, "network-guarded-incomplete", "blocked", "none")]
-    [InlineData(McpAccessMode.Full, false, "network-guarded-incomplete", "blocked", "none")]
+    [InlineData(McpAccessMode.ReadWrite, false, "network-guarded-incomplete", "applied", "none")]
+    [InlineData(McpAccessMode.Full, false, "network-guarded-incomplete", "applied", "policy")]
+    [InlineData(McpAccessMode.ReadWrite, true, "network-guarded-incomplete", "preview", "none")]
+    [InlineData(McpAccessMode.Full, true, "network-guarded-incomplete", "preview", "none")]
     [InlineData(McpAccessMode.ReadWrite, false, "network-guarded-lost-node", "applied", "none")]
     [InlineData(McpAccessMode.ReadWrite, false, "network-guarded-unknown-result", "applied", "none")]
     public async Task WriteEntry_ProducesExpectedAudit(McpAccessMode mode, bool dryRun, string scenario, string phase, string by)
@@ -63,7 +67,33 @@ public sealed class NetworkGuardedWriteAuditTests
         Assert.Equal(2, record.RootElement.GetProperty("recordVersion").GetInt32());
         Assert.Equal(by, record.RootElement.GetProperty("confirmation").GetProperty("by").GetString());
         Assert.All(record.RootElement.GetProperty("guards").EnumerateArray(), g => Assert.Equal(JsonValueKind.Null, g.GetProperty("satisfiedBy").ValueKind));
-        Assert.Equal(Assert.Single(reply.Content.OfType<TextContentBlock>()).Text, record.RootElement.GetProperty("responseText").GetString());
+        var responseText = Assert.Single(reply.Content.OfType<TextContentBlock>()).Text;
+        Assert.Equal(responseText, record.RootElement.GetProperty("responseText").GetString());
+        Assert.Equal("sha256:" + ContentHashRules.Sha256Hex(responseText), record.RootElement.GetProperty("responseHash").GetString());
+        if (dryRun && scenario == "network-guarded-incomplete")
+        {
+            Assert.Contains(root.GetProperty("guards").EnumerateArray(), guard =>
+                guard.GetProperty("id").GetString() == "network_state_unverifiable");
+            Assert.Single(requests.Methods(), method => method == "read_hardware_config");
+            Assert.DoesNotContain("delete_subnet", requests.Methods());
+        }
+        if (phase == "applied")
+        {
+            Assert.Empty(root.GetProperty("effects").EnumerateArray());
+            Assert.DoesNotContain("read_hardware_config", requests.Methods());
+            Assert.Equal(CanonicalJson.Serialize(args["operations"]),
+                record.RootElement.GetProperty("requestedOperations").GetRawText());
+            var audited = record.RootElement.GetProperty("items").EnumerateArray().ToArray();
+            var delivered = root.GetProperty("batch").GetProperty("operations").EnumerateArray().ToArray();
+            Assert.Equal(delivered.Length, audited.Length);
+            for (var index = 0; index < audited.Length; index++)
+            {
+                Assert.Equal(delivered[index].GetProperty("operationId").GetString(), audited[index].GetProperty("operationId").GetString());
+                Assert.Equal(delivered[index].GetProperty("status").GetString(), audited[index].GetProperty("status").GetString());
+                Assert.Equal(JsonValueKind.Null, audited[index].GetProperty("target").ValueKind);
+                Assert.Empty(audited[index].GetProperty("preconditions").EnumerateArray());
+            }
+        }
         if (scenario is "network-guarded-unknown-result" or "network-guarded-rejected-setting")
         {
             Assert.False(root.GetProperty("success").GetBoolean());

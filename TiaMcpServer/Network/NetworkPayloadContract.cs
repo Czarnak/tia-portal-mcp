@@ -156,6 +156,18 @@ public static class NetworkPayloadContract
     {
         if (value.DeviceName != op.Target?.DeviceName)
             throw new JsonException("Configuration identity contradicts the request.");
+        var requested = RequestedConfigureSettings(op);
+        foreach (var setting in value.AppliedSettings)
+        {
+            if (!requested.TryGetValue(setting.Key, out var expected) || expected != setting.Value)
+                throw new JsonException("Applied settings contradict the request.");
+        }
+        foreach (var message in value.Messages)
+            RequireNotNull(message, "messages[]");
+    }
+
+    internal static Dictionary<string, string> RequestedConfigureSettings(NetworkOperationRequest op)
+    {
         var requested = new Dictionary<string, string>(StringComparer.Ordinal);
         var changes = op.Changes;
         if (changes?.IpAddress is { } address) requested.Add(NetworkSettingKeys.Address, address);
@@ -164,12 +176,7 @@ public static class NetworkPayloadContract
         if (changes?.PnDeviceName is { } pn) requested.Add(NetworkSettingKeys.PnDeviceName, pn);
         if (changes?.Subnet is { } subnet) requested.Add(NetworkSettingKeys.Subnet, subnet.SubnetId!);
         if (changes?.IoSystem is { Number: { } number }) requested.Add(NetworkSettingKeys.IoSystem, Number(number));
-        var accounted = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var setting in value.AppliedSettings)
-        {
-            if (!requested.TryGetValue(setting.Key, out var expected) || expected != setting.Value || !accounted.Add(setting.Key))
-                throw new JsonException("Applied settings contradict the request.");
-        }
+        return requested;
     }
 
     private static void ValidateSubnetMutation(NetworkOperationRequest op, SubnetLifecycleResultInfo value)

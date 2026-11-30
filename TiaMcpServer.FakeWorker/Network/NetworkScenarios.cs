@@ -23,7 +23,6 @@ internal sealed partial class NetworkScenarios
     private readonly MultiHomedNode multiHomedPlcNode = new MultiHomedNode { Name = "PLC port", NodeId = "node-plc", IpAddress = "192.168.0.20" };
     private readonly MultiHomedNode multiHomedDbNode = new MultiHomedNode { Name = "Database port", NodeId = "node-db", IpAddress = "10.20.30.40" };
     private HardwareConfigInfo? qualifiedNetworkState = null;
-    private int qualifiedHardwareReadCount = 0;
     private HardwareConfigInfo? guardedNetworkState = null;
     private HardwareConfigInfo? roundtripNetworkState = null;
     private int guardedNetworkWrites = 0;
@@ -83,17 +82,15 @@ internal sealed partial class NetworkScenarios
                 roundtripNetworkState ??= RoundtripHardwareConfig();
                 if (ReadMethod(line) == "configure_network_device")
                 {
+                    var node = GuardedNodes(roundtripNetworkState).Single(n => n.NodeId == "node-1");
                     var applied = new Dictionary<string, string>();
                     if (scenario == "network-config-partial" && ReadField(line, "ipAddress") is { } address)
                     {
-                        GuardedNodes(roundtripNetworkState).Single(n => n.NodeId == "node-1").IpAddress = address;
+                        node.IpAddress = address;
                         applied[NetworkSettingKeys.Address] = address;
                     }
-                    Respond(WorkerJson.SerializePayload(new { success = false, failureCategory = "engineering_rejected",
-                        error = "TIA Portal rejected the operation: scripted",
-                        engineeringError = new { type = "EngineeringTargetInvocationException", message = "scripted", inner = Array.Empty<object>() },
-                        configureNetworkDeviceOutcome = new ConfigureNetworkDeviceResultInfo
-                        { DeviceName = "PLC_1", AppliedSettings = applied, Messages = new() { $"seq:{seq}" } } }));
+                    Respond(NativeRejected("scripted", NodeTarget("PLC_1", node), new ConfigureNetworkDeviceResultInfo
+                        { DeviceName = "PLC_1", AppliedSettings = applied, Messages = new() { $"seq:{seq}" } }));
                 }
                 else Respond(ReadMethod(line) == "read_hardware_config"
                     ? Success(WorkerJson.SerializePayload(roundtripNetworkState))
@@ -282,11 +279,10 @@ internal sealed partial class NetworkScenarios
                 });
                 break;
             case "network-ambiguous-node":
-                // A contract-valid HardwareConfigInfo where ONE device exposes TWO nodes reporting the
-                // SAME nodeId across its two interfaces: proves NetworkIdentityResolver's ambiguous-match
-                // fail-closed path (target_ambiguous, nothing written) through the actual worker/tool
-                // wiring, not only the pure resolver unit tests.
-                Respond(Success(WorkerJson.SerializePayload(AmbiguousNodeHardwareConfig())));
+                // The same raw node ID appears on both interfaces. An unqualified write cannot select one.
+                Respond(ReadMethod(line) == "configure_network_device"
+                    ? PreparationFailed(WorkerFailureCategories.TargetAmbiguous, "Use qualified interfacePath.")
+                    : Success(WorkerJson.SerializePayload(AmbiguousNodeHardwareConfig())));
                 break;
             case "invalid-network-success-payload":
                 // The worker reports SUCCESS for every method, but search_equipment_catalog and
@@ -360,8 +356,6 @@ internal sealed partial class NetworkScenarios
                     .SelectMany(networkInterface => networkInterface.Nodes).ToList();
                 if (ReadMethod(line) == "read_hardware_config")
                 {
-                    if (scenario == "network-qualified-owner-drift" && ++qualifiedHardwareReadCount > 1)
-                        qualifiedDevice.Items[0].Items[0].Name = "Changed owner";
                     if (guardedNetworkWrites > 0)
                     {
                         if (scenario == "network-qualified-budget-late-growth" && qualifiedDevice.Items[0].Items.Count == 2)
@@ -421,7 +415,7 @@ internal sealed partial class NetworkScenarios
                     guardedNetworkWrites++;
                     qualifiedHardware.Subnets.Clear();
                     foreach (var n in qualifiedNodes) n.ConnectionEvidence = new() { Complete = true };
-                    Respond(Success(WorkerJson.SerializePayload(new SubnetLifecycleResultInfo { SubnetId = "subnet-1", Name = "PN/IE" })));
+                    Respond(WriteSucceeded(new SubnetLifecycleResultInfo { SubnetId = "subnet-1", Name = "PN/IE" }, SubnetTarget("subnet-1")));
                 }
                 else Respond("""{"success":false,"error":"unsupported qualified-read fixture operation"}""");
                 break;
@@ -459,6 +453,7 @@ internal sealed partial class NetworkScenarios
             case "network-guarded-rejected-contradiction":
             case "network-guarded-no-io-connector":
             case "network-guarded":
+            case "network-guarded.amc21":
             case string traversalScenario when traversalScenario.StartsWith("network-guarded-traversal-", StringComparison.Ordinal):
             case string identityScenario when identityScenario.StartsWith("network-guarded-identity-", StringComparison.Ordinal):
             case "network-guarded-late-traversal":
@@ -478,6 +473,7 @@ internal sealed partial class NetworkScenarios
             case "network-guarded-lost-node":
             case "network-guarded-postread-failure":
             case "network-guarded-unknown-result":
+            case "network-guarded-unknown-after-first":
             case "network-guarded-io-move":
             case "network-guarded-root-drift":
             case "network-guarded-node-inspect-unavailable":

@@ -37,6 +37,10 @@ public class WorkerResponse
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public ConfigureNetworkDeviceResultInfo? ConfigureNetworkDeviceOutcome { get; set; }
 
+    /// <summary>Canonical Network target and mutation-boundary evidence; omitted for unrelated calls.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public NetworkWriteExecutionInfo? NetworkWriteExecution { get; set; }
+
     /// <summary>Typed evidence for update_block_logic; omitted for unrelated methods.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public BlockImportOutcomeInfo? BlockImportOutcome { get; set; }

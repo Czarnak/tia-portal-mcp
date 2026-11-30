@@ -13,24 +13,26 @@ public sealed class NetworkDeviceCreatorWorkerContractTests
         var source = RepositoryFiles.ReadSource("TiaMcpServer.OpennessWorker", "Openness", "Network", "NetworkDeviceConfigurator.cs");
         var firstSetter = source.IndexOf("ApplyNodeAttribute(node,", StringComparison.Ordinal);
         var preflight = source[..firstSetter];
-        Assert.Contains("FindExactlyOneSubnet(project, subnetId!)", preflight);
-        Assert.Contains("FindExactlyOneIoSystem(ioSystemSubnet, ioSystemNumber.Value)", preflight);
-        Assert.Contains("networkInterface.IoConnectors", preflight);
-        Assert.Contains("WorkerFailureCategories.TargetNotFound", preflight);
+        Assert.Contains("var prepared = ResolveConfiguration(", preflight);
+        Assert.Contains("var current = RecheckConfiguration(", preflight);
+        Assert.Contains("NetworkSubnetSelection.Resolve(project, subnetId!)", source);
+        Assert.Contains("FindExactlyOneIoSystem(subnet, number)", source);
+        Assert.Contains("resolved.OwningInterface!.IoConnectors", source);
     }
 
     [Fact]
     public void Preflight_NativeDependencyErrorsEscapeAndMissingConnectorFailsBeforeMutation()
     {
         var source = RepositoryFiles.ReadSource("TiaMcpServer.OpennessWorker", "Openness", "Network", "NetworkDeviceConfigurator.cs");
-        var preflight = source[..source.IndexOf("ApplyNodeAttribute(node,", StringComparison.Ordinal)];
+        var preflight = source[source.IndexOf("private static ConfigurationSelection ResolveConfiguration(", StringComparison.Ordinal)
+            ..source.IndexOf("private static ConfigurationSelection RecheckConfiguration(", StringComparison.Ordinal)];
         Assert.DoesNotContain("catch (EngineeringException", preflight);
         Assert.DoesNotContain("Requested network dependency discovery was unreadable.", preflight);
         Assert.Contains("if (ioConnector is null)", preflight);
         Assert.Contains("WorkerFailureCategories.TargetNotFound", preflight);
         Assert.Contains("the selected network interface exposes no IO connector, so ioSystem cannot be attached. No configuration was attempted.", preflight);
         Assert.True(preflight.IndexOf("FindExactlyOneIoSystem(", StringComparison.Ordinal)
-            < preflight.IndexOf("networkInterface.IoConnectors", StringComparison.Ordinal));
+            < preflight.IndexOf("resolved.OwningInterface!.IoConnectors", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -55,10 +57,8 @@ public sealed class NetworkDeviceCreatorWorkerContractTests
     public void SelectionCertainty_DeviceAndInterfaceDiscoveryCannotDropUnreadableCandidates()
     {
         var source = RepositoryFiles.ReadSource("TiaMcpServer.OpennessWorker", "Openness", "Network", "NetworkDeviceConfigurator.cs");
-        var firstSetter = source.IndexOf("ApplyNodeAttribute(node,", StringComparison.Ordinal);
-        var preflight = source[..firstSetter];
-        Assert.Contains("NetworkObjectSelectorResolver.ResolveNode(project, target)", preflight);
-        Assert.Contains("if (!selection.Success) throw new WorkerOperationException(selection.FailureCategory!, selection.Error!);", preflight);
+        Assert.Contains("NetworkObjectSelectorResolver.ResolveNode(project, target)", source);
+        Assert.Contains("if (!selection.Success) throw new WorkerOperationException(selection.FailureCategory!, selection.Error!);", source);
 
         // Selection certainty now belongs to the shared resolver, including bare requests.
         var resolver = RepositoryFiles.ReadSource("TiaMcpServer.OpennessWorker", "Openness", "Network", "NetworkObjectSelectorResolver.cs");
@@ -73,9 +73,8 @@ public sealed class NetworkDeviceCreatorWorkerContractTests
         var matcher = RepositoryFiles.ReadSource("TiaMcpServer.OpennessWorker", "Openness", "Network", "NetworkNodeReadSelectorBuilder.cs");
         Assert.Contains("Node namespace has unreadable identity evidence.", matcher);
         Assert.Contains("Node namespace could not be read completely.", matcher);
-        var subnet = RepositoryFiles.ReadSource("TiaMcpServer.OpennessWorker", "Openness", "Network", "SubnetLifecycleService.cs");
-        Assert.Contains("FindMatches(project, subnetId, out var unreadableCount)", subnet);
-        Assert.Contains("NetworkPostconditionChecks.ClassifySelection(matches.Count, unreadableCount == 0)", subnet);
+        var subnet = RepositoryFiles.ReadSource("TiaMcpServer.OpennessWorker", "Openness", "Network", "NetworkSubnetSelection.cs");
+        Assert.Contains("NetworkPostconditionChecks.ClassifySelection(matches.Count, complete)", subnet);
         Assert.Contains("string.IsNullOrWhiteSpace(candidateId)", subnet);
     }
 
@@ -88,10 +87,11 @@ public sealed class NetworkDeviceCreatorWorkerContractTests
             "Network",
             "NetworkDeviceCreator.cs");
         var normalizedSource = Regex.Replace(source, @"\s+", " ");
+        Assert.Contains("var devices = project.Devices;", normalizedSource);
         const string expectedCall =
-            @"project\s*\.\s*Devices\s*\.\s*CreateWithItem\s*\(\s*typeIdentifier\s*,\s*deviceItemName\s*,\s*deviceName\s*\)";
+            @"devices\s*\.\s*CreateWithItem\s*\(\s*typeIdentifier\s*,\s*deviceItemName\s*,\s*deviceName\s*\)";
         const string reversedCall =
-            @"project\s*\.\s*Devices\s*\.\s*CreateWithItem\s*\(\s*typeIdentifier\s*,\s*deviceName\s*,\s*deviceItemName\s*\)";
+            @"devices\s*\.\s*CreateWithItem\s*\(\s*typeIdentifier\s*,\s*deviceName\s*,\s*deviceItemName\s*\)";
 
         Assert.Single(Regex.Matches(normalizedSource, expectedCall));
         Assert.Empty(Regex.Matches(normalizedSource, reversedCall));
