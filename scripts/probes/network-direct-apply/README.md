@@ -8,11 +8,18 @@ The direct Openness probe captures native returns, exceptions and fresh state. T
 
 | Case | Direct call and observation |
 | --- | --- |
+| L12 | Exercise all five write operations with direct native calls. Create a subnet and a catalog device, connect an existing node to an existing subnet, rename that subnet, then delete it. Check the landed state after each call and the fixture state after discard. |
+| L1 | Ask Openness to create a catalog device under an existing device name. Record the native outcome and fresh device inventory. |
+| L2 | Ask Openness to create a subnet under an existing subnet name. Record the native outcome and fresh subnet inventory. |
+| L4 | Submit an address that a second exact node already uses. Record whether the setter returns or throws, and read both nodes again. |
 | L11c | Set `Address` and `SubnetMask`, call `Node.ConnectToSubnet`, then resolve the node again and check the settings and connection. |
 | L3 | Set `Subnet.Name` inside a native transaction, commit if the setter returns, then re-resolve the subnet and read its name. |
 | L13mini | Set a malformed `Address`, then resolve the node again and read the address. |
+| L12badDelete | Create and delete a probe-owned subnet, then call `Delete()` again on the original handle. Record the native outcome and confirm the subnet is absent from the fresh inventory. |
 
 Pass `--inputs` an ignored JSON file containing the case names as keys and the original `{operations: [...]}` arguments as values. Copy the arguments from the matching October captures in `artifacts/network-native/task7-20261029-full1`. Pass the exact Portal PID, absolute project path and known SHA-256, one `--case`, and `--allow-discard`. Capture each run's stdout as private JSONL. Use a clean, exclusively reserved fixture. The probe verifies the saved hash and discards its known edits before checking the restored state. A loss of access or an unverified native call requires inspection before recovery. The cases do not deliberately crash Portal.
+
+For `L4`, include `otherTarget` on the private configure operation using the other node's exact selector from `L4-landed-request.json`. `L12badDelete` uses the `create_subnet` operation from the `L12` input. The standalone probe consumes these inputs.
 
 ```powershell
 dotnet build scripts/probes/network-direct-apply/native/NetworkNativeProbe.csproj `
@@ -20,8 +27,10 @@ dotnet build scripts/probes/network-direct-apply/native/NetworkNativeProbe.cspro
 & (Join-Path $networkNativeBin 'NetworkNativeProbe.exe') `
   --pid $networkProbePortalPid --project $networkProbeProject `
   --project-sha256 $networkProbeProjectHash --inputs $networkNativeInputs `
-  --case L11c --allow-discard > $networkNativeEvidence
+  --case L12 --allow-discard > $networkNativeEvidence
 ```
+
+Run the other cases separately to capture rejection, silent decline and accepted invalid input. The evidence records the native outcome and landed state independently.
 
 ## MCP replay
 

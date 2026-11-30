@@ -9,7 +9,7 @@ using Siemens.Engineering;
 using Siemens.Engineering.HW;
 using Siemens.Engineering.HW.Features;
 
-internal static class Program
+internal static partial class Program
 {
     private static int Main(string[] args)
     {
@@ -35,9 +35,16 @@ internal static class Program
         var expectedHash = options["--project-sha256"];
         var pid = int.Parse(options["--pid"]);
         using var inputs = JsonDocument.Parse(File.ReadAllText(options["--inputs"]));
-        var selector = caseName == "L3" ? "update_subnet" : "configure_network_device";
-        var operation = inputs.RootElement.GetProperty(caseName).GetProperty("operations").EnumerateArray()
-            .Single(candidate => RequiredString(candidate, "operation") == selector);
+        var selector = caseName switch
+        {
+            "L1" => "add_network_device",
+            "L2" or "L12badDelete" => "create_subnet",
+            "L3" => "update_subnet",
+            _ => "configure_network_device"
+        };
+        var operations = inputs.RootElement.GetProperty(caseName == "L12badDelete" ? "L12" : caseName)
+            .GetProperty("operations").EnumerateArray().ToArray();
+        var operation = operations.Single(candidate => RequiredString(candidate, "operation") == selector);
         Require(string.Equals(Fixture.Hash(projectPath), expectedHash, StringComparison.OrdinalIgnoreCase),
             "The saved fixture hash differs before attach.");
 
@@ -52,9 +59,14 @@ internal static class Program
             "The attached fixture is modified or its saved hash differs.");
         Record(new { record = "start", caseName, pid, projectPathMatches = true, savedHashMatches = true, modified = false });
 
-        var expected = caseName == "L3"
-            ? ProbeRename(portal, project, operation, projectPath, expectedHash, requirePortal)
-            : ProbeNode(caseName, portal, project, operation, projectPath, expectedHash, requirePortal);
+        var expected = caseName switch
+        {
+            "L12" => ProbeWrites(portal, project, operations, projectPath, expectedHash, requirePortal),
+            "L1" or "L2" or "L4" or "L12badDelete" =>
+                ProbeIncorrectWrite(caseName, portal, project, operation, projectPath, expectedHash, requirePortal),
+            "L3" => ProbeRename(portal, project, operation, projectPath, expectedHash, requirePortal),
+            _ => ProbeNode(caseName, portal, project, operation, projectPath, expectedHash, requirePortal)
+        };
         Record(new { record = "case", caseName, expected });
         Require(expected, "The native outcome differs from the archived case.");
     }
@@ -145,8 +157,7 @@ internal static class Program
     private static Node ResolveNode(Project project, JsonElement target)
     {
         var name = RequiredString(target, "deviceName");
-        var devices = project.Devices.Cast<Device>().Concat(GroupDevices(project.DeviceGroups.Cast<DeviceUserGroup>()))
-            .Concat(project.UngroupedDevicesGroup.Devices.Cast<Device>())
+        var devices = ProjectDevices(project)
             .Select(device => new { Device = device, Name = device.Name }).ToArray();
         Require(devices.All(device => !string.IsNullOrWhiteSpace(device.Name)), "A device identity is unreadable.");
         var selected = devices.Single(device => string.Equals(device.Name, name, StringComparison.OrdinalIgnoreCase)).Device;
@@ -168,6 +179,10 @@ internal static class Program
         Require(nodes.All(node => !string.IsNullOrWhiteSpace(node.Id)), "A node identity is unreadable.");
         return nodes.Single(node => node.Id == id).Node;
     }
+
+    private static IEnumerable<Device> ProjectDevices(Project project) => project.Devices.Cast<Device>()
+        .Concat(GroupDevices(project.DeviceGroups.Cast<DeviceUserGroup>()))
+        .Concat(project.UngroupedDevicesGroup.Devices.Cast<Device>());
 
     private static IEnumerable<Device> GroupDevices(IEnumerable<DeviceUserGroup> groups)
     {
@@ -202,7 +217,7 @@ internal static class Program
             options.Add(key, key == "--allow-discard" ? "true" : args[++index]);
         }
         Require(options.Count == 6 && options.ContainsKey("--allow-discard")
-            && options["--case"] is "L11c" or "L3" or "L13mini"
+            && options["--case"] is "L1" or "L2" or "L3" or "L4" or "L11c" or "L12" or "L12badDelete" or "L13mini"
             && int.TryParse(options["--pid"], out var pid) && pid > 0
             && IsAbsolute(options["--project"]) && Path.GetExtension(options["--project"]).Equals(".ap21", StringComparison.OrdinalIgnoreCase)
             && IsAbsolute(options["--inputs"]) && options["--project-sha256"].Length == 64
