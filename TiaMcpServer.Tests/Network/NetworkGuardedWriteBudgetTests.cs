@@ -286,10 +286,24 @@ public sealed class NetworkGuardedWriteBudgetTests(ITestOutputHelper output)
         Assert.Equal("protocol_error", bounded.Error!.Category);
     }
 
+    [Fact]
+    public void Admission_ReservesPreviewGuardSpaceBeforeBinding()
+    {
+        NetworkOperationRequest[] operations =
+            [NetworkGuardedWriteFixture.Configure("one", "10.0.0.5"), NetworkGuardedWriteFixture.Delete("two")];
+        var applyCore = NetworkWritePayloadBudget.MeasureProtectedCore(operations);
+        var admission = NetworkWritePayloadBudget.MeasureAdmissionCore(operations, applyCore);
+
+        // Same reservation PlanAsync checks for a preview with no effects yet, so an oversized
+        // dryRun is refused before the hardware snapshot is read.
+        Assert.Equal(NetworkWritePayloadBudget.MeasurePreparedCore(operations, []), admission);
+        Assert.True(admission > applyCore);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task Apply_ProtectedConfigureOutcome_IsAdmittedBeforeDispatch(bool documentBound)
+    public async Task Apply_UnfitConfigureOutcome_IsRefusedBeforeAnyDispatch(bool documentBound)
     {
         using var audit = new TempAuditDirectory();
         Directory.CreateDirectory(audit.Path);
@@ -335,24 +349,14 @@ public sealed class NetworkGuardedWriteBudgetTests(ITestOutputHelper output)
             reply = await fixture.Runner.RunAsync(new NetworkWriteDomain(fixture.Client),
                 new WriteCall<NetworkOperationRequest>(operations, false));
         }
+        // The unfit recovery reserve is predictable from the request, so admission refuses the
+        // whole call before binding: the valid prefix item must not run first.
         var response = CanonicalJson.Deserialize<NetworkGuardedWriteResponse>(CanonicalToolDocument.Read(reply).GetRawText());
         Assert.False(response.Success);
-        Assert.Equal("applied", response.Phase);
-        Assert.False(reply.IsError == true);
-        Assert.Null(response.Error);
-        Assert.Empty(response.Effects);
-        var batch = response.Batch!;
-        Assert.Equal("succeeded", batch.Operations[0].Status);
-        Assert.Equal("failed", batch.Operations[1].Status);
-        Assert.Equal("validation_error", batch.Operations[1].Failure!.Category);
-        Assert.All(batch.Operations.Skip(2), item => Assert.Equal("skipped", item.Status));
-        Assert.Equal("trusted", Assert.Single(response.Verification!.Operations).Check);
-        AssertQualifiedAudit(reply, audit);
-
-        var record = CanonicalJson.Deserialize<WriteAuditRecord>(Assert.Single(NetworkGuardedWriteMcpTests.AuditLines(audit.Path)));
-        Assert.Equal(batch.Operations.Select(item => item.Status), record.Items.Select(item => item.Status));
-        Assert.Single(requests.Methods(), method => method == "configure_network_device");
-        Assert.DoesNotContain("delete_subnet", requests.Methods());
+        Assert.Equal("error", response.Phase);
+        Assert.True(reply.IsError);
+        Assert.Equal("validation_error", response.Error!.Category);
+        Assert.DoesNotContain(requests.Methods(), NetworkOperationCatalog.WriteOperationNames.Contains);
         Assert.DoesNotContain("read_hardware_config", requests.Methods());
     }
 

@@ -92,6 +92,15 @@ public static class NetworkWritePayloadBudget
                 new(false, items.Select(i => new WriteOperationVerification(i.OperationId, false, "trusted", null, null, DiagnosticSummary)).ToArray(),
                     core.Omission), core.Omission));
 
+    /// <summary>
+    /// Admission before binding: reserves preview guard space and refuses any configure item whose
+    /// possible recovery result could not be delivered, so no deterministic refusal happens mid-batch.
+    /// </summary>
+    internal static int MeasureAdmissionCore(IReadOnlyList<NetworkOperationRequest> items, int applyCoreChars)
+        => items.All(item => CanAdmitConfigureOutcome(item, applyCoreChars))
+            ? MeasureProtectedCore(items, preview: true)
+            : int.MaxValue;
+
     public static int MeasurePreparedCore(IReadOnlyList<NetworkOperationRequest> items, IReadOnlyList<ItemPlan<NetworkWriteEffect>> plans)
     {
         long chars = MeasureProtectedCore(items, preview: true);

@@ -19,7 +19,11 @@ public sealed class NetworkWriteDomain(OpennessWorkerClient client) : IWriteDoma
     public WriteValidation Validate(IReadOnlyList<NetworkOperationRequest> items, McpAccessMode accessMode)
         => WriteValidation.Compose(
             NetworkOperationCatalog.ValidateWrite(items),
-            () => _protectedCoreChars = NetworkWritePayloadBudget.MeasureProtectedCore(items),
+            () =>
+            {
+                _protectedCoreChars = NetworkWritePayloadBudget.MeasureProtectedCore(items);
+                return NetworkWritePayloadBudget.MeasureAdmissionCore(items, _protectedCoreChars);
+            },
             () => NetworkOperationCatalog.ValidateAccessMode(items, accessMode),
             ToolName);
     public async Task<WritePlan<NetworkWriteEffect>> PlanAsync(IReadOnlyList<NetworkOperationRequest> items)
@@ -48,6 +52,7 @@ public sealed class NetworkWriteDomain(OpennessWorkerClient client) : IWriteDoma
         => throw new InvalidOperationException("network_write plans declare no dependencies; ReplanAsync must never be called.");
     public async Task<WorkerCallResult> MutateAsync(NetworkOperationRequest item)
     {
+        // Admission already refused unfit configure items; this stays as a defensive backstop.
         var result = NetworkWritePayloadBudget.CanAdmitConfigureOutcome(item, _protectedCoreChars)
             ? NetworkWriteExecutionContract.Normalize(item,
                 await NetworkWorkerInvoker.InvokeWriteAsync(client, item).ConfigureAwait(false))

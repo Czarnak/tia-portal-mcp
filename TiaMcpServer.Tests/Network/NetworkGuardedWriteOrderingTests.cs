@@ -218,7 +218,8 @@ public sealed class NetworkGuardedWriteOrderingTests
         Assert.Empty(response.Effects);
         Assert.DoesNotContain("read_hardware_config", requests.Methods());
         Assert.Equal(operations.Select(item => item.Operation), requests.Methods().Where(NetworkOperationCatalog.WriteOperationNames.Contains));
-        Assert.Equal(new[] { "superseded", "trusted", "trusted", "superseded", "trusted" },
+        // The configure connected the node to the subnet that the last item deletes.
+        Assert.Equal(new[] { "superseded", "trusted", "superseded", "superseded", "trusted" },
             response.Verification!.Operations.Select(item => item.Check));
         var results = response.Batch!.Operations;
         Assert.Equal("subnet-created-1", results[0].Result!.Value.GetProperty("subnetId").GetString());

@@ -163,6 +163,53 @@ public class NetworkMutationVerificationTests
         Assert.NotEqual(Assert.Single(ledger.ObjectKeys(right, false)), possibleKey);
     }
 
+    [Fact]
+    public void NodeKey_ExtendsItsDeviceKey_SoALaterDeviceChangeSupersedesIt()
+    {
+        var configure = Configure();
+        var add = new NetworkOperationRequest { OperationId = "add", Operation = "add_network_device",
+            DeviceName = "PLC_1", TypeIdentifier = "OrderNumber:TEST" };
+        var ledger = new NetworkExecutionLedger();
+        ledger.Record(configure, ConfigureSuccess("PLC_1", "node-1", "Owner"));
+        ledger.Record(add, WorkerCallResult.Fail(WorkerFailureCategories.EngineeringRejected, "Scripted refusal") with
+        {
+            DispatchState = WorkerDispatchState.Sent,
+            NetworkWriteExecution = new()
+            {
+                MutationState = NetworkWriteExecutionInfo.Possible,
+                Target = new() { Kind = NetworkWriteExecutionTargetInfo.Device, DeviceName = "plc_1" },
+            },
+        });
+
+        // TrustedWriteVerifier supersedes an own key equal to, or nested under, a later key.
+        var deviceKey = Assert.Single(ledger.ObjectKeys(add, true));
+        Assert.StartsWith(deviceKey + "\n", Assert.Single(ledger.ObjectKeys(configure, false)), StringComparison.Ordinal);
+        Assert.DoesNotContain("\n", deviceKey, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ConnectingConfigure_OwnKeysIncludeTheConnectedSubnet()
+    {
+        var connect = Configure();
+        connect.Changes = new() { Subnet = new() { SubnetId = "subnet-1" } };
+        var delete = new NetworkOperationRequest { OperationId = "delete", Operation = "delete_subnet",
+            Target = new() { Kind = "subnet", SubnetId = "subnet-1" } };
+        var ledger = new NetworkExecutionLedger();
+        ledger.Record(connect, ConfigureSuccess("PLC_1", "node-1", "Owner"));
+        ledger.Record(delete, WorkerCallResult.Ok("{}") with
+        {
+            NetworkWriteExecution = new()
+            {
+                MutationState = NetworkWriteExecutionInfo.Possible,
+                Target = new() { Kind = NetworkWriteExecutionTargetInfo.Subnet, SubnetId = "subnet-1" },
+            },
+        });
+
+        Assert.Contains(Assert.Single(ledger.ObjectKeys(delete, true)), ledger.ObjectKeys(connect, false));
+        // As a later item the connection does not supersede earlier subnet edits.
+        Assert.Single(ledger.ObjectKeys(connect, true));
+    }
+
     private static WorkerCallResult ConfigureSuccess(string device, string node, string owner, string? type = null) =>
         WorkerCallResult.Ok(WorkerJson.SerializePayload(new ConfigureNetworkDeviceResultInfo { DeviceName = device })) with
         {

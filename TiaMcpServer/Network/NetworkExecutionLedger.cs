@@ -27,7 +27,7 @@ internal sealed class NetworkExecutionLedger
     public IReadOnlyList<string> ObjectKeys(NetworkOperationRequest item, bool asLater)
     {
         if (_entries[item.OperationId].Target is { } observed)
-            return [ObjectKey(observed)];
+            return asLater ? [ObjectKey(observed)] : [ObjectKey(observed), .. ConnectedSubnetKeys(item)];
         if (!asLater) return [];
 
         return item.Operation switch
@@ -74,12 +74,23 @@ internal sealed class NetworkExecutionLedger
     private static bool Conflicts<T>(T known, T requested)
         => known is not null && requested is not null && !EqualityComparer<T>.Default.Equals(known, requested);
 
+    // A successful connection is verified on the subnet too, so a later change to that subnet
+    // (for example its deletion) supersedes it. Failed items have no own verification entry.
+    private static IEnumerable<string> ConnectedSubnetKeys(NetworkOperationRequest item)
+        => item.Operation != "configure_network_device" ? []
+            : new[] { item.Changes?.Subnet?.SubnetId, item.Changes?.IoSystem?.SubnetId }
+                .OfType<string>().Distinct(StringComparer.Ordinal).Select(SubnetKey);
+
+    private static string DeviceKey(string deviceName) => CanonicalJson.Serialize(new[] { "device", deviceName.ToUpperInvariant() });
+
+    // Node keys extend their device key with '\n' (never present in serialized JSON), so the
+    // verifier's prefix rule lets a later device-scoped change supersede earlier node changes.
     private static string ObjectKey(NetworkWriteExecutionTargetInfo target) => target.Kind switch
     {
-        NetworkWriteExecutionTargetInfo.Device => CanonicalJson.Serialize(new[] { "device", target.DeviceName!.ToUpperInvariant() }),
-        NetworkWriteExecutionTargetInfo.Node => CanonicalJson.Serialize(new[]
+        NetworkWriteExecutionTargetInfo.Device => DeviceKey(target.DeviceName!),
+        NetworkWriteExecutionTargetInfo.Node => DeviceKey(target.DeviceName!) + "\n" + CanonicalJson.Serialize(new[]
         {
-            "node", target.DeviceName!.ToUpperInvariant(), target.NodeId!,
+            "node", target.NodeId!,
             // Type evidence constrains selection without changing the stable owner identity.
             NetworkInterfacePathEncoding.Encode(target.InterfacePath!.Select(segment => new NetworkInterfacePathSegmentInfo
                 { Name = segment.Name, PositionNumber = segment.PositionNumber }).ToArray()),
