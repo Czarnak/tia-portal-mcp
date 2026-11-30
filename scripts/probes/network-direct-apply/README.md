@@ -1,6 +1,31 @@
 # Network direct apply probe
 
-This MCP live probe reuses the October 29 Network native-rejection requests and fixture. It targets a frozen PR3 host and worker in `full` mode against one explicitly selected disposable standalone TIA Portal V21 project. The [October acceptance record](../../../docs/superpowers/acceptance/reports/2026-10-29-network-write-native-rejections-live-verification.md) describes the fixture and original observations.
+The direct Openness probe captures native returns, exceptions and fresh state. The MCP replay qualifies the product's projection, audit, ordering and preview on a frozen host and worker. Both use the same explicitly selected disposable standalone V21 fixture from the [October acceptance record](../../../docs/superpowers/acceptance/reports/2026-10-29-network-write-native-rejections-live-verification.md).
+
+## Direct Openness
+
+`native/NetworkNativeProbe.csproj` builds a standalone .NET Framework 4.8 executable against the installed V21 assemblies. It calls Siemens Openness directly. The case names select the native portion of each October case.
+
+| Case | Direct call and observation |
+| --- | --- |
+| L11c | Set `Address` and `SubnetMask`, call `Node.ConnectToSubnet`, then resolve the node again and check the settings and connection. |
+| L3 | Set `Subnet.Name` inside a native transaction, commit if the setter returns, then re-resolve the subnet and read its name. |
+| L13mini | Set a malformed `Address`, then resolve the node again and read the address. |
+
+Pass `--inputs` an ignored JSON file containing the case names as keys and the original `{operations: [...]}` arguments as values. Copy the arguments from the matching October captures in `artifacts/network-native/task7-20261029-full1`. Pass the exact Portal PID, absolute project path and known SHA-256, one `--case`, and `--allow-discard`. Capture each run's stdout as private JSONL. Use a clean, exclusively reserved fixture. The probe verifies the saved hash and discards its known edits before checking the restored state. A loss of access or an unverified native call requires inspection before recovery. The cases do not deliberately crash Portal.
+
+```powershell
+dotnet build scripts/probes/network-direct-apply/native/NetworkNativeProbe.csproj `
+  -c Release -m:1 --output $networkNativeBin
+& (Join-Path $networkNativeBin 'NetworkNativeProbe.exe') `
+  --pid $networkProbePortalPid --project $networkProbeProject `
+  --project-sha256 $networkProbeProjectHash --inputs $networkNativeInputs `
+  --case L11c --allow-discard > $networkNativeEvidence
+```
+
+## MCP replay
+
+`run_probe.py` targets a frozen PR3 host and worker in `full` mode and reuses the original requests and fixture.
 
 | Case | Evidence checked |
 | --- | --- |

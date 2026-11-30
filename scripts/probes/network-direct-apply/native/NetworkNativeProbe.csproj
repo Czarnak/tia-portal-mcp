@@ -1,0 +1,33 @@
+<Project>
+  <PropertyGroup>
+    <ImportDirectoryBuildProps>false</ImportDirectoryBuildProps>
+    <ImportDirectoryBuildTargets>false</ImportDirectoryBuildTargets>
+  </PropertyGroup>
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <PlatformTarget>x64</PlatformTarget>
+    <Prefer32Bit>false</Prefer32Bit>
+    <IsPackable>false</IsPackable>
+    <TiaApi>C:\Program Files\Siemens\Automation\Portal V21\PublicAPI\V21\net48</TiaApi>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="System.Text.Json" Version="11.0.0" />
+    <Reference Include="Siemens.Engineering.Base">
+      <HintPath>$(TiaApi)\Siemens.Engineering.Base.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Siemens.Engineering.Step7">
+      <HintPath>$(TiaApi)\Siemens.Engineering.Step7.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+  <Target Name="RequireInstalledTiaPortalReferences" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="'$(UseTiaPortalReferenceStubs)' == 'true' Or !Exists('$(TiaApi)\Siemens.Engineering.Base.dll') Or !Exists('$(TiaApi)\Siemens.Engineering.Step7.dll')"
+           Text="The direct Network probe requires the installed TIA Portal V21 Base and Step7 assemblies." />
+  </Target>
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
+</Project>
