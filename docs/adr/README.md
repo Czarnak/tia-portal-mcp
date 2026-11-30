@@ -46,6 +46,7 @@ To add one, copy [TEMPLATE.md](TEMPLATE.md) to `NNNN-<slug>.md` with the next fr
 | [0021](0021-native-evidence-before-write-guards.md) | Native evidence is required before behavior guards | Accepted | write-safety | 2026-11-28 |  |
 | [0022](0022-windows-path-semantics-off-windows.md) | Engineering paths keep Windows semantics on every OS | Accepted | process | 2026-11-29 |  |
 | [0023](0023-direct-plc-apply-with-execution-evidence.md) | PLC apply prepares current operations without descriptive planning | Accepted | plc | 2026-11-29 |  |
+| [0024](0024-direct-network-apply-with-execution-evidence.md) | Network apply resolves current targets without descriptive planning | Accepted | network | 2026-11-30 |  |
 
 `Record` links an original plan or spec kept verbatim under `records/` because it holds material no ADR carries.
 

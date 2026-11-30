@@ -1037,6 +1037,8 @@ remain root errors.
 
 Network uses `TrustedWriteVerifier<NetworkOperationRequest>` with `NetworkVerificationPolicy`.
 Successful items receive `trusted` or `superseded` from identities observed during execution.
+Node keys nest under their device key, and a successful subnet or IO-system connection also keys
+that subnet, so a later change to the device or subnet supersedes it.
 When the device creator completes and cannot read back the actual name, it returns the fallback
 name with a warning. The item is `trusted` and contributes no observed identity key.
 Failed and skipped items have no entry. Internal mutation state starts at `none` and advances to
@@ -1051,8 +1053,8 @@ a failed first item. Worker immediate verification, skipped settings, final chec
 assertions are retired. The shared policy algorithm is described in the pipeline section below.
 
 `NetworkWritePayloadBudget` uses the effective limits for the complete canonical document and
-each value (180,000 and 60,000 characters by default). It reserves space for a potential carried
-configure failure result before dispatch. Diagnostic compaction and omission of optional details
+each value (180,000 and 60,000 characters by default). Admission reserves space for preview guards and for each configure item's
+potential carried failure result before binding, so an unfit request is refused before any item runs. Diagnostic compaction and omission of optional details
 preserve its `deviceName` and applied settings. Omitted effect/result/verification values retain
 IDs and compact summaries with shared omission metadata. Diagnostic strings over 512 canonical
 encoded characters are replaced whole. Diagnostic collections can be dropped whole under pressure.
@@ -1496,8 +1498,8 @@ are recorded separately; client acceptance does not prove that a person saw the 
 `GuardedWriteResponseBudget` shares canonical sizing, diagnostic compaction, ordered whole-value
 omission, trusted batch-status restoration and protected-core construction for PLC, Network, HMI
 and VCI writes. Typed domain adapters retain their response records, omission priorities and guard
-reserves. Network also retains its 512-character diagnostic cap and early batch pass. Apply admits
-the current configure item's possible recovery value before dispatch. Omission metadata uses the
+reserves. Network also retains its 512-character diagnostic cap and early batch pass. Admission
+reserves every configure item's possible recovery value before binding. Omission metadata uses the
 resolved per-call limit; incomplete delivery
 can make root `success` false while execution statuses and verification truth remain unchanged.
 
