@@ -501,6 +501,7 @@ public class HmiGuardedWriteMcpTests
         await using var harness = await McpProtocolTestHarness.StartProductionSurfaceAsync(McpAccessMode.ReadWrite, audit.Path, Scenario);
         var operations = Sequence().Append(new { operationId = "delete", operation = "delete_tag_table", tableName = "Existing" }).ToArray();
         var root = CanonicalToolDocument.Read(await harness.Client.CallToolAsync("hmi_write", new Dictionary<string, object?> { ["operations"] = operations, ["dryRun"] = true }));
+        Assert.Equal("3.0", root.GetProperty("contractVersion").GetString());
         Assert.Equal("preview", root.GetProperty("phase").GetString());
         var hmi = requests.Methods().Where(m => m.StartsWith("hmi_", StringComparison.Ordinal) || m == "read_cross_references").ToArray();
         Assert.Equal(["hmi_list_hmi_devices", "hmi_list_tag_tables", "hmi_list_alarms", "hmi_list_tags"], hmi);
@@ -553,6 +554,7 @@ public class HmiGuardedWriteMcpTests
         var before = requests.Methods();
         var result = await harness.Client.CallToolAsync("hmi_write", new Dictionary<string, object?> { ["operations"] = Enumerable.Range(0, 50).Select(i => new { operationId = new string('\u0001', 253) + i.ToString("D3"), operation = "create_tag_table", tableName = "T" + i }).ToArray() });
         var root = CanonicalToolDocument.Read(result);
+        Assert.Equal("3.0", root.GetProperty("contractVersion").GetString());
         Assert.True(result.IsError);
         Assert.Equal("validation_error", root.GetProperty("error").GetProperty("category").GetString());
         Assert.Equal(before, requests.Methods());
@@ -679,6 +681,7 @@ public class HmiGuardedWriteMcpTests
             new { operationId = "deleteTable", operation = "delete_tag_table", tableName = "RenamedTable" },
         }).ToArray() });
         var root = CanonicalToolDocument.Read(result);
+        Assert.Equal("3.0", root.GetProperty("contractVersion").GetString());
         Assert.True(root.GetProperty("success").GetBoolean(), root.GetRawText());
         Assert.Empty(root.GetProperty("effects").EnumerateArray());
         Assert.Empty(root.GetProperty("guards").EnumerateArray());

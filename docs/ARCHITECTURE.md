@@ -465,7 +465,7 @@ Configure stops at the first rejection and carries `ConfigureNetworkDeviceOutcom
 `appliedSettings` onto the failed item. A wrapped failure with either `EngineeringError` or
 `HmiWriteOutcome` also passes the current-execution disposal check, as does a `VciWriteOutcome`
 whose category is not already `portal_lost`. `portal_lost` is decided first, carries no engineering
-error, and preserves any carried partial configure, HMI or VCI outcome. An already classified VCI
+error, and preserves any available partial configure, HMI or VCI outcome. An already classified VCI
 Portal-loss wrapper is preserved unchanged, including its `lastAttempted` context.
 Direct fatal loss after a partial configure
 has not been exercised live.
@@ -604,8 +604,8 @@ registered tool is now structured; the three batch tools were removed rather tha
 - `VciWritePayloadContract` validates success and carried failure outcomes with their bounded typed
   leaf-failure lists. Rejected evidence becomes `protocol_error` and is never echoed. VCI outcome
   evidence remains separate from conditional `failure.engineeringError` and can survive `portal_lost`.
-- Network/PLC/VCI reads use version `1.0`, HMI reads use `1.1`, Network and PLC writes use
-  `3.0`, and HMI and VCI writes use `2.0`,
+- Network/PLC/VCI reads use version `1.0`, HMI reads use `1.1`, Network, PLC and HMI writes use
+  `3.0`, and VCI writes use `2.0`,
   with warnings arrays and explicit nulls.
   `CanonicalWriteSafety`, token preview DTOs, `WriteSafetyService`, `WriteSafetyTooling`,
   `SafetyRead` and the legacy write audit are retired.
@@ -733,29 +733,33 @@ from `reference-stubs/Siemens.Engineering.WinCCUnified/` and verified with the o
 
 ### HMI writes (`hmi_write`)
 
-`HmiWriteTools` registers nine typed create/update/delete operations for Unified tag tables, tags and
-discrete/analog alarms in writable modes. `HmiWriteCatalog` validates operation fields;
-`HmiWritePlanner` builds one initial public-read evidence set per HMI, including delete
-consequences, before the first mutation. `HmiWorkingState` simulates caller-order effects so later
-items can use earlier creates, renames and deletions. Plans declare no `DependsOn`; there is no
-per-item re-planning or consequence refresh during mutation. The delete-evidence cap is 200
-cross-reference queries for pre-existing removed tags, not a total-dispatch limit.
+`HmiWriteTools` registers nine typed create/update/delete operations for Unified tag tables, tags
+and discrete/analog alarms in writable modes. `HmiWriteCatalog` validates operation fields.
+`HmiWriteDomain` uses `WriteExecution` under the pinned binding lease. On explicit dry run,
+`HmiWritePlanner` builds one initial public-read evidence set per HMI and `HmiWorkingState`
+simulates caller-order effects. The preview cap allows up to 200 cross-reference queries for
+pre-existing removed tags. Preview alone uses the `hmi_state_unverifiable` block guard and the
+`hmi_deletes_table_contents` and `hmi_deletes_referenced_tag` informational guards.
 
-The three guards are `hmi_state_unverifiable` (block: incomplete device/table, update/delete target
-or delete-consequence evidence), `hmi_deletes_table_contents` (info) and
-`hmi_deletes_referenced_tag` (info). Collision and reference-existence refusals are delegated to
-Portal; update/delete targets still resolve before mutation. The catalog retains `'connection'
-requires 'plcTag'`, and a create requires `plcTag` or `dataType`. It does not reject their combination
-or a `plcTag` supplied without a connection.
-Portal can accept a dangling reference, so mutation success does not establish a valid HMI.
+Apply forwards the original HMI selector and normalized write fields. Each worker item resolves the
+unique current Unified HMI, the existing target for update/delete, or the required group for table
+creation. Later items see changes made by earlier ones. Portal decides collision, placement and
+reference acceptance. The catalog requires `plcTag` with `connection` and `plcTag` or `dataType`
+on tag creation. Portal can accept a dangling reference, which a separate Validate call can
+diagnose. Apply returns `effects:[]` and omits the preview guards. It runs without server elicitation
+and stops at the first refusal or failure, leaving the preceding changes in place. The shared
+partial-write guard can describe changes that may have landed.
 
-`HmiWriteDomain` uses `WriteExecution` under the pinned binding lease, with no server
-elicitation, stop at first failure and no batch rollback. It uses `TrustedWriteVerifier` with
-`HmiVerificationPolicy`, with no post-write public reads or native verification read-back. Completed items are
-`trusted` or `superseded`; failed/skipped items have no verification entry. Flat keys come from the
-planned effects and include the case-insensitive HMI name, object kind and name, plus alarm kind.
-A rename owns its old and new names; a later table delete also offers the captured removed-tag
-keys. No other keys cross object kinds (D4).
+The worker supplies internal execution evidence independently of the public outcome. It records
+the resolved device/software owner, object kind and applicable alarm kind, observed target names,
+and monotonic `none`/`possible` mutation state. It marks `possible` immediately before the first
+native mutator and retains that state through cleanup. A table delete probes current membership only
+for earlier successful tag identities from the same call. The host validates this evidence and
+uses `TrustedWriteVerifier` with `HmiVerificationPolicy`. Completed items are `trusted` or
+`superseded`. Observed old and new names support rename supersession, and captured tag members
+support table-delete supersession. Confirmed no-mutation refusals cannot supersede. Missing or
+unreliable evidence after possible dispatch leaves mutation possible. Failed or skipped items have
+no verification entry. Verification adds no post-write public reads, native read-back or Validate.
 
 Typed worker outcomes retain completed `appliedProperties`, the failed property and
 identity-checked create-cleanup status. A setter can mutate before throwing, so the failed property
@@ -765,18 +769,21 @@ worker refusals can also carry an outcome, including cleanup after a create. Cal
 affected objects with `hmi_read`, run `validate`, and compile the HMI in the Portal UI after writes.
 Direct case-only tag rename exposes Siemens' setter failure; there is no hidden temporary rename.
 
-Worker requests use `WorkerRequest.HmiWrite`. The nine `hmi_*` mutation methods are ProjectMutation
+Worker requests use `WorkerRequest.HmiWrite`. The host requires `hmi-write-execution-evidence-v1`
+at worker handshake before any write can reach a worker. The nine `hmi_*` mutation methods are ProjectMutation
 operations and map to `hmi_write` through `ProjectCapabilityCatalog.OperationFor`; reads map to
 `hmi_read`. Every handler uses `WithEngineeringRoot`, supporting standalone and local-session
-`ProjectBase` roots. No operation creates a connection; no compile, save, server refresh or check-in
-is implicit. Mutations invalidate that HMI's read snapshots. Tag rows gain `displayName`/`plcName`, and
-alarm rows gain kind-specific `triggerBitAddress`/`triggerAddress`, with explicit nulls and unchanged
-read version `1.1`. The write contract is `2.0`, using shared canonical serialization, typed payload
-decoding, budgets and exact-delivery audit v2 records; attempted failures keep typed state with
-root `error:null` and MCP `isError:false`.
+`ProjectBase` roots. Connection creation, compile, save, server refresh and check-in are separate
+actions. Mutation dispatch invalidates the resolved HMI's read snapshots. Tag rows include
+`displayName`/`plcName`; alarm rows include kind-specific `triggerBitAddress`/`triggerAddress`.
+The read contract is `1.1` and the write contract is `3.0`. Both use explicit nulls, shared
+canonical serialization, typed payload decoding and budgets. Writes record exact delivery in
+audit v2. After execution begins, failures keep item state in an `applied` response with root
+`error:null` and MCP `isError:false`.
 
 The [2026-10-30 scoped report](superpowers/acceptance/reports/2026-10-30-hmi-write-native-rejections-live-verification.md)
-separates the 35 functional cases on installed `4.2.0-local.112.g96a28b7` from the focused R1
+covers the HMI write 2.0 candidates. It separates the 35 functional cases on installed
+`4.2.0-local.112.g96a28b7` from the focused R1
 partial-failure/supersedence check and manual UI, L5 and timing qualification on
 `4.2.0-local.113.g31d1a44`. Offline qualification passed
 7,644 default tests and 95.05% linked host/contracts line coverage. The maintainer accepted the

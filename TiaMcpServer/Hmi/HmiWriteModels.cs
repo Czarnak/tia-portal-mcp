@@ -4,7 +4,7 @@ using TiaMcpServer.Safety.Pipeline;
 
 namespace TiaMcpServer.Hmi;
 
-public static class HmiWriteContractVersion { public const string Current = "2.0"; }
+public static class HmiWriteContractVersion { public const string Current = "3.0"; }
 public sealed record HmiTargetIdentity(string Kind, string HmiName, string Name, string? AlarmKind, string? TableName, string? GroupPath);
 public sealed record HmiFieldChange(string Field, string? Current, string? Requested, bool Derived);
 public sealed record HmiReference(string Tag, string Name, string TypeName, string? Path);
