@@ -81,7 +81,7 @@ public class NetworkOperationFakeWorkerTests
     };
 
     [Fact]
-    public async Task PreparedDomainRequest_DetachesCallerOwnerAndDeclaresNoReplanBeforeDispatch()
+    public async Task PreviewDetachesCallerOwnerAndDoesNotPrepareApply()
     {
         using var audit = new TempAuditDirectory();
         using var fixture = await NetworkGuardedWriteFixture.CreateAsync(audit, "network-qualified-read");
@@ -96,13 +96,12 @@ public class NetworkOperationFakeWorkerTests
         });
         operation.Target!.InterfacePath![1].Name = "PROFINET interface_2";
         operation.Target.InterfacePath[1].PositionNumber = 33024;
-        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => domain.ReplanAsync(operation));
-        Assert.Equal("network_write plans declare no dependencies; ReplanAsync must never be called.", error.Message);
+        Assert.Equal("PROFINET interface_1", plan.Items[0].Effect!.Target.InterfacePath![1].Name);
         var result = await domain.MutateAsync(operation);
         Assert.Equal("succeeded", domain.Project(operation, result).Status);
         var state = (await NetworkWritePlanner.ReadCurrentStateAsync(fixture.Client)).State!;
-        Assert.Equal("192.168.12.99", state.Devices[0].Items[0].Items[0].NetworkInterfaces[0].Nodes[0].IpAddress);
-        Assert.Equal("192.168.13.20", state.Devices[0].Items[0].Items[1].NetworkInterfaces[0].Nodes[0].IpAddress);
+        Assert.Equal("192.168.12.2", state.Devices[0].Items[0].Items[0].NetworkInterfaces[0].Nodes[0].IpAddress);
+        Assert.Equal("192.168.12.99", state.Devices[0].Items[0].Items[1].NetworkInterfaces[0].Nodes[0].IpAddress);
     }
 
     [Fact]
@@ -137,9 +136,8 @@ public class NetworkOperationFakeWorkerTests
         Assert.True(response.Success); Assert.Null(response.Error);
         var result = response.Batch!.Operations[0].Result!.Value;
         Assert.Equal("Address", Assert.Single(result.GetProperty("appliedSettings").EnumerateObject()).Name);
-        var path = TiaMcpServer.Json.CanonicalJson.ToElement(response.Effects[0].Effect!.Target).GetProperty("interfacePath");
-        Assert.Equal(JsonValueKind.Array, path.ValueKind);
-        Assert.Equal(32768, path[1].GetProperty("positionNumber").GetInt32());
+        Assert.Empty(response.Effects);
+        Assert.Equal("trusted", response.Verification!.Operations[0].Check);
         Assert.Equal("succeeded", response.Batch.Operations[1].Status);
         var snapshot = await NetworkWritePlanner.ReadCurrentStateAsync(fixture.Client);
         Assert.Equal("192.168.12.99", snapshot.State!.Devices[0].Items[0].Items[1].NetworkInterfaces[0].Nodes[0].IpAddress);
@@ -193,7 +191,7 @@ public class NetworkOperationFakeWorkerTests
     {
         using var audit = new TempAuditDirectory();
         using var fixture = await NetworkGuardedWriteFixture.CreateAsync(audit, "network-qualified-read");
-        var response = await fixture.RunAsync(false, QualifiedConfigure("typed"));
+        var response = await fixture.RunAsync(true, QualifiedConfigure("typed"));
         Assert.True(response.Success);
         using var document = JsonDocument.Parse(TiaMcpServer.Json.CanonicalJson.Serialize(response));
         var root = document.RootElement;
@@ -414,11 +412,12 @@ public class NetworkOperationFakeWorkerTests
             });
 
         var root = CanonicalToolDocument.Read(result);
-        Assert.True(result.IsError);
-        Assert.Equal("error", root.GetProperty("phase").GetString());
+        Assert.False(result.IsError);
+        Assert.Equal("applied", root.GetProperty("phase").GetString());
+        Assert.Equal(JsonValueKind.Null, root.GetProperty("error").ValueKind);
         Assert.Equal(
             WorkerFailureCategories.TargetAmbiguous,
-            root.GetProperty("error").GetProperty("category").GetString());
+            root.GetProperty("batch").GetProperty("operations")[0].GetProperty("failure").GetProperty("category").GetString());
     }
 
     /// <summary>

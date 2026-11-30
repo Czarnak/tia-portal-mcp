@@ -147,6 +147,19 @@ public sealed class PersistentWorkerTransport : IDisposable
             }
             try
             {
+                Network.NetworkWriteExecutionContract.ValidateEnvelope(document.RootElement, request.Method);
+            }
+            catch (JsonException)
+            {
+                return new WorkerResponse
+                {
+                    Success = false,
+                    FailureCategory = WorkerFailureCategories.ProtocolError,
+                    Error = Network.NetworkWriteExecutionContract.RejectedEvidenceMessage,
+                };
+            }
+            try
+            {
                 Network.NetworkPayloadContract.ValidateEnvelopeOutcome(document.RootElement);
             }
             catch (JsonException)

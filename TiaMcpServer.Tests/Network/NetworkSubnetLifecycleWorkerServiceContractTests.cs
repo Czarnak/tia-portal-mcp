@@ -15,13 +15,15 @@ using Xunit;
 public class NetworkSubnetLifecycleWorkerServiceContractTests
 {
     [Fact]
-    public void Update_ResolvesTheSubnetOnceInsideItsTransaction()
+    public void Update_ResolvesTheSubnetBeforeAndInsideItsTransaction()
     {
         var source = ServiceSource;
         var body = source[source.IndexOf("public static SubnetLifecycleResultInfo Update(", StringComparison.Ordinal)..source.IndexOf("public static SubnetLifecycleResultInfo Delete(", StringComparison.Ordinal)];
-        const string resolve = "ResolveExactSubnetOrThrow(project, subnetId, \"update_subnet\")";
-        Assert.Equal(1, RepositoryFiles.CountOccurrences(body, resolve));
-        Assert.True(body.IndexOf(resolve, StringComparison.Ordinal) > body.IndexOf("exclusiveAccess.Transaction(project, \"update_subnet\")", StringComparison.Ordinal));
+        var prepare = body.IndexOf("ResolveSupportedSubnet(project, subnetId)", StringComparison.Ordinal);
+        var transaction = body.IndexOf("exclusiveAccess.Transaction(project, \"update_subnet\")", StringComparison.Ordinal);
+        var recheck = body.IndexOf("RecheckSubnet(project, subnetId, \"update_subnet\", prepared)", StringComparison.Ordinal);
+        Assert.InRange(prepare, 0, transaction - 1);
+        Assert.InRange(recheck, transaction + 1, body.Length - 1);
     }
 
     [Fact]
@@ -76,24 +78,16 @@ public class NetworkSubnetLifecycleWorkerServiceContractTests
     }
 
     [Fact]
-    public void Service_LateZeroOrMultipleSubnetMatchesFailAsPostconditionDriftWithoutFallback()
+    public void Service_RechecksTheExactSubnetAndTypeWithoutFallback()
     {
         var source = ServiceSource;
-        Assert.Contains("StringComparison.Ordinal", source, StringComparison.Ordinal);
-        Assert.DoesNotContain("WorkerFailureCategories.TargetNotFound", source, StringComparison.Ordinal);
-        Assert.DoesNotContain("WorkerFailureCategories.TargetAmbiguous", source, StringComparison.Ordinal);
-        Assert.Matches(new Regex(@"throw\s+PostconditionFailed\(\s*operationName"), source);
-        Assert.Contains("ResolveExactSubnetOrThrow(project, subnetId, \"update_subnet\")", source, StringComparison.Ordinal);
-        Assert.Contains("ResolveExactSubnetOrThrow(project, subnetId, \"delete_subnet\")", source, StringComparison.Ordinal);
-
-        // No unvalidated fallback to a first/any match — every match count is checked (0 or >1
-        // both throw) before a single resolved subnet is ever used. Asserted by pattern rather than
-        // by the accidental local variable name ("matches") so a harmless rename cannot silently
-        // defeat this test.
-        Assert.DoesNotContain("FirstOrDefault", source, StringComparison.Ordinal);
-        Assert.DoesNotContain("First()", source, StringComparison.Ordinal);
-        Assert.Matches(new Regex(@"\.Count == 0"), source);
-        Assert.Matches(new Regex(@"\.Count > 1"), source);
+        Assert.Contains("NetworkSubnetSelection.Resolve(project, subnetId)", source, StringComparison.Ordinal);
+        Assert.Contains("object.Equals(prepared.Subnet, current.Subnet)", source, StringComparison.Ordinal);
+        Assert.Contains("string.Equals(prepared.NetworkType, current.NetworkType, StringComparison.Ordinal)", source, StringComparison.Ordinal);
+        var lookup = RepositoryFiles.ReadSource("TiaMcpServer.OpennessWorker", "Openness", "Network", "NetworkSubnetSelection.cs");
+        Assert.Contains("string.Equals(candidateId, subnetId, StringComparison.Ordinal)", lookup, StringComparison.Ordinal);
+        Assert.DoesNotContain("FirstOrDefault", lookup, StringComparison.Ordinal);
+        Assert.DoesNotContain("First()", lookup, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -111,13 +105,13 @@ public class NetworkSubnetLifecycleWorkerServiceContractTests
         var deleteBody = ExtractPublicMethodBody(ServiceSource, "Delete");
 
         Assert.DoesNotContain("var existing =", deleteBody, StringComparison.Ordinal);
-        Assert.Equal(1, RepositoryFiles.CountOccurrences(deleteBody, "ResolveExactSubnetOrThrow("));
+        Assert.Equal(1, RepositoryFiles.CountOccurrences(deleteBody, "RecheckSubnet("));
 
         var transactionIndex = deleteBody.IndexOf(
             "exclusiveAccess.Transaction(project, \"delete_subnet\")",
             StringComparison.Ordinal);
         var resolveIndex = deleteBody.IndexOf(
-            "ResolveExactSubnetOrThrow(project, subnetId, \"delete_subnet\")",
+            "RecheckSubnet(project, subnetId, \"delete_subnet\", prepared)",
             StringComparison.Ordinal);
         var nameIndex = deleteBody.IndexOf(
             "ReadRequiredSubnetNameOrThrow(subnet, subnetId)",
@@ -143,7 +137,7 @@ public class NetworkSubnetLifecycleWorkerServiceContractTests
         var source = ServiceSource;
 
         var createBody = ExtractPublicMethodBody(source, "Create");
-        AssertOccursBeforeCommit(createBody, "project.Subnets.Create(");
+        AssertOccursBeforeCommit(createBody, "subnets.Create(");
         AssertOccursBeforeCommit(createBody, "ApplyProfibusAttributes(");
 
         var updateBody = ExtractPublicMethodBody(source, "Update");
@@ -228,7 +222,7 @@ public class NetworkSubnetLifecycleWorkerServiceContractTests
             StringComparison.Ordinal);
 
         Assert.True(helperIndex >= 0);
-        Assert.Contains("catch (EngineeringException)", source[helperIndex..], StringComparison.Ordinal);
+        Assert.Contains("catch (EngineeringException exception)", source[helperIndex..], StringComparison.Ordinal);
         Assert.Contains("string.IsNullOrWhiteSpace(name)", source[helperIndex..], StringComparison.Ordinal);
         Assert.Contains("throw PostconditionFailed(", source[helperIndex..], StringComparison.Ordinal);
         Assert.DoesNotContain("capturedName = string.Empty;", deleteBody, StringComparison.Ordinal);
@@ -261,11 +255,7 @@ public class NetworkSubnetLifecycleWorkerServiceContractTests
         // Program.Execute's dedicated catch rather than being swallowed here.
         Assert.DoesNotContain("NonRecoverableException", source, StringComparison.Ordinal);
 
-        // Naming the excluded type is not enough: a broad "catch (Exception ...)" (or any other
-        // catch wider than the narrow EngineeringException this file actually uses) would swallow
-        // NonRecoverableException too without ever mentioning it by name. Reject the broad forms
-        // directly, then enumerate every catch clause in the file and require each one to name
-        // exactly the one approved, narrow type.
+        // A broad catch would intercept fatal exceptions before the shared classifier.
         Assert.DoesNotContain("catch (Exception", source, StringComparison.Ordinal);
         Assert.DoesNotContain("catch (SystemException", source, StringComparison.Ordinal);
         Assert.DoesNotContain("catch (ApplicationException", source, StringComparison.Ordinal);
@@ -276,6 +266,6 @@ public class NetworkSubnetLifecycleWorkerServiceContractTests
             .Distinct(StringComparer.Ordinal)
             .ToArray();
         Assert.NotEmpty(caughtTypes);
-        Assert.All(caughtTypes, caughtType => Assert.Equal("EngineeringException", caughtType));
+        Assert.All(caughtTypes, caughtType => Assert.Contains(caughtType, new[] { "EngineeringException", "WorkerOperationException" }));
     }
 }

@@ -27,29 +27,38 @@ public sealed class NetworkGuardedWriteDomainTests
     [Theory]
     [InlineData(McpAccessMode.ReadWrite)]
     [InlineData(McpAccessMode.Full)]
-    public async Task ConnectedDelete_IsInformationalInBothModes(McpAccessMode mode)
+    public async Task ConnectedDelete_IsInformationalInPreviewAndAppliesWithoutInventory(McpAccessMode mode)
     {
         using var audit = new TempAuditDirectory();
         using var fixture = await NetworkGuardedWriteFixture.CreateAsync(audit, "network-guarded", mode);
-        var response = await fixture.RunAsync(false, NetworkGuardedWriteFixture.Delete());
-        var guard = Assert.Single(response.Guards);
+        var preview = await fixture.RunAsync(true, NetworkGuardedWriteFixture.Delete());
+        var guard = Assert.Single(preview.Guards);
         Assert.Equal("network_delete_connected_subnet", guard.Id);
         Assert.Equal("info", guard.Severity);
         Assert.Null(guard.Acknowledged);
+        Assert.True(preview.Success);
+        Assert.Equal(2, preview.Effects[0].Effect!.AffectedNodes.Count);
+        var response = await fixture.RunAsync(false, NetworkGuardedWriteFixture.Delete());
         Assert.True(response.Success);
-        Assert.Equal(2, response.Effects[0].Effect!.AffectedNodes.Count);
+        Assert.Empty(response.Guards);
+        Assert.Empty(response.Effects);
         Assert.Equal("trusted", Assert.Single(response.Verification!.Operations).Check);
     }
     [Theory]
     [InlineData(McpAccessMode.ReadWrite)]
     [InlineData(McpAccessMode.Full)]
-    public async Task IncompleteInventory_BlocksBothModes(McpAccessMode mode)
+    public async Task IncompleteConsequenceInventory_AffectsPreviewOnly(McpAccessMode mode)
     {
         using var audit = new TempAuditDirectory();
         using var fixture = await NetworkGuardedWriteFixture.CreateAsync(audit, "network-guarded-incomplete", mode);
-        var response = await fixture.RunAsync(false, NetworkGuardedWriteFixture.Delete());
-        Assert.Equal("blocked", response.Phase);
-        Assert.Null(response.Batch);
+        var operation = NetworkGuardedWriteFixture.Delete();
+        var preview = await fixture.RunAsync(true, operation);
+        Assert.Contains(preview.Guards, guard => guard.Id == "network_state_unverifiable" && guard.Severity == "block");
+        var response = await fixture.RunAsync(false, operation);
+        Assert.Equal("applied", response.Phase);
+        Assert.True(response.Success);
+        Assert.Empty(response.Effects);
+        Assert.Empty(response.Guards);
     }
     public static IEnumerable<object[]> RelationshipCases()
     {
@@ -70,22 +79,34 @@ public sealed class NetworkGuardedWriteDomainTests
         var operation = NetworkGuardedWriteFixture.Delete();
         var response = await fixture.RunAsync(dryRun, operation);
         var missingIdentity = kind == "selector";
-        Assert.Equal(missingIdentity ? "error" : dryRun ? "preview" : "blocked", response.Phase);
-        Assert.Null(response.Batch);
-        if (missingIdentity) Assert.Equal("target_not_found", response.Error!.Category);
+        Assert.Equal(dryRun ? missingIdentity ? "error" : "preview" : "applied", response.Phase);
+        if (dryRun)
+        {
+            Assert.Null(response.Batch);
+            if (missingIdentity) Assert.Equal("target_not_found", response.Error!.Category);
+            else
+            {
+                Assert.Contains(response.Guards, guard => guard.Id == "network_state_unverifiable" && guard.Severity == "block");
+                Assert.False(response.Effects[0].Effect!.ConnectionsComplete);
+            }
+        }
         else
         {
-            Assert.Contains(response.Guards, guard => guard.Id == "network_state_unverifiable" && guard.Severity == "block");
-            Assert.False(response.Effects[0].Effect!.ConnectionsComplete);
+            Assert.Empty(response.Effects);
+            Assert.Null(response.Error);
+            Assert.Equal(!missingIdentity, response.Success);
+            if (missingIdentity) Assert.NotNull(Assert.Single(response.Batch!.Operations).Failure);
         }
         Assert.DoesNotContain("configure_network_device", requests.Methods());
-        Assert.DoesNotContain("delete_subnet", requests.Methods());
+        Assert.Equal(!dryRun, requests.Methods().Contains("delete_subnet"));
         using var record = System.Text.Json.JsonDocument.Parse(Assert.Single(NetworkGuardedWriteMcpTests.AuditLines(audit.Path)));
-        Assert.Equal("none", record.RootElement.GetProperty("confirmation").GetProperty("by").GetString());
+        Assert.Equal(!dryRun && mode == McpAccessMode.Full ? "policy" : "none",
+            record.RootElement.GetProperty("confirmation").GetProperty("by").GetString());
         Assert.All(record.RootElement.GetProperty("guards").EnumerateArray(), guard =>
             Assert.Equal(System.Text.Json.JsonValueKind.Null, guard.GetProperty("satisfiedBy").ValueKind));
         var read = await NetworkWritePlanner.ReadCurrentStateAsync(fixture.Client);
-        Assert.NotEmpty(read.State!.Subnets[0].ConnectionEvidence!.Messages);
+        if (dryRun || missingIdentity) Assert.NotEmpty(Assert.Single(read.State!.Subnets).ConnectionEvidence!.Messages);
+        else Assert.Empty(read.State!.Subnets);
         Assert.Empty(read.State.Messages);
     }
 

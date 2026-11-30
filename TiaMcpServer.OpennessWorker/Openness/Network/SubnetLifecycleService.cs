@@ -2,6 +2,7 @@ using Siemens.Engineering;
 using Siemens.Engineering.HW;
 using TiaMcpServer.Contracts.Network;
 using TiaMcpServer.Contracts.Worker;
+using TiaMcpServer.OpennessWorker.Openness.Infrastructure;
 using TiaMcpServer.OpennessWorker.Worker;
 
 namespace TiaMcpServer.OpennessWorker.Openness.Network;
@@ -27,9 +28,17 @@ internal static class SubnetLifecycleService
         using (var exclusiveAccess = tiaPortal.ExclusiveAccess("Network Phase 4 subnet lifecycle: create_subnet"))
         using (var transaction = exclusiveAccess.Transaction(project, "create_subnet"))
         {
-            var subnet = project.Subnets.Create(typeIdentifier, name);
+            var subnets = project.Subnets;
+            NetworkWriteExecutionScope.MarkPossible();
+            var subnet = subnets.Create(typeIdentifier, name);
+            createdSubnetId = NetworkSubnetSelection.ReadId(subnet);
+            NetworkWriteExecutionScope.SetSubnet(createdSubnetId);
             ApplyProfibusAttributes(subnet, highestAddress, transmissionSpeed);
-            createdSubnetId = ReadSubnetId(subnet);
+            if (string.IsNullOrWhiteSpace(createdSubnetId))
+            {
+                createdSubnetId = NetworkSubnetSelection.ReadId(subnet);
+                NetworkWriteExecutionScope.SetSubnet(createdSubnetId);
+            }
             transaction.CommitOnDispose();
         }
 
@@ -51,14 +60,17 @@ internal static class SubnetLifecycleService
         int? highestAddress,
         string? transmissionSpeed)
     {
+        var prepared = ResolveSupportedSubnet(project, subnetId);
         string capturedName;
 
         using (var exclusiveAccess = tiaPortal.ExclusiveAccess("Network Phase 4 subnet lifecycle: update_subnet"))
         using (var transaction = exclusiveAccess.Transaction(project, "update_subnet"))
         {
-            var subnet = ResolveExactSubnetOrThrow(project, subnetId, "update_subnet");
+            var subnet = RecheckSubnet(project, subnetId, "update_subnet", prepared);
+            NetworkWriteExecutionScope.SetSubnet(subnetId);
             if (name is not null)
             {
+                NetworkWriteExecutionScope.MarkPossible();
                 subnet.Name = name;
             }
 
@@ -87,13 +99,16 @@ internal static class SubnetLifecycleService
         ProjectBase project,
         string subnetId)
     {
+        var prepared = ResolveSupportedSubnet(project, subnetId);
         string capturedName;
 
         using (var exclusiveAccess = tiaPortal.ExclusiveAccess("Network Phase 4 subnet lifecycle: delete_subnet"))
         using (var transaction = exclusiveAccess.Transaction(project, "delete_subnet"))
         {
-            var subnet = ResolveExactSubnetOrThrow(project, subnetId, "delete_subnet");
+            var subnet = RecheckSubnet(project, subnetId, "delete_subnet", prepared);
             capturedName = ReadRequiredSubnetNameOrThrow(subnet, subnetId);
+            NetworkWriteExecutionScope.SetSubnet(subnetId);
+            NetworkWriteExecutionScope.MarkPossible();
             subnet.Delete();
             transaction.CommitOnDispose();
         }
@@ -117,6 +132,7 @@ internal static class SubnetLifecycleService
 
         if (highestAddress is not null)
         {
+            NetworkWriteExecutionScope.MarkPossible();
             engineeringObject.SetAttribute("HighestAddress", highestAddress.Value);
         }
 
@@ -127,6 +143,7 @@ internal static class SubnetLifecycleService
                     WorkerFailureCategories.WorkerOperationFailed,
                     "TransmissionSpeed returned null; its enum type could not be determined.");
             var requestedValue = Enum.Parse(currentValue.GetType(), transmissionSpeed, ignoreCase: false);
+            NetworkWriteExecutionScope.MarkPossible();
             engineeringObject.SetAttribute("TransmissionSpeed", requestedValue);
         }
     }
@@ -146,9 +163,12 @@ internal static class SubnetLifecycleService
         {
             name = subnet.Name;
         }
-        catch (EngineeringException)
+        catch (EngineeringException exception)
         {
-            name = null;
+            // Preserve the name postcondition while still letting the worker classify current-execution Portal loss.
+            throw new WorkerOperationException(WorkerFailureCategories.PostconditionFailed,
+                $"subnet lifecycle: Subnet '{subnetId}' did not expose a nonblank Name. No transaction was committed.",
+                engineeringError: WorkerExecution.Describe(exception));
         }
 
         if (string.IsNullOrWhiteSpace(name))
@@ -161,76 +181,44 @@ internal static class SubnetLifecycleService
         return name!;
     }
 
-    /// <summary>
-    /// Ordinal, exact-one <c>SubnetId</c> lookup. Never falls back to <c>Name</c>, collection index,
-    /// a connected device, or the first match. A target resolved by the host that no longer has
-    /// exactly one worker-side match is reported as postcondition drift.
-    /// </summary>
-    private static Subnet ResolveExactSubnetOrThrow(
-        ProjectBase project,
-        string subnetId,
-        string operationName)
+    private static (Subnet Subnet, string NetworkType) ResolveSupportedSubnet(ProjectBase project, string subnetId)
     {
-        var matches = FindMatches(project, subnetId, out var unreadableCount);
-        var failure = NetworkPostconditionChecks.ClassifySelection(matches.Count, unreadableCount == 0);
-        if (failure == WorkerFailureCategories.WorkerOperationFailed)
-            throw new WorkerOperationException(failure,
-                "Subnet identity discovery was unreadable. No subnet mutation was attempted.");
-
-        if (matches.Count == 0)
-        {
-            throw PostconditionFailed(
-                operationName,
-                $"The previously resolved subnet '{subnetId}' no longer exists. Inspect the project before retrying.");
-        }
-
-        if (matches.Count > 1)
-        {
-            throw PostconditionFailed(
-                operationName,
-                $"The previously unique SubnetId '{subnetId}' now matches multiple subnets. Inspect the project before retrying.");
-        }
-
-        return matches[0];
-    }
-
-    /// <summary>
-    /// Reports unreadable candidates separately from known nonmatches so partial discovery
-    /// cannot authorize a mutation on an apparently unique visible match.
-    /// </summary>
-    private static List<Subnet> FindMatches(ProjectBase project, string subnetId, out int unreadableCount)
-    {
-        var matches = new List<Subnet>();
-        var unreadable = 0;
-        foreach (Subnet candidate in project.Subnets)
-        {
-            var candidateId = ReadSubnetId(candidate);
-            if (string.IsNullOrWhiteSpace(candidateId))
-            {
-                unreadable++;
-                continue;
-            }
-
-            if (string.Equals(candidateId, subnetId, StringComparison.Ordinal))
-            {
-                matches.Add(candidate);
-            }
-        }
-
-        unreadableCount = unreadable;
-        return matches;
-    }
-
-    private static string? ReadSubnetId(Subnet subnet)
-    {
+        var subnet = NetworkSubnetSelection.Resolve(project, subnetId);
+        string? networkType;
         try
         {
-            return ((IEngineeringObject)subnet).GetAttribute("SubnetId")?.ToString();
+            networkType = subnet.NetType.ToString();
         }
-        catch (EngineeringException)
+        catch (EngineeringException exception) when (OpennessExceptions.IsRecoverablePropertyFailure(exception))
         {
-            return null;
+            networkType = null;
         }
+
+        if (!SubnetLifecycleContract.IsSupportedNetworkType(networkType))
+            throw new WorkerOperationException(WorkerFailureCategories.TargetKindUnsupported,
+                $"Subnet '{subnetId}' reports a missing or unsupported network type.");
+
+        return (subnet, networkType!);
+    }
+
+    private static Subnet RecheckSubnet(ProjectBase project, string subnetId, string operationName,
+        (Subnet Subnet, string NetworkType) prepared)
+    {
+        (Subnet Subnet, string NetworkType) current;
+        try
+        {
+            current = ResolveSupportedSubnet(project, subnetId);
+        }
+        catch (WorkerOperationException exception)
+        {
+            throw PostconditionFailed(operationName, $"Subnet '{subnetId}' changed before mutation: {exception.Message}");
+        }
+
+        if (!object.Equals(prepared.Subnet, current.Subnet)
+            || !string.Equals(prepared.NetworkType, current.NetworkType, StringComparison.Ordinal))
+            throw PostconditionFailed(operationName, $"Subnet '{subnetId}' changed before mutation. No transaction was committed.");
+
+        return current.Subnet;
     }
 
     private static WorkerOperationException PostconditionFailed(string operationName, string message)

@@ -1,4 +1,3 @@
-using TiaMcpServer.Json;
 using TiaMcpServer.OperationBatches;
 using TiaMcpServer.Safety.Pipeline;
 using TiaMcpServer.Worker;
@@ -11,32 +10,28 @@ namespace TiaMcpServer.Network;
 public sealed class NetworkWriteDomain(OpennessWorkerClient client) : IWriteDomain<NetworkOperationRequest, NetworkWriteEffect, WriteVerification, NetworkGuardedWriteResponse>
 {
     private readonly NetworkWritePlanner _planner = new(client);
-    private readonly Dictionary<string, NetworkWriteEffect> _effects = new(StringComparer.Ordinal);
-    private readonly Dictionary<string, NetworkOperationRequest> _prepared = new(StringComparer.Ordinal);
-    private IReadOnlyList<NetworkOperationRequest> _items = Array.Empty<NetworkOperationRequest>();
-    private const string BudgetRefusal = "The prepared Network recovery evidence exceeds the response budget. Use smaller network_write calls; no mutation was dispatched for this item.";
-    private readonly HashSet<string> _attempted = new(StringComparer.Ordinal);
+    private readonly NetworkExecutionLedger _ledger = new();
+    private int _protectedCoreChars;
     public string ToolName => "network_write";
     public string ContractVersion => NetworkWriteContractVersion.Current;
     public bool ConfirmsEveryCall => false;
+    public bool PlansBeforeApply(IReadOnlyList<NetworkOperationRequest> items) => false;
     public WriteValidation Validate(IReadOnlyList<NetworkOperationRequest> items, McpAccessMode accessMode)
         => WriteValidation.Compose(
             NetworkOperationCatalog.ValidateWrite(items),
-            () => NetworkWritePayloadBudget.MeasureProtectedCore(items),
+            () =>
+            {
+                _protectedCoreChars = NetworkWritePayloadBudget.MeasureProtectedCore(items);
+                return NetworkWritePayloadBudget.MeasureAdmissionCore(items, _protectedCoreChars);
+            },
             () => NetworkOperationCatalog.ValidateAccessMode(items, accessMode),
             ToolName);
     public async Task<WritePlan<NetworkWriteEffect>> PlanAsync(IReadOnlyList<NetworkOperationRequest> items)
     {
         var plan = await _planner.PlanAsync(items).ConfigureAwait(false);
         if (plan.Success && NetworkWritePayloadBudget.MeasurePreparedCore(items, plan.Items) > StructuredOperationBatchPayloadBudget.MaxDocumentChars)
-            return WritePlan<NetworkWriteEffect>.Fail(WorkerFailureCategories.ValidationError, BudgetRefusal);
-        if (plan.Success) _items = items.ToArray();
-        if (plan.Success) for (var i = 0; i < items.Count; i++)
-        {
-            var effect = plan.Items[i].Effect!;
-            _prepared.TryAdd(items[i].OperationId, NetworkIdentityResolver.BindPreparedTarget(items[i], effect.Target));
-            _effects[items[i].OperationId] = Copy(effect);
-        }
+            return WritePlan<NetworkWriteEffect>.Fail(WorkerFailureCategories.ValidationError,
+                "The Network preview exceeds the response budget. Use smaller network_write calls.");
         return plan;
     }
     public IReadOnlyList<FiredGuard> EvaluateGuards(IReadOnlyList<NetworkOperationRequest> items, IReadOnlyList<ItemPlan<NetworkWriteEffect>> plans)
@@ -55,16 +50,30 @@ public sealed class NetworkWriteDomain(OpennessWorkerClient client) : IWriteDoma
     }
     public Task<ItemReplan<NetworkWriteEffect>> ReplanAsync(NetworkOperationRequest item)
         => throw new InvalidOperationException("network_write plans declare no dependencies; ReplanAsync must never be called.");
-    public Task<WorkerCallResult> MutateAsync(NetworkOperationRequest item)
-    { _attempted.Add(item.OperationId); return NetworkWorkerInvoker.InvokeWriteAsync(client, _prepared.GetValueOrDefault(item.OperationId) ?? item); }
+    public async Task<WorkerCallResult> MutateAsync(NetworkOperationRequest item)
+    {
+        // Admission already refused unfit configure items; this stays as a defensive backstop.
+        var result = NetworkWritePayloadBudget.CanAdmitConfigureOutcome(item, _protectedCoreChars)
+            ? NetworkWriteExecutionContract.Normalize(item,
+                await NetworkWorkerInvoker.InvokeWriteAsync(client, item).ConfigureAwait(false))
+            : WorkerCallResult.Fail(WorkerFailureCategories.ValidationError,
+                $"Operation '{item.OperationId}': the possible Network recovery result exceeds the response budget. Use smaller network_write calls.")
+                with { DispatchState = WorkerDispatchState.NotSent };
+        _ledger.Record(item, result);
+        return result;
+    }
+
+    public bool? MayHaveMutated(NetworkOperationRequest item, WorkerCallResult result)
+        => NetworkWriteExecutionContract.MayHaveMutated(result);
+
     public StructuredOperationItem Project(NetworkOperationRequest item, WorkerCallResult result)
-        => NetworkPayloadContract.Project(_prepared.GetValueOrDefault(item.OperationId) ?? item, result);
+        => NetworkPayloadContract.Project(item, result);
+
     public async Task<WriteVerification?> VerifyAsync(StructuredOperationBatch batch)
-        => await new TrustedWriteVerifier<NetworkOperationRequest>(_items, new NetworkVerificationPolicy(_effects)).VerifyAsync(
-            StructuredOperationBatch.FromItems(batch.Operations.Where(item => _attempted.Contains(item.OperationId)).ToArray())).ConfigureAwait(false);
+        => await new TrustedWriteVerifier<NetworkOperationRequest>(_ledger.Items, new NetworkVerificationPolicy(_ledger))
+            .VerifyAsync(batch).ConfigureAwait(false);
     public bool VerificationSucceeded(WriteVerification? verification) => verification?.Success == true;
     public NetworkGuardedWriteResponse Compose(WriteReport<NetworkWriteEffect, WriteVerification> report) => NetworkWritePayloadBudget.Apply(new(
         ToolName, ContractVersion, report.Phase, report.Success, report.Error, report.Warnings, report.Guards,
         report.Effects.Select(e => new NetworkWriteEffectPresentation(e.OperationId, e.Effect, null)).ToArray(), report.Batch, report.Verification));
-    private static NetworkWriteEffect Copy(NetworkWriteEffect effect) => CanonicalJson.Deserialize<NetworkWriteEffect>(CanonicalJson.Serialize(effect));
 }

@@ -1,10 +1,12 @@
 using System.Reflection;
 using System.Text.Json;
 using TiaMcpServer.Contracts.Json;
+using TiaMcpServer.Contracts.Network;
 using TiaMcpServer.Contracts.Plc;
 using TiaMcpServer.Contracts.Project;
 using TiaMcpServer.Contracts.Safety;
 using TiaMcpServer.Contracts.Worker;
+using TiaMcpServer.Cursors;
 using TiaMcpServer.Network;
 using TiaMcpServer.Plc;
 using TiaMcpServer.Tests.TestSupport;
@@ -16,6 +18,107 @@ namespace TiaMcpServer.Tests.Worker;
 [Collection(RealWorkerProcessCollection.Name)]
 public sealed class PersistentWorkerTransportLifetimeTests
 {
+    [Theory]
+    [InlineData(""" "NetworkWriteExecution":null """)]
+    [InlineData(""" "networkWriteExecution":null,"networkWriteExecution":null """)]
+    [InlineData(""" "networkWriteExecution":null,"NetworkWriteExecution":null """)]
+    [InlineData(""" "networkWriteExecution":[] """)]
+    [InlineData(""" "networkWriteExecution":{"mutationState":"possible"} """)]
+    [InlineData(""" "networkWriteExecution":{"target":null,"mutationState":"PRIVATE_MARKER"} """)]
+    [InlineData(""" "networkWriteExecution":{"Target":null,"mutationState":"none"} """)]
+    [InlineData(""" "networkWriteExecution":{"target":null,"mutationState":"none","mutationState":"possible"} """)]
+    [InlineData(""" "networkWriteExecution":{"target":null,"mutationState":"possible","PRIVATE_MARKER":true} """)]
+    [InlineData(""" "networkWriteExecution":{"target":{"kind":"subnet","subnetId":"S1"},"mutationState":"possible"} """)]
+    [InlineData(""" "networkWriteExecution":{"target":{"kind":"subnet","subnetId":"S1","nodeId":"PRIVATE_MARKER","deviceName":null,"interfacePath":null},"mutationState":"possible"} """)]
+    [InlineData(""" "networkWriteExecution":{"target":{"kind":"node","nodeId":"n1","deviceName":"device","subnetId":null,"interfacePath":[null]},"mutationState":"possible"} """)]
+    [InlineData(""" "networkWriteExecution":{"target":{"kind":"node","nodeId":"n1","deviceName":"device","subnetId":null,"interfacePath":[{"name":"PN","PositionNumber":1}]},"mutationState":"possible"} """)]
+    public async Task MalformedNetworkExecution_FailsClosedWithoutReplayOrWorkerRestart(string member)
+    {
+        using var wire = new ConfigureWireFixture("{\"success\":false,\"failureCategory\":\"worker_operation_failed\",\"error\":\"PRIVATE_MARKER\",\"warnings\":[\"PRIVATE_MARKER\"]," + member + "}");
+        var response = await wire.Transport.SendAsync(new() { Method = "configure_network_device" });
+        Assert.False(response.Success);
+        Assert.Equal(WorkerFailureCategories.ProtocolError, response.FailureCategory);
+        Assert.Null(response.NetworkWriteExecution);
+        Assert.Null(response.ConfigureNetworkDeviceOutcome);
+        Assert.Null(response.Payload);
+        Assert.Null(response.Warnings);
+        Assert.DoesNotContain("PRIVATE_MARKER", response.Error);
+
+        var next = await wire.Transport.SendAsync(new() { Method = "get_project_status" });
+        Assert.True(next.Success, next.Error);
+        Assert.Equal("2", next.Payload);
+        Assert.Equal(new[] { "configure_network_device", "get_project_status" }, File.ReadAllLines(wire.RequestLog));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData(",\"networkWriteExecution\":null")]
+    public async Task NetworkFailure_AbsentOrNullExecution_RemainsUnknown(string member)
+    {
+        using var wire = new ConfigureWireFixture("{\"success\":false,\"failureCategory\":\"worker_operation_failed\",\"error\":\"Synthetic failure\"" + member + "}");
+        var response = await wire.Transport.SendAsync(new() { Method = "configure_network_device" });
+        Assert.False(response.Success);
+        Assert.Equal(WorkerFailureCategories.WorkerOperationFailed, response.FailureCategory);
+        Assert.Null(response.NetworkWriteExecution);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task NetworkFatalOrBindingFailure_PreservesPossibleEvidenceAndInvalidatesWithoutReplay(bool portalLost)
+    {
+        var binding = new ProjectSessionBinding(null);
+        using var client = FakeWorkerClients.Create(McpAccessMode.Full, binding: binding);
+        await FakeWorkerBinding.BindVerifiedAsync(client, binding, "ok");
+        var before = binding.CaptureSnapshot();
+        var read = new NetworkOperationRequest { Operation = "read_hardware_config" };
+        var cursor = new HardwarePageCursorState(1, before.ProjectPath!, before.ToWorkerIdentity()!,
+            ProjectBindingCursorState.FromSnapshot(before), HardwarePageEvidence.CreateQueryHash(null, null, null, null),
+            OrderingVersion: 1, SnapshotHash: new string('0', 64), Offset: 1);
+        Assert.Null(HardwarePageCursorValidator.Validate(cursor, read, before));
+        var raw = JsonSerializer.Serialize(new WorkerResponse
+        {
+            Success = !portalLost,
+            FailureCategory = portalLost ? WorkerFailureCategories.PortalLost : null,
+            Error = portalLost ? "Synthetic Portal loss after setting Address." : null,
+            ConfigureNetworkDeviceOutcome = new() { DeviceName = "Station", AppliedSettings = { ["Address"] = "10.0.0.1" } },
+            NetworkWriteExecution = new()
+            {
+                MutationState = NetworkWriteExecutionInfo.Possible,
+                Target = new()
+                {
+                    Kind = NetworkWriteExecutionTargetInfo.Node, DeviceName = "Station", NodeId = "raw-7",
+                    InterfacePath = new() { new() { Name = "PN", PositionNumber = 1 } },
+                },
+            },
+        }, WorkerJson.Envelope);
+        using var wire = new ConfigureWireFixture(raw);
+        var field = typeof(OpennessWorkerClient).GetField("_transport", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        ((PersistentWorkerTransport?)field.GetValue(client))?.Dispose();
+        field.SetValue(client, wire.Transport);
+
+        var result = await client.ConfigureNetworkDeviceAsync(
+            new() { Kind = NetworkObjectKinds.Node, DeviceName = "Station", NodeId = "raw-7" },
+            "10.0.0.1", null, null, null, null, null, null);
+        result = NetworkWriteExecutionContract.Normalize(
+            new() { Operation = "configure_network_device", Target = new() { DeviceName = "Station", NodeId = "raw-7" } },
+            result);
+
+        Assert.False(result.Success);
+        Assert.Equal(portalLost ? WorkerFailureCategories.PortalLost : WorkerFailureCategories.PostconditionFailed,
+            result.FailureCategory);
+        Assert.Equal(WorkerDispatchState.Sent, result.DispatchState);
+        Assert.True(NetworkWriteExecutionContract.MayHaveMutated(result));
+        Assert.Equal(NetworkWriteExecutionInfo.Possible, result.NetworkWriteExecution!.MutationState);
+        Assert.Equal("raw-7", result.NetworkWriteExecution.Target!.NodeId);
+        Assert.Equal("10.0.0.1", result.ConfigureNetworkDeviceOutcome!.AppliedSettings["Address"]);
+        var after = binding.CaptureSnapshot();
+        Assert.Equal(ProjectBindingSnapshot.InvalidatedState, after.State);
+        Assert.True(after.Revision > before.Revision);
+        Assert.Equal(WorkerFailureCategories.CursorBindingMismatch, HardwarePageCursorValidator.Validate(cursor, read, after));
+        Assert.Equal(new[] { "configure_network_device" }, File.ReadAllLines(wire.RequestLog));
+    }
+
     [Theory]
     [InlineData("Block")]
     [InlineData("BlockGroup")]

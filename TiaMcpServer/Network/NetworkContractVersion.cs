@@ -9,5 +9,5 @@ public static class NetworkContractVersion
 /// <summary>Version of the guarded Network write contract.</summary>
 public static class NetworkWriteContractVersion
 {
-    public const string Current = "2.0";
+    public const string Current = "3.0";
 }

@@ -30,6 +30,9 @@
     <Compile Include="..\TiaMcpServer.OpennessWorker\Openness\Plc\PlcTypeTargetResolver.cs" Link="Plc\PlcTypeTargetResolver.cs" />
     <Compile Include="..\TiaMcpServer.OpennessWorker\Worker\WorkerExecution.cs" Link="Worker\WorkerExecution.cs" />
     <Compile Include="..\TiaMcpServer.OpennessWorker\Openness\Network\NetworkConfigurationTargetBinding.cs" Link="Network\NetworkConfigurationTargetBinding.cs" />
+    <Compile Include="..\TiaMcpServer.OpennessWorker\Openness\Network\NetworkDeviceConfigurator.cs" Link="Network\NetworkDeviceConfigurator.cs" />
+    <Compile Include="..\TiaMcpServer.OpennessWorker\Openness\Network\NetworkWriteExecutionScope.cs" Link="Network\NetworkWriteExecutionScope.cs" />
+    <Compile Include="..\TiaMcpServer.OpennessWorker\Openness\Network\NetworkSubnetSelection.cs" Link="Network\NetworkSubnetSelection.cs" />
     <Compile Include="..\TiaMcpServer.OpennessWorker\Openness\Network\SubnetLifecycleService.cs" Link="Network\SubnetLifecycleService.cs" />
 
     <Compile Include="..\TiaMcpServer.OpennessWorker\Openness\Network\NetworkNodeReadSelectorBuilder.cs" Link="Network\NetworkNodeReadSelectorBuilder.cs" />
@@ -256,6 +259,8 @@
     <Compile Include="..\TiaMcpServer\Network\NetworkWriteDomain.cs" Link="Host\Network\NetworkWriteDomain.cs" />
     <Compile Include="..\TiaMcpServer\Network\NetworkWritePayloadBudget.cs" Link="Host\Network\NetworkWritePayloadBudget.cs" />
     <Compile Include="..\TiaMcpServer\Network\NetworkVerificationPolicy.cs" Link="Host\Network\NetworkVerificationPolicy.cs" />
+    <Compile Include="..\TiaMcpServer\Network\NetworkWriteExecutionContract.cs" Link="Host\Network\NetworkWriteExecutionContract.cs" />
+    <Compile Include="..\TiaMcpServer\Network\NetworkExecutionLedger.cs" Link="Host\Network\NetworkExecutionLedger.cs" />
     <Compile Include="..\TiaMcpServer\Network\HardwarePageCursorState.cs"
       Link="Host\Network\HardwarePageCursorState.cs" />
     <Compile Include="..\TiaMcpServer\Network\HardwarePageCursorCodec.cs"

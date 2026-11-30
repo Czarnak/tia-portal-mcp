@@ -48,6 +48,9 @@ public sealed record WorkerCallResult(
     /// <summary>Internal canonical target and conservative mutation provenance for a PLC call.</summary>
     public PlcWriteExecutionInfo? PlcWriteExecution { get; init; }
 
+    /// <summary>Internal canonical target and conservative mutation provenance for a Network call.</summary>
+    public NetworkWriteExecutionInfo? NetworkWriteExecution { get; init; }
+
     /// <summary>The Siemens exception behind a worker failure; absent for host-side failures.</summary>
     public EngineeringErrorInfo? EngineeringError { get; init; }
 

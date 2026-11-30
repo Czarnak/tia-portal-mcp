@@ -30,7 +30,7 @@ public class NetworkIntrospectionSafetyRegressionTests
     }
 
     [Fact]
-    public async Task GuardedWrite_RejectsIncompleteDiscovery()
+    public async Task GuardedWrite_UsesCurrentTargetWhenDescriptivePreviewRejectsIncompleteDiscovery()
     {
         using var audit = new TempAuditDirectory();
         Directory.CreateDirectory(audit.Path);
@@ -41,18 +41,16 @@ public class NetworkIntrospectionSafetyRegressionTests
         var operations = ConfigureOperation("PLC_Grouped", "node-2");
 
         var preview = CanonicalToolDocument.Read(await CallWriteAsync(harness, operations));
-        var rejectedResult = await CallWriteAsync(harness, operations, dryRun: false);
-        var rejected = CanonicalToolDocument.Read(rejectedResult);
+        var appliedResult = await CallWriteAsync(harness, operations, dryRun: false);
+        var applied = CanonicalToolDocument.Read(appliedResult);
 
-        Assert.True(rejectedResult.IsError);
-        Assert.Equal("error", rejected.GetProperty("phase").GetString());
-        Assert.Equal(
-            WorkerFailureCategories.WorkerOperationFailed,
-            rejected.GetProperty("error").GetProperty("category").GetString());
-        Assert.Equal(JsonValueKind.Null, rejected.GetProperty("batch").ValueKind);
+        Assert.False(appliedResult.IsError);
+        Assert.True(applied.GetProperty("success").GetBoolean());
+        Assert.Equal("applied", applied.GetProperty("phase").GetString());
         Assert.Equal(WorkerFailureCategories.WorkerOperationFailed,
             preview.GetProperty("error").GetProperty("category").GetString());
-        Assert.DoesNotContain("configure_network_device", requests.Methods());
+        Assert.Single(requests.Methods(), method => method == "configure_network_device");
+        Assert.Single(requests.Methods(), method => method == "read_hardware_config");
     }
 
     private static object[] ConfigureOperation(string deviceName, string nodeId)

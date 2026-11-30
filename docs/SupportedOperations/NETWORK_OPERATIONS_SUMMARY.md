@@ -1,11 +1,11 @@
 # TIA Portal Network and Topology Operations
 
-`network_write` uses contract **2.0**; `network_read` remains **1.0**. The native-rejections
-candidate `75c0568` passed offline qualification and all 17 expected outcomes in the scoped installed
-TIA Portal V21 rerun. See the [2026-10-29 acceptance report](../superpowers/acceptance/reports/2026-10-29-network-write-native-rejections-live-verification.md)
-for provenance, timing, restoration and untested limits. The later host-only outcome-validation and
-tool-help follow-up has separate offline evidence; it was not installed or retimed and adds no
-native acceptance. Older dated evidence below applies only to its recorded source and contract.
+`network_write` uses contract **3.0**, and `network_read` remains **1.0**. Apply resolves each item
+against current engineering objects. Preview uses one descriptive hardware snapshot. Installed
+TIA Portal V21 acceptance for contract 3.0 is pending. The
+[2026-10-29 acceptance report](../superpowers/acceptance/reports/2026-10-29-network-write-native-rejections-live-verification.md)
+records 17 expected outcomes for the installed contract 2.0 candidate `75c0568`, with its provenance,
+timing, restoration and coverage limits. Older dated evidence applies to its recorded source and contract.
 
 Phase 3 historical status: snapshot-scoped network-object discovery and typed read-only inspection are
 implemented on the Phase 2 single-layer JSON contract. The separately authorized TIA Portal V21
@@ -58,6 +58,8 @@ detailed in [NETWORK_PHASE4_SUBNET_LIFECYCLE.md](NETWORK_PHASE4_SUBNET_LIFECYCLE
 Every Network batch operation requires a unique, nonblank `operationId` of at most 256 characters.
 The existing 256-character per-ID limit is unchanged. Writes also reserve the aggregate canonical
 encoded identity/protected-summary shape under 180,000 characters before binding or worker activity.
+That reserve includes preview guards and each configure item's possible carried failure result,
+so a call that could not report one is refused before any item runs.
 Highly escaped IDs can exceed that reserve even when all individual IDs are valid: an entered
 call is rejected with a fixed no-echo `validation_error`, smaller-call guidance and one audit.
 This is not a smaller per-ID or universal raw-character aggregate limit; reads retain their admission rules.
@@ -438,42 +440,45 @@ Both writable modes use zero server Network elicitation, including connected del
 runs. Client permission prompts remain independent. Lifecycle still confirms every actual
 read-write call; no tool uses safety tokens.
 
-Writes require one exact already-open verified project binding. One pinned lease covers planning,
-ordered mutation, verification, response composition and audit. Planning reads one hardware snapshot;
-Network does not re-plan between items, and its shared verification performs no read-back.
-Reads never bind, switch or open a project. Maximum 50 unique-ID operations, caller order,
-stop at the first failed write; later items are `skipped` with `skipReason:"earlierOperationFailed"`.
-No batch rollback or automatic replay.
+Writes require one exact already-open verified project binding. One pinned lease covers preview
+planning or ordered execution, verification, response composition and audit. A preview reads one
+hardware snapshot. Apply forwards each original selector, and the worker resolves it against current
+targets and dependencies immediately before the write. A literal selector can resolve an object
+created earlier in the same batch when its exact identity is already known to the caller. Apply
+returns `effects:[]` and omits preview-only guards. Shared verification performs no read-back.
+Reads never bind, switch or open a project. Each call accepts up to 50 operations with unique IDs,
+in caller order. The first failed item stops the batch. Later items are `skipped` with
+`skipReason:"earlierOperationFailed"`. There is no batch rollback or automatic replay.
 
 | Phase | Meaning |
 | --- | --- |
 | `preview` | `dryRun:true`; effects/guards only, no mutation or elicitation. |
-| `applied` | Mutation was attempted; typed `batch` and `verification`, `error:null`, MCP `isError:false`, even on partial or verification failure. |
-| `blocked` | A non-overridable guard prevented execution; root error and MCP `isError:true`. |
+| `applied` | Execution entered the ordered batch. A preparation or mutation failure, including one on the first item, has a typed `batch` and `verification`, with `error:null` and MCP `isError:false`. |
+| `blocked` | Reserved by the shared write envelope for guard denials. Network reports consequence guards in `preview`. |
 | `error` | Entered input/binding/planning rejection; root error and MCP `isError:true`. |
 
-All Network write roots declare `tool`, `contractVersion:"2.0"`, `phase`, `success`, `error`, `warnings`,
+All Network write roots declare `tool`, `contractVersion:"3.0"`, `phase`, `success`, `error`, `warnings`,
 `guards`, `effects`, `batch`, `verification`, `omission`. Arrays stay present and declared nulls
 stay explicit. For example, a dry-run envelope contains the resolved effect values in `effects`:
 
 ```jsonc
 {
-  "tool": "network_write", "contractVersion": "2.0", "phase": "preview",
+  "tool": "network_write", "contractVersion": "3.0", "phase": "preview",
   "success": true, "error": null, "warnings": [], "guards": [],
   "effects": [ /* { operationId, effect: resolved target/current/requested settings, omission:null } */ ],
   "batch": null, "verification": null, "omission": null
 }
 ```
 
-Effect hardware identities come from ordinary reads. Creation names are request-derived and
+Preview effect hardware identities come from ordinary reads. Creation names are request-derived and
 have no invented device/node/subnet ID. `network_delete_connected_subnet` is `info`: its affected
 exact device/node identities explain removed subnet/IO connections. Devices/nodes remain.
 `network_state_unverifiable` is `block` only when a delete's connection inventory is incomplete
 or contains unresolved/duplicate identities: unknown is never empty. Incomplete project discovery
-fails planning with `worker_operation_failed`. Both guards have null satisfaction; Network has no
-acknowledge guard. Delete effects describe the initial snapshot. A node connected earlier in the
-same call is absent from that list; split calls and inspect again when that connection must appear
-in the deletion effect.
+fails planning with `worker_operation_failed`. A preview containing a `block` guard still has phase
+`preview`. Both guards have null satisfaction; Network has no
+acknowledge guard. Delete effects describe the initial snapshot. To include a newly connected node
+in the deletion effect, apply the connection before requesting the preview.
 
 Effect `currentSettings` contains plain strings or explicit nulls from that hardware snapshot,
 without a separate `inspect_network_object` call or `source`/`access` metadata. The snapshot lacks
@@ -490,7 +495,12 @@ before permissive envelope normalization can supply missing members or discard m
 Malformed members and carried keys/values that contradict the request fail `protocol_error` without
 echoing the rejected evidence. An absent or explicit-null outcome leaves the applied state unknown;
 it does not prove that no setting changed. A missing IO connector fails `target_not_found` before
-the first setter. Other failed Network operations have `result:null`.
+the first setter. Apply reserves space for a possible carried configure result before dispatching
+the item. A refusal at this step is an ordered item failure. Other failed Network operations have
+`result:null`.
+
+Portal decides whether to accept duplicate device and subnet create names. Duplicate IP detection
+belongs to TIA hardware compilation, which is separate from the public PLC software `compile_check`.
 
 This excerpt is the captured L11c failure: Address and SubnetMask applied before an incompatible
 subnet connection threw `EngineeringTargetInvocationException`. Its envelope has `phase:"applied"`,
@@ -535,15 +545,15 @@ Root `verification` is `{ success, operations, omission }`. Each operation entry
 `{ operationId, success, check, expected, actual, message }`. `check:"trusted"` means the Openness
 call completed without rejection; nothing was read back. A successful item changed by a later
 attempted item on the same object is `superseded`, including a later failure that may already have
-mutated it. Precondition refusals do not supersede. Configure identity includes the device,
+mutated it. Verification uses identities observed during execution. A confirmed no-mutation
+refusal cannot supersede. Configure identity includes the device,
 interface path names/positions and raw node ID; equal raw IDs on different interfaces stay distinct.
+A later change to the same device, or to a subnet a configure connected, supersedes that configure.
 Failed and skipped Network items have no verification entry. A failed configure's `appliedSettings`
 is recovery evidence, not a verification result. Inspect with `network_read` before retrying.
 
 `verification.success` is the conjunction of its entries, so it may be true when root `success`
-is false, including when the only attempted item failed and `operations` is empty. Contract 2.0
-removes `skippedSettings`, immediate worker `verification`, `identity`/`checks`, `finalChecks`,
-`networkDeviceCount` and `networkDeviceCountUnchanged`.
+is false, including when the only attempted item failed and `operations` is empty.
 
 Classification depends on the Siemens exception type: an `EngineeringTargetInvocationException`
 in a mutation worker method is `engineering_rejected`; another `EngineeringException`, such as
@@ -575,9 +585,18 @@ document delivered, while audit item statuses describe actual execution. No Netw
 - **Subnet**: matched by the exact `changes.subnet.subnetId` (or `changes.ioSystem.subnetId`).
 - **IO system**: matched by the exact `changes.ioSystem.number`, scoped to the already-resolved subnet.
 
-All selection failures remain fail-closed. Host preflight reports a device, node, subnet or IO-system selector that matches nothing as `target_not_found` and one that matches several as `target_ambiguous`; a resolved subnet with a blank or unsupported `NetworkType` is `target_kind_unsupported`; an unreadable discovery snapshot, or a match whose competing identities are unreadable, is `worker_operation_failed`. `postcondition_failed` covers late worker selector drift, an ignored subnet rename and an unreadable created subnet ID. There is no first-match, first-node, or name-only fallback anywhere in this path — this is what makes it safe to target one exact port on a device that exposes several network interfaces.
+Selection fails closed. A missing device, node, subnet or IO system is `target_not_found`. Multiple
+matches give `target_ambiguous`. A resolved lifecycle target with blank or unsupported `NetworkType`
+gives `target_kind_unsupported`. Unreadable competing identities or incomplete preview discovery
+give `worker_operation_failed`. Apply reports initial selector failures on the current item.
+`postcondition_failed` covers late worker selector drift, an ignored subnet rename and an unreadable
+created subnet ID.
 
-`update_subnet` and `delete_subnet` require ordinal `target.kind: "subnet"` and match `target.subnetId` with ordinal (case-sensitive) equality against `HardwareConfigInfo.Subnets`, with no name, index, or first-match fallback. A preflight miss is `target_not_found`/`target_ambiguous`; late zero or multiple worker matches fail as `postcondition_failed`. Delete resolves once and captures a nonblank name from the same transaction-local object before `Delete()`; supported-type validation uses the host snapshot. See [NETWORK_PHASE4_SUBNET_LIFECYCLE.md](NETWORK_PHASE4_SUBNET_LIFECYCLE.md).
+`update_subnet` and `delete_subnet` require ordinal `target.kind: "subnet"` and match
+`target.subnetId` with ordinal (case-sensitive) equality. The worker resolves the exact supported
+subnet before starting the transaction and rechecks the identity and type inside it. Delete captures
+a nonblank name from the transaction-local object before `Delete()`. See
+[NETWORK_PHASE4_SUBNET_LIFECYCLE.md](NETWORK_PHASE4_SUBNET_LIFECYCLE.md).
 
 For a requested subnet rename, `update_subnet` compares the name it already reads inside the transaction with the requested name using ordinal (case-sensitive) equality. A mismatch fails with `postcondition_failed` before `CommitOnDispose()`, leaving the subnet update uncommitted. Portal can silently ignore a colliding rename; the failure includes the requested and actual names and identifies a collision as a possible cause. This check adds no native getter or worker call and does not preflight name collisions.
 
@@ -601,10 +620,10 @@ A PC station (`PC_1`) with two ports — one PLC-facing (`nodeId: "node-plc"`), 
 
 Use this request with `dryRun:true` to preview, then explicitly use `dryRun:false` for authorized
 execution. Stateful FakeWorker tests exercise selection of one multi-homed port and preservation
-of its sibling; that is offline evidence. Contract 2.0 reports completion through `trusted` or
-`superseded`, without read-back. Follow uncertain or incomplete outcomes with fresh filtered
-`network_read`. The 2026-10-05 run below used the earlier verification contract; current scoped
-evidence is recorded in the [2026-10-29 report](../superpowers/acceptance/reports/2026-10-29-network-write-native-rejections-live-verification.md).
+of its sibling. Contract 3.0 reports completion through `trusted` or `superseded`. Follow uncertain
+or incomplete outcomes with fresh filtered `network_read`. The
+[2026-10-29 report](../superpowers/acceptance/reports/2026-10-29-network-write-native-rejections-live-verification.md)
+records scoped live evidence for contract 2.0.
 
 ## The typed payload result types
 
@@ -624,17 +643,18 @@ Every direct public network worker result decodes against exactly one declared C
 
 ## Omission and truncation semantics
 
-Bound individual canonical values at 60,000 characters and the **complete document** at 180,000.
+The default limits are 60,000 characters per canonical value and 180,000 for the **complete document**.
 Strict decoding, guards and mutation use full internal values before presentation bounding.
 Whole effect/result/verification values can be omitted with shared `{reason,limitChars,originalChars,
 retryTool,guidance}` metadata; identity, actual execution failure/skip statuses, guards and compact
 verification summaries survive. Root `omission` is explicitly null when complete; it carries shared
 metadata when diagnostic delivery is incomplete. Diagnostic strings over 512 canonical encoded
-characters are replaced whole with concise summaries; diagnostic collections may be dropped whole
-under pressure. No raw diagnostic prefix or cut JSON is delivered.
+characters are replaced whole with concise summaries. For a carried configure failure, optional
+diagnostics and successful result details can be compacted or omitted to preserve the returned
+`deviceName` and `appliedSettings`. No raw diagnostic prefix or cut JSON is delivered.
 
-Delivery `success:false` may coexist with successful mutation, item status `succeeded`, immediate
-status `passed` and verification `success:true` when required requested evidence was omitted.
+Delivery `success:false` may coexist with successful mutation, item status `succeeded` and
+verification `success:true` when required requested evidence was omitted.
 Attempted calls remain `phase:applied`, `error:null`, MCP `isError:false`. The exact delivered
 document/hash goes to audit; audit item status retains execution truth. Omission records/digests
 are not selectors. Inspect via filtered/paged `network_read` using the original exact selectors,

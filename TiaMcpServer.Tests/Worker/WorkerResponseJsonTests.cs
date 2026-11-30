@@ -13,6 +13,35 @@ public class WorkerResponseJsonTests
     private static readonly JsonSerializerOptions JsonOptions = WorkerJson.Envelope;
 
     [Fact]
+    public void NetworkExecution_RoundTripsAndDistinguishesConditionalEnvelopeFromNullableMembers()
+    {
+        var response = new WorkerResponse
+        {
+            Success = false,
+            NetworkWriteExecution = new()
+            {
+                MutationState = NetworkWriteExecutionInfo.Possible,
+                Target = new() { Kind = NetworkWriteExecutionTargetInfo.Subnet, SubnetId = "Subnet#1" },
+            },
+        };
+        var json = JsonSerializer.Serialize(response, JsonOptions);
+        using var document = JsonDocument.Parse(json);
+        var target = document.RootElement.GetProperty("networkWriteExecution").GetProperty("target");
+        Assert.Equal(JsonValueKind.Null, target.GetProperty("deviceName").ValueKind);
+        Assert.Equal(JsonValueKind.Null, target.GetProperty("nodeId").ValueKind);
+        Assert.Equal(JsonValueKind.Null, target.GetProperty("interfacePath").ValueKind);
+        var restored = JsonSerializer.Deserialize<WorkerResponse>(json, JsonOptions)!;
+        Assert.Equal("Subnet#1", restored.NetworkWriteExecution!.Target!.SubnetId);
+        Assert.Equal(NetworkWriteExecutionInfo.Possible, restored.NetworkWriteExecution.MutationState);
+
+        response.NetworkWriteExecution!.Target = null;
+        using var withoutTarget = JsonDocument.Parse(JsonSerializer.Serialize(response, JsonOptions));
+        Assert.Equal(JsonValueKind.Null, withoutTarget.RootElement.GetProperty("networkWriteExecution").GetProperty("target").ValueKind);
+        response.NetworkWriteExecution = null;
+        Assert.DoesNotContain("networkWriteExecution", JsonSerializer.Serialize(response, JsonOptions));
+    }
+
+    [Fact]
     public void PlcExecution_RoundTripsAndWritesRequiredNullableMembersInsideEnvelope()
     {
         var response = new WorkerResponse

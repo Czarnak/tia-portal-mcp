@@ -587,8 +587,6 @@ registered tool is now structured; the three batch tools were removed rather tha
   and tool-level error record. Rejections carry `batch:null` and MCP `isError:true`; a batch that
   ran carries `error:null` and `isError:false`, even when individual items failed or were omitted.
   The shared runner uses the same response composer for exact budget measurement and delivery.
-  Domain contract versions are HMI read `1.1`, PLC/Network/VCI reads `1.0`, and PLC/Network/HMI/VCI
-  writes `2.0`.
 - `TiaMcpServer/OperationBatches/StructuredOperationBatch*.cs` provides the shared
   item/failure/omission/count/truncation batch model and a read/write execution engine whose
   stop decision covers `protocol_error` alongside ordinary worker failures.
@@ -606,7 +604,8 @@ registered tool is now structured; the three batch tools were removed rather tha
 - `VciWritePayloadContract` validates success and carried failure outcomes with their bounded typed
   leaf-failure lists. Rejected evidence becomes `protocol_error` and is never echoed. VCI outcome
   evidence remains separate from conditional `failure.engineeringError` and can survive `portal_lost`.
-- Network/PLC/VCI reads use version `1.0`, HMI reads use `1.1`, PLC writes use `3.0`, and Network/HMI/VCI writes use `2.0`,
+- Network/PLC/VCI reads use version `1.0`, HMI reads use `1.1`, Network and PLC writes use
+  `3.0`, and HMI and VCI writes use `2.0`,
   with warnings arrays and explicit nulls.
   `CanonicalWriteSafety`, token preview DTOs, `WriteSafetyService`, `WriteSafetyTooling`,
   `SafetyRead` and the legacy write audit are retired.
@@ -1017,31 +1016,48 @@ error path and has no write audit. Entered validation/binding/guard denials have
 error and one audit. Aggregate encoded-ID/protected-core admission runs before binding; it retains
 the existing 256-character per-ID limit, without a smaller per-ID or raw-character aggregate rule.
 
-`NetworkWritePlanner` reads one ordinary typed hardware snapshot, resolves exact targets and records
-node/subnet/IO relationship evidence. Incomplete discovery fails planning with
-`worker_operation_failed`; unknown inventory is not empty. Connected deletion fires
+`NetworkWritePlanner` serves preview. It reads one ordinary typed hardware snapshot, resolves exact
+targets and records node/subnet/IO relationship evidence. Incomplete discovery fails planning with
+`worker_operation_failed`. Connected deletion fires
 `network_delete_connected_subnet` (`info`); incomplete consequences fire `network_state_unverifiable`
-(`block`). Both satisfaction fields are null. Blocks cannot be overridden in any mode.
+(`block`). Both satisfaction fields are null, and the dry run stays in phase `preview`.
 
 Planner `currentSettings` are plain strings/nulls from that snapshot, with no per-item inspection
 or source/access metadata. Auto-generation and PROFIBUS attribute values absent from the snapshot
 are null. The PN-name planning pre-check is retired; callers can request auto-generation off before
 the name setter in the same item. Network plans declare no dependencies and `ReplanAsync` throws
-if called. Delete effects therefore omit nodes connected earlier in the same call; this is an
-initial-snapshot limit, not refreshed consequence evidence.
+if called. Preview delete effects describe the connections present when the snapshot was collected.
+
+Apply uses the direct path in `WriteRun` under the pinned lease. The host forwards the original
+validated selectors to the five existing worker methods. The worker resolves current identities and
+dependencies per item and checks them immediately before mutation. Apply emits `effects:[]` and
+omits preview-only guards. Selector preparation and recovery-budget refusals after entry are ordered
+item failures, including when the first item fails. Validation, access and initial binding denials
+remain root errors.
 
 Network uses `TrustedWriteVerifier<NetworkOperationRequest>` with `NetworkVerificationPolicy`.
-It performs no read-back: successful items receive `trusted` or `superseded`, failed/skipped items
-have no entry. Configure failure can retain typed `deviceName`, `appliedSettings`, `messages` while
+Successful items receive `trusted` or `superseded` from identities observed during execution.
+Node keys nest under their device key, and a successful subnet or IO-system connection also keys
+that subnet, so a later change to the device or subnet supersedes it.
+When the device creator completes and cannot read back the actual name, it returns the fallback
+name with a warning. The item is `trusted` and contributes no observed identity key.
+Failed and skipped items have no entry. Internal mutation state starts at `none` and advances to
+`possible` immediately before the first mutating native boundary. A confirmed no-mutation failure
+cannot supersede. A sent or uncertain call without usable execution evidence stays possibly mutated.
+The host validates the conditional worker envelope before permissive decoding, and the worker
+handshake requires support for Network execution evidence. Verification performs no read-back.
+Configure failure can retain typed `deviceName`, `appliedSettings`, `messages` while
 later setters and batch items remain unattempted. Execution failure stays in batch/root `success`;
 `verification.success` is the conjunction of entries and may be true even with an empty list after
 a failed first item. Worker immediate verification, skipped settings, final checks and device-count
 assertions are retired. The shared policy algorithm is described in the pipeline section below.
 
-`NetworkWritePayloadBudget` bounds the complete canonical document at 180,000 characters and each
-value at 60,000 (the configured budgets; defaults shown). It omits whole effect/result/verification values, preserves IDs/guards/outcome
-summaries and uses shared omission metadata. Diagnostic strings over 512 canonical encoded
-characters are replaced whole, never raw prefixes; collections can be dropped whole under pressure.
+`NetworkWritePayloadBudget` uses the effective limits for the complete canonical document and
+each value (180,000 and 60,000 characters by default). Admission reserves space for preview guards and for each configure item's
+potential carried failure result before binding, so an unfit request is refused before any item runs. Diagnostic compaction and omission of optional details
+preserve its `deviceName` and applied settings. Omitted effect/result/verification values retain
+IDs and compact summaries with shared omission metadata. Diagnostic strings over 512 canonical
+encoded characters are replaced whole. Diagnostic collections can be dropped whole under pressure.
 Root `omission` is explicitly null when complete. Incomplete evidence delivery makes root success
 false without changing actual execution/item/verification truth. Attempted calls stay `phase:applied`,
 `error:null`, MCP `isError:false`. Recover by `network_read` with original exact selectors; omission
@@ -1074,28 +1090,18 @@ guidance and retain the existing incomplete-delivery success semantics.
 
 ### Exact host-to-worker selector boundary
 
-Selector resolution happens **twice, independently, on both sides of the process boundary** —
-this is defense-in-depth, the same pattern used for read-only access enforcement (§4):
+Preview uses `NetworkIdentityResolver` in the host to resolve selectors from a `HardwareConfigInfo`
+snapshot and produce `NetworkWriteTargetEvidence` for the effects. Apply sends the serializable
+selectors to the worker. Configure resolves the exact current device, interface, node and requested
+dependencies. It retains the supplied owner constraints, qualifies the resolved identity and
+rechecks it before the first setter. IO-system selection requires its connector before any setter.
 
-- **Host side** (`TiaMcpServer/Network/NetworkIdentityResolver.cs`): resolves device, node,
-  subnet, and IO-system identity from a `HardwareConfigInfo` snapshot the host itself just read.
-  This resolution produces the `NetworkWriteTargetEvidence` retained in guarded effects and
-  preview responses — it never touches Siemens Openness.
-- **Worker side** (`TiaMcpServer.OpennessWorker/Openness/Network/NetworkDeviceConfigurator.cs`):
-  independently matches the device/node selector and qualified interface path against live Openness objects at
-  the moment of the actual write, walking every nested device item and network interface.
-
-Both sides apply the identical rule: a selector that matches zero, more than one, or a candidate
-whose own identity could not be read all fail closed rather than
-resolving to a first match, a first node, or a name-only guess. The host forwards serializable
-selectors and identity evidence, never an Openness object reference. For configure, it can add the
-resolved `InterfacePath`; `NetworkWorkerInvoker.MapSelector` carries that path and other supplied
-selector evidence, alongside device/node identity and applicable subnet/IO-system identity.
-The worker independently resolves and checks this evidence against live objects. Host preflight misses are
-`target_not_found`/`target_ambiguous`, an unsupported or blank subnet `NetworkType` is
-`target_kind_unsupported`, and an unreadable snapshot is `worker_operation_failed`.
-`postcondition_failed` covers late worker-side drift, ignored subnet rename and unreadable created
-subnet identity.
+Both paths fail closed when the relevant selector matches zero or several objects, or when competing
+identities cannot be read. A missing target gives `target_not_found`, multiple matches give
+`target_ambiguous`, and an unreadable identity namespace or preview snapshot gives
+`worker_operation_failed`. A lifecycle target with blank or unsupported `NetworkType` gives
+`target_kind_unsupported`. `postcondition_failed` covers late worker-side drift, ignored subnet
+rename and unreadable created subnet identity.
 
 Live Openness wrappers are not reference-stable: the same engineering object can surface as two
 distinct CLR instances. Worker identity comparisons (node owner resolve-back, subnet connection evidence,
@@ -1145,10 +1151,11 @@ MCP tool, reusing every existing seam described above rather than adding a paral
 ```text
 network_write request
   -> strict catalog validation
-  -> current subnet resolution and canonical safety binding
-  -> worker request
+  -> verified binding and worker request
+  -> current subnet resolution for update or delete
   -> SubnetLifecycleService transaction
-  -> transaction-local identity capture / requested rename check
+  -> transaction-local identity recheck and native mutation
+  -> requested rename check before commit
   -> minimal typed canonical result
 ```
 
@@ -1158,9 +1165,9 @@ network_write request
   range/enum value. `NetworkSubnetDefinition` and `NetworkSubnetChanges` are strict nested DTOs
   with no writable `subnetId` and no writable `networkType` on update. Update and delete require
   `target.kind` to be exactly `"subnet"` (ordinal comparison) and a nonblank `subnetId`.
-- **Current subnet planning** (`NetworkIdentityResolver`, `NetworkWritePlanner`): creation
-  identity is request-derived; update/delete use exact ordinal subnet IDs with no name/index
-  fallback. Guarded effects retain resolved identities and complete affected-node evidence.
+- **Subnet preview** (`NetworkIdentityResolver`, `NetworkWritePlanner`): creation identity is
+  request-derived. Update and delete effects retain exact ordinal subnet IDs, with complete
+  affected-node evidence for a delete preview.
 - **Worker request** (`TiaMcpServer.Contracts/Worker/WorkerRequest.cs`,
   `TiaMcpServer/Worker/OpennessWorkerClient.cs`, `TiaMcpServer/Network/NetworkWorkerInvoker.cs`):
   production fields `SubnetName`, `SubnetNetworkType`, `SubnetHighestAddress`,
@@ -1172,28 +1179,29 @@ network_write request
   and `Delete` opens exactly one `ExclusiveAccess`/`Transaction`, performs every requested setter,
   and calls `CommitOnDispose()` only after every setter succeeds. Subnet lookup is ordinal, exact-one
   `SubnetId` matching with no fallback to `Name`, index, or connected device. Late zero or multiple
-  worker matches fail as `postcondition_failed`. For a requested rename, `Update` compares its
-  already-captured name with the request using ordinal equality before requesting commit. A mismatch
-  fails as `postcondition_failed` without committing the update; this catches an ignored rename
-  without another native getter or worker call. Delete resolves the target once inside
-  its transaction, captures a nonblank name from that same object, and only then calls `Delete()`;
-  the mutation cannot use a pre-transaction subnet object.
+  worker matches fail as `postcondition_failed`. Update and delete first resolve the ID and
+  supported type before the transaction, then require the same object and type inside the
+  transaction. For a requested rename, `Update` compares its already-captured name with the request
+  using ordinal equality before requesting commit. A mismatch fails as `postcondition_failed`
+  without committing the update. Delete captures a nonblank name from the transaction-local object
+  before calling `Delete()`.
 - **Identity and completion**: create captures the native ID before commit and returns the requested
   name; an unreadable ID is `postcondition_failed` after commit. Update returns its transaction-local
-  name; delete returns the identity captured before deletion. Supported target types come from the
-  host snapshot. There is no post-transaction target/count/preservation read-back or automatic retry.
+  name; delete returns the identity captured before deletion. There is no post-transaction
+  target/count/preservation read-back or automatic retry.
 - **Typed canonical result** (`SubnetLifecycleResultInfo`): required `subnetId`, `name` only. Failed
   subnet items have `result:null`; shared root verification records completed calls as `trusted`
   or `superseded` without adding worker verification.
 
-The connected-subnet delete path is implemented through this seam without deleting devices;
-the host captures initial affected identities/consequences for guards. The service never calls
+The connected-subnet delete path preserves devices. The host captures affected identities and
+consequences for preview guards. The service never calls
 `Project.Save()` or triggers compilation. The [2026-10-29 scoped report](superpowers/acceptance/reports/2026-10-29-network-write-native-rejections-live-verification.md)
 records installed candidate `75c0568` contract 2.0 offline qualification and 17 passing expected live outcomes, including
 the L3 ignored rename. Its mixed-property rollback and native write-interruption limits remain
 unverified. The later host-only raw-outcome validation/tool-help follow-up is verified separately
-offline and adds no installation, native execution or timing evidence. Public `compile_check`
-compiles PLC software and does not qualify hardware configuration.
+offline and adds no installation, native execution or timing evidence. Contract 3.0 installed
+acceptance is pending. TIA hardware compilation owns duplicate IP detection. Public
+`compile_check` compiles PLC software.
 A historical Phase 4 run applies only to its recorded older commit. The
 first current-revision live attempt on 2026-09-23 stopped at a TIA safety-permission rejection of
 connected Ethernet deletion. The fresh 2026-09-24 guarded public rerun passed all eight lifecycle
@@ -1490,8 +1498,9 @@ are recorded separately; client acceptance does not prove that a person saw the 
 `GuardedWriteResponseBudget` shares canonical sizing, diagnostic compaction, ordered whole-value
 omission, trusted batch-status restoration and protected-core construction for PLC, Network, HMI
 and VCI writes. Typed domain adapters retain their response records, omission priorities and guard
-reserves. Network also retains its 512-character diagnostic cap, early batch pass and prepared
-recovery-value reservations. Omission metadata uses the resolved per-call limit; incomplete delivery
+reserves. Network also retains its 512-character diagnostic cap and early batch pass. Admission
+reserves every configure item's possible recovery value before binding. Omission metadata uses the
+resolved per-call limit; incomplete delivery
 can make root `success` false while execution statuses and verification truth remain unchanged.
 
 `WriteExecution.RunAsync(domain, call)` owns the order and the safety rules. An

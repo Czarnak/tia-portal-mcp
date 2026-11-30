@@ -87,11 +87,11 @@ internal sealed partial class NetworkScenarios
             ConnectedNodeNames = new List<string>(),
         });
 
-        return Success(WorkerJson.SerializePayload(new SubnetLifecycleResultInfo
+        return WriteSucceeded(new SubnetLifecycleResultInfo
         {
             SubnetId = subnetId,
             Name = name,
-        }));
+        }, SubnetTarget(subnetId));
     }
 
     /// <summary>
@@ -104,7 +104,7 @@ internal sealed partial class NetworkScenarios
         var target = subnets.FirstOrDefault(subnet => subnet.SubnetId == subnetId);
         if (target is null)
         {
-            return $$"""{"success":false,"error":"network-subnet-lifecycle has no subnet with subnetId '{{subnetId}}'"}""";
+            return PreparationFailed(WorkerFailureCategories.TargetNotFound, $"No subnet matches ID '{subnetId}'.");
         }
 
         var name = ReadField(requestLine, "subnetName");
@@ -125,11 +125,11 @@ internal sealed partial class NetworkScenarios
             target.TransmissionSpeed = transmissionSpeed;
         }
 
-        return Success(WorkerJson.SerializePayload(new SubnetLifecycleResultInfo
+        return WriteSucceeded(new SubnetLifecycleResultInfo
         {
             SubnetId = target.SubnetId,
             Name = target.Name,
-        }));
+        }, SubnetTarget(target.SubnetId));
     }
 
     /// <summary>
@@ -143,16 +143,16 @@ internal sealed partial class NetworkScenarios
         var target = subnets.FirstOrDefault(subnet => subnet.SubnetId == subnetId);
         if (target is null)
         {
-            return $$"""{"success":false,"error":"network-subnet-lifecycle has no subnet with subnetId '{{subnetId}}'"}""";
+            return PreparationFailed(WorkerFailureCategories.TargetNotFound, $"No subnet matches ID '{subnetId}'.");
         }
 
         subnets.Remove(target);
 
-        return Success(WorkerJson.SerializePayload(new SubnetLifecycleResultInfo
+        return WriteSucceeded(new SubnetLifecycleResultInfo
         {
             SubnetId = target.SubnetId,
             Name = target.Name,
-        }));
+        }, SubnetTarget(target.SubnetId));
     }
 
     /// <summary>

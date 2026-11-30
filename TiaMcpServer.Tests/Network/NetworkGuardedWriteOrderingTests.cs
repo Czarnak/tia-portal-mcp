@@ -1,5 +1,4 @@
 using TiaMcpServer.Network;
-using TiaMcpServer.OperationBatches;
 using TiaMcpServer.Tests.TestSupport;
 using Xunit;
 
@@ -14,7 +13,7 @@ public sealed class NetworkGuardedWriteOrderingTests
     [InlineData("type")]
     [InlineData("interface")]
     [InlineData("index")]
-    public async Task WrongQualifiedOrBareConstraints_RefuseBeforeMutationDispatch(string constraint)
+    public async Task WrongQualifiedOrBareConstraints_RefuseInWorkerWithoutChangingEitherNode(string constraint)
     {
         using var audit = new TempAuditDirectory();
         var log = Path.Combine(audit.Path, "requests.log"); Directory.CreateDirectory(audit.Path);
@@ -32,35 +31,47 @@ public sealed class NetworkGuardedWriteOrderingTests
             if (constraint == "type") operation.Target.InterfacePath![1].TypeIdentifier = "Missing type";
             if (constraint == "interface") operation.Target.InterfaceName = "PROFINET interface_2";
             if (constraint == "index") operation.Target.NodeIndex = 1;
-            // Repeat the same refusal; neither call may dispatch a mutation or consume an owner guess.
-            Assert.False((await fixture.RunAsync(false, operation)).Success);
-            Assert.False((await fixture.RunAsync(false, operation)).Success);
-            Assert.DoesNotContain("configure_network_device", File.ReadAllLines(log));
+            for (var attempt = 0; attempt < 2; attempt++)
+            {
+                var response = await fixture.RunAsync(false, operation);
+                Assert.Equal("applied", response.Phase);
+                Assert.Null(response.Error);
+                Assert.Equal("failed", Assert.Single(response.Batch!.Operations).Status);
+            }
+            Assert.Equal(2, File.ReadAllLines(log).Count(method => method == "configure_network_device"));
+            Assert.DoesNotContain("read_hardware_config", File.ReadAllLines(log));
+            var state = Assert.IsType<TiaMcpServer.Contracts.Network.HardwareConfigInfo>((await NetworkWritePlanner.ReadCurrentStateAsync(fixture.Client)).State);
+            var nodes = state.Devices[0].Items[0].Items.SelectMany(item => item.NetworkInterfaces).SelectMany(owner => owner.Nodes);
+            Assert.Equal(new[] { "192.168.12.2", "192.168.13.20" }, nodes.Select(node => node.IpAddress));
         }
         finally { Environment.SetEnvironmentVariable("TIA_MCP_FAKE_WORKER_REQUEST_LOG", prior); }
     }
 
     [Fact]
-    public async Task QualifiedLateOwnerChange_RefusesBeforeMutationDispatch()
+    public async Task Apply_LateIdentityDrift_StopsWithoutRetargeting()
     {
         using var audit = new TempAuditDirectory();
-        var log = Path.Combine(audit.Path, "requests.log"); Directory.CreateDirectory(audit.Path);
-        var prior = Environment.GetEnvironmentVariable("TIA_MCP_FAKE_WORKER_REQUEST_LOG");
-        Environment.SetEnvironmentVariable("TIA_MCP_FAKE_WORKER_REQUEST_LOG", log);
-        try
+        using var requests = new FakeWorkerRequestLog(audit.Path);
+        using var fixture = await NetworkGuardedWriteFixture.CreateAsync(audit, "network-qualified-owner-drift");
+        NetworkOperationRequest ChangeAddress(string id, string address) => new()
         {
-            using var fixture = await NetworkGuardedWriteFixture.CreateAsync(audit, "network-qualified-owner-drift");
-            // The caller's earlier read observes the original owner; every later read sees it changed.
-            Assert.True((await fixture.Client.ReadHardwareConfigAsync()).Success);
-            var operation = new NetworkOperationRequest { OperationId = "write", Operation = "configure_network_device", Target = new()
-            { DeviceName = "S7-1500/ET200MP station_1", NodeId = "E1", InterfacePath = new[]
-                { new NetworkInterfacePathSegment { Name = "PLC_DP", PositionNumber = 1 },
-                  new NetworkInterfacePathSegment { Name = "PROFINET interface_1", PositionNumber = 32768 } } }, Changes = new() { IpAddress = "10.0.0.1" } };
-            var response = await fixture.RunAsync(false, operation);
-            Assert.False(response.Success);
-            Assert.DoesNotContain("configure_network_device", File.ReadAllLines(log));
-        }
-        finally { Environment.SetEnvironmentVariable("TIA_MCP_FAKE_WORKER_REQUEST_LOG", prior); }
+            OperationId = id, Operation = "configure_network_device", Changes = new() { IpAddress = address },
+            Target = new() { DeviceName = "S7-1500/ET200MP station_1", NodeId = "E1", InterfacePath =
+                [new() { Name = "PLC_DP", PositionNumber = 1 }, new() { Name = "PROFINET interface_1", PositionNumber = 32768 }] },
+        };
+        var response = await fixture.RunAsync(false, ChangeAddress("first", "10.0.0.1"),
+            ChangeAddress("drift", "10.0.0.2"), NetworkGuardedWriteFixture.Delete());
+        Assert.False(response.Success);
+        Assert.Null(response.Error);
+        Assert.Equal(new[] { "succeeded", "failed", "skipped" }, response.Batch!.Operations.Select(item => item.Status));
+        Assert.Equal("postcondition_failed", response.Batch.Operations[1].Failure!.Category);
+        Assert.Equal("trusted", Assert.Single(response.Verification!.Operations).Check);
+        Assert.DoesNotContain("read_hardware_config", requests.Methods());
+        Assert.DoesNotContain("delete_subnet", requests.Methods());
+        var current = (await NetworkWritePlanner.ReadCurrentStateAsync(fixture.Client)).State!;
+        var owners = current.Devices[0].Items[0].Items;
+        Assert.Equal("10.0.0.1", owners[0].NetworkInterfaces[0].Nodes[0].IpAddress);
+        Assert.Equal("192.168.13.20", owners[1].NetworkInterfaces[0].Nodes[0].IpAddress);
     }
 
     [Fact]
@@ -76,21 +87,20 @@ public sealed class NetworkGuardedWriteOrderingTests
     }
 
     [Fact]
-    public async Task ConnectThenDelete_InfoGuardListsPlanningSnapshotNodesOnly()
+    public async Task ConnectThenDelete_UsesNoDescriptiveEffectsOrGuards()
     {
         using var audit = new TempAuditDirectory();
         using var fixture = await NetworkGuardedWriteFixture.CreateAsync(audit, "network-guarded-disconnected");
         var response = await fixture.RunAsync(false, NetworkGuardedWriteFixture.Configure("connect", connect: true), NetworkGuardedWriteFixture.Delete());
         Assert.True(response.Success);
-        // The pre-call snapshot has no connected nodes; later connections are not replanned.
-        Assert.DoesNotContain(response.Guards, g => g.Id == "network_delete_connected_subnet");
-        Assert.Empty(response.Effects[1].Effect!.AffectedNodes);
+        Assert.Empty(response.Guards);
+        Assert.Empty(response.Effects);
     }
 
     [Theory]
     [InlineData("network-guarded-late-block")]
     [InlineData("network-guarded-late-node-block")]
-    public async Task NoLateGuardEvaluation_LaterItemsProceedOnPlanningEvidence(string scenario)
+    public async Task Apply_LaterItemsIgnoreDescriptiveRelationshipReads(string scenario)
     {
         using var audit = new TempAuditDirectory();
         using var requests = new FakeWorkerRequestLog(audit.Path);
@@ -103,6 +113,7 @@ public sealed class NetworkGuardedWriteOrderingTests
         Assert.True(response.Success);
         Assert.Null(response.Error);
         Assert.All(response.Batch!.Operations, item => Assert.Equal("succeeded", item.Status));
+        Assert.DoesNotContain("read_hardware_config", requests.Methods());
         Assert.DoesNotContain(response.Guards, g => g.Id == "network_state_unverifiable");
         Assert.Equal(3, response.Verification!.Operations.Count);
         Assert.All(response.Verification.Operations, item => Assert.Contains(item.Check, new[] { "trusted", "superseded" }));
@@ -136,7 +147,7 @@ public sealed class NetworkGuardedWriteOrderingTests
     }
 
     [Fact]
-    public async Task ThreeItemCall_ReadsHardwareOnceAndInspectsNothing()
+    public async Task ThreeItemCall_DoesNotReadHardwareOrInspect()
     {
         using var audit = new TempAuditDirectory();
         using var requests = new FakeWorkerRequestLog(audit.Path);
@@ -144,7 +155,7 @@ public sealed class NetworkGuardedWriteOrderingTests
         var response = await fixture.RunAsync(false, NetworkGuardedWriteFixture.Configure("first", "10.0.0.1"),
             NetworkGuardedWriteFixture.Delete(), NetworkGuardedWriteFixture.Configure("last", "10.0.0.3"));
         Assert.True(response.Success);
-        Assert.Single(requests.Methods(), m => m == "read_hardware_config");
+        Assert.DoesNotContain("read_hardware_config", requests.Methods());
         Assert.DoesNotContain("inspect_network_object", requests.Methods());
         Assert.Equal(new[] { "configure_network_device", "delete_subnet", "configure_network_device" },
             requests.Methods().Where(m => NetworkOperationCatalog.WriteOperationNames.Contains(m)));
@@ -166,20 +177,6 @@ public sealed class NetworkGuardedWriteOrderingTests
         Assert.Single(requests.Methods(), m => m == "read_hardware_config");
         Assert.DoesNotContain("inspect_network_object", requests.Methods());
         Assert.DoesNotContain(requests.Methods(), m => NetworkOperationCatalog.WriteOperationNames.Contains(m));
-    }
-    [Fact]
-    public async Task ReturnedPlanCannotMutateRetainedInventory()
-    {
-        using var audit = new TempAuditDirectory();
-        using var fixture = await NetworkGuardedWriteFixture.CreateAsync(audit, "network-guarded");
-        var domain = new NetworkWriteDomain(fixture.Client);
-        var operation = NetworkGuardedWriteFixture.Delete();
-        var plan = await domain.PlanAsync(new[] { operation });
-        plan.Items[0].Effect!.AffectedNodes[0].NodeId = "caller-corruption";
-        var projected = domain.Project(operation, await domain.MutateAsync(operation));
-        var verification = await domain.VerifyAsync(StructuredOperationBatch.FromItems(new[] { projected }));
-        Assert.True(verification!.Success);
-        Assert.Equal("trusted", Assert.Single(verification.Operations).Check);
     }
 
     [Fact]
@@ -205,6 +202,102 @@ public sealed class NetworkGuardedWriteOrderingTests
         var response = await fixture.RunAsync(false, rename, NetworkGuardedWriteFixture.Delete());
         Assert.True(response.Success);
         Assert.Equal(new[] { "superseded", "trusted" }, response.Verification!.Operations.Select(o => o.Check));
+    }
+
+    [Fact]
+    public async Task Apply_CreateThenConfigureUpdateDelete_UsesCurrentTargets()
+    {
+        using var audit = new TempAuditDirectory();
+        using var requests = new FakeWorkerRequestLog(audit.Path);
+        using var fixture = await NetworkGuardedWriteFixture.CreateAsync(audit, "network-guarded");
+        var operations = NetworkGuardedWriteMcpTests.AllFiveOperations("subnet-created-1");
+        var original = TiaMcpServer.Json.CanonicalJson.Serialize(operations);
+        var response = await fixture.RunAsync(false, operations);
+        Assert.True(response.Success);
+        Assert.Equal(original, TiaMcpServer.Json.CanonicalJson.Serialize(operations));
+        Assert.Empty(response.Effects);
+        Assert.DoesNotContain("read_hardware_config", requests.Methods());
+        Assert.Equal(operations.Select(item => item.Operation), requests.Methods().Where(NetworkOperationCatalog.WriteOperationNames.Contains));
+        // The configure connected the node to the subnet that the last item deletes.
+        Assert.Equal(new[] { "superseded", "trusted", "superseded", "superseded", "trusted" },
+            response.Verification!.Operations.Select(item => item.Check));
+        var results = response.Batch!.Operations;
+        Assert.Equal("subnet-created-1", results[0].Result!.Value.GetProperty("subnetId").GetString());
+        Assert.Equal("subnet-created-1", results[2].Result!.Value.GetProperty("appliedSettings").GetProperty("Subnet").GetString());
+        Assert.Equal("Renamed subnet", results[4].Result!.Value.GetProperty("name").GetString());
+        var current = (await NetworkWritePlanner.ReadCurrentStateAsync(fixture.Client)).State!;
+        Assert.Equal("subnet-1", Assert.Single(current.Subnets).SubnetId);
+        Assert.Equal(3, current.Devices.Count);
+    }
+
+    [Theory]
+    [InlineData("add_network_device")]
+    [InlineData("create_subnet")]
+    public async Task Apply_DuplicateCreateName_ReachesNativeRefusal(string operationName)
+    {
+        using var audit = new TempAuditDirectory();
+        using var requests = new FakeWorkerRequestLog(audit.Path);
+        using var fixture = await NetworkGuardedWriteFixture.CreateAsync(audit, "network-guarded");
+        var operation = new NetworkOperationRequest { OperationId = "duplicate", Operation = operationName };
+        if (operationName == "add_network_device")
+        {
+            operation.DeviceName = "PLC_Grouped";
+            operation.TypeIdentifier = "OrderNumber:TEST";
+        }
+        else operation.Subnet = new() { Name = "Network", NetworkType = "Ethernet" };
+        var response = await fixture.RunAsync(false, operation);
+        Assert.Equal("applied", response.Phase);
+        Assert.Null(response.Error);
+        var failure = Assert.Single(response.Batch!.Operations).Failure!;
+        Assert.Equal("engineering_rejected", failure.Category);
+        Assert.Equal("EngineeringTargetInvocationException", failure.EngineeringError!.Type);
+        Assert.Single(requests.Methods(), method => method == operationName);
+        Assert.DoesNotContain("read_hardware_config", requests.Methods());
+    }
+
+    [Fact]
+    public async Task Apply_DuplicateIp_DispatchesToWorkerAndCanSucceed()
+    {
+        using var audit = new TempAuditDirectory();
+        using var requests = new FakeWorkerRequestLog(audit.Path);
+        using var fixture = await NetworkGuardedWriteFixture.CreateAsync(audit, "network-guarded");
+        var second = NetworkGuardedWriteFixture.Configure("second", "10.0.0.1");
+        second.Target = new() { DeviceName = "PLC_Ungrouped", NodeId = "node-3" };
+        var response = await fixture.RunAsync(false, NetworkGuardedWriteFixture.Configure("first", "10.0.0.1"), second);
+        Assert.True(response.Success);
+        Assert.Empty(response.Guards);
+        Assert.Equal(2, requests.Methods().Count(method => method == "configure_network_device"));
+        Assert.DoesNotContain("read_hardware_config", requests.Methods());
+        var current = (await NetworkWritePlanner.ReadCurrentStateAsync(fixture.Client)).State!;
+        Assert.All(current.Devices, device => Assert.Equal("10.0.0.1", device.Items[0].NetworkInterfaces[0].Nodes[0].IpAddress));
+    }
+
+    [Fact]
+    public async Task Apply_RepeatDelete_RefusesAbsentCurrentIdAndKeepsCompletedDeleteTrusted()
+    {
+        using var audit = new TempAuditDirectory();
+        using var fixture = await NetworkGuardedWriteFixture.CreateAsync(audit, "network-guarded");
+        var response = await fixture.RunAsync(false, NetworkGuardedWriteFixture.Delete("first"),
+            NetworkGuardedWriteFixture.Delete("repeat"), NetworkGuardedWriteFixture.Configure("suffix", "10.0.0.1"));
+        Assert.Equal(new[] { "succeeded", "failed", "skipped" }, response.Batch!.Operations.Select(item => item.Status));
+        Assert.Equal("target_not_found", response.Batch.Operations[1].Failure!.Category);
+        Assert.Equal("trusted", Assert.Single(response.Verification!.Operations).Check);
+        Assert.Empty((await NetworkWritePlanner.ReadCurrentStateAsync(fixture.Client)).State!.Subnets);
+    }
+
+    [Theory]
+    [InlineData("network-guarded-rejected-setting", "engineering_rejected")]
+    [InlineData("network-guarded-unknown-after-first", "worker_operation_failed")]
+    public async Task Apply_PossiblyMutatedNodeFailure_SupersedesEarlierOperationOnThatNode(string scenario, string category)
+    {
+        using var audit = new TempAuditDirectory();
+        using var fixture = await NetworkGuardedWriteFixture.CreateAsync(audit, scenario);
+        var later = NetworkGuardedWriteFixture.Configure("partial", "10.0.0.2");
+        if (category == "engineering_rejected") later.Changes = new() { IpAddress = "10.0.0.2", Subnet = new() { SubnetId = "590-3" } };
+        var response = await fixture.RunAsync(false, NetworkGuardedWriteFixture.Configure("first", "10.0.0.1"), later);
+        Assert.Equal(category, response.Batch!.Operations[1].Failure!.Category);
+        var check = Assert.Single(response.Verification!.Operations);
+        Assert.Equal(("first", "superseded"), (check.OperationId, check.Check));
     }
 
     [Fact]
@@ -247,12 +340,15 @@ public sealed class NetworkGuardedWriteOrderingTests
         using var fixture = await NetworkGuardedWriteFixture.CreateAsync(audit, "network-guarded-pn-autogeneration");
         var operation = NetworkGuardedWriteFixture.Configure("rename");
         operation.Changes = new() { PnDeviceName = "plc-renamed", PnDeviceNameAutoGeneration = false };
-        var response = await fixture.RunAsync(false, operation);
-        Assert.True(response.Success);
-        var effect = response.Effects[0].Effect!;
+        var preview = await fixture.RunAsync(true, operation);
+        Assert.True(preview.Success);
+        var effect = preview.Effects[0].Effect!;
         Assert.Equal("false", effect.RequestedSettings["PnDeviceNameAutoGeneration"]);
         Assert.True(effect.CurrentSettings.ContainsKey("PnDeviceNameAutoGeneration"));
         Assert.Null(effect.CurrentSettings["PnDeviceNameAutoGeneration"]);
+        var response = await fixture.RunAsync(false, operation);
+        Assert.True(response.Success);
+        Assert.Empty(response.Effects);
         var applied = response.Batch!.Operations[0].Result!.Value.GetProperty("appliedSettings");
         Assert.Equal("false", applied.GetProperty("PnDeviceNameAutoGeneration").GetString());
     }
@@ -264,7 +360,7 @@ public sealed class NetworkGuardedWriteOrderingTests
         using var fixture = await NetworkGuardedWriteFixture.CreateAsync(audit, "network-guarded-io-move");
         var attach = NetworkGuardedWriteFixture.Configure("attach");
         attach.Changes = new() { IoSystem = new() { SubnetId = "subnet-1", Number = 1 } };
-        var response = await fixture.RunAsync(false, attach);
+        var response = await fixture.RunAsync(true, attach);
         Assert.True(response.Success);
         var effect = response.Effects[0].Effect!;
         Assert.Equal(new[] { "IoSystemNumber", "IoSystemSubnet" }, effect.RequestedSettings.Keys.Order(StringComparer.Ordinal));

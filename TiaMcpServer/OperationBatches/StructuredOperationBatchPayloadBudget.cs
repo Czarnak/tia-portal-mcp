@@ -62,15 +62,18 @@ public static class StructuredOperationBatchPayloadBudget
     /// measures what this produces, so the envelope is inside the budget too.</param>
     /// <param name="retryTool">Tool an agent should call to fetch an omitted result.</param>
     /// <param name="guidance">Per-operation advice for narrowing a retry.</param>
+    /// <param name="protectResult">Identifies results for which the domain reserved item and
+    /// document space before dispatch.</param>
     public static StructuredOperationBatch Apply<TResponse>(
         StructuredOperationBatch batch,
         Func<StructuredOperationBatch, TResponse> compose,
         string retryTool,
         Func<StructuredOperationItem, string> guidance,
         int? maxItemChars = null,
-        int? maxDocumentChars = null)
+        int? maxDocumentChars = null,
+        Func<StructuredOperationItem, bool>? protectResult = null)
         => ApplyCore(batch, compose, retryTool, guidance,
-            maxItemChars ?? MaxItemChars, maxDocumentChars ?? MaxDocumentChars);
+            maxItemChars ?? MaxItemChars, maxDocumentChars ?? MaxDocumentChars, protectResult);
 
     private static StructuredOperationBatch ApplyCore<TResponse>(
         StructuredOperationBatch batch,
@@ -78,7 +81,8 @@ public static class StructuredOperationBatchPayloadBudget
         string retryTool,
         Func<StructuredOperationItem, string> guidance,
         int maxItemChars,
-        int maxDocumentChars)
+        int maxDocumentChars,
+        Func<StructuredOperationItem, bool>? protectResult)
     {
         var items = batch.Operations.ToList();
         var originalChars = Measure(compose, StructuredOperationBatch.FromItems(items));
@@ -116,6 +120,9 @@ public static class StructuredOperationBatchPayloadBudget
         // 1-2. Per-result budget: an oversized result is replaced as a whole.
         for (var index = 0; index < items.Count; index++)
         {
+            if (protectResult?.Invoke(items[index]) == true)
+                continue;
+
             var resultChars = ResultChars(items[index]);
             if (resultChars <= maxItemChars)
             {
@@ -130,7 +137,7 @@ public static class StructuredOperationBatchPayloadBudget
         // 3. Document budget: drop complete successful results, largest first so the fewest
         // operations lose their data, ties broken by request order so the choice is deterministic.
         var candidates = items
-            .Select((item, index) => (Index: index, Chars: ResultChars(item)))
+            .Select((item, index) => (Index: index, Chars: protectResult?.Invoke(item) == true ? 0 : ResultChars(item)))
             .Where(candidate => candidate.Chars > 0)
             .OrderByDescending(candidate => candidate.Chars)
             .ThenBy(candidate => candidate.Index)
