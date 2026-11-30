@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
 using TiaMcpServer.Diagnostics;
+using TiaMcpServer.Contracts.Hmi;
 using TiaMcpServer.Contracts.Network;
 using TiaMcpServer.Contracts.Plc;
 using TiaMcpServer.Contracts.Project;
@@ -85,6 +86,7 @@ public partial class OpennessWorkerClient
             // The status read was dispatched. Direct write provenance needs to record that its
             // own call never went out.
             return PlcWriteExecutionMethods.Contains(method) || NetworkWriteExecutionMethods.Contains(method)
+                || HmiWriteMethods.All.Contains(method, StringComparer.Ordinal)
                 ? verification with
                 {
                     DispatchState = WorkerDispatchState.NotSent,
@@ -203,6 +205,7 @@ public partial class OpennessWorkerClient
                     ConfigureNetworkDeviceOutcome = response.ConfigureNetworkDeviceOutcome,
                     NetworkWriteExecution = response.NetworkWriteExecution,
                     HmiWriteOutcome = response.HmiWriteOutcome,
+                    HmiWriteExecution = response.HmiWriteExecution,
                     VciWriteOutcome = response.VciWriteOutcome,
                     LibraryWriteOutcome = response.LibraryWriteOutcome,
                     BlockImportOutcome = response.BlockImportOutcome,
@@ -226,6 +229,7 @@ public partial class OpennessWorkerClient
                 ConfigureNetworkDeviceOutcome = response.ConfigureNetworkDeviceOutcome,
                 NetworkWriteExecution = response.NetworkWriteExecution,
                 HmiWriteOutcome = response.HmiWriteOutcome,
+                HmiWriteExecution = response.HmiWriteExecution,
                 VciWriteOutcome = response.VciWriteOutcome,
                 LibraryWriteOutcome = response.LibraryWriteOutcome,
                 BlockImportOutcome = response.BlockImportOutcome,

@@ -53,6 +53,10 @@ public class WorkerResponse
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public HmiWriteOutcomeInfo? HmiWriteOutcome { get; set; }
 
+    /// <summary>Canonical HMI target and mutation-boundary evidence; omitted for unrelated calls.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public HmiWriteExecutionInfo? HmiWriteExecution { get; set; }
+
     /// <summary>Typed VCI mutation evidence; omitted for unrelated methods.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public VciWriteOutcomeInfo? VciWriteOutcome { get; set; }

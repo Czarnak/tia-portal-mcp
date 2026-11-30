@@ -58,6 +58,8 @@ public sealed record WorkerCallResult(
 
     public HmiWriteOutcomeInfo? HmiWriteOutcome { get; init; }
 
+    public HmiWriteExecutionInfo? HmiWriteExecution { get; init; }
+
     public VciWriteOutcomeInfo? VciWriteOutcome { get; init; }
 
     public LibraryWriteOutcomeInfo? LibraryWriteOutcome { get; init; }

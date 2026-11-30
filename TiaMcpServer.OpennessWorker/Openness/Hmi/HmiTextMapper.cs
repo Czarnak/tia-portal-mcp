@@ -52,6 +52,7 @@ public static class HmiTextMapper
         {
             var item = text.Items.FirstOrDefault(i => string.Equals(i.Language.Culture.Name, value.Culture, StringComparison.OrdinalIgnoreCase))
                 ?? throw new WorkerOperationException(WorkerFailureCategories.TargetNotFound, $"Text culture '{value.Culture}' was not found.");
+            HmiWriteExecutionScope.MarkPossible();
             item.Text = value.Text;
         }
     }

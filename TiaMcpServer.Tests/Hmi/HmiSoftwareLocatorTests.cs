@@ -1,5 +1,6 @@
 using Siemens.Engineering;
 using Siemens.Engineering.HW;
+using TiaMcpServer.Contracts.Hmi;
 using TiaMcpServer.Contracts.Worker;
 using TiaMcpServer.OpennessWorker.Openness.Hmi;
 using TiaMcpServer.OpennessWorker.Worker;
@@ -12,6 +13,19 @@ namespace TiaMcpServer.Tests.Hmi;
 public class HmiSoftwareLocatorTests
 {
     public HmiSoftwareLocatorTests() => HmiSoftwareLocator.ResetCache();
+
+    [Theory]
+    [InlineData(null, WorkerFailureCategories.TargetNotFound)]
+    [InlineData("Legacy", WorkerFailureCategories.TargetKindUnsupported)]
+    public void WriteDiscovery_ClassicOnlyRetainsSelectorCategories(string? selector, string category)
+    {
+        var project = ProjectWith(DeviceWith("Legacy", Classic("Legacy_RT")));
+
+        var error = Assert.Throws<WorkerOperationException>(() => HmiWriteDispatch.Write(project,
+            "hmi_create_tag_table", new HmiWriteRequestInfo { HmiName = selector, TableName = "Tags" }));
+
+        Assert.Equal(category, error.FailureCategory);
+    }
 
     [Theory]
     [InlineData("deviceName", false)]

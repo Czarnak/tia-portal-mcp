@@ -48,14 +48,15 @@ public static class HmiWritePayloadBudget
         return Budget.Apply(Present, () => current.Batch, ItemRoots(), DocumentRoots, maxItemChars, maxDocumentChars);
     }
 
-    // An upper bound, not an exact count. Each item fires at most two state_unverifiable blockers and two
-    // info guards; any blocker stops the call (blocked, at most 4N), so an applied call has only info guards
-    // plus one partial-write guard (at most 2N+1). 4N+3 covers both with headroom.
-    internal static int MeasureProtectedCore(IReadOnlyList<HmiWriteOperationRequest> items)
-        => Budget.MeasureProtectedCore(items.Select(i => (i.OperationId, i.Operation)).ToArray(), 4, 3, true,
+    // Preview can fire two state-unverifiable blockers and two advisory guards per item.
+    // Actual apply reserves the shared partial-write guard and carries no descriptive effects.
+    internal static int MeasureProtectedCore(IReadOnlyList<HmiWriteOperationRequest> items, bool preview = false)
+        => Budget.MeasureProtectedCore(items.Select(i => (i.OperationId, i.Operation)).ToArray(),
+            preview ? 4 : 0, preview ? 3 : 1, true,
             core => new HmiGuardedWriteResponse("hmi_write", HmiWriteContractVersion.Current, WritePhases.Applied, false,
                 core.Error, core.Warnings, core.Guards,
-                items.Select(i => new HmiWriteEffectPresentation(i.OperationId, null, core.Omission)).ToArray(), core.Batch,
+                preview ? items.Select(i => new HmiWriteEffectPresentation(i.OperationId, null, core.Omission)).ToArray() : [],
+                core.Batch,
                 new(false, [], core.Omission), core.Omission));
 
     private static bool Oversized(HmiGuardedWriteResponse r, int limit)

@@ -44,6 +44,12 @@ public sealed class WorkerProtocolHandshakeTests
     }
 
     [Fact]
+    public void ProtocolRequiresHmiWriteExecutionEvidenceCapability()
+    {
+        Assert.Contains("hmi-write-execution-evidence-v1", WorkerProtocol.RequiredCapabilities);
+    }
+
+    [Fact]
     public async Task CurrentFakeWorker_CompletesHelloBeforeFirstEngineeringRequest()
     {
         using var uiOpen = FakeWorkerUiOpenProject.ForWorkerRelativePath("ok");
@@ -70,6 +76,7 @@ public sealed class WorkerProtocolHandshakeTests
     [InlineData("missing-block-import-outcome-capability")]
     [InlineData("missing-plc-write-execution-evidence-capability")]
     [InlineData("missing-network-write-execution-evidence-capability")]
+    [InlineData("missing-hmi-write-execution-evidence-capability")]
     [InlineData("missing-portal-selection-capabilities")]
     public async Task LegacyWorker_HandshakeFailsBeforeOriginalEngineeringMethodIsSent(string legacyMode)
     {
@@ -122,6 +129,15 @@ public sealed class WorkerProtocolHandshakeTests
                         .Where(capability => capability != "network-write-execution-evidence-v1")
                         .ToArray()
                 }),
+                "missing-hmi-write-execution-evidence-capability" => JsonSerializer.Serialize(new
+                {
+                    success = true,
+                    payload = "{}",
+                    protocolVersion = WorkerProtocol.Version,
+                    capabilities = WorkerProtocol.RequiredCapabilities
+                        .Where(capability => capability != "hmi-write-execution-evidence-v1")
+                        .ToArray()
+                }),
                 "missing-portal-selection-capabilities" => JsonSerializer.Serialize(new
                 {
                     success = true,
@@ -136,23 +152,31 @@ public sealed class WorkerProtocolHandshakeTests
             };
             await File.WriteAllTextAsync(Path.Combine(tempDirectory, "hello-response"), helloResponse, new UTF8Encoding(false));
             using var transport = ScriptedWorker.CreateTransport("legacy-hello", tempDirectory, TimeSpan.FromSeconds(5));
-            var unsentRequest = legacyMode == "missing-network-write-execution-evidence-capability"
-                ? new WorkerRequest
+            WorkerRequest unsentRequest = legacyMode switch
+            {
+                "missing-network-write-execution-evidence-capability" => new()
                 {
                     Method = "configure_network_device",
                     ProjectPath = "C:\\Projects\\MustNeverBeSent.ap21",
                     DeviceName = "MustNeverBeSent",
                     NodeId = "MustNeverBeSent",
                     IpAddress = "192.168.1.2",
-                }
-                : new WorkerRequest
+                },
+                "missing-hmi-write-execution-evidence-capability" => new()
+                {
+                    Method = "hmi_create_tag_table",
+                    ProjectPath = "C:\\Projects\\MustNeverBeSent.ap21",
+                    HmiWrite = new() { TableName = "MustNeverBeSent" }
+                },
+                _ => new()
                 {
                     Method = "update_block_logic",
                     ProjectPath = "C:\\Projects\\MustNeverBeSent.ap21",
                     BlockPath = "PLC_1/Blocks/MustNeverBeSent",
                     Content = "MustNeverBeSentContent",
                     Format = SourceFormatNames.Source
-                };
+                }
+            };
 
             var exception = await Assert.ThrowsAsync<PersistentWorkerTransport.WorkerProtocolMismatchException>(() =>
                 transport.SendAsync(unsentRequest));

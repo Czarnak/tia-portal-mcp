@@ -78,6 +78,127 @@ public class HmiTagWriterTests
         Assert.Equal("PlcTag", error.HmiWriteOutcome!.FailedProperty);
         Assert.Equal("deleted", error.HmiWriteOutcome.Cleanup);
     }
+
+    [Fact]
+    public void CreateTag_FatalCleanupFailureIsNotReportedAsAnOrdinaryRejection()
+    {
+        var software = new HmiSoftware();
+        var lost = new NonRecoverableException("Portal closed during cleanup");
+        software.Tags.Created = tag =>
+        {
+            tag.SetFailures["PlcTag"] = new EngineeringTargetInvocationException("Binding rejected");
+            tag.DeleteAction = () => throw lost;
+        };
+        var request = Request();
+        request.Connection = "Link";
+        request.PlcTag = "Missing";
+
+        var error = Assert.Throws<NonRecoverableException>(() => HmiTagWriter.Create(software, request));
+
+        Assert.Same(lost, error);
+    }
+
+    [Theory]
+    [InlineData(false, false, false)]
+    [InlineData(true, false, false)]
+    [InlineData(false, true, false)]
+    [InlineData(true, true, false)]
+    [InlineData(true, true, true)]
+    public void CreateTag_PortalLossRetainsTheAllocatedOutcome(bool cleanup, bool observedDisposal, bool localCleanupError)
+    {
+        var software = Unified("Runtime");
+        var project = ProjectWith(DeviceWith("Panel", software));
+        long revision = 0;
+        Exception lost = localCleanupError ? new InvalidOperationException("Cleanup identity changed")
+            : observedDisposal ? new EngineeringException("Portal closed") : new NonRecoverableException("Portal closed");
+        software.Tags.Created = tag =>
+        {
+            if (cleanup)
+            {
+                tag.SetFailures["PlcTag"] = new EngineeringTargetInvocationException("Binding rejected");
+                tag.DeleteAction = () =>
+                {
+                    if (observedDisposal) revision++;
+                    throw lost;
+                };
+            }
+            else
+            {
+                tag.NameFailure = lost;
+                if (observedDisposal) revision++;
+            }
+        };
+        var request = Request();
+        request.Connection = "Link";
+        request.PlcTag = "Missing";
+        using var scope = HmiWriteExecutionScope.Begin(() => revision);
+        scope.EnableMethod("hmi_create_tag");
+        var response = scope.Complete(WorkerExecution.Execute(() =>
+        {
+            HmiWriteDispatch.Write(project, "hmi_create_tag", request);
+            return new WorkerResponse { Success = true };
+        }, () => revision, mutates: true));
+
+        Assert.Equal(WorkerFailureCategories.PortalLost, response.FailureCategory);
+        Assert.Null(response.EngineeringError);
+        Assert.Equal(HmiWriteExecutionInfo.Possible, response.HmiWriteExecution!.MutationState);
+        Assert.Equal("T", response.HmiWriteExecution.Target!.AttemptedName);
+        Assert.Equal(cleanup ? new[] { "Create", "Connection" } : new[] { "Create" },
+            response.HmiWriteOutcome!.AppliedProperties);
+        Assert.Equal(cleanup ? "failed" : null, response.HmiWriteOutcome.Cleanup);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void UpdateTag_TextStageMarksOnlyAnEnteredNativeAssignment(bool firstCultureExists)
+    {
+        var software = Unified("Runtime");
+        var project = ProjectWith(DeviceWith("Panel", software));
+        var tag = software.Tags.Create("T", "Table");
+        var request = Request();
+        request.Comment = firstCultureExists
+            ? new() { new("en-US", "Landed"), new("de-DE", "Missing") }
+            : new() { new("de-DE", "Missing"), new("en-US", "Skipped") };
+        using var scope = HmiWriteExecutionScope.Begin();
+        scope.EnableMethod("hmi_update_tag");
+        var error = Assert.Throws<WorkerOperationException>(() => HmiWriteDispatch.Write(project, "hmi_update_tag", request));
+        var execution = scope.Complete(new() { FailureCategory = error.FailureCategory }).HmiWriteExecution!;
+
+        Assert.Equal(WorkerFailureCategories.TargetNotFound, error.FailureCategory);
+        Assert.Equal("Comment", error.HmiWriteOutcome!.FailedProperty);
+        Assert.Empty(error.HmiWriteOutcome.AppliedProperties);
+        Assert.Equal(firstCultureExists ? "Landed" : "", tag.Comment.Items.Single().Text);
+        Assert.Equal(firstCultureExists ? HmiWriteExecutionInfo.Possible : HmiWriteExecutionInfo.None, execution.MutationState);
+        Assert.Equal("T", execution.Target!.OriginalName);
+    }
+
+    [Fact]
+    public void UpdateTag_PreservesTheObservedNameWhenPortalKeepsTheOriginalName()
+    {
+        var software = Unified("Runtime");
+        var project = ProjectWith(DeviceWith("Panel", software));
+        var tag = software.Tags.Create("T", "Table");
+        tag.IgnoreNameWrites = true;
+        var request = Request();
+        request.HmiName = "panel";
+        request.TagName = "t";
+        request.NewName = "Requested";
+        request.DataType = "Int";
+        using var scope = HmiWriteExecutionScope.Begin();
+        scope.EnableMethod("hmi_update_tag");
+        var outcome = HmiWriteDispatch.Write(project, "hmi_update_tag", request);
+        var execution = scope.Complete(new() { Success = true }).HmiWriteExecution!;
+
+        Assert.Equal(new[] { "Name", "DataType" }, outcome.AppliedProperties);
+        Assert.Equal("Int", tag.DataType);
+        Assert.Equal("Panel", execution.Target!.DeviceName);
+        Assert.Equal("Runtime", execution.Target.SoftwareName);
+        Assert.Equal("T", execution.Target.OriginalName);
+        Assert.Equal("Requested", execution.Target.AttemptedName);
+        Assert.Equal("T", execution.Target.ResultingName);
+    }
+
     [Fact] public void WriteLookupFailure_CarriesEngineeringError()
     {
         var software = new HmiSoftware();

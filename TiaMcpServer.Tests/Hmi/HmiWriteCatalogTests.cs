@@ -109,7 +109,7 @@ public class HmiWriteCatalogTests
     {
         var op = Read("\"operation\":\"update_alarm\",\"alarmKind\":\"analog\",\"alarmName\":\"A\",\"conditionValue\":" + json);
         Assert.True(HmiWriteCatalog.ValidateWrite([op]).IsValid);
-        var worker = HmiWriteCatalog.ToWorkerRequest(op, "H");
+        var worker = HmiWriteCatalog.ToWorkerRequest(op);
         Assert.Equal(integer, worker.ConditionValueInt32);
         Assert.Equal(real, worker.ConditionValueDouble);
     }
@@ -247,15 +247,15 @@ public class HmiWriteCatalogTests
     }
 
     [Fact]
-    public void WorkerRequest_NormalizesOnlyEventTextAndResolvedName()
+    public void WorkerRequest_NormalizesEventTextAndPreservesOriginalSelector()
     {
         var op = new HmiWriteOperationRequest
         {
             OperationId = "one", Operation = "update_alarm", HmiName = "alias", AlarmName = "A", AlarmKind = "discrete",
             EventText = [new("en-US", "a&b<c")], InfoText = [new("en-US", "a&b<c")],
         };
-        var result = HmiWriteCatalog.ToWorkerRequest(op, "resolved");
-        Assert.Equal("resolved", result.HmiName);
+        var result = HmiWriteCatalog.ToWorkerRequest(op);
+        Assert.Equal("alias", result.HmiName);
         Assert.Equal("<body><p>a&amp;b&lt;c</p></body>", result.EventText![0].Text);
         Assert.Equal("a&b<c", result.InfoText![0].Text);
         Assert.Equal("a&b<c", op.EventText[0].Text);

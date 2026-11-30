@@ -88,5 +88,12 @@ public class HmiGuardedWriteDomainTests
         Assert.Equal("hmi_write plans declare no dependencies; ReplanAsync must never be called.", error.Message);
     }
 
+    [Fact]
+    public void ActualWritesOptOutOfPlanning()
+    {
+        using var client = new OpennessWorkerClient(new ProjectSessionBinding(null));
+        Assert.False(new HmiWriteDomain(client).PlansBeforeApply([Item()]));
+    }
+
     internal static HmiWriteOperationRequest Item(string id = "a") => new() { OperationId = id, Operation = "create_tag_table", TableName = "T" };
 }

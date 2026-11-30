@@ -7,7 +7,9 @@ public static class HmiWriteDispatch
 {
     public static HmiWriteOutcomeInfo Write(ProjectBase project, string method, HmiWriteRequestInfo write)
     {
-        var software = HmiSoftwareLocator.FindUnique(project, write.HmiName).Software;
+        var owner = HmiSoftwareLocator.FindUnique(project, write.HmiName, describeClassicDefault: false);
+        HmiWriteExecutionScope.RecordOwner(owner);
+        var software = owner.Software;
         try
         {
             return method switch

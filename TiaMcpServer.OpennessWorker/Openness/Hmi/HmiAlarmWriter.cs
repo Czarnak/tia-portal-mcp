@@ -12,22 +12,28 @@ public static class HmiAlarmWriter
     public static HmiWriteOutcomeInfo Create(HmiSoftware software, HmiWriteRequestInfo write)
         => write.AlarmKind switch
         {
-            "discrete" => HmiWriteRun.Create(write.AlarmName!, "alarm", () => software.DiscreteAlarms.Create(write.AlarmName!),
-                () => software.DiscreteAlarms.Find(write.AlarmName!), alarm => alarm.Delete(), (alarm, outcome) => Apply(alarm, write, outcome)),
-            "analog" => HmiWriteRun.Create(write.AlarmName!, "alarm", () => software.AnalogAlarms.Create(write.AlarmName!),
-                () => software.AnalogAlarms.Find(write.AlarmName!), alarm => alarm.Delete(), (alarm, outcome) => Apply(alarm, write, outcome)),
+            "discrete" => HmiWriteRun.Create(write.AlarmName!, HmiWriteExecutionTargetInfo.Alarm,
+                () => software.DiscreteAlarms, alarms => alarms.Create(write.AlarmName!),
+                (alarms, name) => alarms.Find(name), alarm => alarm.Name, alarm => alarm.Delete(),
+                (alarm, outcome) => Apply(alarm, write, outcome), write.AlarmKind),
+            "analog" => HmiWriteRun.Create(write.AlarmName!, HmiWriteExecutionTargetInfo.Alarm,
+                () => software.AnalogAlarms, alarms => alarms.Create(write.AlarmName!),
+                (alarms, name) => alarms.Find(name), alarm => alarm.Name, alarm => alarm.Delete(),
+                (alarm, outcome) => Apply(alarm, write, outcome), write.AlarmKind),
             _ => throw InvalidKind(),
         };
     public static HmiWriteOutcomeInfo Update(HmiSoftware software, HmiWriteRequestInfo write)
     {
-        var outcome = new HmiWriteOutcomeInfo { ObjectName = write.NewName ?? write.AlarmName! };
         var alarm = Find(software, write);
+        HmiWriteExecutionScope.RecordTarget(HmiWriteExecutionTargetInfo.Alarm, () => Name(alarm), write.NewName, write.AlarmKind);
+        var outcome = HmiWriteExecutionScope.StartOutcome(write.NewName ?? write.AlarmName!);
         try
         {
             if (write.NewName is not null)
             {
                 if (alarm is HmiDiscreteAlarm discrete) Set(outcome, "Name", () => discrete.Name = write.NewName);
                 else Set(outcome, "Name", () => ((HmiAnalogAlarm)alarm).Name = write.NewName);
+                HmiWriteExecutionScope.ObserveResultingName(() => Name(alarm));
             }
             Apply(alarm, write, outcome);
             return outcome;
@@ -36,8 +42,9 @@ public static class HmiAlarmWriter
     }
     public static HmiWriteOutcomeInfo Delete(HmiSoftware software, HmiWriteRequestInfo write)
     {
-        var outcome = new HmiWriteOutcomeInfo { ObjectName = write.AlarmName! };
         var alarm = Find(software, write);
+        HmiWriteExecutionScope.RecordTarget(HmiWriteExecutionTargetInfo.Alarm, () => Name(alarm), attemptedName: null, write.AlarmKind);
+        var outcome = HmiWriteExecutionScope.StartOutcome(write.AlarmName!);
         try
         {
             if (alarm is HmiDiscreteAlarm discrete) Set(outcome, "Delete", discrete.Delete);
@@ -46,6 +53,10 @@ public static class HmiAlarmWriter
         }
         catch (Exception ex) when (ex is EngineeringException or WorkerOperationException) { throw Failure(ex, outcome); }
     }
+
+    private static string Name(AlarmBase alarm)
+        => alarm is HmiDiscreteAlarm discrete ? discrete.Name : ((HmiAnalogAlarm)alarm).Name;
+
     private static AlarmBase Find(HmiSoftware software, HmiWriteRequestInfo write)
     {
         var matches = write.AlarmKind switch
@@ -78,8 +89,8 @@ public static class HmiAlarmWriter
         }
         if (write.AlarmClass is not null) Set(outcome, "AlarmClass", () => alarm.AlarmClass = write.AlarmClass);
         if (write.Priority.HasValue) Set(outcome, "Priority", () => alarm.Priority = checked((byte)write.Priority.Value));
-        if (write.EventText is not null) Set(outcome, "EventText", () => HmiTextMapper.Write(alarm.EventText, write.EventText));
-        if (write.InfoText is not null) Set(outcome, "InfoText", () => HmiTextMapper.Write(alarm.InfoText, write.InfoText));
+        if (write.EventText is not null) SetText(outcome, "EventText", () => alarm.EventText, write.EventText);
+        if (write.InfoText is not null) SetText(outcome, "InfoText", () => alarm.InfoText, write.InfoText);
         outcome.FailedProperty = null;
     }
 }

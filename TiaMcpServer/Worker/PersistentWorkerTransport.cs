@@ -173,6 +173,19 @@ public sealed class PersistentWorkerTransport : IDisposable
             }
             try
             {
+                Hmi.HmiWriteExecutionContract.ValidateEnvelope(document.RootElement, request.Method);
+            }
+            catch (JsonException)
+            {
+                return new WorkerResponse
+                {
+                    Success = false,
+                    FailureCategory = WorkerFailureCategories.ProtocolError,
+                    Error = Hmi.HmiWriteExecutionContract.RejectedEvidenceMessage,
+                };
+            }
+            try
+            {
                 Library.LibraryWritePayloadContract.ValidateEnvelopeOutcome(document.RootElement);
             }
             catch (JsonException)
