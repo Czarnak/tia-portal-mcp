@@ -21,7 +21,9 @@ The [standalone probe](../../../scripts/probes/network-direct-apply/README.md#di
 | L13mini | The malformed `SetAttribute(Address)` threw `EngineeringTargetInvocationException`. | Address, mask and subnet connection stayed unchanged. |
 | L12badDelete | A second `Subnet.Delete()` on the already-deleted probe-owned handle threw `EngineeringObjectDisposedException`. | The original subnet inventory remained intact. |
 
-No Portal crash occurred in these cases. The native results support leaving duplicate names and addresses to Portal and keeping the existing scoped ignored-rename check. The repeat-delete case characterizes a stale Openness handle. The public tool still resolves a literal subnet ID before deletion. Handle fatal classification and binding invalidation through the offline fault-injection cases in Task 2. Independently probe the exact native operation before expanding any guard under [ADR-0021](../../adr/0021-native-evidence-before-write-guards.md).
+Retain the existing subnet-rename postcondition as PR3's sole Network native-behavior guard. Compare the observed name with the requested name before committing the transaction, and report `postcondition_failed` when Portal returns normally and keeps the original name. Leave duplicate create names to native rejection and duplicate addresses to TIA hardware compilation. The [October acceptance report](../acceptance/reports/2026-10-29-network-write-native-rejections-live-verification.md#functional-matrix-and-maintainer-rulings) records hardware compilation collision errors observed by the maintainer. Its public PLC software compile probe was silent for the same case.
+
+No Portal crash occurred in these cases. The repeat-delete case characterizes a stale Openness handle. The public tool resolves a literal subnet ID before deletion. Handle fatal classification and binding invalidation through the offline fault-injection cases in Task 2. Independently probe the exact native operation before expanding any guard under [ADR-0021](../../adr/0021-native-evidence-before-write-guards.md).
 
 ## MCP integration baseline
 
