@@ -1,9 +1,10 @@
 # Network Operations Phase 4: Subnet Lifecycle
 
-Current `network_write` contract: **2.0**, offline qualified with scoped installed-candidate
-TIA Portal V21 acceptance. The [2026-10-29 report](../superpowers/acceptance/reports/2026-10-29-network-write-native-rejections-live-verification.md)
-records all 17 expected outcomes, timing and restoration. Dated Phase 4 runs below retain their
-earlier contracts and evidence limits.
+Current `network_write` contract is **3.0**. Apply resolves each subnet when its item executes.
+Installed TIA Portal V21 acceptance for contract 3.0 is pending. The
+[2026-10-29 report](../superpowers/acceptance/reports/2026-10-29-network-write-native-rejections-live-verification.md)
+records all 17 expected outcomes, timing and restoration for the contract 2.0 candidate.
+Dated Phase 4 runs below retain their earlier contracts and evidence limits.
 
 Historical Phase 4 status: subnet create/update/delete is implemented, and focused automated gates verify
 the PR 1 contract repairs. The earlier static audit found discrepancies in the original contract
@@ -109,19 +110,17 @@ and network type can never be written through this contract.
 
 ## Exact `subnetId` targeting
 
-`update_subnet` and `delete_subnet` require `target.kind` to be exactly `"subnet"` (ordinal,
-case-sensitive) and select an existing subnet only by its exact `subnetId`, matched
-with ordinal (case-sensitive) string equality against `HardwareConfigInfo.Subnets` in one planning
-snapshot per call. A preview and a later apply are separate calls; mutation independently
-re-resolves the exact ID in the worker, without another host snapshot:
+`update_subnet` and `delete_subnet` require `target.kind` to be exactly `"subnet"` and match
+`target.subnetId` by ordinal (case-sensitive) equality. Preview resolves it against its hardware
+snapshot. Apply resolves it in the worker, then checks that the same object and type still match
+inside the transaction.
 
-- there is no fallback to `name`, collection index, connected device, or "first match";
-- a different-cased `subnetId` does not match;
-- at host preflight, zero matches fail closed with `target_not_found` and more than one candidate
-  reporting the same `subnetId` with `target_ambiguous`; late worker re-resolution after the host
-  read that finds zero or several fails with `postcondition_failed`;
-- a target subnet whose own `networkType` is missing or outside `Ethernet`/`Profibus` fails closed
-  with `target_kind_unsupported` and is never resolved as a write target.
+- Initial resolution reports `target_not_found` for a missing ID, `target_ambiguous` for duplicate
+  IDs and `worker_operation_failed` for unreadable competing IDs.
+- A target type outside `Ethernet` or `Profibus`, including a missing type, gives
+  `target_kind_unsupported` at initial resolution.
+- Drift between initial resolution and the transaction-local check gives `postcondition_failed`
+  before any setter or delete.
 
 `create_subnet` never accepts a caller-supplied `subnetId`: Openness assigns it, and the created
 subnet's identity is reported back only in the result after the transaction commits.
@@ -140,22 +139,15 @@ add, and does not claim to add:
 
 ## Deletion semantics
 
-`delete_subnet` accepts both empty and connected subnets. Deleting a connected subnet:
+`delete_subnet` accepts both empty and connected subnets. Preview reports affected nodes and
+relationships from its snapshot. Connected deletion is informational. Incomplete consequence
+inventory adds a `block` guard to the preview. During apply the worker prepares the current subnet identity and
+type, rechecks them in the transaction, captures a nonblank name from the transaction-local
+object and then calls `Subnet.Delete()`.
 
-- **is supported with complete consequence evidence** -- affected nodes/relationships are inventoried
-  in the initial planning snapshot. A node connected earlier in the same call is not added to that list.
-  Connected deletion is informational; incomplete inventory blocks every mode and is never empty evidence;
-- **does not delete devices** -- the worker's `SubnetLifecycleService.Delete` calls only
-  `Subnet.Delete()`. Contract 2.0 has no device-count assertion or preservation read-back;
-- **may clear network-related device attributes as a logical TIA effect** -- removing a subnet's
-  relationship to a node or IO system is an expected consequence of deleting the subnet itself inside
-  TIA Portal, not a defect. A caller that needs to see the after-state calls `network_read` (`read_hardware_config` or
-  `inspect_network_object`) separately.
-
-For every delete, the worker resolves the exact target once inside the transaction and captures
-a nonblank name from that same transaction-local subnet object,
-then calls `Delete()` on it. No pre-transaction subnet object supplies the mutation identity.
-Supported type validation uses the host's planning snapshot.
+Deleting the subnet preserves its devices and may clear their network or IO-system relationships.
+Use a separate `network_read` (`read_hardware_config` or `inspect_network_object`) to observe the
+after-state.
 
 ## Typed result
 
@@ -204,17 +196,16 @@ Every successful subnet lifecycle item has these two required members, typed by
 
 Subnet lifecycle uses guarded `network_write(operations, dryRun=false)`. **Omitted dryRun executes**;
 explicit `dryRun:true` inspects effects/guards without mutation or elicitation, and `dryRun:false`
-executes in caller order. No Network server elicitation in read-write/full. A preview reserves no
-state; each call plans one current snapshot under one pinned already-open
-verified binding. Connected deletion is `info`; incomplete inventory is a non-overridable `block`.
-There is no per-item Network re-planning. L12's delete effect listed five initially connected nodes
-and omitted the node connected earlier in that call; fresh untimed N2/N4 timing targets started
-with zero listed connections. Split calls and inspect again when the new connection must appear.
+executes in caller order. Both paths pin one already-open verified binding and use zero Network
+server elicitation. Preview uses one hardware snapshot and reserves no state for a later call.
+Apply resolves each item's current target and returns `effects:[]`. To include a new connection in
+the preview of a delete, apply the connection before requesting that preview.
 
 Legacy `confirm`, `acknowledge`, unknown root arguments and nonboolean dryRun
 are rejected before tool entry with the canonical document (`validation_error`, `isError:true`) and no audit record. Entered validation/
-binding/guard denials use a canonical root error and one audit. Attempted partial failures remain
-`phase:applied`, `error:null`, MCP `isError:false`; stop on first failure, no batch rollback/replay.
+binding/guard denials use a canonical root error and one audit. Preparation or mutation failures
+inside the ordered batch have `phase:applied`, `error:null` and MCP `isError:false`. The batch stops
+on the first failure, with no batch rollback or replay.
 
 Every entered call appends one audit v2: actual read-write confirmation `none`, actual full `policy`,
 previews/denials `none`, info/block satisfaction null. Exact delivered canonical text/hash is stored;

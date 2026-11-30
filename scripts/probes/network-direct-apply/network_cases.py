@@ -136,6 +136,9 @@ def check_write(case, result):
         check_effects(document, ids, label)
     else:
         require(document["effects"] == [], f"{label}: apply returned descriptive effects")
+        preview_guards = {"network_delete_connected_subnet", "network_state_unverifiable"}
+        require(all(guard["id"] not in preview_guards for guard in document["guards"]),
+                f"{label}: apply returned preview-only guards")
     batch = document["batch"]
     items = batch["operations"]
     statuses = STATUSES[case.name]

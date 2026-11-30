@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Network apply now executes from current targets without collecting descriptive configuration and
+  deletion plans. Network write uses contract `3.0` and retains the single-snapshot preview.
 - Reduce escaping in canonical tool-result JSON for XML/SCL punctuation and ordinary BMP text.
   Decoded values and public contract versions are unchanged; more values can fit the existing
   character budgets. Audit response hashes change with the exact delivered JSON spelling;

@@ -46,6 +46,8 @@ Run the other cases separately to capture rejection, silent decline and accepted
 
 The probe checks the delivered MCP document, matches it to the write audit record, and captures each request, result, readback, and restore. It records response text bytes, client elapsed time, and audit durations. Use a separate matched benchmark for performance claims. Use offline worker-trace tests to prove that apply avoids the descriptive snapshot, and deterministic fixtures to cover late identity drift and targets created earlier in the same call. The existing public selectors require exact native IDs for the latter to be tested live.
 
+Contract 3.0 apply checks require empty effects and exclude preview-only guards. The contract 2.0 baseline checks retain the descriptive apply effects. Both contracts require effects for L14 preview.
+
 ## Inputs for a future run
 
 - Use the working copy's ignored `artifacts/network-native/task7-20261029-full1` directory as the capture input. It contains the original fixture selectors, requests, and expected readbacks. Keep it and the new captures local.
