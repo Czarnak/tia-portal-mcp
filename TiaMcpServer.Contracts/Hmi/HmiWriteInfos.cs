@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace TiaMcpServer.Contracts.Hmi;
 
 public sealed class HmiWriteRequestInfo
@@ -25,6 +27,10 @@ public sealed class HmiWriteRequestInfo
     public int? Priority { get; set; }
     public int? ConditionValueInt32 { get; set; }
     public double? ConditionValueDouble { get; set; }
+
+    /// <summary>Earlier successful tag writes, supplied internally for a table delete only.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<HmiWriteTagCandidateInfo>? TagCandidates { get; set; }
 }
 
 public sealed record HmiWriteOutcomeInfo

@@ -12,7 +12,7 @@ the [completion spec](https://github.com/Czarnak/tia-portal-mcp/blob/docs-archiv
 
 `hmi_write` separately provides nine tag-table, tag and alarm writes in writable modes on standalone
 projects and bound local sessions. The [write acceptance report](../superpowers/acceptance/reports/2026-10-14-hmi-write-live-acceptance.md)
-qualifies the exact production source/package, launched side by side without global installation.
+records the earlier candidate's side-by-side installation and verification.
 
 ## Operations
 
@@ -159,10 +159,11 @@ stays fully supported; a call without `cursor` behaves as before and re-scans.
 
 `hmi_write(operations, dryRun=false)` executes by default against one verified, already-open project.
 Set `dryRun:true` for preview. Each of 1–50 caller-ordered items carries a unique `operationId`
-(at most 256 characters), `operation`, and an optional `hmiName`. HMI selection follows
-the read rules; all items target the bound project. Unknown fields (including a retired item `projectPath`) fail
-validation before worker activity. Read-only mode neither registers the tool nor permits its nine
-worker methods.
+(at most 256 characters), `operation`, and an optional `hmiName`. All items target the bound
+project. An omitted `hmiName` requires exactly one Unified HMI. An explicit software or device
+name must identify one Unified HMI. Unknown fields, including a retired item `projectPath`, fail
+validation before worker activity. The tool and its nine worker methods require a writable access
+mode.
 
 | Operation | Required | Optional |
 | --- | --- | --- |
@@ -206,36 +207,42 @@ worker methods.
   Other text fields are written as given. Effects use scalar `field[culture]` values; raw readback
   markup is not write input.
 
-### Guards and outcomes
+### Preview guards
 
 | Guard | Level | Fires when |
 | --- | --- | --- |
-| `hmi_state_unverifiable` | block | Required evidence is incomplete or initial delete planning needs over 200 cross-reference queries. |
+| `hmi_state_unverifiable` | block | Required evidence is incomplete, a changed alarm trigger prevents reliable reference attribution, or initial delete planning needs over 200 cross-reference queries. |
 | `hmi_deletes_table_contents` | info | Deleting a table also deletes its inventoried tags. |
 | `hmi_deletes_referenced_tag` | info | Deleted tags have inventoried alarm/screen/script users; references can remain dangling. |
 
-Planning gathers one initial public-read evidence set per resolved HMI for update/delete targets
-and delete consequences through sequential, non-atomic reads, then simulates effects in caller
-order. The 200-query cap covers its cross-reference
-reads for pre-existing top-level tags
-removed by the call, including table contents. There is no per-item re-planning or worker
-post-write read-back. Delete effects use initial evidence plus caller-order simulation; no
-native consequence reads refresh them after mutation. Split deletes across calls if the initial
-evidence would exceed the cap.
+Preview gathers one initial public-read evidence set per resolved HMI through sequential,
+non-atomic reads. It simulates caller-order effects, including old and proposed fields and delete
+consequences. The 200-query cap covers cross-reference reads for pre-existing top-level tags
+removed by the simulated call, including table contents. Split a preview across calls if the
+initial evidence would exceed the cap.
+
+### Direct apply and outcomes
+
+Apply skips the preview planner and returns `effects:[]` without preview guards. The shared
+partial-write guard can describe changes that may have landed. The worker resolves the
+current HMI, existing update/delete target or required table group immediately before each item.
+Later items can use objects created or renamed by earlier items. Portal decides whether to accept
+the requested change, including placement of a new tag in its requested table. See
+[ADR-0025](../adr/0025-direct-hmi-apply-with-execution-evidence.md).
 
 Binding-gate failures preserve their original category, including `worker_timeout`, `worker_crashed`,
 `portal_lost` and `protocol_error`, in the top-level error and audit. A gate denial stops before planning
 or mutation; a missing, mismatched or changed binding is `binding_conflict`.
 
-The shared guarded pipeline pins the binding through planning, mutation, verification and audit.
-There is no elicitation, confirmation argument, acknowledgment input or safety token. Execution stops
-at the first failing setter/item; there is no batch rollback or automatic replay. Typed results
-retain ordered `appliedProperties`, `failedProperty` and create `cleanup` (`notNeeded`, `deleted`,
-`failed`, with diagnostics). `appliedProperties` lists completed stages, not an atomic change set:
-a failing multi-culture `Comment` stage can already have changed an earlier culture even though
-`Comment` is not listed. A failed create attempts identity-checked deletion of the new object;
-cleanup can fail and leave it behind. A failed update keeps earlier changes. Inspect actual state
-with public reads before retrying.
+The shared guarded pipeline pins the binding through preview or through mutation, verification and
+audit. Both writable access modes execute without server elicitation. Execution stops at the first
+failed item, including a current-target refusal. Prior changes can remain and later items are
+skipped. Typed results retain ordered `appliedProperties`, `failedProperty` and create `cleanup`
+(`notNeeded`, `deleted`, `failed`, with diagnostics). `appliedProperties` lists completed stages.
+A failing multi-culture `Comment` stage can already have changed an earlier culture even though
+`Comment` is absent from that list. A failed create attempts identity-checked deletion of the new
+object. Cleanup can fail and leave it behind. Inspect actual state with public reads before
+retrying.
 
 An `EngineeringTargetInvocationException` during a mutation method is `engineering_rejected`;
 other Siemens `EngineeringException` failures are `worker_operation_failed`, and `portal_lost`
@@ -251,21 +258,24 @@ captured message is:
 "Error when calling method 'Create' of type 'Siemens.Engineering.HmiUnified.HmiTags.HmiTagComposition'.\r\n\r\n-The value must be unique.\r\n"
 ```
 
-Shared verification records completed items as `trusted` or `superseded`, without a worker
-read-back or Validate call. Failed/skipped items have no verification entry. A later attempted
-item can supersede an earlier success even when it fails after possible mutation, including
-an outcome-bearing `target_not_found`; its verification message identifies the uncertainty.
-Thus `verification.success:true` can coexist with root `success:false`. Mutations invalidate
-that HMI's read snapshots; initial planning reads can also consume or evict snapshot slots.
+Shared verification records completed items as `trusted` or `superseded` from current execution
+identities. A table deletion can supersede earlier tag writes whose tags are found in the selected
+table at deletion time. A later failure can supersede earlier success when its mutation is possible,
+including an outcome-bearing `target_not_found`. A confirmed pre-mutation refusal leaves prior
+verification unchanged. Failed and skipped items have no verification entry, so
+`verification.success:true` can coexist with root `success:false`. Mutation dispatch invalidates
+the selected HMI's read snapshots. Public reads, Validate and HMI UI compile are separate checks.
 
-Write responses use `contractVersion:"2.0"` (reads remain `1.1`), phases `preview`, `applied`, `blocked`, `error`, typed
-effects/results/verification, explicit nulls and default 180,000-document/60,000-value character
-budgets, raisable at startup.
-Rejections have a top-level error; attempted mutation/verification failure has `success:false`,
-`error:null`, MCP `isError:false` and can retain changes. Whole-value omissions may fail delivery
-while preserving true execution summaries. Each entered call, including preview/denial, produces
-one audit v2 record with exact delivered canonical text/hash. Actual confirmation is `none` in
-read-write and `policy` in full.
+Write responses use `contractVersion:"3.0"` (reads remain `1.1`), phases `preview`, `applied`,
+`blocked` and `error`, typed effects/results/verification, and explicit nulls. The default
+document/value budgets are 180,000/60,000 characters and can be raised at startup. Admission
+reserves encoded IDs and the actual-apply shape before binding; a `dryRun` whose preview guards and
+effects could not fit is refused with `validation_error` after binding, before planner reads. Request and
+binding denials have a top-level error. Once execution begins, even a first-item refusal returns
+`phase:"applied"`, `success:false`, `error:null` and MCP `isError:false`. Whole-value omissions
+may fail delivery while preserving true execution summaries. Each entered call, including
+preview and denial, produces one audit v2 record with exact delivered canonical text and hash.
+Actual confirmation is `none` in read-write and `policy` in full.
 
 Standalone and local-session writes use the active engineering root; they do not implicitly save,
 compile, refresh from or check in to Project Server. Use `save_project` explicitly; a local save
@@ -278,7 +288,7 @@ verification, omission}`. Text and structured content are the same canonical doc
 
 | Value | Fields |
 | --- | --- |
-| `effects[]` | `operationId`, `effect`, `omission` |
+| `effects[]` | Preview only. Each entry has `operationId`, `effect`, `omission`. |
 | `effect` | `operation`, `target`, `changes`, `removes`, nullable `dependsOn` (presentation metadata, not a re-plan request) |
 | `target` | `kind`, `hmiName`, `name`, `alarmKind`, `tableName`, `groupPath` |
 | `changes[]` | `field`, `current`, `requested`, `derived` |
@@ -289,10 +299,11 @@ verification, omission}`. Text and structured content are the same canonical doc
 An attempted failed item can retain its typed `result` alongside `failure`; it is not a success
 result or proof of unchanged state. Preview has no mutation outcome or read-back guarantee.
 
-### Current qualification
+### Historical native-rejection qualification
 
 The [native-rejection qualification record](../superpowers/acceptance/reports/2026-10-30-hmi-write-native-rejections-live-verification.md)
-records completed qualification within the recorded R1/R2/R3 scope. The fresh 35-case matrix ran on installed
+covers the HMI write 2.0 candidates within the recorded R1/R2/R3 scope. HMI direct apply 3.0 has
+separate candidate qualification. The 35-case matrix ran on installed
 `4.2.0-local.112.g96a28b7`: 31 P variants produced 21 O1 native rejections, three O2 accepted
 invalid references, five accepted controls and two worker refusals, plus L1–L4. O1 error types
 and messages match the native checkpoint. O2 references remained visible in public reads and

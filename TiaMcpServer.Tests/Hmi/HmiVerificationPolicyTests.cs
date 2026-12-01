@@ -1,135 +1,146 @@
+using TiaMcpServer.Contracts.Hmi;
 using TiaMcpServer.Hmi;
 using TiaMcpServer.OperationBatches;
 using TiaMcpServer.Safety.Pipeline;
+using TiaMcpServer.Worker;
 using Xunit;
+using static TiaMcpServer.Contracts.Hmi.HmiWriteExecutionTargetInfo;
 
 namespace TiaMcpServer.Tests.Hmi;
 
 public class HmiVerificationPolicyTests
 {
     [Fact]
-    public async Task DistinctObjects_AreTrusted()
+    public async Task SameNamedObjectsInDifferentScopesAreTrusted()
     {
-        var checks = await Verify(
-            (Item("table", "create_tag_table"), Effect("TagTable", "T")),
-            (Item("tag", "create_tag"), Effect("Tag", "T")),
-            (Item("alarm", "create_alarm"), Effect("Alarm", "T", "discrete")));
-        Assert.All(checks, c => Assert.Equal(WriteVerificationChecks.Trusted, c));
+        var (verification, _) = await Verify(
+            (Item("table", "create_tag_table"), Completed(TagTable, resulting: "Target")),
+            (Item("tag", "create_tag"), Completed(Tag, resulting: "Target")),
+            (Item("discrete", "create_alarm"), Completed(Alarm, resulting: "Target", alarmKind: "discrete")),
+            (Item("analog", "create_alarm"), Completed(Alarm, resulting: "Target", alarmKind: "analog")),
+            (Item("other-owner", "create_tag"), Completed(Tag, resulting: "Target", device: "Second")));
+        Assert.All(verification.Operations, o => Assert.Equal(WriteVerificationChecks.Trusted, o.Check));
     }
 
     [Fact]
-    public async Task DiscreteAndAnalogSameName_AreIndependent()
+    public async Task RenameMatchesActualOldAndResultingNamesOnly()
     {
-        var checks = await Verify(
-            (Item("discrete", "update_alarm"), Effect("Alarm", "A", "discrete")),
-            (Item("analog", "update_alarm"), Effect("Alarm", "A", "analog")));
-        Assert.Equal([WriteVerificationChecks.Trusted, WriteVerificationChecks.Trusted], checks);
+        var (verification, _) = await Verify(
+            (Item("old", "update_tag"), Completed(Tag, "Old", "Old")),
+            (Item("same-as-argument", "update_tag"), Completed(Tag, "Requested", "Requested")),
+            (Item("rename", "update_tag", selector: "Device"), Completed(Tag, "Old", "Actual", attempted: "Requested")),
+            (Item("actual", "update_tag", selector: "HMI"), Completed(Tag, "actual", "actual")));
+        Assert.Equal([WriteVerificationChecks.Superseded, WriteVerificationChecks.Trusted,
+            WriteVerificationChecks.Superseded, WriteVerificationChecks.Trusted], Checks(verification));
     }
 
     [Fact]
-    public async Task Rename_OwnsOldAndNewName()
+    public async Task CaseOnlyRenameUsesOneKey()
     {
-        var checks = await Verify(
-            (Item("old", "update_tag"), Effect("Tag", "Old")),
-            (Item("rename", "update_tag", newName: "New"), Effect("Tag", "Old")),
-            (Item("new", "update_tag"), Effect("Tag", "New")));
-        Assert.Equal([WriteVerificationChecks.Superseded, WriteVerificationChecks.Superseded, WriteVerificationChecks.Trusted], checks);
-        var policy = new HmiVerificationPolicy(new Dictionary<string, HmiWriteEffect> { ["rename"] = Effect("Tag", "Old") });
-        Assert.Equal(["hmi\nHMI_1\ntag\nOLD", "hmi\nHMI_1\ntag\nNEW"], policy.ObjectKeys(Item("rename", "update_tag", newName: "New"), false));
+        var rename = Item("rename", "update_tag");
+        var (verification, policy) = await Verify(
+            (Item("create", "create_tag"), Completed(Tag, resulting: "motor")),
+            (rename, Completed(Tag, "motor", "Motor")));
+        Assert.Equal([WriteVerificationChecks.Superseded, WriteVerificationChecks.Trusted], Checks(verification));
+        Assert.Single(policy.ObjectKeys(rename, asLater: true));
     }
 
     [Fact]
-    public async Task CaseOnlyRename_KeysMatchCaseInsensitively()
+    public async Task RenamedTableDeleteSupersedesOnlyObservedMembers()
     {
-        var checks = await Verify(
-            (Item("create", "create_tag"), Effect("Tag", "motor")),
-            (Item("rename", "update_tag", newName: "Motor"), Effect("Tag", "motor")));
-        Assert.Equal([WriteVerificationChecks.Superseded, WriteVerificationChecks.Trusted], checks);
-        var policy = new HmiVerificationPolicy(new Dictionary<string, HmiWriteEffect> { ["rename"] = Effect("Tag", "motor") });
-        Assert.Equal(["hmi\nHMI_1\ntag\nMOTOR"], policy.ObjectKeys(Item("rename", "update_tag", newName: "Motor"), true));
+        var (verification, policy) = await Verify(
+            (Item("tag", "update_tag"), Completed(Tag, "InCall")),
+            (Item("elsewhere", "update_tag"), Completed(Tag, "Elsewhere")),
+            (Item("rename", "update_tag_table"), Completed(TagTable, "Before", "After")),
+            (Item("delete", "delete_tag_table"), Completed(TagTable, "After", removes: ["InCall"])));
+        Assert.Equal([WriteVerificationChecks.Superseded, WriteVerificationChecks.Trusted,
+            WriteVerificationChecks.Superseded, WriteVerificationChecks.Trusted], Checks(verification));
+        Assert.Equal(["InCall", "Elsewhere"], policy.TagCandidates().Select(c => c.TagName));
     }
 
     [Fact]
-    public async Task DeleteTable_SupersedesTagsItRemoves()
+    public async Task DeleteThenRecreateSupersedesEarlierIdentity()
     {
-        var checks = await Verify(
-            (Item("tag", "create_tag"), Effect("Tag", "InCall")),
-            (Item("other", "update_tag"), Effect("Tag", "Elsewhere")),
-            (Item("delete", "delete_tag_table"), Effect("TagTable", "T", removes: ["incall"])));
-        Assert.Equal([WriteVerificationChecks.Superseded, WriteVerificationChecks.Trusted, WriteVerificationChecks.Trusted], checks);
+        var (verification, policy) = await Verify(
+            (Item("delete", "delete_tag"), Completed(Tag, "X")),
+            (Item("create", "create_tag"), Completed(Tag, resulting: "x")));
+        Assert.Equal([WriteVerificationChecks.Superseded, WriteVerificationChecks.Trusted], Checks(verification));
+        Assert.Equal("x", Assert.Single(policy.TagCandidates()).TagName);
     }
 
-    [Fact]
-    public async Task DeleteThenRecreate_SupersedesEarlier()
+    [Theory]
+    [InlineData(HmiWriteExecutionInfo.None, false)]
+    [InlineData(HmiWriteExecutionInfo.Possible, true)]
+    public async Task FailedTargetCanSupersedeOnlyIfMutationWasPossible(string mutation, bool superseded)
     {
-        var checks = await Verify(
-            (Item("delete", "delete_tag"), Effect("Tag", "X")),
-            (Item("create", "create_tag"), Effect("Tag", "x")));
-        Assert.Equal([WriteVerificationChecks.Superseded, WriteVerificationChecks.Trusted], checks);
-    }
-
-    [Fact]
-    public async Task LaterTagRename_DoesNotSupersedeEarlierAlarm()
-    {
-        var checks = await Verify(
-            (Item("alarm", "create_alarm"), Effect("Alarm", "Trigger", "discrete")),
-            (Item("rename", "update_tag", newName: "Renamed"), Effect("Tag", "Trigger")),
-            (Item("table", "update_tag_table", newName: "Moved"), Effect("TagTable", "Trigger")));
-        Assert.All(checks, c => Assert.Equal(WriteVerificationChecks.Trusted, c));
-    }
-
-    [Fact]
-    public async Task PreconditionRefusal_DoesNotSupersede()
-    {
-        var items = new[] { Item("create", "create_tag"), Item("update", "update_tag") };
-        var effects = new Dictionary<string, HmiWriteEffect> { ["create"] = Effect("Tag", "X"), ["update"] = Effect("Tag", "X") };
-        var batch = StructuredOperationBatch.FromItems([Succeeded(items[0]),
-            StructuredOperationItem.Failed(items[1], "target_not_found", "gone", [])]);
-        var verification = await new TrustedWriteVerifier<HmiWriteOperationRequest>(items, new HmiVerificationPolicy(effects)).VerifyAsync(batch);
-        var entry = Assert.Single(verification.Operations);
-        Assert.Equal(("create", WriteVerificationChecks.Trusted), (entry.OperationId, entry.Check));
-        Assert.True(verification.Success);
-    }
-
-    [Fact]
-    public async Task MissingCultureAfterRename_SupersedesEarlierWriteAndKeepsFailure()
-    {
-        var items = new[] { Item("first", "update_tag"), Item("rename", "update_tag", newName: "Renamed") };
-        var effects = items.ToDictionary(i => i.OperationId, _ => Effect("Tag", "X"));
-        var failure = HmiWritePayloadContract.Project(items[1],
-            TiaMcpServer.Worker.WorkerCallResult.Fail("target_not_found", "Text culture 'zu-ZA' was not found.") with
+        var failure = WorkerCallResult.Fail("target_not_found", "Text culture 'zu-ZA' was not found.") with
+        {
+            HmiWriteExecution = Evidence(Tag, "X", resulting: superseded ? "Renamed" : null, mutation: mutation),
+            HmiWriteOutcome = new()
             {
-                HmiWriteOutcome = new() { ObjectName = "Renamed", AppliedProperties = ["Name"], FailedProperty = "Comment" }
-            });
-        var batch = StructuredOperationBatch.FromItems([Succeeded(items[0]), failure]);
-        var verification = await new TrustedWriteVerifier<HmiWriteOperationRequest>(items, new HmiVerificationPolicy(effects))
-            .VerifyAsync(batch);
-        var entry = Assert.Single(verification.Operations);
-        Assert.Equal(("first", WriteVerificationChecks.Superseded), (entry.OperationId, entry.Check));
-        Assert.Contains("the later operation failed and may have changed the object", entry.Message);
-        Assert.Equal("target_not_found", failure.Failure!.Category);
-        Assert.Equal("Renamed", failure.Result!.Value.GetProperty("objectName").GetString());
-        Assert.True(verification.Success);
+                ObjectName = "Renamed", AppliedProperties = superseded ? ["Name"] : [], FailedProperty = "Comment",
+            },
+        };
+        var (verification, _) = await Verify(
+            (Item("first", "update_tag"), Completed(Tag, "X", "X")),
+            (Item("later", "update_tag"), failure));
+        var result = Assert.Single(verification.Operations);
+        Assert.Equal(superseded ? WriteVerificationChecks.Superseded : WriteVerificationChecks.Trusted, result.Check);
+        if (superseded)
+            Assert.Contains("the later operation failed and may have changed the object", result.Message);
     }
 
-    private static async Task<string[]> Verify(params (HmiWriteOperationRequest Item, HmiWriteEffect Effect)[] steps)
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task UnavailableEvidenceUsesCompatibleOwnerOnly(bool sent)
     {
-        var items = steps.Select(s => s.Item).ToArray();
-        var effects = steps.ToDictionary(s => s.Item.OperationId, s => s.Effect);
-        var verification = await new TrustedWriteVerifier<HmiWriteOperationRequest>(items, new HmiVerificationPolicy(effects))
-            .VerifyAsync(StructuredOperationBatch.FromItems(items.Select(Succeeded).ToArray()));
-        Assert.True(verification.Success);
-        Assert.Equal(items.Select(i => i.OperationId), verification.Operations.Select(o => o.OperationId));
-        return verification.Operations.Select(o => o.Check).ToArray();
+        var failure = WorkerCallResult.Fail("worker_timeout", "No response.") with
+        { DispatchState = sent ? WorkerDispatchState.Sent : WorkerDispatchState.NotSent };
+        var (verification, _) = await Verify(
+            (Item("target", "update_tag"), Completed(Tag, "X", "X")),
+            (Item("different", "update_tag"), Completed(Tag, "X", "X", device: "Second")),
+            (Item("later", "update_tag", selector: "Device", tagName: "X"), failure));
+        Assert.Equal([sent ? WriteVerificationChecks.Superseded : WriteVerificationChecks.Trusted,
+            WriteVerificationChecks.Trusted], Checks(verification));
     }
 
-    private static StructuredOperationItem Succeeded(HmiWriteOperationRequest item)
-        => new(item.OperationId, item.Operation, OperationBatchStatus.Succeeded, null, null, null, null, []);
+    private static async Task<(WriteVerification, HmiVerificationPolicy)> Verify(
+        params (HmiWriteOperationRequest Item, WorkerCallResult Result)[] steps)
+    {
+        var policy = new HmiVerificationPolicy();
+        foreach (var (item, result) in steps)
+            policy.Record(item, result);
+        var batch = StructuredOperationBatch.FromItems(steps.Select(s => s.Result.Success
+            ? new StructuredOperationItem(s.Item.OperationId, s.Item.Operation, OperationBatchStatus.Succeeded, null, null, null, null, [])
+            : HmiWritePayloadContract.Project(s.Item, s.Result)).ToArray());
+        var verification = await new TrustedWriteVerifier<HmiWriteOperationRequest>(policy.Items, policy).VerifyAsync(batch);
+        Assert.True(verification.Success);
+        Assert.Equal(steps.Where(s => s.Result.Success).Select(s => s.Item.OperationId),
+            verification.Operations.Select(o => o.OperationId));
+        return (verification, policy);
+    }
 
-    private static HmiWriteOperationRequest Item(string id, string operation, string? newName = null)
-        => new() { OperationId = id, Operation = operation, NewName = newName };
+    private static string[] Checks(WriteVerification verification) => verification.Operations.Select(o => o.Check).ToArray();
 
-    private static HmiWriteEffect Effect(string kind, string name, string? alarmKind = null, string[]? removes = null)
-        => new("op", new HmiTargetIdentity(kind, "HMI_1", name, alarmKind, kind == "Tag" ? "T" : null, null), [],
-            removes is null ? null : new HmiRemoval(removes, []), null);
+    private static HmiWriteOperationRequest Item(string id, string operation, string? selector = null, string? tagName = null)
+        => new() { OperationId = id, Operation = operation, HmiName = selector, TagName = tagName };
+
+    private static WorkerCallResult Completed(string kind, string? original = null, string? resulting = null,
+        string? alarmKind = null, string? attempted = null, string device = "Device", string[]? removes = null)
+        => WorkerCallResult.Ok("{}") with
+        { HmiWriteExecution = Evidence(kind, original, resulting, alarmKind, attempted, device, removes) };
+
+    private static HmiWriteExecutionInfo Evidence(string kind, string? original = null, string? resulting = null,
+        string? alarmKind = null, string? attempted = null, string device = "Device", string[]? removes = null,
+        string mutation = HmiWriteExecutionInfo.Possible)
+        => new()
+        {
+            MutationState = mutation, AffectedTagNames = removes?.ToList() ?? [],
+            Target = new()
+            {
+                DeviceName = device, SoftwareName = "HMI", Kind = kind, AlarmKind = alarmKind,
+                OriginalName = original, AttemptedName = attempted, ResultingName = resulting,
+            },
+        };
 }

@@ -93,17 +93,22 @@ public static class NetworkWritePayloadBudget
                     core.Omission), core.Omission));
 
     /// <summary>
-    /// Admission before binding: reserves preview guard space and refuses any configure item whose
+    /// Admission before binding: reserves the actual-apply shape and refuses any configure item whose
     /// possible recovery result could not be delivered, so no deterministic refusal happens mid-batch.
+    /// Preview guard and effect space is checked by <see cref="MeasurePreviewCore"/> after binding.
     /// </summary>
     internal static int MeasureAdmissionCore(IReadOnlyList<NetworkOperationRequest> items, int applyCoreChars)
         => items.All(item => CanAdmitConfigureOutcome(item, applyCoreChars))
-            ? MeasureProtectedCore(items, preview: true)
+            ? applyCoreChars
             : int.MaxValue;
+
+    /// <summary>The preview's protected shape before planning, so an unfit dryRun reads no hardware.</summary>
+    internal static int MeasurePreviewCore(IReadOnlyList<NetworkOperationRequest> items)
+        => MeasureProtectedCore(items, preview: true);
 
     public static int MeasurePreparedCore(IReadOnlyList<NetworkOperationRequest> items, IReadOnlyList<ItemPlan<NetworkWriteEffect>> plans)
     {
-        long chars = MeasureProtectedCore(items, preview: true);
+        long chars = MeasurePreviewCore(items);
         foreach (var plan in plans)
         {
             var effectChars = Size(plan.Effect);

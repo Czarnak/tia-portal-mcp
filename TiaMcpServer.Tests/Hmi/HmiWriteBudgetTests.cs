@@ -34,7 +34,17 @@ public class HmiWriteBudgetTests
     public void AdmissionMeasuresEncodedIdentities(char character, bool exceeds)
     {
         var items = Enumerable.Range(0, 50).Select(i => HmiGuardedWriteDomainTests.Item(new string(character, 253) + i.ToString("D3"))).ToArray();
+        Assert.Equal(exceeds, HmiWritePayloadBudget.MeasureProtectedCore(items, preview: true) > 180000);
         Assert.Equal(exceeds, HmiWritePayloadBudget.MeasureProtectedCore(items) > 180000);
+    }
+
+    [Fact]
+    public void ActualAdmissionDoesNotReservePreviewEffectsOrGuards()
+    {
+        var items = Enumerable.Range(0, 50)
+            .Select(i => HmiGuardedWriteDomainTests.Item(new string('\u0001', 230) + i.ToString("D3"))).ToArray();
+        Assert.InRange(HmiWritePayloadBudget.MeasureProtectedCore(items), 1, 180000);
+        Assert.True(HmiWritePayloadBudget.MeasureProtectedCore(items, preview: true) > 180000);
     }
 
     [Theory]
@@ -136,20 +146,18 @@ public class HmiWriteBudgetTests
             new("guard_blocked", "Blocked by hmi_state_unverifiable."), blockedGuards.Where(g => g.Severity == "info").Select(g => g.Message).Distinct().ToArray(),
             blockedGuards, effects, null, null, omission);
         Assert.Equal(200, blocked.Guards.Count);
-        Assert.True(CanonicalJson.Serialize(blocked).Length <= HmiWritePayloadBudget.MeasureProtectedCore(requests));
+        Assert.True(CanonicalJson.Serialize(blocked).Length <= HmiWritePayloadBudget.MeasureProtectedCore(requests, preview: true));
         var boundedBlocked = HmiWritePayloadBudget.Apply(blocked);
         Assert.True(CanonicalJson.Serialize(boundedBlocked).Length <= 180000);
         Assert.Equal(requests.Select(r => r.OperationId), boundedBlocked.Effects.Select(e => e.OperationId));
 
-        // An applied call had no blocker: two info guards per item plus one partial-write guard (2N+1).
-        var guards = requests.SelectMany(Infos)
-            .Append(new WriteGuardReport("partial_write", "info", requests[^1].OperationId, "Earlier writes remain", null)).ToArray();
+        WriteGuardReport[] guards = [new("partial_write", "info", requests[^1].OperationId, "Earlier writes remain", null)];
         var items = requests.Select((r, i) => new StructuredOperationItem(r.OperationId, r.Operation, i == 49 ? "failed" : "succeeded", null,
             i == 49 ? new("engineering_rejected", "TIA Portal rejected the operation") : null, omission, null, [])).ToArray();
-        var response = new HmiGuardedWriteResponse("hmi_write", HmiWriteContractVersion.Current, "applied", false, null, [], guards, effects,
+        var response = new HmiGuardedWriteResponse("hmi_write", HmiWriteContractVersion.Current, "applied", false, null, [], guards, [],
             StructuredOperationBatch.FromItems(items, new(true, 999999, 180000, 50, 1, requests.Select(r => r.OperationId).ToArray())),
             new(false, [], omission), omission);
-        Assert.Equal(101, response.Guards.Count);
+        Assert.Single(response.Guards);
         Assert.True(CanonicalJson.Serialize(response).Length <= HmiWritePayloadBudget.MeasureProtectedCore(requests));
         var bounded = HmiWritePayloadBudget.Apply(response);
         Assert.True(CanonicalJson.Serialize(bounded).Length <= 180000);

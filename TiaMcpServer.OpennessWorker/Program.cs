@@ -111,13 +111,15 @@ internal static partial class Program
     {
         using var plcExecution = new PlcWriteExecutionScope();
         using var networkExecution = NetworkWriteExecutionScope.Begin();
-        var response = HandleLineCore(line, plcExecution, networkExecution);
+        using var hmiExecution = HmiWriteExecutionScope.Begin(() => _sharedSession.PortalDisposalRevision);
+        var response = HandleLineCore(line, plcExecution, networkExecution, hmiExecution);
         response.NetworkWriteExecution = networkExecution.Snapshot();
-        return plcExecution.Complete(response);
+        return hmiExecution.Complete(plcExecution.Complete(response));
     }
 
     private static WorkerResponse HandleLineCore(
-        string line, PlcWriteExecutionScope plcExecution, NetworkWriteExecutionScope networkExecution)
+        string line, PlcWriteExecutionScope plcExecution, NetworkWriteExecutionScope networkExecution,
+        HmiWriteExecutionScope hmiExecution)
     {
         try
         {
@@ -129,6 +131,7 @@ internal static partial class Program
 
             plcExecution.EnableMethod(request.Method);
             networkExecution.EnableMethod(request.Method);
+            hmiExecution.EnableMethod(request.Method);
 
             // Protocol compatibility is established before authorization, Attach(), or any
             // Siemens API call. This prevents a stale same-major worker from performing a

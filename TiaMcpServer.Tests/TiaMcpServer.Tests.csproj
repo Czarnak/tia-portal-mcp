@@ -207,6 +207,7 @@
     <Compile Include="..\TiaMcpServer\Hmi\HmiContractVersion.cs" Link="Host\Hmi\HmiContractVersion.cs" />
     <Compile Include="..\TiaMcpServer\Hmi\HmiOperationCatalog.cs" Link="Host\Hmi\HmiOperationCatalog.cs" />
     <Compile Include="..\TiaMcpServer\Hmi\HmiWriteOperationRequest.cs" Link="Host\Hmi\HmiWriteOperationRequest.cs" />
+    <Compile Include="..\TiaMcpServer\Hmi\HmiWriteExecutionContract.cs" Link="Host\Hmi\HmiWriteExecutionContract.cs" />
     <Compile Include="..\TiaMcpServer\Hmi\HmiWriteCatalog.cs" Link="Host\Hmi\HmiWriteCatalog.cs" />
     <Compile Include="..\TiaMcpServer\Hmi\HmiWriteModels.cs" Link="Host\Hmi\HmiWriteModels.cs" />
     <Compile Include="..\TiaMcpServer\Hmi\HmiGuardDefinitions.cs" Link="Host\Hmi\HmiGuardDefinitions.cs" />

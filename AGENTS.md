@@ -133,7 +133,7 @@ stream were removed.
   Configure stops at the first native rejection in Address, SubnetMask, auto-generation, PN name,
   Subnet, IoSystem order. A carried typed failure result retains `deviceName`, `appliedSettings`
   and `messages`. Earlier settings may remain applied. Admission reserves delivery space for each configure
-  item's possible recovery result and preview guards before binding. Native exception type determines `engineering_rejected` or
+  item's possible recovery result before binding. Native exception type determines `engineering_rejected` or
   `worker_operation_failed` (below). The sole Network native-behavior guard checks an attempted
   subnet rename against the observed name before commit. A silently ignored rename fails
   `postcondition_failed`. Duplicate IP detection belongs to TIA hardware compilation.
@@ -143,7 +143,31 @@ stream were removed.
   confirmation is `none` and full actual confirmation is `policy`. Previews and denials use
   `none`, and info/block satisfaction is null. See the [Network reference](docs/SupportedOperations/NETWORK_OPERATIONS_SUMMARY.md) and [ADR-0024](docs/adr/0024-direct-network-apply-with-execution-evidence.md).
 - **Project lifecycle writes** (`open_project`, `create_project`, `save_project`, `save_project_as`, `archive_project`, `close_project`): available in read-write and full. `dryRun=true` resolves targets, effects, and guards without mutation or elicitation. Every actual read-write call requires one form elicitation `accept` plus boolean `confirm:true`, even with only info guards or none. Missing capability, decline, cancel, timeout, or transport failure denies with `access_denied`. Full runs without server elicitation and satisfies acknowledge guards by policy. Block guards stop the call in every mode. Public confirmation arguments and safety tokens are absent.
-- **HMI writes**: `hmi_write(operations, dryRun=false)` provides nine create/update/delete operations for Unified tag tables, tags and discrete/analog alarms, on standalone and bound local-session roots. Read contract stays 1.1; write contract is 2.0. The 50-item ordered pipeline stops at the first failure without batch rollback. One initial public-read evidence set per HMI plans the call; its reads are sequential and non-atomic. There is no per-item re-plan, worker read-back or automatic Validate. Three guards remain: incomplete evidence blocks; deleted contents/references inform. Initial delete planning caps cross-reference queries at 200. Collision, member/reference existence, existing-connection and bound-tag `dataType` semantic refusals are removed; request shape still requires `plcTag` with `connection` and `plcTag` or `dataType` for a create. Failed creates attempt identity-checked cleanup; failed updates retain changes. Typed Siemens failures carry `engineeringError` except for `portal_lost`, which takes precedence; a partial outcome is conditional on writer allocation. `appliedProperties` lists completed stages, not atomic properties: a failed stage can already have changed a culture. Shared verification marks completed items `trusted` or `superseded`; an outcome-bearing failed attempt can supersede earlier success even with `target_not_found`. Inspect public reads, Validate and HMI UI compile separately; mutations invalidate read snapshots. The rebind/read/second-call member restriction is removed. Direct tag case-only rename can fail natively; native connection-only assignment remains unprobed. See [HMI reference](docs/SupportedOperations/HMI_OPERATIONS_SUMMARY.md). Retained locator entries still require fresh uniqueness traversal and clear on next locator use after owner change.
+- **HMI writes** use contract `3.0`. `hmi_write(operations, dryRun=false)` executes up to 50
+  unique-ID items in caller order across nine Unified tag-table, tag and discrete/analog alarm
+  operations on standalone and bound local-session roots. HMI reads use `1.1`. Explicit
+  `dryRun:true` collects one initial public-read evidence set per HMI and simulates effects.
+  The incomplete-evidence block, two delete advisories and 200-cross-reference-query cap apply
+  only to preview. Actual apply forwards the original HMI selector and resolves the unique
+  current owner and target or required group immediately before each item. Later items can use
+  objects created or renamed earlier in the call. Apply returns `effects:[]`, omits preview guards,
+  and retains the shared partial-write guard where applicable.
+  Initial shape/access/binding denials are root errors. Current-target and native refusals
+  become failed `applied` items with root `success:false`, `error:null` and MCP `isError:false`.
+  Apply stops at the first failure without batch rollback or replay.
+  Portal decides collisions, tag-create table placement, references, connections and bound-tag
+  `dataType` acceptance. Request shape requires `plcTag` with `connection` and `plcTag` or
+  `dataType` for a create. Failed creates attempt identity-checked cleanup and failed updates
+  retain earlier changes. `appliedProperties` lists completed stages. A failed stage can
+  already have changed a culture. Typed Siemens failures carry `engineeringError` unless
+  `portal_lost` takes precedence. Partial outcomes depend on writer allocation.
+  Internal execution evidence records the observed owner, target and monotonic `none`/`possible`
+  state. Table-delete supersession probes only earlier successful tag identities in the
+  selected table. Shared verification marks completed items `trusted` or `superseded`. Failed
+  attempts with possible mutation can supersede and confirmed no-mutation refusals cannot.
+  Apply invalidates HMI read snapshots. Public reads, Validate and HMI UI compile are separate
+  checks. Retained locator entries still require fresh uniqueness traversal and clear on next
+  locator use after owner change. See the [HMI reference](docs/SupportedOperations/HMI_OPERATIONS_SUMMARY.md) and [ADR-0025](docs/adr/0025-direct-hmi-apply-with-execution-evidence.md).
 - **VCI**: `vci_read` (three operations, all modes, contract `1.0`) and `vci_write` (six operations, writable modes, contract `2.0`) require a verified standalone project. Writes execute by default, preview with `dryRun:true`, use 1–50 unique-ID items and stop after the first failed item without batch rollback or server elicitation. Typed native failures carry `engineeringError`; outcomes list up to 20 leaf failures in encounter order with 500-character messages and `failuresOmitted`, without capping counts. Import prefilter failures can precede synchronization failures, so recording order is not global scope order. Export leaves existing-file and mapping-key behavior to Portal: native overwrite, companion-file deletion and disruption of another mapping are accepted possibilities. Workspace conflict protection compares exact roots only (case-insensitive, trailing separators ignored); duplicate names reach Portal and nested roots are allowed. Directory segments and containment remain guarded; leaves retain only path-boundary/ADS checks. Length counts the complete path up to 259 characters, with `.xml` taking four characters and other formats reserving eight. Only the first item per case-insensitive workspace is planned; dependents get no inventory, counts, evidence guards or re-plan, while operation info guards remain. Shared verification reports `trusted`/`superseded` without native read-back; failed items have no entry. Scope expansion calls native VCI only on leaves. Planning never reads status; sync uses `GetStatus()`, fresh owner checks and a plain adjacent recheck for workspace sync. Import prefilters before one ExclusiveAccess transaction and needs `compile_check` after success; saving the project persists workspaces and mappings. `SimaticSD` export can crash Portal. A matching timeout breadcrumb and VCI's direct `portal_lost` path retain attempted-leaf context, invalidate binding and require explicit recovery. See the [VCI reference](docs/SupportedOperations/VCI_OPERATIONS_SUMMARY.md).
 - Planning, mutation, verification, and audit run under one pinned project-binding lease. Lifecycle uses explicit preparation and the same lease, re-resolving state after elicitation so an accepted consequence cannot silently change.
 - Lifecycle returns one canonical document with typed `result` and `verification`; rejection has top-level `error` and `isError:true`, while attempted mutation/verification failure has `success:false`, `error:null`, and `isError:false`. Inspect possible mutation before retrying.
@@ -186,7 +210,8 @@ effective limits, raised once at startup by `--max-item-chars`/`--max-document-c
 reads the effective properties, never a literal; project-tree pages, hardware pages and the worker
 compile report keep their own fixed 60,000 limits.
 Write admission reserves aggregate encoded IDs/protected summaries before binding; the 256-character
-per-ID limit remains unchanged, with no smaller per-ID limit. Root `omission` is null when complete;
+per-ID limit remains unchanged, with no smaller per-ID limit. HMI and Network admit the actual-apply
+shape only and check a preview's guard/effect reserve after binding, before planner reads. Root `omission` is null when complete;
 whole diagnostic/value omissions can make delivery success false while trusted execution/item/
 verification summaries remain true. Audit stores exact delivered document/hash and actual item statuses.
 Inspect with original exact selectors before retry; omission metadata is not a selector.

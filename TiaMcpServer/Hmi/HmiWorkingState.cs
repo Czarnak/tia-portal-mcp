@@ -130,7 +130,7 @@ internal sealed class HmiWorkingState
             Change("triggerMode", alarm?.TriggerMode, r.TriggerMode); Change("condition", alarm?.Condition, r.Condition);
             Change("conditionValue", alarm?.ConditionValue?.Value, r.ConditionValue);
             Change("alarmClass", alarm?.AlarmClass, r.AlarmClass); Change("priority", alarm?.Priority, r.Priority);
-            TextChanges("eventText", alarm?.EventText, HmiWriteCatalog.ToWorkerRequest(r, _evidence.HmiName).EventText); TextChanges("infoText", alarm?.InfoText, r.InfoText);
+            TextChanges("eventText", alarm?.EventText, HmiWriteCatalog.ToWorkerRequest(r).EventText); TextChanges("infoText", alarm?.InfoText, r.InfoText);
             if (!delete) Change(r.AlarmKind == "discrete" ? "triggerBitAddress" : "triggerAddress", r.AlarmKind == "discrete" ? alarm?.TriggerBitAddress : alarm?.TriggerAddress, null, true);
         }
         Change("name", create ? null : target.Name, r.NewName ?? (create ? target.Name : null));
@@ -270,7 +270,7 @@ internal sealed class HmiWorkingState
     {
         alarm.TriggerTag = r.TriggerTag ?? alarm.TriggerTag; alarm.TriggerBit = r.BitNumber ?? alarm.TriggerBit;
         alarm.TriggerMode = r.TriggerMode ?? alarm.TriggerMode; alarm.Condition = r.Condition ?? alarm.Condition;
-        var normalized = HmiWriteCatalog.ToWorkerRequest(r, r.HmiName ?? string.Empty);
+        var normalized = HmiWriteCatalog.ToWorkerRequest(r);
         if (normalized.ConditionValueInt32 is { } integer) alarm.ConditionValue = new("System.Int32", JsonSerializer.SerializeToElement(integer));
         else if (normalized.ConditionValueDouble is { } number) alarm.ConditionValue = new("System.Double", JsonSerializer.SerializeToElement(number));
         alarm.AlarmClass = r.AlarmClass ?? alarm.AlarmClass; alarm.Priority = r.Priority ?? alarm.Priority;

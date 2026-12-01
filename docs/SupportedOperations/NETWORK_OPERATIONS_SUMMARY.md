@@ -58,8 +58,9 @@ detailed in [NETWORK_PHASE4_SUBNET_LIFECYCLE.md](NETWORK_PHASE4_SUBNET_LIFECYCLE
 Every Network batch operation requires a unique, nonblank `operationId` of at most 256 characters.
 The existing 256-character per-ID limit is unchanged. Writes also reserve the aggregate canonical
 encoded identity/protected-summary shape under 180,000 characters before binding or worker activity.
-That reserve includes preview guards and each configure item's possible carried failure result,
-so a call that could not report one is refused before any item runs.
+That reserve covers the actual-apply shape and each configure item's possible carried failure result,
+so a call that could not report one is refused before any item runs. A `dryRun` whose guards and
+effects could not fit is refused after binding, before the hardware snapshot is read.
 Highly escaped IDs can exceed that reserve even when all individual IDs are valid: an entered
 call is rejected with a fixed no-echo `validation_error`, smaller-call guidance and one audit.
 This is not a smaller per-ID or universal raw-character aggregate limit; reads retain their admission rules.

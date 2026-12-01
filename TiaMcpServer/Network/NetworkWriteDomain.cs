@@ -28,12 +28,19 @@ public sealed class NetworkWriteDomain(OpennessWorkerClient client) : IWriteDoma
             ToolName);
     public async Task<WritePlan<NetworkWriteEffect>> PlanAsync(IReadOnlyList<NetworkOperationRequest> items)
     {
+        // Admission reserved only the actual-apply shape; refuse an unfit preview before the snapshot read.
+        if (NetworkWritePayloadBudget.MeasurePreviewCore(items) > StructuredOperationBatchPayloadBudget.MaxDocumentChars)
+            return PreviewTooLarge();
+
         var plan = await _planner.PlanAsync(items).ConfigureAwait(false);
         if (plan.Success && NetworkWritePayloadBudget.MeasurePreparedCore(items, plan.Items) > StructuredOperationBatchPayloadBudget.MaxDocumentChars)
-            return WritePlan<NetworkWriteEffect>.Fail(WorkerFailureCategories.ValidationError,
-                "The Network preview exceeds the response budget. Use smaller network_write calls.");
+            return PreviewTooLarge();
         return plan;
     }
+
+    private static WritePlan<NetworkWriteEffect> PreviewTooLarge()
+        => WritePlan<NetworkWriteEffect>.Fail(WorkerFailureCategories.ValidationError,
+            "The Network preview exceeds the response budget. Use smaller network_write calls.");
     public IReadOnlyList<FiredGuard> EvaluateGuards(IReadOnlyList<NetworkOperationRequest> items, IReadOnlyList<ItemPlan<NetworkWriteEffect>> plans)
     {
         var guards = new List<FiredGuard>();

@@ -143,6 +143,10 @@ public static class HmiWriteCatalog
             && !OperationPolicyCatalog.IsAllowed(mode, HmiOperationCatalog.WorkerMethod(r.Operation)))
             .Select(r => $"Operation '{r.Operation}' (operationId '{r.OperationId}') is not permitted in {McpAccessModeNames.ToName(mode)} mode.").ToArray();
 
+    internal static bool IsTargetOnlyUpdate(HmiWriteOperationRequest item)
+        => item.Operation is "update_tag" or "update_alarm"
+            && !Fields.Any(field => Specs[item.Operation].Optional.Contains(field.Name) && field.Get(item) is not null);
+
     public static string WrapEventText(string plain) => "<body><p>" + plain.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;") + "</p></body>";
 
     internal static string? NormalizePlcTag(string? value)
@@ -153,11 +157,11 @@ public static class HmiWriteCatalog
             ? value[1..end] + value[(end + 1)..] : value;
     }
 
-    public static HmiWriteRequestInfo ToWorkerRequest(HmiWriteOperationRequest r, string resolvedHmiName)
+    public static HmiWriteRequestInfo ToWorkerRequest(HmiWriteOperationRequest r)
     {
         var result = new HmiWriteRequestInfo
         {
-            HmiName = resolvedHmiName,
+            HmiName = r.HmiName,
             TableName = r.TableName,
             GroupPath = r.GroupPath,
             TagName = r.TagName,

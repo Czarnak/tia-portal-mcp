@@ -23,11 +23,13 @@ raw outcomes and worker-response carriers before permissive decoding, without re
 worker replacement. Twelve previously failing malformed-wire cases, sixteen new controls and the
 focused 517-test set passed. The worker is unchanged; this follow-up has offline evidence only,
 without new live/timing qualification. See the [scoped report, final offline gate and limits](../superpowers/acceptance/reports/2026-10-29-network-write-native-rejections-live-verification.md).
-HMI writes now use contract `2.0` while reads remain `1.1`. Initial public-read planning and
-caller-order simulation replace per-item re-planning; shared `TrustedWriteVerifier` and
-`HmiVerificationPolicy` report `trusted`/`superseded` without post-write read-back. The
+HMI writes use contract `3.0` and reads use `1.1`. Apply resolves current targets per item.
+Initial public-read planning and caller-order simulation provide explicit dry-run previews.
+Shared `TrustedWriteVerifier` and `HmiVerificationPolicy` report `trusted`/`superseded` from
+internal execution evidence without post-write read-back. The
 [2026-10-30 scoped report](../superpowers/acceptance/reports/2026-10-30-hmi-write-native-rejections-live-verification.md)
-separates the 35 functional cases on installed `4.2.0-local.112.g96a28b7` from the focused R1
+documents HMI write 2.0. It separates the 35 functional cases on installed
+`4.2.0-local.112.g96a28b7` from the focused R1
 partial-failure check and manual UI, L5 and timing qualification on `4.2.0-local.113.g31d1a44`.
 Offline qualification passed 7,644 default tests
 and 95.05% linked host/contracts line coverage. The maintainer accepted the manual compile queue
@@ -68,7 +70,7 @@ it without inventing a second mechanism.
 | `plc_read`, `read_cross_references` | Structured (`1.0`, root warnings/explicit nulls; 60,000-character value and 180,000-character document budgets) | Implemented and live-accepted 2026-10-05; replace `execute_read_batch`, which was retired |
 | `plc_write` | Structured guarded write envelope (`1.0`; effects, guards, typed batch and verification, omission) | Implemented and live-accepted 2026-10-07; replaces `preview_write_batch` and `apply_write_batch`, which were retired |
 | `hmi_read` | Structured (`1.1`, typed items, opt-in sealed snapshot cursors) | Implemented and live-accepted; see the [HMI reference](../SupportedOperations/HMI_OPERATIONS_SUMMARY.md) |
-| `hmi_write` | Structured guarded write envelope (`2.0`); typed native errors/partial outcomes; `trusted`/`superseded` without read-back | Implemented and qualified within the recorded R1/R2/R3 scope: 35 functional cases on `96a28b7`; focused R1, manual UI, L5 and timing on `31d1a44`, with six R3 compile waivers; see the [completed scoped report](../superpowers/acceptance/reports/2026-10-30-hmi-write-native-rejections-live-verification.md) |
+| `hmi_write` | Structured guarded write envelope (`3.0`), direct apply, preview-only effects and guards, typed native errors and partial outcomes, `trusted`/`superseded` verification | Direct-apply live qualification pending. The [historical scoped report](../superpowers/acceptance/reports/2026-10-30-hmi-write-native-rejections-live-verification.md) covers HMI write 2.0. |
 | `library_read` | Structured (`1.0`, typed pages, sealed snapshot cursors; shared batch-read path) | Implemented, including name/GUID type and number/GUID version selectors; original scoped live acceptance 2026-11-06; see the [library reference](../SupportedOperations/LIBRARY_OPERATIONS_SUMMARY.md) |
 | `library_write` | Structured (`2.0`, guarded write envelope; type receipts and conditional planning) | Implemented, 22 operations including versioned PLC types and global comment/language edits with typed `metadataChange` receipts and native in-transaction end-state checking ([ADR-0019](../adr/0019-library-metadata-transactions.md), [metadata acceptance](../superpowers/acceptance/reports/2026-11-09-library-metadata-pr-b-live-verification.md)); original 12-operation scoped live acceptance 2026-11-07; scoped type-operation acceptance, including corrected global deletion previews, is recorded in the [type report](../superpowers/acceptance/reports/2026-11-08-library-types-live-verification.md); see the [library reference](../SupportedOperations/LIBRARY_OPERATIONS_SUMMARY.md#writes-library_write) |
 | `vci_read`, `vci_write` | Structured (`1.0`); `vci_write` uses the guarded write envelope | Implemented; scoped live acceptance 2026-10-16; see the [VCI reference](../SupportedOperations/VCI_OPERATIONS_SUMMARY.md) |

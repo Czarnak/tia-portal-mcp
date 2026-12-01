@@ -41,6 +41,10 @@ public sealed class ConditionalMemberRegisterTests
         "WorkerResponse.NetworkWriteExecution",
         // hmi_write: present on a worker failure after a mutation attempt, including portal_lost.
         "WorkerResponse.HmiWriteOutcome",
+        // hmi_write: canonical target and mutation-boundary evidence on HMI mutation responses.
+        "WorkerResponse.HmiWriteExecution",
+        // delete_tag_table: previously written tags when the host has candidates to verify.
+        "HmiWriteRequestInfo.TagCandidates",
         // network_write: present on a rejected configure_network_device item; carries the settings applied before the rejection.
         "WorkerResponse.ConfigureNetworkDeviceOutcome",
         // vci_write: present after a VCI mutation attempt, including portal_lost.
