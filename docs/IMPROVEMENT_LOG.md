@@ -7,6 +7,22 @@ History lives in the ADRs, the acceptance reports and the archive tag; see
 are recorded in the [orchestration ledger](https://github.com/Czarnak/tia-portal-mcp/blob/docs-archive-2026-10-30/docs/superpowers/plans/2026-10-24-workstream-c-followups-orchestration.md).
 An accepted implementation does not establish unexecuted native or plant acceptance.
 
+## Open: direct-apply verification follow-ups (2026-12-01)
+
+From the HMI direct-apply review ([ADR-0025](adr/0025-direct-hmi-apply-with-execution-evidence.md),
+[ADR-0024](adr/0024-direct-network-apply-with-execution-evidence.md)). Shared by HMI and Network:
+
+- **Unobserved resulting names drop supersession keys.** A create or rename can succeed while its
+  resulting name cannot be read back; the success is accepted by design. Its supersession keys then
+  omit the new identity, so a later item on the same object cannot supersede it and the earlier item
+  stays `trusted`. Affected: `HmiVerificationPolicy.ObjectKeys` (a create gets no key, a rename keeps
+  only its old name), `HmiVerificationPolicy.TagCandidates` (the tag is not offered to a later table
+  delete) and `NetworkExecutionLedger.ObjectKeys` (the `add_network_device` name fallback has no
+  captured target). Suggested fix: fall back to the attempted name for a successful create or rename.
+  Over-matching is the safe direction, because a superseded entry keeps `success:true` and only asks
+  the caller to inspect current state. Only offline-reachable; no live recoverable name-read failure
+  has been observed.
+
 ## Open: Linux test support follow-ups (2026-11-29)
 
 From [ADR-0022](adr/0022-windows-path-semantics-off-windows.md). The default suite is green on
