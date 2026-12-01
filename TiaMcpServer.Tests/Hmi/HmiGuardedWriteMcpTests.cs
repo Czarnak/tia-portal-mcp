@@ -131,6 +131,29 @@ public class HmiGuardedWriteMcpTests
     private const string NativeBoundDataTypeMessage = "Error when calling method 'set_DataType' of type 'Siemens.Engineering.HmiUnified.HmiTags.HmiTag'.\r\n\r\n-Set is not allowed for disabled fields\r\n";
 
     [Fact]
+    public async Task Preview_UnfitProtectedShape_IsRefusedAfterBindingBeforePlannerReads()
+    {
+        using var audit = new TempAuditDirectory();
+        Directory.CreateDirectory(audit.Path);
+        using var requests = new FakeWorkerRequestLog(audit.Path);
+        await using var harness = await McpProtocolTestHarness.StartProductionSurfaceAsync(McpAccessMode.ReadWrite, audit.Path, Scenario);
+        // Same shape as HmiWriteBudgetTests: the apply reserve fits, the preview reserve does not.
+        var operations = Enumerable.Range(0, 50)
+            .Select(i => new { operationId = new string('\u0001', 230) + i.ToString("D3"), operation = "create_tag_table", tableName = "T" + i })
+            .ToArray();
+
+        var reply = await harness.Client.CallToolAsync("hmi_write",
+            new Dictionary<string, object?> { ["operations"] = operations, ["dryRun"] = true });
+
+        var root = CanonicalToolDocument.Read(reply);
+        Assert.True(reply.IsError);
+        Assert.Equal("error", root.GetProperty("phase").GetString());
+        Assert.Equal("validation_error", root.GetProperty("error").GetProperty("category").GetString());
+        Assert.DoesNotContain(requests.Methods(), m => m.StartsWith("hmi_", StringComparison.Ordinal));
+        AssertAudit(root, Assert.Single(NetworkGuardedWriteMcpTests.AuditLines(audit.Path)));
+    }
+
+    [Fact]
     public async Task LiveP4_DuplicateTagCreate_IsEngineeringRejected()
     {
         using var audit = new TempAuditDirectory();

@@ -6,6 +6,9 @@
   inventories. HMI write uses contract `3.0`.
 - Network apply now executes from current targets without collecting descriptive configuration and
   deletion plans. Network write uses contract `3.0` and retains the single-snapshot preview.
+- Network write admission, like HMI, reserves only the actual-apply response shape before binding.
+  An apply is no longer refused because its preview would not fit; an oversized `dryRun` is refused
+  after binding, before the hardware snapshot read.
 - Reduce escaping in canonical tool-result JSON for XML/SCL punctuation and ordinary BMP text.
   Decoded values and public contract versions are unchanged; more values can fit the existing
   character budgets. Audit response hashes change with the exact delivered JSON spelling;

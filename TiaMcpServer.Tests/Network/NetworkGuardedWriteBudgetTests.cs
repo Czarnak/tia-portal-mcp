@@ -287,18 +287,53 @@ public sealed class NetworkGuardedWriteBudgetTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public void Admission_ReservesPreviewGuardSpaceBeforeBinding()
+    public void Admission_ReservesOnlyTheActualApplyShape()
     {
         NetworkOperationRequest[] operations =
             [NetworkGuardedWriteFixture.Configure("one", "10.0.0.5"), NetworkGuardedWriteFixture.Delete("two")];
         var applyCore = NetworkWritePayloadBudget.MeasureProtectedCore(operations);
-        var admission = NetworkWritePayloadBudget.MeasureAdmissionCore(operations, applyCore);
 
-        // Same reservation PlanAsync checks for a preview with no effects yet, so an oversized
-        // dryRun is refused before the hardware snapshot is read.
-        Assert.Equal(NetworkWritePayloadBudget.MeasurePreparedCore(operations, []), admission);
-        Assert.True(admission > applyCore);
+        // Preview guard and effect space is checked after binding, before the hardware snapshot read.
+        Assert.Equal(applyCore, NetworkWritePayloadBudget.MeasureAdmissionCore(operations, applyCore));
+        Assert.Equal(NetworkWritePayloadBudget.MeasurePreparedCore(operations, []),
+            NetworkWritePayloadBudget.MeasurePreviewCore(operations));
+        Assert.True(NetworkWritePayloadBudget.MeasurePreviewCore(operations) > applyCore);
     }
+
+    [Fact]
+    public void Admission_AcceptsAnApplyWhosePreviewCannotFit()
+    {
+        var operations = EscapedDeletes();
+
+        Assert.InRange(NetworkWritePayloadBudget.MeasureProtectedCore(operations), 1, 180000);
+        Assert.True(NetworkWritePayloadBudget.MeasurePreviewCore(operations) > 180000);
+        Assert.True(new NetworkWriteDomain(FakeWorkerClients.Create()).Validate(operations, McpAccessMode.ReadWrite).IsValid);
+    }
+
+    [Fact]
+    public async Task Preview_UnfitProtectedShape_IsRefusedAfterBindingBeforeSnapshotRead()
+    {
+        using var audit = new TempAuditDirectory();
+        Directory.CreateDirectory(audit.Path);
+        using var requests = new FakeWorkerRequestLog(audit.Path);
+        using var fixture = await NetworkGuardedWriteFixture.CreateAsync(audit, "network-guarded");
+
+        var reply = await fixture.Runner.RunAsync(new NetworkWriteDomain(fixture.Client),
+            new WriteCall<NetworkOperationRequest>(EscapedDeletes(), true));
+
+        var document = CanonicalToolDocument.Read(reply);
+        Assert.True(reply.IsError);
+        Assert.Equal("error", document.GetProperty("phase").GetString());
+        Assert.Equal("validation_error", document.GetProperty("error").GetProperty("category").GetString());
+        Assert.DoesNotContain("read_hardware_config", requests.Methods());
+        Assert.DoesNotContain(requests.Methods(), NetworkOperationCatalog.WriteOperationNames.Contains);
+        AssertQualifiedAudit(reply, audit);
+    }
+
+    // 60 escaped characters per ID: the apply shape fits the 180,000-character document, the preview does not.
+    private static NetworkOperationRequest[] EscapedDeletes()
+        => Enumerable.Range(0, 50).Select(i => NetworkGuardedWriteFixture.Delete(
+            new string('\u0001', 60) + new string('a', 193) + i.ToString("D3"))).ToArray();
 
     [Theory]
     [InlineData(false)]

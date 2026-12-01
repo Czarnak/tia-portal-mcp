@@ -267,7 +267,9 @@ the selected HMI's read snapshots. Public reads, Validate and HMI UI compile are
 
 Write responses use `contractVersion:"3.0"` (reads remain `1.1`), phases `preview`, `applied`,
 `blocked` and `error`, typed effects/results/verification, and explicit nulls. The default
-document/value budgets are 180,000/60,000 characters and can be raised at startup. Request and
+document/value budgets are 180,000/60,000 characters and can be raised at startup. Admission
+reserves encoded IDs and the actual-apply shape before binding; a `dryRun` whose preview guards and
+effects could not fit is refused with `validation_error` after binding, before planner reads. Request and
 binding denials have a top-level error. Once execution begins, even a first-item refusal returns
 `phase:"applied"`, `success:false`, `error:null` and MCP `isError:false`. Whole-value omissions
 may fail delivery while preserving true execution summaries. Each entered call, including

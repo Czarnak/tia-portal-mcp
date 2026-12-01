@@ -1060,8 +1060,9 @@ a failed first item. Worker immediate verification, skipped settings, final chec
 assertions are retired. The shared policy algorithm is described in the pipeline section below.
 
 `NetworkWritePayloadBudget` uses the effective limits for the complete canonical document and
-each value (180,000 and 60,000 characters by default). Admission reserves space for preview guards and for each configure item's
-potential carried failure result before binding, so an unfit request is refused before any item runs. Diagnostic compaction and omission of optional details
+each value (180,000 and 60,000 characters by default). Admission reserves the actual-apply shape and each configure item's
+potential carried failure result before binding, so an unfit request is refused before any item runs. A preview's guard and
+effect reserve is checked after binding, before the hardware snapshot read, and again with the planned effects. Diagnostic compaction and omission of optional details
 preserve its `deviceName` and applied settings. Omitted effect/result/verification values retain
 IDs and compact summaries with shared omission metadata. Diagnostic strings over 512 canonical
 encoded characters are replaced whole. Diagnostic collections can be dropped whole under pressure.

@@ -133,7 +133,7 @@ stream were removed.
   Configure stops at the first native rejection in Address, SubnetMask, auto-generation, PN name,
   Subnet, IoSystem order. A carried typed failure result retains `deviceName`, `appliedSettings`
   and `messages`. Earlier settings may remain applied. Admission reserves delivery space for each configure
-  item's possible recovery result and preview guards before binding. Native exception type determines `engineering_rejected` or
+  item's possible recovery result before binding. Native exception type determines `engineering_rejected` or
   `worker_operation_failed` (below). The sole Network native-behavior guard checks an attempted
   subnet rename against the observed name before commit. A silently ignored rename fails
   `postcondition_failed`. Duplicate IP detection belongs to TIA hardware compilation.
@@ -210,7 +210,8 @@ effective limits, raised once at startup by `--max-item-chars`/`--max-document-c
 reads the effective properties, never a literal; project-tree pages, hardware pages and the worker
 compile report keep their own fixed 60,000 limits.
 Write admission reserves aggregate encoded IDs/protected summaries before binding; the 256-character
-per-ID limit remains unchanged, with no smaller per-ID limit. Root `omission` is null when complete;
+per-ID limit remains unchanged, with no smaller per-ID limit. HMI and Network admit the actual-apply
+shape only and check a preview's guard/effect reserve after binding, before planner reads. Root `omission` is null when complete;
 whole diagnostic/value omissions can make delivery success false while trusted execution/item/
 verification summaries remain true. Audit stores exact delivered document/hash and actual item statuses.
 Inspect with original exact selectors before retry; omission metadata is not a selector.
