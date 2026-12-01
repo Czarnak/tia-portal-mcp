@@ -1,6 +1,7 @@
 # ADR-0024: Network apply resolves current targets without descriptive planning
 
 **Status:** Accepted
+**Superseded in part by:** [ADR-0025](0025-direct-hmi-apply-with-execution-evidence.md) for reserving preview guard space at admission; the other decisions remain in force.
 **Decided:** 2026-11-30   **Recorded:** 2026-11-30
 **Area:** network
 **Supersedes:** [ADR-0004](0004-guarded-single-call-write-pipeline.md)'s Network plan-before-apply requirement; its shared pipeline, binding and audit decisions, and [ADR-0003](0003-network-domain-identity-and-subnet-lifecycle.md)'s exact fail-closed identity, remain in force.

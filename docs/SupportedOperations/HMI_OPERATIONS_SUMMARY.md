@@ -227,7 +227,8 @@ Apply skips the preview planner and returns `effects:[]` without preview guards.
 partial-write guard can describe changes that may have landed. The worker resolves the
 current HMI, existing update/delete target or required table group immediately before each item.
 Later items can use objects created or renamed by earlier items. Portal decides whether to accept
-the requested change, including placement of a new tag in its requested table.
+the requested change, including placement of a new tag in its requested table. See
+[ADR-0025](../adr/0025-direct-hmi-apply-with-execution-evidence.md).
 
 Binding-gate failures preserve their original category, including `worker_timeout`, `worker_crashed`,
 `portal_lost` and `protocol_error`, in the top-level error and audit. A gate denial stops before planning

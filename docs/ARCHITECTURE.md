@@ -748,7 +748,8 @@ reference acceptance. The catalog requires `plcTag` with `connection` and `plcTa
 on tag creation. Portal can accept a dangling reference, which a separate Validate call can
 diagnose. Apply returns `effects:[]` and omits the preview guards. It runs without server elicitation
 and stops at the first refusal or failure, leaving the preceding changes in place. The shared
-partial-write guard can describe changes that may have landed.
+partial-write guard can describe changes that may have landed. See
+[ADR-0025](adr/0025-direct-hmi-apply-with-execution-evidence.md).
 
 The worker supplies internal execution evidence independently of the public outcome. It records
 the resolved device/software owner, object kind and applicable alarm kind, observed target names,
