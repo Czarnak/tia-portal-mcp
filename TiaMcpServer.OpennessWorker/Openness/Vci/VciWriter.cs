@@ -13,6 +13,10 @@ using Project = Siemens.Engineering.Project;
 public static class VciWriter
 {
     public static VciWriteOutcomeInfo Write(TiaPortal portal, Project project, string method, VciWriteRequestInfo write)
+        => Write(portal, project, method, write, VciSafetyFobExportGuard.ShouldRefuse);
+
+    internal static VciWriteOutcomeInfo Write(TiaPortal portal, Project project, string method, VciWriteRequestInfo write,
+        Func<VciLeaf, string, bool> shouldRefuseExport)
     {
         var outcome = new VciWriteOutcomeInfo();
         var log = new VciFailureLog(outcome);
@@ -31,8 +35,8 @@ public static class VciWriter
             {
                 outcome.Leaves = 1;
                 // The recheck refuses without an outcome (a precondition refusal must not supersede) and a Siemens read failure is never "rejected".
-                VciPlanInfo plan;
-                try { plan = VciPlanner.Plan(project, write); }
+                string? conflict;
+                try { (_, conflict) = VciWorkspaceRoot.InspectCreate(service, write); }
                 catch (NonRecoverableException) { throw; }
                 catch (EngineeringException siemens)
                 {
@@ -41,8 +45,8 @@ public static class VciWriter
                         engineeringError: WorkerExecution.Describe(siemens));
                 }
                 var root = VciPathPolicy.ValidateRoot(write.RootPath);
-                if (plan.WorkspaceConflict is not null || !root.IsValid)
-                    throw new WorkerOperationException(WorkerFailureCategories.StateChanged, plan.WorkspaceConflict ?? root.Reason!);
+                if (conflict is not null || !root.IsValid)
+                    throw new WorkerOperationException(WorkerFailureCategories.StateChanged, conflict ?? root.Reason!);
                 Directory.CreateDirectory(root.CanonicalPath!);
                 service.WorkspaceGroup.Workspaces.Create(write.WorkspaceName!, new DirectoryInfo(root.CanonicalPath!));
                 outcome.Succeeded = 1;
@@ -82,6 +86,12 @@ public static class VciWriter
                                 var problem = VciMirroredPath.FirstProblem(WindowsPath.RequiredFullNameOf(workspace.RootPath), key, format.Format);
                                 if (problem is not null) throw new InvalidOperationException(problem);
                                 var directory = ExportDirectory(workspace, key);
+                                if (shouldRefuseExport(leaf, format.Format))
+                                {
+                                    outcome.Failed++;
+                                    log.Record(lastAttempted!, VciNotes.SimaticSdSafetyFobExportRefusal);
+                                    continue;
+                                }
                                 Directory.CreateDirectory(directory);
                                 // Recheck containment after directory creation, immediately before export; an existing file or key is left to Portal.
                                 ExportDirectory(workspace, key);

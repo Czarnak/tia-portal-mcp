@@ -67,17 +67,16 @@ public sealed class VciWritePlannerTests
         else Assert.Equal(guard, Assert.Single(result.Guards["a"]).Id);
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task RootInsideProjectFolder_FailsPlan(bool dependent)
+    [Fact]
+    public async Task SafetyFobEvidenceMapsToPreviewAdvisory()
     {
         using var f = await Fixture.Create();
-        var item = Item("create_workspace", dependent ? "b" : "a");
-        item.RootPath = Path.Combine(Path.GetDirectoryName(f.Client.BindingSnapshot.ProjectPath)!, "workspace");
-        var result = await new VciWritePlanner(f.Client).PlanAsync(dependent ? [Item("delete_workspace"), item] : [item]);
-        Assert.False(result.Plan.Success); Assert.Equal("validation_error", result.Plan.Error!.Category);
-        Assert.Equal(dependent ? 1 : 0, f.Plans.Length);
+        f.Put(new() { Leaves = 3, MappedLeaves = 1, SafetyFobExportRefusals = 2 });
+        var result = await new VciWritePlanner(f.Client).PlanAsync([Item()]);
+        Assert.True(result.Plan.Success);
+        var guard = Assert.Single(result.Guards["a"]);
+        Assert.Equal(VciGuardDefinitions.SimaticSdSafetyFobExport, guard.Id);
+        Assert.Contains("Affected leaves: 2", guard.Message);
     }
 
     [Theory]
@@ -140,6 +139,8 @@ public sealed class VciWritePlannerTests
     [InlineData("negative")]
     [InlineData("mapped")]
     [InlineData("fallbacks")]
+    [InlineData("negative-fob-count")]
+    [InlineData("mapped-fob-count")]
     [InlineData("blank-offender")]
     public async Task InconsistentPlanEvidenceFailsClosed(string fault)
     {
@@ -148,6 +149,12 @@ public sealed class VciWritePlannerTests
         if (fault == "negative") info.Leaves = -1;
         if (fault == "mapped") info.MappedLeaves = 1;
         if (fault == "fallbacks") info.FormatFallbacks = 1;
+        if (fault == "negative-fob-count") info.SafetyFobExportRefusals = -1;
+        if (fault == "mapped-fob-count")
+        {
+            info.Leaves = info.MappedLeaves = 1;
+            info.SafetyFobExportRefusals = 1;
+        }
         if (fault == "blank-offender") info.Unrepresentable = [" "];
         f.Put(info);
         Assert.Equal("protocol_error", (await new VciWritePlanner(f.Client).PlanAsync([Item()])).Plan.Error!.Category);

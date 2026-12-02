@@ -19,17 +19,20 @@ namespace TiaMcpServer.OpennessWorker.Openness.Vci;
 
 public sealed class VciLeaf
 {
-    public VciLeaf(IEngineeringObject @object, List<ProjectTreeSelectorSegment> path, bool isPlc, bool isPcStation)
+    public VciLeaf(IEngineeringObject @object, List<ProjectTreeSelectorSegment> path, bool isPlc, bool isPcStation,
+        DeviceItem? plcDeviceItem = null)
     {
         Object = @object;
         Path = path;
         IsPlc = isPlc;
         IsPcStation = isPcStation;
+        PlcDeviceItem = plcDeviceItem;
     }
     public IEngineeringObject Object { get; }
     public List<ProjectTreeSelectorSegment> Path { get; }
     public bool IsPlc { get; }
     public bool IsPcStation { get; }
+    internal DeviceItem? PlcDeviceItem { get; }
 }
 
 public static class VciScopeResolver
@@ -41,7 +44,7 @@ public static class VciScopeResolver
         {
             List<ProjectTreeSelectorSegment>? path = null;
             foreach (var device in ProjectDeviceEnumerator.Enumerate(project))
-            foreach (var hmi in SoftwareIn(device.DeviceItems).OfType<HmiSoftware>())
+            foreach (var hmi in SoftwareIn(device.DeviceItems).Select(child => child.Node).OfType<HmiSoftware>())
             foreach (HmiScriptModule candidate in hmi.Scripts)
             {
                 if (!object.Equals(candidate, script)) continue;
@@ -74,12 +77,13 @@ public static class VciScopeResolver
                 ProjectDeviceEnumerator.Enumerate(project).ToList(), d => d.Name, scope[0]);
             var path = new List<ProjectTreeSelectorSegment> { Segment(selected)! };
             var isPcStation = VciMirroredPath.IsPcStation(((Device)selected).TypeIdentifier);
+            DeviceItem? plcDeviceItem = null;
             for (var index = 1; index < scope.Count; index++)
             {
                 var requested = scope[index];
                 var matches = Children(selected).Where(child =>
                 {
-                    var segment = Segment(child);
+                    var segment = Segment(child.Node);
                     return segment is not null && segment.NodeType == requested.NodeType
                         && string.Equals(segment.Name, requested.Name, StringComparison.OrdinalIgnoreCase);
                 }).ToList();
@@ -87,11 +91,12 @@ public static class VciScopeResolver
                     throw new WorkerOperationException(matches.Count == 0
                         ? WorkerFailureCategories.TargetNotFound : WorkerFailureCategories.TargetAmbiguous,
                         matches.Count == 0 ? "The selected scope was not found." : "The selected scope is ambiguous.");
-                selected = matches[0];
+                selected = matches[0].Node;
+                plcDeviceItem = matches[0].PlcDeviceItem ?? plcDeviceItem;
                 path.Add(Segment(selected)!);
             }
             var leaves = new List<VciLeaf>();
-            ExpandNode(selected, path, leaves, new List<IEngineeringObject>(), isPcStation);
+            ExpandNode(selected, path, leaves, new List<IEngineeringObject>(), isPcStation, plcDeviceItem);
             return leaves;
         }
         catch (ProjectTreeSelectionException ex)
@@ -129,25 +134,25 @@ public static class VciScopeResolver
     }
 
     private static void ExpandNode(IEngineeringObject node, List<ProjectTreeSelectorSegment> path,
-        List<VciLeaf> leaves, List<IEngineeringObject> ancestors, bool isPcStation)
+        List<VciLeaf> leaves, List<IEngineeringObject> ancestors, bool isPcStation, DeviceItem? plcDeviceItem)
     {
         if (ancestors.Any(parent => ReferenceEquals(parent, node)))
             throw new WorkerOperationException(WorkerFailureCategories.WorkerOperationFailed, "A cycle prevents complete scope expansion.");
         if (VciScope.IsLeaf(path[path.Count - 1].NodeType))
         {
-            leaves.Add(new VciLeaf(node, path, node is not HmiScriptModule, isPcStation));
+            leaves.Add(new VciLeaf(node, path, node is not HmiScriptModule, isPcStation, plcDeviceItem));
             return;
         }
         ancestors.Add(node);
         foreach (var child in Children(node))
         {
-            var childPath = new List<ProjectTreeSelectorSegment>(path) { Segment(child)! };
-            ExpandNode(child, childPath, leaves, ancestors, isPcStation);
+            var childPath = new List<ProjectTreeSelectorSegment>(path) { Segment(child.Node)! };
+            ExpandNode(child.Node, childPath, leaves, ancestors, isPcStation, child.PlcDeviceItem ?? plcDeviceItem);
         }
         ancestors.RemoveAt(ancestors.Count - 1);
     }
 
-    private static IEnumerable<IEngineeringObject> Children(IEngineeringObject node)
+    private static IEnumerable<ScopeChild> Children(IEngineeringObject node)
     {
         switch (node)
         {
@@ -159,41 +164,41 @@ public static class VciScopeResolver
                 foreach (var child in software) yield return child;
                 break;
             case PlcSoftware plc:
-                yield return plc.BlockGroup;
-                yield return plc.TagTableGroup;
-                yield return plc.TypeGroup;
-                yield return plc.TechnologicalObjectGroup;
+                yield return new(plc.BlockGroup);
+                yield return new(plc.TagTableGroup);
+                yield return new(plc.TypeGroup);
+                yield return new(plc.TechnologicalObjectGroup);
                 break;
             case PlcBlockGroup blocks:
-                foreach (PlcBlock block in blocks.Blocks) yield return block;
-                foreach (PlcBlockGroup group in blocks.Groups) yield return group;
+                foreach (PlcBlock block in blocks.Blocks) yield return new(block);
+                foreach (PlcBlockGroup group in blocks.Groups) yield return new(group);
                 break;
             case PlcTagTableGroup tags:
-                foreach (PlcTagTable table in tags.TagTables) yield return table;
-                foreach (PlcTagTableGroup group in tags.Groups) yield return group;
+                foreach (PlcTagTable table in tags.TagTables) yield return new(table);
+                foreach (PlcTagTableGroup group in tags.Groups) yield return new(group);
                 break;
             case PlcTypeGroup types:
-                foreach (PlcType type in types.Types) yield return type;
-                foreach (PlcTypeGroup group in types.Groups) yield return group;
+                foreach (PlcType type in types.Types) yield return new(type);
+                foreach (PlcTypeGroup group in types.Groups) yield return new(group);
                 break;
             case TechnologicalInstanceDBGroup technologies:
-                foreach (TechnologicalInstanceDB technology in technologies.TechnologicalObjects) yield return technology;
-                foreach (TechnologicalInstanceDBGroup group in technologies.Groups) yield return group;
+                foreach (TechnologicalInstanceDB technology in technologies.TechnologicalObjects) yield return new(technology);
+                foreach (TechnologicalInstanceDBGroup group in technologies.Groups) yield return new(group);
                 break;
             case HmiSoftware hmi:
-                foreach (HmiScriptModule script in hmi.Scripts) yield return script;
+                foreach (HmiScriptModule script in hmi.Scripts) yield return new(script);
                 break;
         }
     }
 
     // Shared software locators swallow or wrap discovery failures; VCI requires complete discovery and fatal propagation.
-    private static IEnumerable<IEngineeringObject> SoftwareIn(DeviceItemComposition items)
+    private static IEnumerable<ScopeChild> SoftwareIn(DeviceItemComposition items)
     {
         foreach (DeviceItem item in items)
         {
             var software = item.GetService<SoftwareContainer>()?.Software;
-            if (software is PlcSoftware plc) yield return plc;
-            else if (software is HmiSoftware hmi) yield return hmi;
+            if (software is PlcSoftware plc) yield return new(plc, item);
+            else if (software is HmiSoftware hmi) yield return new(hmi);
             foreach (var child in SoftwareIn(item.DeviceItems)) yield return child;
         }
     }
@@ -225,4 +230,6 @@ public static class VciScopeResolver
 
     private static ProjectTreeSelectorSegment At(string type, string name)
         => new ProjectTreeSelectorSegment { NodeType = type, Name = name };
+
+    private readonly record struct ScopeChild(IEngineeringObject Node, DeviceItem? PlcDeviceItem = null);
 }

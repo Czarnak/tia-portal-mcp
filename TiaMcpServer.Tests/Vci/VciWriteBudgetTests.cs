@@ -16,7 +16,7 @@ public class VciWriteBudgetTests
     [InlineData(1_000, 20_000)]
     public void DiagnosticOmissionReportsEffectiveDocumentLimit(int itemLimit, int documentLimit)
     {
-        var response = new VciGuardedWriteResponse("vci_write", "2.0", "applied", true,
+        var response = new VciGuardedWriteResponse("vci_write", VciWriteContractVersion.Current, "applied", true,
             new("worker_operation_failed", new string('x', 6_000)), [], [], [],
             StructuredOperationBatch.FromItems([new("a", "export", "succeeded", null, null, null, null, [])]),
             new(true, [], null), null);
@@ -36,12 +36,14 @@ public class VciWriteBudgetTests
     }
 
     [Fact]
-    public void OversizedProtectedCoreRejectedBeforeBinding()
+    public void ApplyAdmissionExcludesPreviewGuardsAndEffects()
     {
         using var client = new OpennessWorkerClient(new(null));
-        var items = Enumerable.Range(0, 50).Select(i => new VciOperationRequest { OperationId = new string('\u0001', 253) + i.ToString("D3"), Operation = "delete_workspace", WorkspaceName = "Fixture" }).ToArray();
+        var items = Enumerable.Range(0, 16).Select(i => new VciOperationRequest { OperationId = new string('\u0001', 253) + i.ToString("D3"), Operation = "delete_workspace", WorkspaceName = "Fixture" }).ToArray();
         var validation = new VciWriteDomain(client, new()).Validate(items, McpAccessMode.Full);
-        Assert.False(validation.IsValid);
+        Assert.True(validation.IsValid);
+        Assert.True(VciWritePayloadBudget.MeasureProtectedCore(items) <= StructuredOperationBatchPayloadBudget.MaxDocumentChars);
+        Assert.True(VciWritePayloadBudget.MeasureProtectedCore(items, preview: true) > StructuredOperationBatchPayloadBudget.MaxDocumentChars);
     }
 
     [Fact]
@@ -49,7 +51,7 @@ public class VciWriteBudgetTests
     {
         var batch = StructuredOperationBatch.FromItems([new("a", "export", OperationBatchStatus.Succeeded,
             CanonicalJson.ToElement(new VciWriteOutcomeInfo { Notes = [new string('x', 10000)] }), null, null, null, [])]);
-        var response = new VciGuardedWriteResponse("vci_write", "2.0", WritePhases.Applied, true, null, [], [],
+        var response = new VciGuardedWriteResponse("vci_write", VciWriteContractVersion.Current, WritePhases.Applied, true, null, [], [],
             [new("a", new("export", "Fixture", null, new string('x', 10000), 0, 0, 0), null)], batch,
             new(true, [new WriteOperationVerification("a", true, WriteVerificationChecks.Trusted, null, null, null)], null), null);
         var bounded = VciWritePayloadBudget.Apply(response, 1000, 5000);
@@ -63,7 +65,7 @@ public class VciWriteBudgetTests
     [Fact]
     public void DocumentOmissionKeepsEffectOrderAndDropsChecksBeforeEqualSizedEffects()
     {
-        var response = new VciGuardedWriteResponse("vci_write", "2.0", "preview", true, null, [], [],
+        var response = new VciGuardedWriteResponse("vci_write", VciWriteContractVersion.Current, "preview", true, null, [], [],
             [new("a", new("export", "Fixture", null, new string('x', 1_000), 0, 0, 0), null),
              new("b", new("export", "Fixture", null, new string('y', 1_000), 0, 0, 0), null)], null,
             new(true, [new WriteOperationVerification("a", true, WriteVerificationChecks.Trusted, null, null, new string('v', 1_000))], null), null);
@@ -82,7 +84,7 @@ public class VciWriteBudgetTests
     [Fact]
     public void CompleteResponseWithNullOptionalRootsIsUnchanged()
     {
-        var response = new VciGuardedWriteResponse("vci_write", "2.0", "preview", true, null, [], [], [], null, null, null);
+        var response = new VciGuardedWriteResponse("vci_write", VciWriteContractVersion.Current, "preview", true, null, [], [], [], null, null, null);
         Assert.Equal(CanonicalJson.Serialize(response), CanonicalJson.Serialize(VciWritePayloadBudget.Apply(response)));
     }
 }

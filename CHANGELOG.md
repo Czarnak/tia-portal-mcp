@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- VCI apply now resolves each item's current workspace and leaves without collecting descriptive
+  preview inventories. VCI write uses contract `3.0` and refuses the affected `SimaticSD` export
+  when the owning CPU's Safety runtime-group OB identity matches.
 - HMI apply now resolves and verifies current targets without collecting descriptive preview
   inventories. HMI write uses contract `3.0`.
 - Network apply now executes from current targets without collecting descriptive configuration and

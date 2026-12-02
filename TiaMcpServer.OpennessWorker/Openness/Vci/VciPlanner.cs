@@ -12,6 +12,9 @@ using Project = Siemens.Engineering.Project;
 public static class VciPlanner
 {
     public static VciPlanInfo Plan(Project project, VciWriteRequestInfo write)
+        => Plan(project, write, VciSafetyFobExportGuard.ShouldRefuse);
+
+    internal static VciPlanInfo Plan(Project project, VciWriteRequestInfo write, Func<VciLeaf, string, bool> shouldRefuseExport)
     {
         var plan = new VciPlanInfo();
         if (!VciMethods.Write.Contains(VciMethods.ForOperation(write.Operation)))
@@ -22,28 +25,7 @@ public static class VciPlanner
                 "The project does not expose the Version Control Interface.");
         if (write.Operation == "create_workspace")
         {
-            if (string.IsNullOrWhiteSpace(write.WorkspaceName) || string.IsNullOrWhiteSpace(write.RootPath))
-                throw new WorkerOperationException(WorkerFailureCategories.ValidationError,
-                    "workspaceName and rootPath are required.");
-            try
-            {
-                if (VciPathPolicy.HasInvalidRootCharacters(write.RootPath!)) throw new ArgumentException();
-                plan.WorkspaceRootPath = WindowsPath.TrimEndingSeparators(WindowsPath.GetFullPath(write.RootPath!));
-            }
-            catch (Exception e) when (e is ArgumentException || e is NotSupportedException || e is PathTooLongException)
-            {
-                throw new WorkerOperationException(WorkerFailureCategories.ValidationError, "workspace_root_invalid");
-            }
-            foreach (var candidate in service.WorkspaceGroup.Workspaces)
-            {
-                if (candidate.RootPath is not null && string.Equals(
-                        WindowsPath.TrimEndingSeparators(WindowsPath.GetFullPath(WindowsPath.RequiredFullNameOf(candidate.RootPath))),
-                        plan.WorkspaceRootPath, StringComparison.OrdinalIgnoreCase))
-                {
-                    plan.WorkspaceConflict = "An existing workspace uses this root: " + candidate.Name;
-                    break;
-                }
-            }
+            (plan.WorkspaceRootPath, plan.WorkspaceConflict) = VciWorkspaceRoot.InspectCreate(service, write);
             return plan;
         }
 
@@ -101,6 +83,7 @@ public static class VciPlanner
                 plan.Unverifiable = name + ": " + directory.Reason;
                 return plan;
             }
+            if (shouldRefuseExport(leaf, format.Format)) plan.SafetyFobExportRefusals++;
         }
         return plan;
     }

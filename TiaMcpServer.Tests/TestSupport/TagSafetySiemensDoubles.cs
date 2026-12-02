@@ -435,7 +435,10 @@ namespace Siemens.Engineering.SW.Blocks
     public class CodeBlock : PlcBlock, Library.MasterCopies.IMasterCopySource { }
     public sealed class CodeBlockLibraryTypeVersion : Library.Types.LibraryTypeVersion { }
     public class DataBlock : PlcBlock, Library.MasterCopies.IMasterCopySource { }
-    public sealed class OB : CodeBlock { }
+    public sealed class OB : CodeBlock
+    {
+        public string? SecondaryType { get; set; }
+    }
     public sealed class FB : CodeBlock { }
     public sealed class FC : CodeBlock { }
     public sealed class GlobalDB : DataBlock { }
