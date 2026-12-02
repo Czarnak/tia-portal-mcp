@@ -27,6 +27,7 @@ The PR 5 and PR 6 safety-scope reports (2026-09-05/06) qualified token-bound sna
 
 | Date | Document |
 | --- | --- |
+| 2026-12-02 | [VCI direct apply — native format probe and Safety runtime-group OB identity evidence, candidate live qualification pending](acceptance/reports/2026-12-02-vci-direct-apply-native-evidence.md) |
 | 2026-12-01 | [HMI direct apply — all nine writes, native rejections, matched benchmark and verified standalone restoration](acceptance/reports/2026-12-01-hmi-direct-apply-live-verification.md) |
 | 2026-11-30 | [Network direct apply — all five writes, matched benchmark and preview control, paired worker traces, verified restoration](acceptance/reports/2026-11-30-network-direct-apply-live-verification.md) |
 | 2026-11-29 | [PLC direct apply — all 15 operations on the frozen standalone candidate, read-write no-prompt control, ordered failures, native singleton acceptance, exact audits and scoped restoration](acceptance/reports/2026-11-29-plc-direct-apply-live-verification.md) |

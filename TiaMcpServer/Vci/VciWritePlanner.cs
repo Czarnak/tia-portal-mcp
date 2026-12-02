@@ -1,5 +1,4 @@
 using System.Text.Json;
-using TiaMcpServer.Contracts.Project;
 using TiaMcpServer.Contracts.Vci;
 using TiaMcpServer.Contracts.Worker;
 using TiaMcpServer.Json;
@@ -25,7 +24,6 @@ public sealed class VciWritePlanner(OpennessWorkerClient client)
         var guards = new Dictionary<string, IReadOnlyList<FiredGuard>>(StringComparer.Ordinal);
         foreach (var item in items)
         {
-            if (ProjectFolderError(item) is { } pathError) return Failed(pathError);
             if (firstByWorkspace.TryGetValue(item.WorkspaceName!, out var firstId))
             {
                 plans.Add(new ItemPlan<VciWriteEffect>(null, null, Array.Empty<CheckedPrecondition>()));
@@ -53,6 +51,7 @@ public sealed class VciWritePlanner(OpennessWorkerClient client)
             var plan = CanonicalJson.DeserializeWorkerPayload<VciPlanInfo>(result.Payload);
             if (plan is null || plan.Leaves < 0 || plan.MappedLeaves < 0 || plan.MappedLeaves > plan.Leaves
                 || plan.FormatFallbacks < 0 || plan.FormatFallbacks > plan.Leaves
+                || plan.SafetyFobExportRefusals < 0 || plan.SafetyFobExportRefusals > plan.Leaves - plan.MappedLeaves
                 || plan.Unrepresentable is null || plan.Unrepresentable.Any(string.IsNullOrWhiteSpace))
                 throw new JsonException();
             var effect = new VciWriteEffect(item.Operation, item.WorkspaceName!, item.Scope,
@@ -65,14 +64,6 @@ public sealed class VciWritePlanner(OpennessWorkerClient client)
                 "VCI planning evidence did not match its typed payload contract."), []);
         }
     }
-    private WriteToolError? ProjectFolderError(VciOperationRequest item)
-    {
-        var boundPath = client.BindingSnapshot.ProjectPath;
-        return item.Operation == "create_workspace" && item.RootPath is not null && boundPath is not null
-            && ArchiveDirectoryGuard.IsWithinProjectFolder(item.RootPath, boundPath)
-            ? new(WorkerFailureCategories.ValidationError, "rootPath must not be inside the bound project's folder.") : null;
-    }
-
     private static IReadOnlyList<FiredGuard> Guards(VciOperationRequest item, VciPlanInfo plan)
     {
         var guards = new List<FiredGuard>();
@@ -80,6 +71,8 @@ public sealed class VciWritePlanner(OpennessWorkerClient client)
         if (plan.Unrepresentable.Count > 0) Fire(VciGuardDefinitions.NameNotRepresentable, "Unrepresentable leaves: " + string.Join("; ", plan.Unrepresentable.Take(10)));
         if (plan.WorkspaceConflict is not null) Fire(VciGuardDefinitions.WorkspaceExists, plan.WorkspaceConflict);
         if (plan.Unverifiable is not null) Fire(VciGuardDefinitions.StateUnverifiable, plan.Unverifiable);
+        if (plan.SafetyFobExportRefusals > 0) Fire(VciGuardDefinitions.SimaticSdSafetyFobExport,
+            $"{VciNotes.SimaticSdSafetyFobExportRefusal} Affected leaves: {plan.SafetyFobExportRefusals}.");
         guards.AddRange(OperationGuards(item));
         return guards;
     }

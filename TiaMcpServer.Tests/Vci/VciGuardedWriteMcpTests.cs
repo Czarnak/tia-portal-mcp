@@ -26,19 +26,22 @@ public class VciGuardedWriteMcpTests
         var args = Args(Item()); args["dryRun"] = true;
         var preview = CanonicalToolDocument.Read(await h.Client.CallToolAsync("vci_write", args));
         Assert.True(preview.GetProperty("success").GetBoolean(), preview.GetRawText());
+        Assert.Equal("3.0", preview.GetProperty("contractVersion").GetString());
+        Assert.Single(preview.GetProperty("effects").EnumerateArray());
         Assert.Contains("vci_plan", requests.Methods());
         Assert.DoesNotContain("vci_list_mappings", requests.Methods());
         Assert.DoesNotContain("vci_export", requests.Methods());
         args.Remove("dryRun");
         var applied = CanonicalToolDocument.Read(await h.Client.CallToolAsync("vci_write", args));
         Assert.True(applied.GetProperty("success").GetBoolean(), applied.GetRawText());
-        Assert.Equal(preview.GetProperty("effects").GetRawText(), applied.GetProperty("effects").GetRawText());
+        Assert.Empty(applied.GetProperty("effects").EnumerateArray());
+        Assert.Empty(applied.GetProperty("guards").EnumerateArray());
         var sync = CanonicalToolDocument.Read(await h.Client.CallToolAsync("vci_write", Args(Item("sync_to_workspace"))));
         Assert.True(sync.GetProperty("success").GetBoolean(), sync.GetRawText());
         Assert.Equal("trusted", sync.GetProperty("verification").GetProperty("operations")[0].GetProperty("check").GetString());
         Assert.All(applied.GetProperty("verification").GetProperty("operations").EnumerateArray(), v => Assert.Equal("trusted", v.GetProperty("check").GetString()));
         Assert.DoesNotContain("vci_list_workspaces", requests.Methods());
-        Assert.Equal(3, requests.Methods().Count(m => m == "vci_plan"));
+        Assert.Single(requests.Methods(), m => m == "vci_plan");
         var lines = NetworkGuardedWriteMcpTests.AuditLines(audit.Path);
         Assert.Equal(3, lines.Length);
         Assert.Equal(confirmation, JsonDocument.Parse(lines[1]).RootElement.GetProperty("confirmation").GetProperty("by").GetString());
@@ -115,13 +118,38 @@ public class VciGuardedWriteMcpTests
         Assert.DoesNotContain("vci_workspace_exists", root.GetRawText());
     }
 
-    [Fact]
-    public async Task CreateSharedRoot_IsBlockedByWorkspaceExists()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task CreateSharedRoot_IsPreviewBlockGuardOrAnOrderedApplyFailure(bool dryRun)
     {
+        using var audit = new TempAuditDirectory(); Directory.CreateDirectory(audit.Path);
+        using var log = new FakeWorkerRequestLog(audit.Path);
+        await using var h = await McpProtocolTestHarness.StartProductionSurfaceAsync(McpAccessMode.ReadWrite, audit.Path, "vci-write-roundtrip");
         var shared = Path.Combine(Path.GetTempPath(), "vci-Fixture");
-        var root = await RunAsync("vci-write-roundtrip", Item("create_workspace", workspace: "BrandNew", root: shared));
-        Assert.False(root.GetProperty("success").GetBoolean());
-        Assert.Contains("vci_workspace_exists", root.GetRawText());
+        var args = Args(Item("create_workspace", workspace: "BrandNew", root: shared), Item(id: "b"));
+        args["dryRun"] = dryRun;
+        var root = CanonicalToolDocument.Read(await h.Client.CallToolAsync("vci_write", args));
+        if (dryRun)
+        {
+            Assert.Equal("preview", root.GetProperty("phase").GetString());
+            Assert.True(root.GetProperty("success").GetBoolean());
+            Assert.Contains("vci_workspace_exists", root.GetRawText());
+            Assert.DoesNotContain("vci_create_workspace", log.Methods());
+        }
+        else
+        {
+            Assert.Equal("applied", root.GetProperty("phase").GetString());
+            Assert.False(root.GetProperty("success").GetBoolean());
+            Assert.Equal(JsonValueKind.Null, root.GetProperty("error").ValueKind);
+            Assert.Empty(root.GetProperty("guards").EnumerateArray());
+            var items = root.GetProperty("batch").GetProperty("operations");
+            Assert.Equal("state_changed", items[0].GetProperty("failure").GetProperty("category").GetString());
+            Assert.Equal("skipped", items[1].GetProperty("status").GetString());
+            Assert.DoesNotContain("vci_plan", log.Methods());
+            Assert.Equal("vci_create_workspace", log.Methods().Last());
+        }
+        Assert.Single(NetworkGuardedWriteMcpTests.AuditLines(audit.Path));
     }
 
     [Fact]
@@ -168,13 +196,17 @@ public class VciGuardedWriteMcpTests
     }
 
     [Fact]
-    public async Task BlockedCallWritesOneAudit()
+    public async Task PreviewWithBlockGuardWritesOneAudit()
     {
         using var audit = new TempAuditDirectory(); Directory.CreateDirectory(audit.Path);
         await using var h = await McpProtocolTestHarness.StartProductionSurfaceAsync(McpAccessMode.ReadWrite, audit.Path, "vci-write-roundtrip");
-        var root = CanonicalToolDocument.Read(await h.Client.CallToolAsync("vci_write", Args(Item(workspace: "Blocked"))));
-        Assert.Equal("blocked", root.GetProperty("phase").GetString());
-        Assert.Single(NetworkGuardedWriteMcpTests.AuditLines(audit.Path));
+        var args = Args(Item(workspace: "Blocked")); args["dryRun"] = true;
+        var root = CanonicalToolDocument.Read(await h.Client.CallToolAsync("vci_write", args));
+        Assert.Equal("preview", root.GetProperty("phase").GetString());
+        Assert.Contains("vci_name_not_representable", root.GetRawText());
+        var line = Assert.Single(NetworkGuardedWriteMcpTests.AuditLines(audit.Path));
+        using var entry = JsonDocument.Parse(line);
+        Assert.Equal("preview", entry.RootElement.GetProperty("phase").GetString());
     }
 
     [Theory]
@@ -202,7 +234,7 @@ public class VciGuardedWriteMcpTests
         Assert.Equal(("ok", "trusted"), (only.GetProperty("operationId").GetString(), only.GetProperty("check").GetString()));
         var methods = log.Methods();
         Assert.Equal("vci_export", methods.Last());
-        Assert.Equal(3, methods.Count(m => m == "vci_plan"));
+        Assert.DoesNotContain("vci_plan", methods);
         Assert.False(h.WorkerClient.BindingSnapshot.IsVerified);
     }
 
@@ -238,20 +270,40 @@ public class VciGuardedWriteMcpTests
         Assert.False(h.WorkerClient.BindingSnapshot.IsVerified);
     }
 
-    [Fact]
-    public async Task SixOperationsOneWorkspace_LastTrustedEarlierSuperseded()
+    [Theory]
+    [InlineData(McpAccessMode.ReadWrite)]
+    [InlineData(McpAccessMode.Full)]
+    public async Task SixOperationsOneWorkspace_LastTrustedEarlierSuperseded(McpAccessMode mode)
     {
         using var audit = new TempAuditDirectory(); Directory.CreateDirectory(audit.Path);
-        await using var h = await McpProtocolTestHarness.StartProductionSurfaceAsync(McpAccessMode.Full, audit.Path, "vci-write-roundtrip");
-        var items = new[] { "a", "b", "c", "d", "e", "f" }.Select(id => Item(id: id)).ToArray();
+        using var log = new FakeWorkerRequestLog(audit.Path);
+        await using var h = await McpProtocolTestHarness.StartProductionSurfaceAsync(mode, audit.Path, "vci-write-roundtrip");
+        var items = new[]
+        {
+            Item("create_workspace", "a", "NewWorkspace", Path.Combine(audit.Path, "workspace")),
+            Item("export", "b", "NEWWORKSPACE"),
+            Item("sync_to_workspace", "c", "NewWorkspace"),
+            Item("sync_to_project", "d", "NewWorkspace"),
+            Item("delete_mapping", "e", "NewWorkspace"),
+            Item("delete_workspace", "f", "NewWorkspace"),
+        };
         var root = CanonicalToolDocument.Read(await h.Client.CallToolAsync("vci_write", Args(items)));
         Assert.True(root.GetProperty("success").GetBoolean(), root.GetRawText());
-        var checks = root.GetProperty("verification").GetProperty("operations").EnumerateArray().Select(o => o.GetProperty("check").GetString()).ToArray();
+        Assert.Empty(root.GetProperty("effects").EnumerateArray());
+        Assert.Empty(root.GetProperty("guards").EnumerateArray());
+        Assert.Empty(root.GetProperty("warnings").EnumerateArray());
+        Assert.Equal(["vci_create_workspace", "vci_export", "vci_sync_to_workspace", "vci_sync_to_project", "vci_delete_mapping", "vci_delete_workspace"],
+            log.Methods().Where(method => method.StartsWith("vci_")));
+        var batch = root.GetProperty("batch").GetProperty("operations");
+        Assert.Equal(2, batch[2].GetProperty("result").GetProperty("skipped").GetProperty("equal").GetInt32());
+        Assert.Equal(2, batch[4].GetProperty("result").GetProperty("succeeded").GetInt32());
+        var checks = root.GetProperty("verification").GetProperty("operations").EnumerateArray()
+            .Select(o => o.GetProperty("check").GetString()!).ToArray();
         Assert.Equal(["superseded", "superseded", "superseded", "superseded", "superseded", "trusted"], checks);
     }
 
     [Fact]
-    public async Task CaseVariantDependent_NoPlanInPreviewOrApply()
+    public async Task CaseVariant_WarnsOnlyAboutPreviewDependency()
     {
         using var audit = new TempAuditDirectory(); Directory.CreateDirectory(audit.Path);
         using var log = new FakeWorkerRequestLog(audit.Path);
@@ -265,11 +317,59 @@ public class VciGuardedWriteMcpTests
         args.Remove("dryRun");
         var applied = CanonicalToolDocument.Read(await h.Client.CallToolAsync("vci_write", args));
         Assert.True(applied.GetProperty("success").GetBoolean(), applied.GetRawText());
-        Assert.Equal(2, log.Methods().Count(m => m == "vci_plan"));
+        Assert.Single(log.Methods(), m => m == "vci_plan");
+        Assert.Empty(applied.GetProperty("effects").EnumerateArray());
+        Assert.Empty(applied.GetProperty("warnings").EnumerateArray());
         Assert.Contains("vci_create_workspace", log.Methods()); Assert.Contains("vci_export", log.Methods());
         Assert.Equal(["a", "b"], applied.GetProperty("batch").GetProperty("operations").EnumerateArray().Where(o => o.GetProperty("status").GetString() == "succeeded").Select(o => o.GetProperty("operationId").GetString()!));
         var checks = applied.GetProperty("verification").GetProperty("operations").EnumerateArray().Select(o => o.GetProperty("check").GetString()!).ToArray();
         Assert.Equal(["superseded", "trusted"], checks);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task LaterCreateInsidePinnedProjectFolderRefusesBeforeAnyVciDispatch(bool dryRun)
+    {
+        using var audit = new TempAuditDirectory(); Directory.CreateDirectory(audit.Path);
+        using var log = new FakeWorkerRequestLog(audit.Path);
+        await using var h = await McpProtocolTestHarness.StartProductionSurfaceAsync(McpAccessMode.Full, audit.Path, "vci-write-roundtrip");
+        var folder = Path.GetDirectoryName(h.WorkerClient.BindingSnapshot.ProjectPath)!;
+        var args = Args(Item(), Item("create_workspace", "b", "FIXTURE", Path.Combine(folder, "workspace")));
+        args["dryRun"] = dryRun;
+        var root = CanonicalToolDocument.Read(await h.Client.CallToolAsync("vci_write", args));
+        Assert.Equal("error", root.GetProperty("phase").GetString());
+        var error = root.GetProperty("error");
+        Assert.Equal("validation_error", error.GetProperty("category").GetString());
+        Assert.Contains("inside the bound project's folder", error.GetProperty("message").GetString());
+        Assert.DoesNotContain(log.Methods(), m => m.StartsWith("vci_"));
+        Assert.Single(NetworkGuardedWriteMcpTests.AuditLines(audit.Path));
+    }
+
+    [Fact]
+    public async Task OversizedPreviewRefusesBeforePlanningWhileSameApplyExecutes()
+    {
+        using var audit = new TempAuditDirectory(); Directory.CreateDirectory(audit.Path);
+        using var log = new FakeWorkerRequestLog(audit.Path);
+        await using var h = await McpProtocolTestHarness.StartProductionSurfaceAsync(McpAccessMode.Full, audit.Path, "vci-write-roundtrip");
+        var args = Args(Enumerable.Range(0, 16)
+            .Select(i => Item(id: new string('\u0001', 253) + i.ToString("D3"))).ToArray());
+        args["dryRun"] = true;
+        var preview = CanonicalToolDocument.Read(await h.Client.CallToolAsync("vci_write", args));
+        Assert.Equal("validation_error", preview.GetProperty("error").GetProperty("category").GetString());
+        Assert.Contains("preview exceeds the response budget", preview.GetProperty("error").GetProperty("message").GetString());
+        Assert.DoesNotContain(log.Methods(), m => m.StartsWith("vci_"));
+
+        args["dryRun"] = false;
+        var applied = CanonicalToolDocument.Read(await h.Client.CallToolAsync("vci_write", args));
+        Assert.Equal("applied", applied.GetProperty("phase").GetString());
+        Assert.True(applied.GetProperty("verification").GetProperty("success").GetBoolean());
+        var items = applied.GetProperty("batch").GetProperty("operations");
+        Assert.Equal(16, items.GetArrayLength());
+        Assert.All(items.EnumerateArray(), item => Assert.Equal("succeeded", item.GetProperty("status").GetString()));
+        Assert.Empty(applied.GetProperty("effects").EnumerateArray());
+        Assert.Equal(16, log.Methods().Count(m => m == "vci_export"));
+        Assert.DoesNotContain("vci_plan", log.Methods());
     }
 
     [Fact]

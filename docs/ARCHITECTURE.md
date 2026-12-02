@@ -451,7 +451,7 @@ message matching. Deliberate detach, stale callbacks and earlier disposal do not
 qualify. For a mutation worker method (`ProjectMutation` in `OperationPolicyCatalog`, passed to
 `WorkerExecution.Execute` as `mutates`), an `EngineeringTargetInvocationException` that reaches the
 shared `WorkerExecution` classifier maps to `engineering_rejected`; the flag spans the entire method, including connection, identity and target checks before a native write. It does not prove a setter or create was reached. Any other engineering error, and a target-invocation error from a read
-method, remains `worker_operation_failed`. VCI's read-only `create_workspace` planning recheck
+method, remains `worker_operation_failed`. VCI's read-only exact-root check before `create_workspace`
 deliberately calls `Classify` with `mutates:false`, so even a target-invocation exception there
 remains `worker_operation_failed` with engineering evidence despite the outer mutation method. Both carry `WorkerResponse.EngineeringError`
 (`EngineeringErrorInfo`: type, message bounded at 4,000 characters, inner chain bounded at eight).
@@ -604,9 +604,8 @@ registered tool is now structured; the three batch tools were removed rather tha
 - `VciWritePayloadContract` validates success and carried failure outcomes with their bounded typed
   leaf-failure lists. Rejected evidence becomes `protocol_error` and is never echoed. VCI outcome
   evidence remains separate from conditional `failure.engineeringError` and can survive `portal_lost`.
-- Network/PLC/VCI reads use version `1.0`, HMI reads use `1.1`, Network, PLC and HMI writes use
-  `3.0`, and VCI writes use `2.0`,
-  with warnings arrays and explicit nulls.
+- Network, PLC and VCI reads use version `1.0`. HMI reads use `1.1`. Network, PLC, HMI and VCI
+  writes use `3.0`, with warnings arrays and explicit nulls.
   `CanonicalWriteSafety`, token preview DTOs, `WriteSafetyService`, `WriteSafetyTooling`,
   `SafetyRead` and the legacy write audit are retired.
 
@@ -808,28 +807,39 @@ single-trace memory-return condition not met. No traversal-saving performance cl
 
 ### VCI reads and writes
 
-`VciReadCatalog` and `VciWriteCatalog` validate separate strict per-operation fields. Reads retain
-contract `1.0`; writes use `2.0`, with canonical delivery, typed worker payload decoding and effective
+`VciReadCatalog` and `VciWriteCatalog` validate separate strict per-operation fields. Reads use
+contract `1.0` and writes use `3.0`, with canonical delivery, typed worker payload decoding and effective
 response budgets. The worker's `VciScopeResolver` expands Device-rooted PLC and Unified HMI selectors to
 leaves; it resolves HMI mapping paths through Device, `HmiSoftware` and `ScriptModule` ownership.
 Live Openness identities use `object.Equals`; ambiguous or unreadable owners never become guessed
 selectors. The public VCI capability is standalone-only: reads and `vci_plan` enter through
 `WithEngineeringRoot`, while all six writes use `WithActiveContext` for Portal access during import.
 
-`VciWritePlanner` sends one Observe `vci_plan` for the first item per case-insensitive workspace.
-Later items have no inventory, counts, effects or evidence guards of their own, no `DependsOn`
-and no re-plan; operation info guards and the project-folder boundary remain. The call warns with
-dependent IDs. Planning never reads status. The guarded pipeline pins binding, executes items in
-order, stops after a failed item and records audit v2. The worker invokes native VCI only on leaves.
-Workspace conflict protection compares exact roots, case-insensitively and ignoring trailing
-separators. Nested roots are allowed; duplicate names reach native creation and a refusal can leave
-the requested empty root. Directory segments and containment remain guarded, while leaf filename
-policy retains only path-boundary/ADS checks. The length diagnostic counts the complete path up to
-259 characters, including `.xml`'s four characters or an eight-character reserve for other formats.
+Apply skips descriptive planning and returns `effects:[]`. The worker resolves the current workspace,
+leaf scope and mappings for each item in caller order. A later item can use a workspace or mapping
+created earlier in the call. A preparation or mutation failure enters the ordered result and stops
+later items. The shared pipeline keeps the applied prefix and records audit v2 under the pinned
+binding. After pinning and before any plan or mutation, the host checks every create root against the
+bound project's folder. Admission before binding reserves the actual response shape.
 
-Export performs containment checks around directory creation, without the former mapping-key or
-existing-file collision scans. Portal owns native overwrite, companion-file deletion and possible
-disruption of another mapping inside the authorized key directory. `sync_to_workspace` resolves
+Preview checks its guard and effect reserve under the lease before `VciWritePlanner` sends Observe
+`vci_plan` for the first item per case-insensitive workspace. Later same-workspace items rely on that
+inventory, retain any operation info guards and appear in a dependency warning. Planning never reads
+status.
+
+The worker invokes native VCI only on leaves. Preview and create execution share an exact-root lookup
+that compares roots case-insensitively and ignores trailing separators. The worker checks this immediately
+before workspace creation. Nested roots reach native creation, as do duplicate names, whose native refusal
+can leave the requested empty root. Directory segments and containment are guarded, while leaf filename
+policy covers path boundaries and ADS. The length diagnostic counts the complete path up to 259 characters,
+including `.xml`'s four characters or an eight-character reserve for other formats.
+
+Before creating an export directory or calling Portal, the worker refuses effective `SimaticSD` for an
+SCL safety cyclic-interrupt OB when native identity and the owning CPU's Safety runtime-group FOB name
+and number match uniquely. Preview reports the same finding as an advisory. Apply records a local
+`worker_operation_failed` leaf and continues processing eligible leaves in that item. Portal owns native
+overwrite, companion-file deletion and possible disruption of another mapping inside the authorized key
+directory. Export checks containment around directory creation. `sync_to_workspace` resolves
 current mapping/selector ownership and takes
 one plain `GetStatus()` reading immediately before each native synchronization. Import status
 prefiltering precedes one ExclusiveAccess transaction; each candidate's mapping and owner are
@@ -855,9 +865,9 @@ After context loss, explicit opening requires fresh zero-owner Portal evidence a
 identity; no projectless response promotes to a verified project binding. The
 [VCI reference](SupportedOperations/VCI_OPERATIONS_SUMMARY.md) details operation fields, status
 decisions, path policy and retry limits. [ADR-0014](adr/0014-vci-write-native-rejection-contract.md)
-records the native-rejection/overwrite decision; the
-[current scoped report](superpowers/acceptance/reports/2026-11-01-vci-write-native-rejections-live-verification.md)
-keeps native observations, mixed timing results and untested crash/race/format limits separate.
+records the native-rejection and overwrite policy. [ADR-0026](adr/0026-direct-vci-apply.md) records
+the direct-apply and crash-guard decisions. The [V21.0 native evidence report](superpowers/acceptance/reports/2026-12-02-vci-direct-apply-native-evidence.md)
+records the raw probes and read-only identity check separately from candidate qualification.
 
 ### Library reads (`library_read`)
 

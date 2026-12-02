@@ -217,6 +217,9 @@ internal sealed class WriteRun<TItem, TEffect, TVerification, TResponse>
     private async Task<WriteReport<TEffect, TVerification>> RunLeasedAsync()
     {
         _cancellationToken.ThrowIfCancellationRequested();
+        if (_domain.ValidateBound(Items, _binding) is { } boundError)
+            return Failure(WritePhases.Error, boundError);
+
         if (!_call.DryRun && !_domain.PlansBeforeApply(Items)
             && !(ConfirmationMode == ConfirmationMode.AskUser && _domain.ConfirmsCall(Items)))
         {

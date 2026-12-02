@@ -1,3 +1,4 @@
+using TiaMcpServer.Contracts.Project;
 using TiaMcpServer.Contracts.Safety;
 using TiaMcpServer.Contracts.Vci;
 using TiaMcpServer.Contracts.Worker;
@@ -19,6 +20,7 @@ public sealed class VciWriteDomain(OpennessWorkerClient client, VciBreadcrumbLoc
     public string ToolName => "vci_write";
     public string ContractVersion => VciWriteContractVersion.Current;
     public bool ConfirmsEveryCall => false;
+    public bool PlansBeforeApply(IReadOnlyList<VciOperationRequest> items) => false;
 
     public WriteValidation Validate(IReadOnlyList<VciOperationRequest> items, McpAccessMode accessMode)
         => WriteValidation.Compose(
@@ -27,9 +29,22 @@ public sealed class VciWriteDomain(OpennessWorkerClient client, VciBreadcrumbLoc
             () => VciWriteCatalog.ValidateAccessMode(items, accessMode),
             ToolName);
 
-    public async Task<WritePlan<VciWriteEffect>> PlanAsync(IReadOnlyList<VciOperationRequest> items)
+    public WriteToolError? ValidateBound(IReadOnlyList<VciOperationRequest> items, ProjectBindingSnapshot binding)
     {
         _items = items.ToArray();
+        if (binding.ProjectPath is { } projectPath && items.Any(item => item.Operation == "create_workspace"
+            && item.RootPath is { } rootPath && ArchiveDirectoryGuard.IsWithinProjectFolder(rootPath, projectPath)))
+            return new(WorkerFailureCategories.ValidationError, "rootPath must not be inside the bound project's folder.");
+
+        return null;
+    }
+
+    public async Task<WritePlan<VciWriteEffect>> PlanAsync(IReadOnlyList<VciOperationRequest> items)
+    {
+        if (VciWritePayloadBudget.MeasureProtectedCore(items, preview: true) > StructuredOperationBatchPayloadBudget.MaxDocumentChars)
+            return WritePlan<VciWriteEffect>.Fail(WorkerFailureCategories.ValidationError,
+                "The VCI preview exceeds the response budget. Use smaller vci_write calls.");
+
         var result = await _planner.PlanAsync(items).ConfigureAwait(false);
         foreach (var pair in result.Guards) _guards[pair.Key] = pair.Value;
         if (result.Plan.Success)

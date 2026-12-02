@@ -47,6 +47,7 @@ public sealed class VciPlanInfo
     public int Leaves { get; set; }
     public int MappedLeaves { get; set; }
     public int FormatFallbacks { get; set; }
+    public int SafetyFobExportRefusals { get; set; }
     public string? WorkspaceRootPath { get; set; }
     public string? WorkspaceConflict { get; set; }
     public List<string> Unrepresentable { get; set; } = new();

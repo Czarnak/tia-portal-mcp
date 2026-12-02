@@ -1,6 +1,7 @@
 using System.Text.Json;
 using TiaMcpServer.OperationBatches;
 using TiaMcpServer.Worker;
+using TiaMcpServer.Contracts.Project;
 using TiaMcpServer.Contracts.Safety;
 
 namespace TiaMcpServer.Safety.Pipeline;
@@ -30,6 +31,9 @@ public interface IWriteDomain<TItem, TEffect, TVerification, TResponse>
 
     /// <summary>Validates the items and the access mode before any worker call.</summary>
     WriteValidation Validate(IReadOnlyList<TItem> items, McpAccessMode accessMode);
+
+    /// <summary>Validates the entire call against the pinned binding before planning or execution.</summary>
+    WriteToolError? ValidateBound(IReadOnlyList<TItem> items, ProjectBindingSnapshot binding) => null;
 
     /// <summary>Resolves every item against fresh state; one plan per item, in order.</summary>
     Task<WritePlan<TEffect>> PlanAsync(IReadOnlyList<TItem> items);

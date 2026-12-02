@@ -7,7 +7,7 @@ namespace TiaMcpServer.Vci;
 /// <summary>Bounds presentation only; execution statuses and verification truth survive omitted values.</summary>
 public static class VciWritePayloadBudget
 {
-    private const string Guidance = "Inspect current state with vci_read; use smaller vci_write calls to see every effect. Do not replay the write.";
+    private const string Guidance = "Inspect current state with vci_read. Use smaller dry-run calls for preview effects. Do not replay the write.";
     private const string DiagnosticSummary = "Diagnostic details omitted. Inspect current state with vci_read.";
 
     private static readonly GuardedWriteResponseBudget Budget = new("vci_read", Guidance, DiagnosticSummary);
@@ -46,12 +46,14 @@ public static class VciWritePayloadBudget
         return Budget.Apply(Present, () => current.Batch, ItemRoots(), DocumentRoots, maxItemChars, maxDocumentChars);
     }
 
-    // Reserve initial and late guards plus the stopping blockers and partial-write guard.
-    internal static int MeasureProtectedCore(IReadOnlyList<VciOperationRequest> items)
-        => Budget.MeasureProtectedCore(items.Select(i => (i.OperationId, i.Operation)).ToArray(), 5, 5, true,
+    // Preview reserves descriptive guards and effects. Actual apply reserves the shared partial-write guard.
+    internal static int MeasureProtectedCore(IReadOnlyList<VciOperationRequest> items, bool preview = false)
+        => Budget.MeasureProtectedCore(items.Select(i => (i.OperationId, i.Operation)).ToArray(),
+            preview ? 6 : 0, preview ? 5 : 1, true,
             core => new VciGuardedWriteResponse("vci_write", VciWriteContractVersion.Current, WritePhases.Applied, false,
                 core.Error, core.Warnings, core.Guards,
-                items.Select(i => new VciWriteEffectPresentation(i.OperationId, null, core.Omission)).ToArray(), core.Batch,
+                preview ? items.Select(i => new VciWriteEffectPresentation(i.OperationId, null, core.Omission)).ToArray() : [],
+                core.Batch,
                 new(false, [], core.Omission), core.Omission));
 
     private static bool Oversized(VciGuardedWriteResponse r, int limit)

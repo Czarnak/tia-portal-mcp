@@ -91,7 +91,10 @@ internal sealed class VciWriteRoundtripScenario
                 outcome.Succeeded = outcome.Leaves - outcome.Skipped.AlreadyMapped - outcome.Failed;
                 workspace.MappingCount += outcome.Succeeded; outcome.ProjectModified = outcome.Succeeded > 0; break;
             case "delete_mapping": outcome.Leaves = outcome.Succeeded = workspace!.MappingCount; workspace.MappingCount = 0; outcome.ProjectModified = outcome.Succeeded > 0; break;
-            case "sync_to_workspace": case "sync_to_project": outcome.Skipped.Equal = 2; break;
+            case "sync_to_workspace":
+            case "sync_to_project":
+                outcome.Leaves = outcome.Skipped.Equal = workspace!.MappingCount;
+                break;
         }
         _mutated.Add(w.WorkspaceName!);
         return outcome.Failed > 0 ? Fail("worker_operation_failed", outcome) : Ok(outcome);
