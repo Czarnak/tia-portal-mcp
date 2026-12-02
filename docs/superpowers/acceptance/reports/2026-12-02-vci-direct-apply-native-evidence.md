@@ -2,9 +2,9 @@
 
 ## Scope
 
-The probes used TIA Portal V21.0 build `2100.0.121.1` on a disposable standalone project. The
+The checks used TIA Portal V21.0 build `2100.0.121.1` on a disposable standalone project. The
 December 1 run used an independent Openness probe. December 2 added read-only Safety identity
-inspection. Candidate checks for this change are offline. Live candidate acceptance remains pending.
+inspection and scoped live acceptance of the PR5 MCP candidate.
 
 ## Native writes and formats
 
@@ -62,10 +62,27 @@ predicate. Ordinary OB controls on the Safety CPUs had no runtime-group associat
 reported the project unmodified before and after the probe and the probe detached. Native SD
 failure was reproduced on the first OB. The second OB's native SD outcome remains untested.
 
-## Remaining live qualification
+## Live MCP candidate acceptance
 
-The direct apply candidate still needs a frozen V21.0 MCP run across the six operations, including
-ordered dependencies, partial export, import prefilter and rollback, and evidence the guard
-withholds the hazardous native call. Changed `DB`, `liblink` and SD fixtures require independent
-content or linkage verification and confirmed cleanup. Ordinary SD exports and Safety FB/DB
-exports succeeded in the representative run, and establish useful controls for the scoped guard.
+The frozen read-write candidate was built from `6321a525` and bound to the exact already-open
+standalone project. Both runs completed on the same Portal process. The six public writes ran
+through `vci_write` contract `3.0`. Sixteen audit v2 records matched the canonical response text
+and SHA-256 and recorded confirmation `none`. Apply responses had empty `effects`. Offline
+request-log tests cover the absence of `vci_plan` during apply.
+
+| Check | Independently observed outcome |
+| --- | --- |
+| `create_workspace`, `delete_workspace` | The temporary workspaces were created and removed. An exact shared root failed with `state_changed`. The final workspace inventory matched the baseline. File hashes checked across workspace deletion were unchanged. |
+| `export`, `sync_to_workspace`, `sync_to_project`, `delete_mapping` | A synthetic tag table mapped as `SimaticML`. A project-side constant edit produced `ProjectObjectChanged` and changed the XML bytes after sync. Restoring the original XML produced `WorkspaceFileChanged`. Import returned the mapping to `Equal` and a fresh PLC read recovered the original constant value. Deleting the mapping retained the XML bytes. The table was then removed and read back as absent. |
+| Ordered apply and native refusal | One batch exported an ordinary LAD FB as `SimaticSD` and then deleted its mapping. The subsequent same-name create at a distinct root reported `engineering_rejected` with `EngineeringTargetInvocationException`. The final item skipped, the file remained, and the response carried `partial_write_no_rollback`. |
+| Safety guard | Preview gave the guard advisory for both independently owner-matched OBs. Apply gave a local `worker_operation_failed` leaf refusal for each, with no Siemens exception type, export directory or mapping. Fresh reads succeeded on the same Portal attachment. |
+| Partial export and import prefilter | An explicit `SimaticML` export across seven leaves mapped six, all freshly `Equal`. The remaining leaf reported a native `engineering_rejected`. The subsequent import skipped all six equal mappings, reported no attempted leaf, and preserved their status. |
+
+The candidate left the project open. The saved project file matched its initial SHA-256, and
+Portal still reported unsaved modifications after fixture deletion. The temporary export files
+were retained outside the project as private test evidence.
+
+The candidate checks cover the changed-content `SimaticML` round trip and an ordinary `SimaticSD`
+export. They leave `SCL`, `DB`, `UDT`, `liblink`, changed-side SD synchronization, transaction
+rollback, overwrite behavior and post-import compilation outside this candidate acceptance.
+The earlier native matrix records representative observations for those formats separately.
