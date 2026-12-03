@@ -103,6 +103,7 @@ namespace Siemens.Engineering.HmiUnified.UI.ScreenGroup
 {
     public abstract class HmiScreenGroup : global::Siemens.Engineering.HmiUnified.Common.HmiGroupBase
     {
+        public string Name { get => throw new global::System.NotSupportedException(); set => throw new global::System.NotSupportedException(); }
         public HmiScreenGroupComposition Groups { get => throw new global::System.NotSupportedException(); }
         public global::Siemens.Engineering.HmiUnified.UI.Screens.HmiScreenComposition Screens { get => throw new global::System.NotSupportedException(); }
     }
