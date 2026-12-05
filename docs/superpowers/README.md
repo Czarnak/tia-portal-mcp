@@ -27,6 +27,7 @@ The PR 5 and PR 6 safety-scope reports (2026-09-05/06) qualified token-bound sna
 
 | Date | Document |
 | --- | --- |
+| 2026-12-05 | [PR6 write milestone — 63-operation acceptance matrix, offline evidence and pending native scope](acceptance/reports/2026-12-05-pr6-write-milestone-acceptance.md) |
 | 2026-12-02 | [VCI direct apply — native format probe, scoped V21.0 candidate acceptance and Safety runtime-group OB guard](acceptance/reports/2026-12-02-vci-direct-apply-native-evidence.md) |
 | 2026-12-01 | [HMI direct apply — all nine writes, native rejections, matched benchmark and verified standalone restoration](acceptance/reports/2026-12-01-hmi-direct-apply-live-verification.md) |
 | 2026-11-30 | [Network direct apply — all five writes, matched benchmark and preview control, paired worker traces, verified restoration](acceptance/reports/2026-11-30-network-direct-apply-live-verification.md) |

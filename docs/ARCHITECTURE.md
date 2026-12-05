@@ -645,6 +645,14 @@ Observe `get_project_status`, which also works in read-only. Observing no projec
 after close does not require an expected identity; a supplied expected identity is still checked.
 This does not weaken ordinary project-write binding or make a status read reopen a project.
 
+Full-mode apply admits and dispatches without a descriptive plan. Admission retains early
+destination and archive checks, the source-preservation probe for cross-destination open, and the
+strict dirty-state probe for archive or close without save. The worker keeps the adjacent checks
+before mutation. Open, create and save-as validate the result against the request before publishing
+the new verified binding. Preview and actual read-write calls still describe consequences, and
+read-write repeats the comparison after the client accepts. See
+[ADR-0027](adr/0027-direct-project-lifecycle-apply.md).
+
 Existing file-only ALS inputs route to typed `LocalSessions.Open`; opening verification grounds
 the returned AMC owner, exact attached Portal and generation before acquiring ownership.
 Known same-ALS reuse requires the continuously verified owner/provenance and performs no second
@@ -654,13 +662,14 @@ duplicate-destination preservation. Force never overrides these guards. A retain
 can recover from invalidation without adopting/opening during preview; post-open evidence still
 must match that exact Portal. Uncertain mutation/payload failure retains attempted evidence.
 
-`LifecycleWriteResponse` advertises version `1.0` with the shared envelope plus `phase`, `guards`,
+`LifecycleWriteResponse` advertises version `2.0` with the shared envelope plus `phase`, `guards`,
 `effects`, typed `result`, and typed `verification`. The single outcomes reuse
 `StandaloneToolOutcome<T>` (`status`, `value`, `failure`, `omission`); `result.value` is
 `ProjectLifecycleResultInfo` and `verification.value` is basic `ProjectStatusInfo`, as objects
 rather than escaped JSON. A preview/rejection/mutation failure has no verification outcome.
-`effects` is one typed `LifecycleEffects` object, with resolved source/destination and saving,
-closing, rebinding, existing-target, and archive consequences. Rejections carry top-level
+`effects` is null for full-mode apply and its admission refusals. Descriptive planning can return a
+typed `LifecycleEffects` object with resolved source/destination and saving, closing, rebinding,
+existing-target, and archive consequences. Rejections carry top-level
 `error` and `isError:true`; attempted mutation/verification failures preserve their typed outcomes,
 set `success:false`, and retain `error:null` / `isError:false`. Failed verification cannot erase
 evidence of a successful mutation. Inspect current state before any retry after an unknown outcome.
@@ -912,7 +921,7 @@ or Portal-attachment loss and never opens, retrieves, saves, closes or changes a
 
 `library_write` is an `IWriteDomain` (`LibraryWriteDomain`) on `Safety/Pipeline`. `LibraryWriteCatalog` validates 1-50 flat `LibraryWriteItem`s through `LibraryWriteMethods.Validate`; the 22 closed operations include global-library lifecycle, folders, master copies, eight type operations and two global metadata operations. There are 16 global mutation methods, 14 project mutation methods and two Observe plan methods (32 total); tool discovery remains 9/21/21. `LibrarySelectorRules` shares library, name/GUID type and number/GUID version selectors with `library_read`. The shared run mutates in caller order, stops at the first failure and never rolls back the batch or replays. Contracts remain write `2.0` and read `1.0`.
 
-Three hooks preserve the shared pipeline. `ConfirmsCall(items)` defaults to `ConfirmsEveryCall`, with library calls prompting once only for global-library lifecycle in read-write. `CapabilityOperations(items)` defaults to `[ToolName]`, with library items gated individually as `library_global_*` to `library_write` or `library_project_*` to standalone-only `library_project_write`; any unsupported item refuses the whole call before worker activity. `PlansBeforeApply(items)` defaults to true and returns false for libraries and PLC. Planning still runs for every dry run and prompting call. The hook is safe only for domains without acknowledge guards; other domains keep their existing planning behavior. See [ADR-0016](adr/0016-library-write-staging-and-lifecycle-prompt.md) and [ADR-0017](adr/0017-library-writes-apply-without-planning.md).
+Three hooks preserve the Library behavior in the shared pipeline. `ConfirmsCall(items)` defaults to `ConfirmsEveryCall`, with library calls prompting once only for global-library lifecycle in read-write. `CapabilityOperations(items)` defaults to `[ToolName]`, with library items gated individually as `library_global_*` to `library_write` or `library_project_*` to standalone-only `library_project_write`; any unsupported item refuses the whole call before worker activity. Library opts out of `PlansBeforeApply(items)` and keeps execution checks in its writers. Planning still runs for every dry run and prompting call. See [ADR-0016](adr/0016-library-write-staging-and-lifecycle-prompt.md) and [ADR-0017](adr/0017-library-writes-apply-without-planning.md).
 
 `LibraryWritePlanner` makes one Observe plan call per item only when required. Planned calls can describe targets created earlier with `createdByItem`; a library created/opened/retrieved by a lifecycle item is used in a later prompting call. Unplanned apply returns `effects:[]`: each worker mutation resolves its target and runs tool-owned checks beside its native call, so later items can consume earlier creations. A collision or missing target fails that item after earlier mutations rather than blocking the whole call. `LibraryWriteTargets`, `LibraryWritePlanReader`, `LibraryWriter` and `LibraryTypeWriter` own resolution, preview evidence and mutation.
 
@@ -1526,7 +1535,10 @@ can make root `success` false while execution statuses and verification truth re
 `IWriteDomain<TItem, TEffect, TVerification, TResponse>` supplies validation, target planning, guard
 evaluation, the mutation, verification, and the response shape. Planning runs for previews,
 prompting calls, or a domain whose `PlansBeforeApply(items)` returns true (the default).
-Library and PLC apply opt out; checks run next to current work and responses have no planned effects.
+All current domains opt out of nonprompting apply planning. The full-mode direct path runs
+`PrepareDirectApplyAsync` under the binding lease. Lifecycle uses it for required admission
+checks and policy guard decisions. Other domains use the default empty preparation and check
+each item during execution. Direct preparations supply no planned effects or audit preconditions.
 
 `TrustedWriteVerifier<TItem>` shares the completion/supersedence algorithm for PLC, Network, HMI, VCI and Library.
 `IWriteVerificationPolicy<TItem>` supplies object keys, the read tool, read-back and

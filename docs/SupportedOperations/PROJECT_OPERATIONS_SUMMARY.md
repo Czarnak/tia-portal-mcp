@@ -266,8 +266,9 @@ the plain project status only — it never enumerates history or the extended me
 ## Lifecycle operations
 
 All six lifecycle tools are available in read-write and full; the complete mode counts are
-9/21/21. Read-write requires one confirmation form per actual call; full executes under policy
-without server elicitation. Block guards stop a call in every mode. Ordinary reads never bind,
+9/21/21. Read-write requires one confirmation form per actual call and compares the consequences
+and guards again after acceptance. Full runs the required admission checks and executes directly
+under policy without server elicitation. Block guards stop actual calls in either mode. Ordinary reads never bind,
 switch or open; use `bind_project` for already-open projects and open/create for deliberate opening.
 
 | Tool | Behavior | Main inputs |
@@ -305,14 +306,14 @@ For example, inspect opening a disposable project with:
 {"projectPath":"<absolute .ap21 path>","dryRun":true}
 ```
 
-Apply with the same operation inputs and `dryRun:false` (or omit `dryRun`). Effects name the exact
-source and destination and report whether the source will close, be saved, or stay open. Same-path
+Apply with the same operation inputs and `dryRun:false` (or omit `dryRun`). The descriptive
+effects name the source and destination and report whether the source will close, be saved, or stay open. Same-path
 standalone open is idempotent; an unbound open has no source to close. Same-ALS reuse requires
 continuous verification of the same owner and recorded exact opener provenance; it does not
 reopen or acquire cold provenance, and actual reuse still follows confirmation/audit rules.
 Force-rebinding preserves a UI-owned
 source. A worker-owned modified source that would close is always blocked: save or close it explicitly
-first. Create and save-as refuse an existing destination directory. Archive requires an existing
+first. Create and save-as refuse an existing file or directory at the destination. Archive requires an existing
 output directory outside the source project's folder and descendants.
 
 A worker-owned local session blocks a different open even when clean: only a future explicit
@@ -339,7 +340,7 @@ attempted-operation failures, so inspect state before a new call.
 | `archive_without_save` | Archive with `saveBeforeArchive:false` observes modified project state. | `info` |
 | `archive_discards_restorable_data` | Archive mode is `DiscardRestorableData` or `DiscardRestorableDataAndCompressed`. | `info` |
 | `archive_inside_project_folder` | Archive destination is the project folder or a descendant. | `block` |
-| `target_exists` | Create or save-as destination directory exists. | `block` |
+| `target_exists` | A file or directory already exists at the create or save-as destination. | `block` |
 | `local_session_requires_terminal_operation` | A different open would replace a worker-owned local session, including a clean one. | `block` |
 | `local_session_source_preservation_unproved` | A borrowed local source or duplicate destination cannot be proved preserved. | `block` |
 
@@ -349,6 +350,11 @@ must be `accept` with boolean `confirm:true`. Unsupported capability, decline, c
 transport failure, or acceptance without that boolean denies with `access_denied`. Full satisfies
 acknowledge guards by policy and does not elicit. Block guards and dry runs never prompt. After
 acceptance the server re-resolves targets/effects/guards; changes cannot expand the accepted action.
+
+Full-mode apply reports the required block or acknowledge guards. Descriptive info guards appear
+in previews and read-write planning. Full mode probes source preservation before a
+cross-destination open and requires fresh dirty-state evidence for archive or close without save.
+The worker checks identity adjacent to mutation in both modes.
 
 For an intentional dirty discard, use `{"saveBeforeClose":false}`; confirmation follows the mode.
 The former agent confirmation array is removed. Dry runs report acknowledge guard
@@ -363,12 +369,14 @@ elicitation; full policy confirmation does not establish absence of vendor UI.
 
 ### Structured lifecycle response
 
-All six tools declare a concrete output schema with `tool`, `contractVersion:"1.0"`, `success`,
+All six tools declare a concrete output schema with `tool`, `contractVersion:"2.0"`, `success`,
 `error`, `warnings`, `phase`, `guards`, `effects`, `result`, and `verification`. One canonical
 serialization supplies both MCP text and `structuredContent`. Read objects directly; the old
 `operationResult` and `verification.result` JSON strings are removed.
 
-`phase` is `preview`, `applied`, `blocked`, or `error`. `effects` is one typed object, with
+`phase` is `preview`, `applied`, `blocked`, or `error`. Preview and planned read-write calls
+return a typed `effects` object when descriptive planning succeeds. Actual full-mode calls and
+their admission refusals return `effects:null`. The typed object contains
 `sourceProjectPath`, `destinationProjectPath`, `destinationDirectory`, `sourceStatus`,
 `sourceOpenedByWorker`, `willCloseSource`, `savesSource`, `rebindsToDestination`, `targetExists`,
 `archiveMode`, and `archivePath`. Null members retain unavailable or inapplicable evidence;
@@ -380,6 +388,8 @@ source/destination fields distinguish the current project from a requested copy 
 its value contains basic
 `ProjectStatusInfo`, without enumerating extended metadata. Open/create verify the bound destination;
 save/archive verify the source; save-as verifies its rebound copy; close verifies no open project.
+Open, create and save-as validate the returned destination before publication of a verified binding.
+A typed destination mismatch is an attempted `protocol_error` and skips the verification read.
 Guard `acknowledged` is a boolean for acknowledge guards and explicit null for info/block guards.
 
 Pre-mutation rejection sets `success:false`, top-level `{category,message}` `error`, and MCP

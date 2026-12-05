@@ -12,6 +12,9 @@
 
 MCP server for Siemens SIMATIC TIA Portal V21. It lets MCP clients and AI agents inspect a running TIA Portal project through the Siemens Openness API.
 
+**Use a separate project copy for all agentic work in TIA Portal.** Bind the agent to the copy and
+keep the original project for engineering work.
+
 The current implementation covers project discovery and lifecycle operations, PLC block export/import, tag table reads, guarded PLC software writes, hardware/network discovery, WinCC Unified HMI inspection and guarded tag-table/tag/alarm writes, standalone VCI workspace operations, library inspection and guarded library writes, cross-reference diagnostics, hardware catalog search, guarded network-device provisioning, and compile/check diagnostics.
 
 ## Tools
@@ -115,8 +118,8 @@ read-write when the call includes global-library lifecycle; its content-only cal
 without mutation or a confirmation prompt. In read-write every actual lifecycle call requires one form elicitation
 with explicit acceptance and boolean `confirm:true`, including calls with only info guards or no
 guards. Unsupported clients, decline, cancel, timeout, or transport failure deny with `access_denied`.
-Full mode satisfies acknowledge guards by policy without server elicitation. Block guards stop the
-call in every mode. Confirmation follows the access mode; the old startup switch was removed.
+Full mode runs the lifecycle execution checks and applies directly. It satisfies acknowledge guards
+by policy without server elicitation. Block guards stop actual calls in every mode.
 See the [lifecycle reference](https://github.com/Czarnak/tia-portal-mcp/blob/main/docs/SupportedOperations/PROJECT_OPERATIONS_SUMMARY.md#lifecycle-operations)
 for guards, requests, responses, and recovery.
 
@@ -129,8 +132,10 @@ elicitation. Client permission prompts remain independent.
 Lifecycle uses pinned binding and transition checks;
 open/create can start unbound, save-as binds the resulting copy, and close clears the binding.
 Lifecycle audits every call, including dry runs and refusals, in `writes-yyyy-MM-dd.jsonl` under
-`%LOCALAPPDATA%\TiaMcpServer\audit`; audit v2 records confirmation by `user`, `policy`, or `none`.
-`plc_write`, `network_write`, `hmi_write`, `vci_write` and `library_write` also record one audit v2 per entered call, including previews and denials, with confirmation `none` in read-write and `policy` in full; SDK argument rejection before entry has no write audit. The legacy write audit stream was retired.
+`%LOCALAPPDATA%\TiaMcpServer\audit`. Audit v2 records `client`, `policy`, or `none` as the
+confirmation source. Content writes also record one audit v2 per entered call, including previews
+and denials. Nonprompting apply records `none` in read-write and `policy` in full after admission.
+A read-write Library lifecycle confirmation records the client outcome.
 
 The worker never attaches to the first enumerated TIA Portal or selects the first open project. It
 requires an exact path match or a genuinely sole candidate; multiple possible targets fail with

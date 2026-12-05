@@ -7,6 +7,16 @@ History lives in the ADRs, the acceptance reports and the archive tag; see
 are recorded in the [orchestration ledger](https://github.com/Czarnak/tia-portal-mcp/blob/docs-archive-2026-10-30/docs/superpowers/plans/2026-10-24-workstream-c-followups-orchestration.md).
 An accepted implementation does not establish unexecuted native or plant acceptance.
 
+## Open: PR6 lifecycle and Library live qualification (2026-12-05)
+
+The [PR6 acceptance matrix](superpowers/acceptance/reports/2026-12-05-pr6-write-milestone-acceptance.md)
+records the integrated offline evidence and scopes earlier native evidence to its original candidates.
+Fresh native acceptance requires authorized disposable fixtures and a frozen installed-reference
+candidate. Pending scope is all six lifecycle tools in standalone full and read-write modes,
+authorized local-session open and save if a fixture is available, all 22 Library positives and their
+policy samples, and the paired lifecycle measurements. Keep the existing modified source separate
+from the fixtures and keep new raw captures in the private working area.
+
 ## Open: direct-apply verification follow-ups (2026-12-01)
 
 From the HMI direct-apply review ([ADR-0025](adr/0025-direct-hmi-apply-with-execution-evidence.md),
