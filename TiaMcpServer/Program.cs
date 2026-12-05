@@ -100,9 +100,13 @@ namespace TiaMcpServer
                 sp.GetRequiredService<ILogger<OpennessWorkerClient>>(),
                 requestTimeout: workerTimeout.Timeout,
                 accessPolicy: sp.GetRequiredService<OperationAccessPolicy>()));
+            builder.Services.AddSingleton<IWriteAuditSink>(_ => new JsonlWriteAuditSink());
             builder.Services.AddSingleton(sp => new WriteExecution(
                 new OpennessWriteBindingGate(sp.GetRequiredService<OpennessWorkerClient>()),
-                new JsonlWriteAuditSink(), WriteGuardRegistration.ProductionCatalog(), TimeProvider.System));
+                sp.GetRequiredService<IWriteAuditSink>(), WriteGuardRegistration.ProductionCatalog(), TimeProvider.System));
+            builder.Services.AddSingleton<IWritePreviewInvocation>(sp => new WritePreviewRequests(
+                sp.GetRequiredService<OpennessWorkerClient>(), new WritePreviewStore(TimeProvider.System),
+                sp.GetRequiredService<IWriteAuditSink>(), TimeProvider.System));
             builder.Services.AddSingleton(_ => AuthenticatedCursorProtector.CreateProcessScoped());
             builder.Services.AddSingleton(sp => new HardwarePageCursorCodec(
                 sp.GetRequiredService<AuthenticatedCursorProtector>()));

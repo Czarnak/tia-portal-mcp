@@ -25,6 +25,7 @@ internal sealed class WriteRun<TItem, TEffect, TVerification, TResponse>
     private readonly TimeProvider _time;
     private readonly IWriteBindingStrategy<TItem>? _bindingStrategy;
     private readonly WriteConfirmationContext? _confirmation;
+    private readonly WritePreviewRequests.Invocation? _preview;
     private readonly CancellationToken _cancellationToken;
     private readonly DateTimeOffset _startedAt;
     private readonly long _startTimestamp;
@@ -63,6 +64,7 @@ internal sealed class WriteRun<TItem, TEffect, TVerification, TResponse>
         _time = time;
         _bindingStrategy = bindingStrategy;
         _confirmation = confirmation;
+        _preview = WritePreviewRequests.ForTool(domain.ToolName);
         _cancellationToken = cancellationToken;
         _startedAt = time.GetUtcNow();
         _startTimestamp = time.GetTimestamp();
@@ -105,6 +107,28 @@ internal sealed class WriteRun<TItem, TEffect, TVerification, TResponse>
             return Finish(Failure(WritePhases.Error, rejection));
         }
 
+        if (_preview?.OriginalBinding is { } originalBinding)
+        {
+            _binding = originalBinding;
+            if (!_preview.CanDispatch())
+                return Finish(Failure(WritePhases.Error, WritePreviewRequests.Unavailable));
+
+            // A reference leases the original binding before preparation can ground another project.
+            var referenceLease = await _gate.RunUnderLeaseAsync(originalBinding,
+                () => PrepareAndRunAsync(referenceBinding: originalBinding), _cancellationToken).ConfigureAwait(false);
+            return referenceLease.Success
+                ? referenceLease.Value!
+                : Finish(Failure(WritePhases.Error, referenceLease.Error ?? WritePreviewRequests.Unavailable));
+        }
+
+        return await PrepareAndRunAsync(referenceBinding: null).ConfigureAwait(false);
+    }
+
+    private async Task<CallToolResult> PrepareAndRunAsync(ProjectBindingSnapshot? referenceBinding)
+    {
+        if (referenceBinding is not null && !_preview!.CanDispatch())
+            return Finish(Failure(WritePhases.Error, WritePreviewRequests.Unavailable));
+
         if (_bindingStrategy is not null)
         {
             var prepared = await _bindingStrategy.PrepareAsync(_call, _cancellationToken).ConfigureAwait(false);
@@ -135,6 +159,12 @@ internal sealed class WriteRun<TItem, TEffect, TVerification, TResponse>
             }
         }
 
+        if (referenceBinding is not null
+            && (!referenceBinding.SameBinding(_binding) || !_preview!.CanDispatch()))
+        {
+            return Finish(Failure(WritePhases.Error, WritePreviewRequests.Unavailable));
+        }
+
         if (_binding.IsVerified && _binding.Context is { } projectContext)
         {
             foreach (var operation in _domain.CapabilityOperations(Items))
@@ -149,6 +179,9 @@ internal sealed class WriteRun<TItem, TEffect, TVerification, TResponse>
         }
 
         _cancellationToken.ThrowIfCancellationRequested();
+        if (referenceBinding is not null)
+            return await RunLeasedAndFinishAsync().ConfigureAwait(false);
+
         var lease = await _gate.RunUnderLeaseAsync(_binding, RunLeasedAndFinishAsync, _cancellationToken).ConfigureAwait(false);
         return lease.Success
             ? lease.Value!
@@ -205,6 +238,8 @@ internal sealed class WriteRun<TItem, TEffect, TVerification, TResponse>
     {
         try
         {
+            if (_call.DryRun)
+                _preview?.CapturePreviewContext(_binding);
             return Finish(await RunLeasedAsync().ConfigureAwait(false));
         }
         catch (Exception ex) when (!_audited)
@@ -435,6 +470,7 @@ internal sealed class WriteRun<TItem, TEffect, TVerification, TResponse>
         _mutated[index] = true;
         var result = await _domain.MutateAsync(item).ConfigureAwait(false);
         _mutationEvidence[index] = _domain.MayHaveMutated(item, result);
+        _preview?.ObserveResult(result, _mutationEvidence[index]);
         return WithEngineeringError(_domain.Project(item, result), result);
     }
 
@@ -534,14 +570,46 @@ internal sealed class WriteRun<TItem, TEffect, TVerification, TResponse>
             .Select(pair => new WriteEffect<TEffect>(pair.item.OperationId, pair.plan!.Effect!))
             .ToArray();
 
-    /// <summary>Composes the response once, audits it, and returns the same text as the tool result.</summary>
+    /// <summary>Audits the exact canonical document returned to the caller.</summary>
     private CallToolResult Finish(WriteReport<TEffect, TVerification> report)
     {
-        var text = CanonicalJson.Serialize(_domain.Compose(report));
+        _preview?.RecordOutcome(report.Success,
+            _auditConfirmation.By == "client" && _auditConfirmation.Outcome is
+                UserConfirmationOutcomes.Declined or UserConfirmationOutcomes.Cancelled or UserConfirmationOutcomes.Unconfirmed);
+        var text = ComposeResponse(report);
         _audit.Append(BuildAuditRecord(report, text));
         _audited = true;
         var isError = report.Phase is WritePhases.Error or WritePhases.Blocked;
         return StructuredToolResult.CreateCanonical(text, isError);
+    }
+
+    private string ComposeResponse(WriteReport<TEffect, TVerification> report)
+    {
+        if (report is { Phase: WritePhases.Preview, Success: true }
+            && !report.Guards.Any(guard => guard.Severity == WriteGuardSeverities.Block)
+            && _preview?.TryReserve() is { } reservation)
+        {
+            try
+            {
+                var response = _domain.Compose(report with { PreviewId = reservation.Id });
+                if (response is IWritePreviewResponse { HasRequiredPreviewEvidence: true } previewResponse
+                    && previewResponse.PreviewId == reservation.Id)
+                {
+                    var text = CanonicalJson.Serialize(response);
+                    if (text.Length <= StructuredOperationBatchPayloadBudget.MaxDocumentChars
+                        && _preview.TryPublish(reservation))
+                    {
+                        return text;
+                    }
+                }
+            }
+            finally
+            {
+                _preview.Release(reservation);
+            }
+        }
+
+        return CanonicalJson.Serialize(_domain.Compose(report));
     }
 
     /// <summary>
@@ -595,7 +663,10 @@ internal sealed class WriteRun<TItem, TEffect, TVerification, TResponse>
             "sha256:" + ContentHashRules.Sha256Hex(text),
             report.Guards.Select(AuditGuard).ToArray(),
             Items.Select(AuditItem).ToArray(),
-            ElapsedMs(_startTimestamp));
+            ElapsedMs(_startTimestamp))
+        {
+            PreviewReference = _preview?.AuditReference
+        };
 
     /// <summary>Preserves accepted live acknowledgements even if a later stage throws.</summary>
     private WriteAuditGuard AuditGuard(WriteGuardReport guard)

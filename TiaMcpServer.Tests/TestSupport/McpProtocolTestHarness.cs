@@ -158,9 +158,13 @@ internal sealed class McpProtocolTestHarness : IAsyncDisposable
         collection.AddSingleton(accessPolicy);
         collection.AddSingleton(workerClient);
         collection.AddSingleton(new TiaMcpServer.Vci.VciBreadcrumbLocation(Path.Combine(Path.GetTempPath(), "vci-test-" + Guid.NewGuid().ToString("N") + ".json")));
+        collection.AddSingleton<IWriteAuditSink>(_ => new JsonlWriteAuditSink(auditDirectory));
         collection.AddSingleton(sp => new WriteExecution(
             new OpennessWriteBindingGate(sp.GetRequiredService<OpennessWorkerClient>()),
-            new JsonlWriteAuditSink(auditDirectory), WriteGuardRegistration.ProductionCatalog(), TimeProvider.System));
+            sp.GetRequiredService<IWriteAuditSink>(), WriteGuardRegistration.ProductionCatalog(), TimeProvider.System));
+        collection.AddSingleton<IWritePreviewInvocation>(sp => new WritePreviewRequests(
+            sp.GetRequiredService<OpennessWorkerClient>(), new WritePreviewStore(TimeProvider.System),
+            sp.GetRequiredService<IWriteAuditSink>(), TimeProvider.System));
         collection.AddSingleton(_ => AuthenticatedCursorProtector.CreateProcessScoped());
         collection.AddSingleton(sp => new HardwarePageCursorCodec(
             sp.GetRequiredService<AuthenticatedCursorProtector>()));
