@@ -1,9 +1,9 @@
 # PR6 write milestone acceptance
 
-The matrix covers 63 operations across 11 tools. It distinguishes PR6 offline contract evidence from
-prior V21 candidate observations. Live qualification of the PR6 artifacts is unexecuted, pending
-authorization and confirmation of disposable fixtures and destinations. No Portal operation,
-source-project observation, artifact comparison, or fixture restoration was performed for this report.
+The matrix covers 63 operations across 11 tools. On authorized disposable fixtures, the frozen
+PR6 candidate passed all six standalone lifecycle tools in each writable mode, the recorded
+local-session cases, and all 22 Library writes in full mode. The report distinguishes these
+scoped live observations from PR6 offline evidence and earlier candidate observations.
 
 ## Candidate and catalog checks
 
@@ -41,7 +41,7 @@ source-project observation, artifact comparison, or fixture restoration was perf
 - `dotnet test TiaMcpServer.Tests --no-build --filter 'Category!=Packaging'` passed 9,852 tests
   with zero failures or skips. The repository documentation verifier and `git diff --check`
   passed. The host assembly and deployed worker executable were hashed for the offline stub
-  build. The installed-reference artifact freeze belongs to the pending live run.
+  build. The standalone run used the separate installed-reference freeze documented below.
 
 ### Reading the matrix
 
@@ -114,6 +114,51 @@ Prior candidate references are [standalone lifecycle `3bb504b4`](2026-10-03-life
 | `save_project_as` | `save_project_as` | Bound standalone, one confirmation | Requires `rebind:true`. Occupied target blocks. Outside-directory success is rejected before adopting the returned binding. | Fresh owner matches the accepted actual copy within the requested directory. | `3bb504b4` save-as row, verified copy binding. |
 | `archive_project` | `archive_project` | Bound standalone, one confirmation | Normalize path/mode and protect the source tree through `ArchiveDirectoryGuard`. Strict dirty-state probe only without save first. Worker rechecks containment before Save and owner again before Archive. | Typed archive result and same open owner. Archive bytes are independent evidence. | `3bb504b4` archive row, clean compressed archive with data discard. |
 | `close_project` | `close_project` | Bound standalone, one confirmation | No-save branch verifies dirty state and acknowledges `discards_unsaved_changes` by policy in full. Unknown state fails closed. Adjacent checks precede Close, including a new identity check after any Save. | Fresh status confirms the owner is closed and no project is bound. | `3bb504b4` close row, clean and dirty discard. |
+
+### PR6 live standalone lifecycle
+
+The candidate was frozen at `723f2a00`, a documentation-only change after the offline implementation
+commit. The product stdio host and adjacent worker were built with installed V21 Openness
+`2100.0.121.1` (assembly `21.0.0.0`). The running V21 Portal executable also reported
+`2100.0.121.1`. The SHA-256 values were
+`97f720ea6106f97035add7830b914b48d8c8d0051183ce6f218cfd2c16f9e077` for the host DLL and
+`e70880da1e3c23c87aa244f64b7fdf3d1c7d69b0a4ede64f8709cb69f228e526` for the worker executable.
+The initial named disposable project was clean and used as a SaveAs source. Project changes and
+marker checks used the isolated scratch Portal, the resulting two-PLC project copies, and projects
+created at unused destinations. Reads checked the exact authorized PID and owner before dispatch,
+including the retained Portal attachment with no project before unbound opens and creates.
+
+| Mode | Functional cases | Audit and form checks |
+| --- | --- | --- |
+| Full | 17 successful applies across all six tools, six previews, four blocks | Zero MCP forms. Applies recorded `policy/not_requested`. Previews and blocks recorded `none/not_requested`. |
+| Read-write | Eight successful applies across all six tools and one declined save | Exactly one MCP form per call. The harness answered eight with `accept` and boolean `confirm:true`, and one with `decline`. Audit recorded `client/confirmed` or `client/declined` respectively. |
+
+All 36 receipts used contract `2.0` and had exactly one corresponding audit v2 record. The
+delivered text matched both the structured result and the audit text, and its freshly computed
+UTF-8 SHA-256 matched the audit hash. Every full apply and block had `effects:null`. The six
+previews and read-write confirmation cases retained descriptive effects. Successful applies had
+typed success and runtime verification. Blocked attempts had skipped audit items. Offline tests
+establish the fresh post-acceptance comparison and its refusal on drift.
+
+The sanitized case IDs below use S for setup, F and T for the two full-mode sequences, and R for
+the read-write sequence.
+
+| Operation | Full and read-write live cases | Fresh observation |
+| --- | --- | --- |
+| `open_project` | F18, F35, F44, T33, R10, R41 | Same-path open preserved dirty state. Unbound open on the retained scratch Portal and clean cross-project rebind reached the requested owner. A dirty worker-owned cross-project open hit `discards_unsaved_source_changes` and left the source marker present. Read-write same-path and unbound opens were accepted. |
+| `create_project` | T39, T41, T45, R34 | The full preview and both applies started with a proved empty attachment. Successful paths existed in the intended directories and fresh status matched. The occupied-directory attempt blocked with `target_exists`. |
+| `save_project` | F25, F37, R17, R23 | Full save made the copy clean and the saved marker survived reopen. Declining read-write save returned `access_denied` and left its copy dirty with the marker present. Accepted save made that copy clean. |
+| `save_project_as` | S10, F04, F08, R06 | Both modes rebound to the actual new copy path and confirmed it with independent status. The occupied directory blocked full apply with `target_exists`. |
+| `archive_project` | T10, T13, T17, R27 | Full compressed archive with and without save first and accepted read-write compressed archive produced separate nonempty `.zap21` files. Every archive source was already clean and remained bound. The contained-output request hit `archive_inside_project_folder` and produced no file. |
+| `close_project` | F49, F52, T25, T28, R31, R38 | Dirty no-save close acknowledged `discards_unsaved_changes` with audit satisfaction by policy. Reopen found the discarded marker absent and the earlier saved marker present. Save-before-close made a different dirty marker persist across reopen. Independent inventory verified closed cases with a retained empty attachment. |
+
+Additional full-mode controls blocked create and save-as on a preexisting file, preserving its
+bytes. A forced open from a clean borrowed source reached native `Open` and returned
+`worker_operation_failed` because another project was open. Fresh status and saved-file metadata
+showed the borrowed source remained in place and clean. Native archive without save on a dirty
+copy also returned `worker_operation_failed`. Fresh status and a tag-table read confirmed the
+marker remained dirty and no archive file was created. Archive restoration and dirty
+borrowed-source replacement remain outside the exercised scope. Prompting drift is covered offline.
 
 ## Library (22)
 
@@ -304,22 +349,118 @@ The prior candidate is [VCI `6321a525`](2026-12-02-vci-direct-apply-native-evide
 | `vci_write` | `sync_to_project` | Standalone, none | Fresh status and import prefilter before one transaction. Typed failure retains available leaf evidence. Separate compile after import. | `6321a525` changed-content SimaticML round trip and equal-leaf import prefilter. |
 | `vci_write` | `delete_mapping` | Standalone, none | Exact workspace and mapped leaf scope. Mapping removal retains workspace file bytes. | `6321a525` round trip and Ordered apply and native refusal, unmapped files retained. |
 
-## Pending PR6 native qualification
+## PR6 live Library cases
 
-- **Lifecycle.** All six full applies, all six accepted read-write calls, all six previews, a
-  declined confirmation and the ownership, destination and dirty-state controls still need the exact
-  authorized disposable standalone fixture. Same-ALS reuse, verified AMC21 binding and local Save
-  need a separately authorized local-session fixture. Use an isolated Portal whose empty attachment
-  or current owner can be proved before dispatch. The existing modified source stays untouched.
-- **Library.** All 22 full-mode positive cases, content-only and mixed confirmation samples,
-  declined confirmation and independent read-back require owned user global libraries, a disposable
-  standalone PLC copy and unused destinations. Forced close failure, extreme version components,
-  mode changes, non-user libraries, certain master-copy selectors and Portal loss lack PR6 native
-  evidence. An earlier historical refusal does not establish a general native guard.
+All 22 operations completed through the installed-reference candidate in full mode. The cases
+used newly created user libraries and a generated standalone copy with two PLCs. Content
+mutations used synthetic objects. Each write had one matching canonical audit v2 record and
+zero MCP forms. Independent inspections used exact returned library, type, version, and PLC
+identities.
+
+| Case | Library operation | Independent observation |
+| --- | --- | --- |
+| L01 | `create_global` | Exact new user-library file and creation author observed. |
+| L02 | `create_folder` | The requested folder appeared in the exact composition. |
+| L03 | `set_languages` | Activation and editing-language change read back. Repeating the request activated no additional language. |
+| L04 | `set_comments` | Exact comment text, clearing, and restoration read back. |
+| L05 | `save_global` | Library became clean. Saved folder and comment survived reopen. |
+| L06 | `archive_global` | Nonempty new archive, with contents independently checked through retrieval. |
+| L07 | `close_global` | Discard closed the handle. The unsaved marker was absent on reopen. |
+| L08 | `open_global` | Exact original library reopened editable with the saved marker. |
+| L09 | `retrieve_global` | Distinct retrieved library retained the saved folder and comment. The original handle stayed open. |
+| L10 | `delete_folder` | A disposable nonempty folder disappeared and a sibling remained. |
+| L11 | `create_master_copy` | Copy in the project library and preserved source block read back. |
+| L12 | `copy_master_copy` | Destination global copy appeared and the project copy remained. |
+| L13 | `instantiate_master_copy` | A plain block appeared on the second PLC. Occupied placement was refused and its content remained the same. |
+| L14 | `delete_master_copy` | The selected global copy disappeared. Its project counterpart and placed block remained. |
+| L15 | `create_type` | The project type, in-work version, and linked instance were observed. |
+| L16 | `release_type_version` | Fresh version inventory showed the committed version and default. |
+| L17 | `synchronize_type` | The global version appeared and the project version remained. |
+| L18 | `delete_type_version` | The sole unused global version and its containing type disappeared. The project version remained. |
+| L19 | `create_type_version` | A new in-work version and its test instance were observed. Separate compile and export found the edited interface marker. |
+| L20 | `set_default_type_version` | Fresh version inventory showed a different exact committed default. |
+| L21 | `instantiate_type_version` | A compiled and exported instance on the second PLC contained the selected released marker. |
+| L22 | `delete_type` | The exact unused global type was absent. Its project type, versions, and PLC instance remained readable. |
+
+For L19 the linked export served a `.s7dcl` bundle without an XML document. The test edited
+the retained authoritative XML extracted from the same synthetic LAD block before conversion
+and supplied the SHA-256 of the freshly exported whole linked bundle as `expectedContentHash`.
+The receipt, independent version observation and test instance qualified that supported input
+pair. Native release returned a committed version GUID distinct from its in-work GUID, so
+subsequent selectors used the freshly observed committed GUID.
+
+The read-write content-only comment produced zero forms and audit `none/not_requested`.
+An accepted mixed batch saved one already-open user library, archived another clean one, and
+changed its comment with one form and `client/confirmed`. Independent status, archive bytes, and
+comment read-back confirmed the effects. Declining a later close produced one form, audit
+`client/declined`, and the same open handle, dirty state, and comments.
+
+## Installed-artifact measurements
+
+The Release baseline from `cc60592c` and candidate from `723f2a00` were built with the same
+installed references and run against the same clean generated standalone copy. Each scenario
+had one excluded warm-up per artifact and three serialized measured pairs, alternating which
+artifact ran first. Every sample had a fresh binding and clean-state check outside the timed call.
+Archive used distinct unused names of the same length and nonempty output was observed after
+each call. Prompted save used the same deterministic client response in both artifacts.
+
+| Tool call | Baseline samples (ms) | Candidate samples (ms) | Baseline → candidate median (ms) | Canonical response bytes |
+| --- | --- | --- | --- | --- |
+| Full clean save | 104.2, 88.6, 89.2 | 59.9, 58.6, 60.2 | 89.2 → 59.9 | 1,959 → 1,213 |
+| Full same-path open | 111.6, 129.4, 191.6 | 102.2, 85.5, 142.2 | 129.4 → 102.2 | 2,085 → 1,213 |
+| Full clean archive without save | 4,467.2, 4,497.5, 3,873.4 | 4,214.4, 4,186.5, 4,146.6 | 4,467.2 → 4,186.5 | 2,085 → 1,219 |
+| Read-write accepted clean save | 149.4, 130.0, 131.3 | 106.6, 147.5, 181.3 | 131.3 → 147.5 | 1,959 → 1,959 |
+
+Elapsed time covers the whole MCP call, including required preparation, form response where
+applicable, and verification. Sizes are exact UTF-8 bytes of the canonical text. The small
+sample and the spread of the archive and prompted controls limit interpretation of timing
+differences.
+
+The separate `Pr6TimingWorkerTraceTests` passed four cases against each source snapshot with
+FakeWorker. The per-call traces exclude binding and independent observation. Full clean save
+and full same-path open each went from three worker requests to two by removing
+`probe_project_status_for_lifecycle`. Full clean no-save archive retained one probe, the mutation,
+and `get_basic_project_status` (three requests). Accepted read-write save retained two probes,
+the mutation, and verification (four requests), with the MCP form between the probes. The
+counts describe the tested FakeWorker calls. The live comparison captures elapsed time and
+response size separately.
+
+## PR6 live local-session cases
+
+The full-mode opener used the authorized file-only ALS21 after confirming the retained Portal
+attachment was empty. The returned and independently observed engineering owner was AMC21,
+with the exact ALS21 provenance and worker ownership. Same-ALS reuse retained this owner.
+Full-mode local Save verified the same clean owner. A separate read-write client adopted the
+exact AMC21 owner and saved it after one accepted form. The form identified the local save
+and explicitly said it would not check in to the Project Server. The run issued no Project
+Server update or check-in call.
+
+A full-mode attempt to force-open a different standalone copy from the worker-owned local
+session was blocked by `local_session_requires_terminal_operation`. The bound local owner
+remained clean and kept its provenance. Once the qualification clients detached, a fresh
+read-only observation still found the disposable local owner open and clean. Native ALS
+open and same-container reuse were exercised in full mode. Local Save was exercised in
+both writable modes.
+
+## Fixture end state
+
+The named standalone project was observed clean before the first SaveAs. Its file length
+and modification time matched the pre-run values. The open file could not be hashed before
+SaveAs, so there is no before/after digest claim for that project. The named Library fixture
+and the ALS21 container file kept their original SHA-256 values. Project markers and generated
+Library objects were confined to the authorized scratch copies. The generated user libraries
+were explicitly closed and their closed state was checked. The disposable local session stayed
+open and clean. The separate protected source project received no calls and its in-memory
+state was outside the observation scope.
+
+## Remaining native evidence
+
+- **Lifecycle limits.** Archive restoration, dirty borrowed-source replacement, and an accepted
+  read-write ALS opener remain outside this run. The same-container and local-save evidence
+  covers the specific authorized local owner on the installed V21 build.
+- **Library limits.** Forced close failure, extreme version components, mode changes, non-user
+  libraries, certain master-copy selectors, and Portal loss were outside this live run.
 - **Other write domains.** The listed PLC, Network, HMI and VCI cases retain their prior candidate
   scope. Local HMI acceptance, Network compilation/fatal paths, untested PLC combinations and
   wider VCI formats/import failure/restoration remain subject to the limits in the linked reports.
   PR6 does not claim another execution of those fixtures.
-- **Installed-artifact measurement.** Ordinary save, same-path open, a required-probe path and
-  prompted save still need matched baseline/candidate measurements with the same fixture state and
-  serialized warm-up and reset. No PR6 native wall time or response-size comparison is recorded.
