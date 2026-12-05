@@ -22,7 +22,7 @@ public interface IWriteDomain<TItem, TEffect, TVerification, TResponse>
 
     bool ConfirmsCall(IReadOnlyList<TItem> items) => ConfirmsEveryCall;
 
-    /// <summary>Opting out is safe only for domains without acknowledge guards; previews and prompting calls still plan.</summary>
+    /// <summary>Previews and prompting calls still plan. Full direct apply evaluates guards from explicit preparation.</summary>
     bool PlansBeforeApply(IReadOnlyList<TItem> items) => true;
 
     IEnumerable<string> CapabilityOperations(IReadOnlyList<TItem> items) => new[] { ToolName };
@@ -34,6 +34,11 @@ public interface IWriteDomain<TItem, TEffect, TVerification, TResponse>
 
     /// <summary>Validates the entire call against the pinned binding before planning or execution.</summary>
     WriteToolError? ValidateBound(IReadOnlyList<TItem> items, ProjectBindingSnapshot binding) => null;
+
+    /// <summary>Checks full-mode direct admission under the pinned lease without building a descriptive plan.</summary>
+    Task<DirectApplyPreparation> PrepareDirectApplyAsync(
+        IReadOnlyList<TItem> items, ProjectBindingSnapshot binding, CancellationToken cancellationToken)
+        => Task.FromResult(DirectApplyPreparation.Ready);
 
     /// <summary>Resolves every item against fresh state; one plan per item, in order.</summary>
     Task<WritePlan<TEffect>> PlanAsync(IReadOnlyList<TItem> items);
@@ -62,4 +67,9 @@ public interface IWriteDomain<TItem, TEffect, TVerification, TResponse>
     bool VerificationSucceeded(TVerification? verification) => true;
 
     TResponse Compose(WriteReport<TEffect, TVerification> report);
+}
+
+public sealed record DirectApplyPreparation(WriteToolError? Error, IReadOnlyList<FiredGuard> Guards)
+{
+    public static DirectApplyPreparation Ready { get; } = new(null, Array.Empty<FiredGuard>());
 }

@@ -18,15 +18,17 @@ namespace TiaMcpServer.Tests.Plc;
 public sealed class PlcDirectApplyTests
 {
     public static IEnumerable<object[]> Operations()
-        => PlcOperationCatalog.WriteOperationNames.Select(operation => new object[] { operation });
+        => from operation in PlcOperationCatalog.WriteOperationNames
+           from mode in new[] { McpAccessMode.ReadWrite, McpAccessMode.Full }
+           select new object[] { operation, mode };
 
     [Theory]
     [MemberData(nameof(Operations))]
-    public async Task EveryWriteOperation_AppliesWithoutDescriptivePlanning(string operation)
+    public async Task EveryWriteOperation_AppliesWithoutDescriptivePlanning(string operation, McpAccessMode mode)
     {
         using var audit = new TempAuditDirectory();
         using var requests = new FakeWorkerRequestLog(audit.Path);
-        using var fixture = await PlcGuardedWriteFixture.CreateAsync(audit, "plc-write-roundtrip");
+        using var fixture = await PlcGuardedWriteFixture.CreateAsync(audit, "plc-write-roundtrip", mode);
         var request = await RequestAsync(fixture, operation);
         var auditCount = NetworkGuardedWriteMcpTests.AuditLines(audit.Path).Count();
         var before = requests.Methods().Length;

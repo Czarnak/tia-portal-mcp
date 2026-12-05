@@ -322,13 +322,18 @@ public sealed class ProjectLifecyclePreviewSafetyTests
     public async Task OpenProject_ModifiedWorkerOwnedSource_PolicyCannotBypassHardBlock()
     {
         using var fixture = new Fixture();
+        using var requests = new FakeWorkerRequestLog(fixture.Root);
         await fixture.Bind();
+        var before = requests.Methods().Length;
 
         var result = await ProjectWriteTools.OpenProject(fixture.Client, fixture.Execution,
             fixture.Physical(@"C:\Lifecycle\B-modified.ap21"), forceRebind: true);
 
         LifecycleTestCalls.Rejected(result, WorkerFailureCategories.GuardBlocked);
-        LifecycleTestCalls.Phase(CanonicalToolDocument.Read(result), "blocked");
+        var document = CanonicalToolDocument.Read(result);
+        LifecycleTestCalls.Phase(document, "blocked");
+        Assert.Equal(JsonValueKind.Null, document.GetProperty("effects").ValueKind);
+        Assert.Equal(new[] { "probe_open_project_rebind" }, requests.Methods().Skip(before));
         await AssertNoOpenProjectCallsAsync(fixture.Client, fixture.Source);
     }
 
@@ -354,13 +359,18 @@ public sealed class ProjectLifecyclePreviewSafetyTests
     public async Task OpenProject_ModifiedUiOwnedSource_RemainsOpenWhenDestinationIsBound()
     {
         using var fixture = new Fixture();
+        using var requests = new FakeWorkerRequestLog(fixture.Root);
         await fixture.Bind();
+        var before = requests.Methods().Length;
         const string destination = @"C:\Lifecycle\B-ui-owned.ap21";
 
         var result = await fixture.Open(destination, dryRun: false);
         var document = CanonicalToolDocument.Read(result);
         LifecycleTestCalls.Succeeded(document);
-        Assert.False(document.GetProperty("effects").GetProperty("willCloseSource").GetBoolean());
+        Assert.Equal(JsonValueKind.Null, document.GetProperty("effects").ValueKind);
+        Assert.Empty(document.GetProperty("guards").EnumerateArray());
+        Assert.Equal(new[] { "probe_open_project_rebind", "open_project", "get_basic_project_status" },
+            requests.Methods().Skip(before));
         Assert.Equal(fixture.Physical(destination), fixture.Binding.CaptureSnapshot().ProjectPath);
     }
 
@@ -369,13 +379,16 @@ public sealed class ProjectLifecyclePreviewSafetyTests
     {
         const string source = @"C:\FakeWorker\guarded-lifecycle-modified.ap21";
         using var fixture = new Fixture();
+        using var requests = new FakeWorkerRequestLog(fixture.Root);
         await fixture.Bind(source);
+        var before = requests.Methods().Length;
 
         var result = await fixture.Open(source, forceRebind: false, dryRun: false);
         var document = CanonicalToolDocument.Read(result);
         LifecycleTestCalls.Succeeded(document);
-        Assert.True(document.GetProperty("effects").GetProperty("sourceStatus").GetProperty("isModified").GetBoolean());
-        Assert.False(document.GetProperty("effects").GetProperty("willCloseSource").GetBoolean());
+        Assert.Equal(JsonValueKind.Null, document.GetProperty("effects").ValueKind);
+        Assert.True(document.GetProperty("verification").GetProperty("value").GetProperty("isModified").GetBoolean());
+        Assert.Equal(new[] { "open_project", "get_basic_project_status" }, requests.Methods().Skip(before));
         Assert.Equal(fixture.Source, fixture.Binding.CaptureSnapshot().ProjectPath);
     }
 

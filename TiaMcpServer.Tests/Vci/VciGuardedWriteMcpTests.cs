@@ -278,6 +278,8 @@ public class VciGuardedWriteMcpTests
         using var audit = new TempAuditDirectory(); Directory.CreateDirectory(audit.Path);
         using var log = new FakeWorkerRequestLog(audit.Path);
         await using var h = await McpProtocolTestHarness.StartProductionSurfaceAsync(mode, audit.Path, "vci-write-roundtrip");
+        Assert.True(h.WorkerClient.BindingSnapshot.IsVerified);
+        var beforeWrite = log.Methods().Length;
         var items = new[]
         {
             Item("create_workspace", "a", "NewWorkspace", Path.Combine(audit.Path, "workspace")),
@@ -293,7 +295,7 @@ public class VciGuardedWriteMcpTests
         Assert.Empty(root.GetProperty("guards").EnumerateArray());
         Assert.Empty(root.GetProperty("warnings").EnumerateArray());
         Assert.Equal(["vci_create_workspace", "vci_export", "vci_sync_to_workspace", "vci_sync_to_project", "vci_delete_mapping", "vci_delete_workspace"],
-            log.Methods().Where(method => method.StartsWith("vci_")));
+            log.Methods().Skip(beforeWrite));
         var batch = root.GetProperty("batch").GetProperty("operations");
         Assert.Equal(2, batch[2].GetProperty("result").GetProperty("skipped").GetProperty("equal").GetInt32());
         Assert.Equal(2, batch[4].GetProperty("result").GetProperty("succeeded").GetInt32());

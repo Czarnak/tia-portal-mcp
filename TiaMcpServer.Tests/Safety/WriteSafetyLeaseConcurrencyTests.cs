@@ -14,8 +14,10 @@ namespace TiaMcpServer.Tests.Safety;
 [Collection(RealWorkerProcessCollection.Name)]
 public sealed class WriteSafetyLeaseConcurrencyTests
 {
-    [Fact]
-    public async Task ConcurrentLifecycleCalls_SecondPlansFromTheFirstVerifiedStateInsideTheLease()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ConcurrentLifecycleCalls_SecondObservesTheFirstVerifiedStateInsideTheLease(bool preview)
     {
         var tempDirectory = Path.Combine(
             Path.GetTempPath(),
@@ -49,8 +51,8 @@ public sealed class WriteSafetyLeaseConcurrencyTests
 
             var execution = LifecycleTestCalls.Execution(client, audit);
 
-            // Enqueue two calls behind the shared lease. The whole first call must plan,
-            // mutate, verify, and audit before the second call observes its resulting state.
+            // Enqueue two calls behind the shared lease. The whole first call must mutate,
+            // verify, and audit before the second call observes its resulting state.
             var blockerEntered = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
             var releaseBlocker = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
             var blocker = client.ExecuteWithPinnedBindingAsync(
@@ -64,30 +66,26 @@ public sealed class WriteSafetyLeaseConcurrencyTests
             await blockerEntered.Task.WaitAsync(TimeSpan.FromSeconds(5));
 
             var firstApply = ProjectWriteTools.SaveProject(client, execution);
-            var secondApply = ProjectWriteTools.SaveProject(client, execution);
+            var secondCall = ProjectWriteTools.SaveProject(client, execution, dryRun: preview);
 
             releaseBlocker.TrySetResult(true);
             var blockerResult = await blocker.WaitAsync(TimeSpan.FromSeconds(5));
             Assert.True(blockerResult.Success);
 
             var firstResult = await firstApply.WaitAsync(TimeSpan.FromSeconds(10));
-            var secondResult = await secondApply.WaitAsync(TimeSpan.FromSeconds(10));
+            var secondResult = await secondCall.WaitAsync(TimeSpan.FromSeconds(10));
             var first = CanonicalToolDocument.Read(firstResult);
             var second = CanonicalToolDocument.Read(secondResult);
             LifecycleTestCalls.Succeeded(first);
             LifecycleTestCalls.Succeeded(second);
+            LifecycleTestCalls.Phase(second, preview ? "preview" : "applied");
 
             var events = await File.ReadAllLinesAsync(mutationLogPath);
-            var firstSave = Array.IndexOf(events, "save:1");
-            var firstVerify = Array.IndexOf(events, "verify:1");
-            var secondSave = Array.IndexOf(events, "save:2");
-            var secondVerify = Array.IndexOf(events, "verify:2");
-            Assert.True(firstSave >= 0 && firstVerify > firstSave);
-            Assert.True(secondSave > firstVerify && secondVerify > secondSave,
-                "The first call's mutation and verification must finish before the second call mutates.");
-            Assert.DoesNotContain(events.Take(firstVerify), entry => entry == "probe:1");
-            Assert.Contains(events.Skip(firstVerify + 1).Take(secondSave - firstVerify - 1),
-                entry => entry == "probe:1");
+            Assert.Equal(preview
+                ? new[] { "save:1", "verify:1", "probe:1" }
+                : new[] { "save:1", "verify:1", "save:2", "verify:2" }, events);
+            if (preview)
+                Assert.False(second.GetProperty("effects").GetProperty("sourceStatus").GetProperty("isModified").GetBoolean());
             Assert.Equal(2, LifecycleTestCalls.AuditCount(audit));
         }
         finally

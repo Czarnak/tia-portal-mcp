@@ -152,8 +152,10 @@ public sealed class LocalSessionCapabilityTests
         Assert.DoesNotContain("save_project", log.Methods().Skip(before));
     }
 
-    [Fact]
-    public async Task ReadWriteLocalSave_ConfirmsLocalSessionSaveAndVerifiesSameOwner()
+    [Theory]
+    [InlineData(McpAccessMode.ReadWrite)]
+    [InlineData(McpAccessMode.Full)]
+    public async Task LocalSave_ConfirmsByModeAndVerifiesSameOwner(McpAccessMode mode)
     {
         using var portals = new FakeWorkerPortals(new FakeWorkerPortals.Entry(42, Amc));
         using var ui = new FakeWorkerUiOpenProject(Amc);
@@ -178,22 +180,34 @@ public sealed class LocalSessionCapabilityTests
             }
         };
         await using var harness = await McpProtocolTestHarness.StartProductionSurfaceAsync(
-            McpAccessMode.ReadWrite, audit.Path, clientOptions: options);
+            mode, audit.Path, clientOptions: options);
         var bound = await harness.Client.CallToolAsync("bind_project", new Dictionary<string, object?> { ["projectPath"] = Amc });
         Assert.True(bound.StructuredContent!.Value.GetProperty("success").GetBoolean(), bound.StructuredContent!.Value.GetRawText());
+        var bindingBefore = harness.WorkerClient.BindingSnapshot;
+        var traceStart = log.Methods().Length;
 
         var result = await harness.Client.CallToolAsync("save_project", new Dictionary<string, object?>());
         var document = result.StructuredContent!.Value;
         Assert.True(document.GetProperty("success").GetBoolean(), document.GetRawText());
         Assert.Equal("applied", document.GetProperty("phase").GetString());
-        var prompt = Assert.Single(prompts);
-        Assert.Contains("local session", prompt, StringComparison.Ordinal);
-        Assert.Contains("does not check in", prompt, StringComparison.Ordinal);
-        Assert.Equal(1, log.Methods().Count(method => method == "save_project"));
+        if (mode == McpAccessMode.ReadWrite)
+        {
+            var prompt = Assert.Single(prompts);
+            Assert.Contains("local session", prompt, StringComparison.Ordinal);
+            Assert.Contains("does not check in", prompt, StringComparison.Ordinal);
+            Assert.Equal(new[] { "probe_project_status_for_lifecycle", "probe_project_status_for_lifecycle",
+                "save_project", "get_basic_project_status" }, log.Methods().Skip(traceStart));
+        }
+        else
+        {
+            Assert.Empty(prompts);
+            Assert.Equal(JsonValueKind.Null, document.GetProperty("effects").ValueKind);
+            Assert.Equal(new[] { "save_project", "get_basic_project_status" }, log.Methods().Skip(traceStart));
+        }
         var verified = document.GetProperty("verification").GetProperty("value");
         Assert.False(verified.GetProperty("isModified").GetBoolean());
         Assert.Equal(ProjectContainerKinds.LocalSession, verified.GetProperty("context").GetProperty("containerKind").GetString());
-        Assert.True(harness.WorkerClient.BindingSnapshot.IsVerified);
+        Assert.True(bindingBefore.SameBinding(harness.WorkerClient.BindingSnapshot));
         Assert.Single(File.ReadAllLines(Assert.Single(Directory.GetFiles(audit.Path, "*.jsonl", SearchOption.AllDirectories))));
     }
 

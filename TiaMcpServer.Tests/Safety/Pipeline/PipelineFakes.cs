@@ -92,6 +92,10 @@ public sealed class FakeWriteDomain : IWriteDomain<FakeWriteItem, FakeEffect, Fa
 
     public WriteValidation Validation { get; set; } = WriteValidation.Valid();
 
+    public Func<ProjectBindingSnapshot, WriteToolError?>? ValidateBoundOverride { get; set; }
+
+    public Func<ProjectBindingSnapshot, CancellationToken, Task<DirectApplyPreparation>>? DirectPreparationOverride { get; set; }
+
     public WriteToolError? PlanFailure { get; set; }
 
     public WriteToolError? ReplanFailure { get; set; }
@@ -140,6 +144,14 @@ public sealed class FakeWriteDomain : IWriteDomain<FakeWriteItem, FakeEffect, Fa
         RecordCall("validate");
         return Validation;
     }
+
+    public WriteToolError? ValidateBound(IReadOnlyList<FakeWriteItem> items, ProjectBindingSnapshot binding)
+        => ValidateBoundOverride?.Invoke(binding);
+
+    public Task<DirectApplyPreparation> PrepareDirectApplyAsync(
+        IReadOnlyList<FakeWriteItem> items, ProjectBindingSnapshot binding, CancellationToken cancellationToken)
+        => DirectPreparationOverride?.Invoke(binding, cancellationToken)
+            ?? Task.FromResult(DirectApplyPreparation.Ready);
 
     public Task<WritePlan<FakeEffect>> PlanAsync(IReadOnlyList<FakeWriteItem> items)
     {
@@ -351,10 +363,13 @@ public sealed class RecordingAuditSink : IWriteAuditSink
 
     public List<bool> LeaseActiveAtAppend { get; } = new();
 
+    public Action? OnAppend { get; set; }
+
     public void Append(WriteAuditRecord record)
     {
         Records.Add(record);
         LeaseActiveAtAppend.Add(_gate.LeaseActive);
+        OnAppend?.Invoke();
     }
 }
 

@@ -211,28 +211,35 @@ public sealed class NetworkGuardedWriteMcpTests
         Assert.Single(AuditLines(audit.Path));
     }
 
-    [Fact]
-    public async Task Apply_AllFiveOperations_SkipsDescriptiveHardwareRead()
+    [Theory]
+    [InlineData(McpAccessMode.ReadWrite, "none")]
+    [InlineData(McpAccessMode.Full, "policy")]
+    public async Task Apply_AllFiveOperations_SkipsDescriptiveHardwareRead(McpAccessMode mode, string confirmationBy)
     {
         using var audit = new TempAuditDirectory();
         Directory.CreateDirectory(audit.Path);
         using var requests = new FakeWorkerRequestLog(audit.Path);
-        await using var harness = await McpProtocolTestHarness.StartProductionSurfaceAsync(McpAccessMode.Full, audit.Path, "network-guarded");
+        var prompts = 0;
+        await using var harness = await McpProtocolTestHarness.StartProductionSurfaceAsync(mode, audit.Path,
+            "network-guarded", Options(() => prompts++, "decline"));
+        Assert.True(harness.WorkerClient.BindingSnapshot.IsVerified);
+        var beforeWrite = requests.Methods().Length;
         var reply = await harness.Client.CallToolAsync("network_write", new Dictionary<string, object?>
         {
             ["operations"] = AllFiveOperations("subnet-1"),
         });
 
         var root = CanonicalToolDocument.Read(reply);
-        Assert.False(reply.IsError == true);
+        Assert.False(reply.IsError == true, root.GetRawText());
         Assert.True(root.GetProperty("success").GetBoolean(), root.GetRawText());
         Assert.Equal("applied", root.GetProperty("phase").GetString());
         Assert.Empty(root.GetProperty("effects").EnumerateArray());
         Assert.Empty(root.GetProperty("guards").EnumerateArray());
-        var methods = requests.Methods();
-        Assert.DoesNotContain(methods, method => method is "read_hardware_config" or "list_network_objects" or "inspect_network_object");
+        Assert.Equal(0, prompts);
         Assert.Equal(AllFiveOperations("subnet-1").Select(item => item.Operation),
-            methods.Where(TiaMcpServer.Network.NetworkOperationCatalog.WriteOperationNames.Contains));
+            requests.Methods().Skip(beforeWrite));
+        using var record = JsonDocument.Parse(Assert.Single(AuditLines(audit.Path)));
+        Assert.Equal(confirmationBy, record.RootElement.GetProperty("confirmation").GetProperty("by").GetString());
     }
 
     [Fact]

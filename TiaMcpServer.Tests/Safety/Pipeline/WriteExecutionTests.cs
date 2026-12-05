@@ -41,6 +41,8 @@ public sealed class WriteExecutionTests
         _gate.AccessMode = mode;
         _domain.PlanBeforeApply = false;
         _domain.ThrowOnCall = "plan";
+        if (mode == McpAccessMode.ReadWrite)
+            _domain.DirectPreparationOverride = (_, _) => throw new InvalidOperationException("Read-write must not use policy preparation.");
 
         var (result, doc) = await RunAsync(new[] { Item("a") });
 
@@ -54,10 +56,104 @@ public sealed class WriteExecutionTests
         AssertAuditedInsideLease();
     }
 
+    [Theory]
+    [InlineData("ready", WritePhases.Applied, null)]
+    [InlineData("error", WritePhases.Error, WorkerFailureCategories.ProtocolError)]
+    [InlineData("block", WritePhases.Blocked, WorkerFailureCategories.GuardBlocked)]
+    public async Task FullDirectApply_PreparationRunsInsideLeaseAndControlsAdmission(
+        string preparation, string phase, string? category)
+    {
+        ProjectBindingSnapshot? validated = null;
+        _domain.PlanBeforeApply = false;
+        _domain.ThrowOnCall = "plan";
+        _domain.ValidateBoundOverride = binding =>
+        {
+            Assert.True(_gate.LeaseActive);
+            validated = binding;
+            _domain.Calls.Add("validate bound");
+            return null;
+        };
+        _domain.DirectPreparationOverride = (binding, _) =>
+        {
+            Assert.True(_gate.LeaseActive);
+            Assert.Same(validated, binding);
+            _domain.Calls.Add("prepare");
+            return Task.FromResult(preparation switch
+            {
+                "error" => new DirectApplyPreparation(new(WorkerFailureCategories.ProtocolError, "Probe refused."), []),
+                "block" => new DirectApplyPreparation(null, [new(Block, "a", "Destination occupied.")]),
+                _ => new DirectApplyPreparation(null, [new(Ack, "a", "Discard change.")])
+            });
+        };
+        _audit.OnAppend = () => _domain.Calls.Add("audit");
+
+        var (result, doc) = await RunAsync([Item("a")]);
+
+        var admitted = category is null;
+        AssertOutcome(result, doc, phase, isError: !admitted, category: category);
+        Assert.Equal(admitted, doc.GetProperty("success").GetBoolean());
+        Assert.Equal(admitted
+            ? new[] { "validate", "validate bound", "prepare", "mutate:a", "project:a", "verify", "compose", "audit" }
+            : new[] { "validate", "validate bound", "prepare", "compose", "audit" }, _domain.Calls);
+        Assert.Empty(doc.GetProperty("effects").EnumerateArray());
+        var audit = Assert.Single(_audit.Records);
+        Assert.Equal(2, audit.RecordVersion);
+        Assert.Equal(new WriteAuditConfirmation(admitted ? "policy" : "none", "not_requested"), audit.Confirmation);
+        Assert.Equal(doc.GetRawText(), audit.ResponseText);
+        Assert.Equal("sha256:" + ContentHashRules.Sha256Hex(audit.ResponseText), audit.ResponseHash);
+        var item = Assert.Single(audit.Items);
+        Assert.Null(item.Target);
+        Assert.Empty(item.Preconditions);
+        Assert.Null(item.ResolvedOperation);
+        Assert.Equal(admitted ? OperationBatchStatus.Succeeded : OperationBatchStatus.Skipped, item.Status);
+        if (admitted)
+        {
+            Assert.NotNull(item.DurationMs);
+            var guard = Assert.Single(audit.Guards);
+            Assert.Equal(Ack, guard.Id);
+            Assert.True(guard.Acknowledged);
+            Assert.Equal(GuardSatisfactions.Policy, guard.SatisfiedBy);
+        }
+        else
+        {
+            Assert.Null(item.DurationMs);
+            if (preparation == "block")
+                Assert.Null(Assert.Single(audit.Guards).SatisfiedBy);
+            else
+                Assert.Empty(audit.Guards);
+        }
+        AssertAuditedInsideLease();
+    }
+
+    [Fact]
+    public async Task FullDirectApply_CancelledPreparationIsAuditedWithoutDispatch()
+    {
+        using var cancellation = new CancellationTokenSource();
+        _domain.PlanBeforeApply = false;
+        _domain.DirectPreparationOverride = (_, token) =>
+        {
+            Assert.Equal(cancellation.Token, token);
+            cancellation.Cancel();
+            return Task.FromResult(DirectApplyPreparation.Ready);
+        };
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            _execution.RunAsync(_domain, Call([Item("a")]), cancellationToken: cancellation.Token));
+
+        Assert.Equal(0, _domain.MutationCount);
+        var audit = Assert.Single(_audit.Records);
+        Assert.Equal(new WriteAuditConfirmation("none", "not_requested"), audit.Confirmation);
+        var item = Assert.Single(audit.Items);
+        Assert.Equal(OperationBatchStatus.Skipped, item.Status);
+        Assert.Null(item.DurationMs);
+        AssertAuditedInsideLease();
+    }
+
     [Fact]
     public async Task DryRun_DomainOptsOut_StillPlans()
     {
         _domain.PlanBeforeApply = false;
+        _domain.DirectPreparationOverride = (_, _) => throw new InvalidOperationException("Preview must not prepare apply.");
 
         var (result, doc) = await RunAsync(new[] { Item("a", guards: new[] { Info }) }, dryRun: true);
 
@@ -72,6 +168,7 @@ public sealed class WriteExecutionTests
     {
         _gate.AccessMode = McpAccessMode.ReadWrite;
         _domain.PlanBeforeApply = false;
+        _domain.DirectPreparationOverride = (_, _) => throw new InvalidOperationException("Prompting must use the planned path.");
         _domain.ConfirmsCallOverride = _ => true;
         var prompts = 0;
         var confirmation = new UserConfirmation(true, (request, _) =>

@@ -66,14 +66,21 @@ internal static class StatusScenarios
         return 0;
     }
 
-    /// <summary>Answers every non-hello request with the raw line in <c>response</c>.</summary>
+    /// <summary>Logs non-hello methods and answers them with the raw line in <c>response</c>.</summary>
     public static int LifecycleIdentity(ScriptedContext context)
     {
         var response = context.Read("response");
         string? line;
         while ((line = context.ReadLine()) is not null)
         {
-            context.WriteLine(ScriptedContext.MethodOf(line) == "hello" ? ScriptedContext.Hello() : response);
+            var method = ScriptedContext.MethodOf(line);
+            if (method == "hello")
+            {
+                context.WriteLine(ScriptedContext.Hello());
+                continue;
+            }
+            context.Append("methods.log", method ?? string.Empty);
+            context.WriteLine(response);
         }
 
         return 0;

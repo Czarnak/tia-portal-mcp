@@ -19,6 +19,41 @@ namespace TiaMcpServer.Tests.Library;
 public sealed class LibraryGuardedWriteDomainTests
 {
     [Theory]
+    [InlineData(McpAccessMode.Full, 22)]
+    [InlineData(McpAccessMode.ReadWrite, 16)]
+    public async Task Apply_AllRowsRejectPlannerEntry(McpAccessMode mode, int count)
+    {
+        using var fixture = await Fixture.Create();
+        var cases = LibraryWriteMcpTests.QualificationCases(mode);
+        Assert.Equal(count, cases.Length);
+        foreach (var (item, _) in cases)
+        {
+            var change = item.Operation switch
+            {
+                "set_comments" => new LibraryMetadataChangeInfo
+                {
+                    Comments = item.Comments!.Select(comment => new LibraryCommentChangeInfo
+                        { Culture = comment.Culture, After = comment.Text }).ToList()
+                },
+                "set_languages" => new LibraryMetadataChangeInfo { ActivatedLanguages = item.ActivateLanguages },
+                _ => null
+            };
+            fixture.PutResult(item.OperationId, new() { MetadataChange = change });
+        }
+        var before = fixture.AllRequests.Length;
+
+        var reply = await fixture.Run(cases.Select(row => row.Item).ToArray(),
+            readWrite: mode == McpAccessMode.ReadWrite, forbidPlanning: true);
+
+        var root = reply.StructuredContent!.Value;
+        Assert.True(root.GetProperty("success").GetBoolean(), root.GetRawText());
+        Assert.Equal(0, root.GetProperty("effects").GetArrayLength());
+        Assert.Equal(cases.Select(row => (row.Method, row.Item.OperationId)),
+            fixture.AllRequests.Skip(before).Select(request => (request.Method, request.LibraryWrite!.OperationId)));
+        Assert.Equal(0, fixture.Prompts);
+    }
+
+    [Theory]
     [InlineData(false, false, false)]
     [InlineData(false, true, false)]
     [InlineData(true, false, false)]
@@ -125,6 +160,81 @@ public sealed class LibraryGuardedWriteDomainTests
         Assert.Equal(new[] { "library_project_create_type", "library_project_release_type_version" }, fixture.LibraryRequests.Select(r => r.Method));
         Assert.Equal(new[] { "superseded", "trusted" }, root.GetProperty("verification").GetProperty("operations").EnumerateArray().Select(x => x.GetProperty("check").GetString()));
     }
+
+    [Fact]
+    public async Task ReadWrite_PlannedFolderDependency_LateGuardStopsRemainingItems()
+    {
+        using var fixture = await Fixture.Create();
+        var library = new LibraryIdentityInfo { Scope = "global", Kind = "library", Name = "Fixture", LibraryPath = "C:/Fixture/Library.al21" };
+        var newFolder = new LibraryIdentityInfo
+        {
+            Scope = "global", Kind = "folder", Name = "New", FolderKind = "masterCopies",
+            LibraryPath = library.LibraryPath, FolderPath = ["New"]
+        };
+        var items = new[]
+        {
+            new LibraryWriteItem { OperationId = "save", Operation = "save_global", Scope = "global", LibraryName = "Fixture" },
+            new LibraryWriteItem { OperationId = "folder", Operation = "create_folder", Scope = "global", LibraryName = "Fixture",
+                FolderKind = "masterCopies", Name = "New" },
+            new LibraryWriteItem { OperationId = "copy", Operation = "copy_master_copy", Scope = "global", LibraryName = "Fixture",
+                FolderPath = ["New"], SourceScope = "global", SourceLibraryName = "Source", Name = "Copy" },
+            Item("suffix")
+        };
+        fixture.PutItemPlan("save", new() { Library = library });
+        fixture.PutItemPlan("folder", new() { Library = library, Target = newFolder });
+        fixture.PutItemPlan("copy", new() { Library = library, MissingTargets = [newFolder] });
+        fixture.PutItemPlan("suffix", new() { Library = library });
+        fixture.PutResult("save", new() { Library = library, Saved = true });
+        fixture.PutResult("folder", new() { Library = library, Target = newFolder });
+        // The worker's fresh collision check runs with the actual new folder at mutation.
+        fixture.PutResponse("copy", new() { Success = false, FailureCategory = "guard_blocked", Error = "library_master_copy_exists" });
+
+        var reply = await fixture.Run(items, readWrite: true);
+
+        var root = reply.StructuredContent!.Value;
+        Assert.False(reply.IsError == true);
+        Assert.False(root.GetProperty("success").GetBoolean());
+        Assert.Equal("applied", root.GetProperty("phase").GetString());
+        Assert.Equal(JsonValueKind.Null, root.GetProperty("error").ValueKind);
+        Assert.Equal(2, root.GetProperty("effects")[2].GetProperty("effect").GetProperty("createdByItem").GetInt32());
+        var operations = root.GetProperty("batch").GetProperty("operations");
+        Assert.Equal(new[] { "succeeded", "succeeded", "failed", "skipped" },
+            operations.EnumerateArray().Select(item => item.GetProperty("status").GetString()));
+        Assert.Equal("guard_blocked", operations[2].GetProperty("failure").GetProperty("category").GetString());
+        Assert.True(root.GetProperty("verification").GetProperty("success").GetBoolean());
+        Assert.Equal(new[] { "save", "folder" }, root.GetProperty("verification").GetProperty("operations").EnumerateArray()
+            .Select(entry => entry.GetProperty("operationId").GetString()));
+        Assert.Equal(1, fixture.Prompts);
+        Assert.Equal(items.Select(item => item.OperationId).Concat(items.Select(item => item.OperationId)).Concat(["save", "folder", "copy"]),
+            fixture.LibraryRequests.Select(request => request.LibraryWrite!.OperationId));
+        Assert.Equal(Enumerable.Repeat("library_global_plan", 8).Concat(
+            ["library_global_save_global", "library_global_create_folder", "library_global_copy_master_copy"]),
+            fixture.LibraryRequests.Select(request => request.Method));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ReadWrite_ChangedConsequencesOrGuards_RefusesBeforeLibraryMutation(bool guardsOnly)
+    {
+        using var fixture = await Fixture.Create();
+        var library = new LibraryIdentityInfo { Scope = "global", Kind = "library", Name = "Fixture", LibraryPath = "C:/Fixture/First.al21" };
+        var item = new LibraryWriteItem { OperationId = "save", Operation = "save_global", Scope = "global", LibraryName = "Fixture" };
+        fixture.PutItemPlan("save", new() { Library = library });
+
+        var reply = await fixture.Run([item], readWrite: true, onElicit: () =>
+        {
+            if (!guardsOnly) library.LibraryPath = "C:/Fixture/Second.al21";
+            fixture.PutItemPlan("save", new() { Library = library, Unverifiable = guardsOnly ? "Late unreadable data." : null });
+        });
+
+        var root = reply.StructuredContent!.Value;
+        Assert.True(reply.IsError == true);
+        Assert.Equal("binding_conflict", root.GetProperty("error").GetProperty("category").GetString());
+        Assert.Equal(1, fixture.Prompts);
+        Assert.Equal(new[] { "library_global_plan", "library_global_plan" }, fixture.LibraryRequests.Select(request => request.Method));
+    }
+
     [Fact]
     public async Task Domain_Apply_SkipsPlanning()
     {
@@ -156,16 +266,20 @@ public sealed class LibraryGuardedWriteDomainTests
     {
         using var client = new OpennessWorkerClient(new(null));
         var global = Item("a");
-        var project = Item("b"); project.Scope = "project"; project.LibraryName = null;
         var domain = new LibraryWriteDomain(client);
-        Assert.Equal(new[] { "library_global_delete_master_copy", "library_project_delete_master_copy" }, domain.CapabilityOperations([global, project]));
-        var gate = new FakeWriteBindingGate { AccessMode = McpAccessMode.Full,
-            CurrentBinding = new(ProjectBindingSnapshot.VerifiedState, "binding", 1, "C:/Fixture/Local.amc21", "worker", 1, 42, null,
-                new() { ContainerKind = ProjectContainerKinds.LocalSession }) };
-        var execution = new WriteExecution(gate, new RecordingAuditSink(gate), new(LibraryGuardDefinitions.Definitions), TimeProvider.System);
-        var reply = await execution.RunAsync(domain, new WriteCall<LibraryWriteItem>([global, project], false));
-        Assert.Equal("unsupported_capability", reply.StructuredContent!.Value.GetProperty("error").GetProperty("category").GetString());
-        Assert.Equal(0, gate.LeaseCalls);
+        var projectCases = LibraryWriteMcpTests.QualificationCases(McpAccessMode.Full)
+            .Where(row => row.Method.StartsWith("library_project_", StringComparison.Ordinal));
+        foreach (var (project, method) in projectCases)
+        {
+            Assert.Equal(new[] { "library_global_delete_master_copy", method }, domain.CapabilityOperations([global, project]));
+            var gate = new FakeWriteBindingGate { AccessMode = McpAccessMode.Full,
+                CurrentBinding = new(ProjectBindingSnapshot.VerifiedState, "binding", 1, "C:/Fixture/Local.amc21", "worker", 1, 42, null,
+                    new() { ContainerKind = ProjectContainerKinds.LocalSession }) };
+            var execution = new WriteExecution(gate, new RecordingAuditSink(gate), new(LibraryGuardDefinitions.Definitions), TimeProvider.System);
+            var reply = await execution.RunAsync(domain, new WriteCall<LibraryWriteItem>([global, project], false));
+            Assert.Equal("unsupported_capability", reply.StructuredContent!.Value.GetProperty("error").GetProperty("category").GetString());
+            Assert.Equal(0, gate.LeaseCalls);
+        }
         Assert.Null(typeof(OpennessWorkerClient).GetField("_transport", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(client));
     }
 
@@ -247,6 +361,29 @@ public sealed class LibraryGuardedWriteDomainTests
     private static LibraryWriteItem Item(string id, string operation = "delete_master_copy")
         => new() { OperationId = id, Operation = operation, Scope = "global", LibraryName = "Fixture", Name = "Copy" };
 
+    private sealed class PlannerForbidden(IWriteDomain<LibraryWriteItem, LibraryWriteEffect, WriteVerification, LibraryGuardedWriteResponse> inner)
+        : IWriteDomain<LibraryWriteItem, LibraryWriteEffect, WriteVerification, LibraryGuardedWriteResponse>
+    {
+        public string ToolName => inner.ToolName;
+        public string ContractVersion => inner.ContractVersion;
+        public bool ConfirmsCall(IReadOnlyList<LibraryWriteItem> items) => inner.ConfirmsCall(items);
+        public bool PlansBeforeApply(IReadOnlyList<LibraryWriteItem> items) => inner.PlansBeforeApply(items);
+        public IEnumerable<string> CapabilityOperations(IReadOnlyList<LibraryWriteItem> items) => inner.CapabilityOperations(items);
+        public WriteValidation Validate(IReadOnlyList<LibraryWriteItem> items, McpAccessMode accessMode) => inner.Validate(items, accessMode);
+        public WriteToolError? ValidateBound(IReadOnlyList<LibraryWriteItem> items, ProjectBindingSnapshot binding) => inner.ValidateBound(items, binding);
+        public Task<WritePlan<LibraryWriteEffect>> PlanAsync(IReadOnlyList<LibraryWriteItem> items)
+            => throw new InvalidOperationException("Library descriptive planner was entered during direct apply.");
+        public Task<ItemReplan<LibraryWriteEffect>> ReplanAsync(LibraryWriteItem item)
+            => throw new InvalidOperationException("Library descriptive replanner was entered during direct apply.");
+        public IReadOnlyList<FiredGuard> EvaluateGuards(IReadOnlyList<LibraryWriteItem> items, IReadOnlyList<ItemPlan<LibraryWriteEffect>> plans)
+            => inner.EvaluateGuards(items, plans);
+        public Task<WorkerCallResult> MutateAsync(LibraryWriteItem item) => inner.MutateAsync(item);
+        public StructuredOperationItem Project(LibraryWriteItem item, WorkerCallResult result) => inner.Project(item, result);
+        public Task<WriteVerification?> VerifyAsync(StructuredOperationBatch batch) => inner.VerifyAsync(batch);
+        public bool VerificationSucceeded(WriteVerification? verification) => inner.VerificationSucceeded(verification);
+        public LibraryGuardedWriteResponse Compose(WriteReport<LibraryWriteEffect, WriteVerification> report) => inner.Compose(report);
+    }
+
     // Script only the external peer: planning, dispatch, stop semantics and verification stay real.
     internal sealed class Fixture : IDisposable
     {
@@ -254,8 +391,9 @@ public sealed class LibraryGuardedWriteDomainTests
         private readonly WorkerSessionIdentity identity;
         public OpennessWorkerClient Client { get; }
         public int Prompts { get; private set; }
-        public WorkerRequest[] LibraryRequests => File.ReadAllLines(Path.Combine(directory, "requests"))
-            .Select(l => JsonSerializer.Deserialize<WorkerRequest>(l, WorkerJson.Request)!).Where(r => r.Method.StartsWith("library_", StringComparison.Ordinal)).ToArray();
+        public WorkerRequest[] AllRequests => File.ReadAllLines(Path.Combine(directory, "requests"))
+            .Select(line => JsonSerializer.Deserialize<WorkerRequest>(line, WorkerJson.Request)!).ToArray();
+        public WorkerRequest[] LibraryRequests => AllRequests.Where(request => request.Method.StartsWith("library_", StringComparison.Ordinal)).ToArray();
         private Fixture()
         {
             Directory.CreateDirectory(directory);
@@ -298,17 +436,28 @@ public sealed class LibraryGuardedWriteDomainTests
             response.ResolvedProjectPath = identity.ProjectPath;
             Save("recorded-" + (plan ? "plan-" : "mutation-") + id, response);
         }
-        public Task<ModelContextProtocol.Protocol.CallToolResult> Run(LibraryWriteItem[] items, bool dryRun = false, bool readWrite = false)
+
+        public void PutItemPlan(string id, LibraryWritePlanInfo plan)
+            => PutResponse(id, Response(WorkerJson.SerializePayload(plan)), plan: true);
+
+        public void PutResult(string id, LibraryWriteResultInfo result)
+            => PutResponse(id, Response(WorkerJson.SerializePayload(result)));
+
+        public Task<ModelContextProtocol.Protocol.CallToolResult> Run(LibraryWriteItem[] items,
+            bool dryRun = false, bool readWrite = false, bool forbidPlanning = false, Action? onElicit = null)
         {
             var gate = new FakeWriteBindingGate { AccessMode = readWrite ? McpAccessMode.ReadWrite : McpAccessMode.Full, CurrentBinding = Client.BindingSnapshot };
             var confirmation = new UserConfirmation(true, (_, _) =>
             {
                 Prompts++;
+                onElicit?.Invoke();
                 return ValueTask.FromResult(new ModelContextProtocol.Protocol.ElicitResult { Action = "accept",
                     Content = new Dictionary<string, JsonElement> { ["confirm"] = JsonSerializer.SerializeToElement(true) } });
             }, TimeSpan.FromSeconds(5));
+            IWriteDomain<LibraryWriteItem, LibraryWriteEffect, WriteVerification, LibraryGuardedWriteResponse> domain = new LibraryWriteDomain(Client);
+            if (forbidPlanning) domain = new PlannerForbidden(domain);
             return new WriteExecution(gate, new RecordingAuditSink(gate), new(LibraryGuardDefinitions.Definitions), TimeProvider.System)
-                .RunAsync(new LibraryWriteDomain(Client), new WriteCall<LibraryWriteItem>(items, dryRun), new(confirmation));
+                .RunAsync(domain, new WriteCall<LibraryWriteItem>(items, dryRun), new(confirmation));
         }
         private WorkerResponse Response(string payload) => new() { Success = true, Payload = payload, SessionIdentity = identity, ResolvedProjectPath = identity.ProjectPath };
         private void Save(string file, WorkerResponse value) => File.WriteAllText(Path.Combine(directory, file), JsonSerializer.Serialize(value, WorkerJson.Envelope));

@@ -225,6 +225,16 @@ internal sealed class WriteRun<TItem, TEffect, TVerification, TResponse>
         {
             if (ConfirmationMode == ConfirmationMode.Policy)
             {
+                var preparation = await _domain.PrepareDirectApplyAsync(Items, _binding, _cancellationToken).ConfigureAwait(false);
+                _cancellationToken.ThrowIfCancellationRequested();
+                if (preparation.Error is { } preparationError)
+                    return Failure(WritePhases.Error, preparationError);
+
+                var admission = GuardDecisions.Decide(preparation.Guards, ConfirmationMode.Policy, _catalog, dryRun: false);
+                _guards.AddRange(admission.Guards);
+                if (admission.Kind == GuardDecisionKind.Blocked)
+                    return Failure(WritePhases.Blocked, new WriteToolError(WorkerFailureCategories.GuardBlocked, admission.Message!));
+
                 _auditConfirmation = new("policy", "not_requested");
             }
 

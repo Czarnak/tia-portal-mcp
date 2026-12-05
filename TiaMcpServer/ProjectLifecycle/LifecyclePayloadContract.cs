@@ -14,6 +14,17 @@ public static class LifecyclePayloadContract
 {
     public const string ProtocolFailureMessage = "The worker payload did not match the declared lifecycle result contract.";
 
+    internal static ProjectLifecycleResultInfo DecodeDestination(
+        WorkerCallResult result, string operation, string? projectPath, string? destinationDirectory)
+    {
+        var localSession = string.Equals(WindowsPath.GetExtension(projectPath), ".als21", StringComparison.OrdinalIgnoreCase);
+        var payload = Decode(result, operation, localSession ? null : projectPath, destinationDirectory);
+        if (localSession && (payload.Project?.Context is not { OpenedByWorker: true } context
+            || !SamePath(context.SessionContainerPath, projectPath)))
+            throw new JsonException(ProtocolFailureMessage);
+        return payload;
+    }
+
     public static ProjectLifecycleResultInfo Decode(
         WorkerCallResult result, string operation, string? expectedProjectPath, string? destinationDirectory = null)
     {
