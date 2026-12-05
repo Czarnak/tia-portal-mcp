@@ -33,6 +33,25 @@ and confirmation `none/not_requested`. A fresh status result was byte-for-byte i
 initial status, including the open clean owner. The canonical preview response SHA-256 was
 `ef9c9379873e081f9c1df0c06d78ff84ecffaf7c45869221bd238343f6791962`.
 
+## Full-mode project lifecycle
+
+All six standalone lifecycle tools passed by reference in one full-mode client. Eight apply
+calls used an ID from a successful preview, with zero elicitation. The harness matched the preview
+and invocation arguments, the restored apply arguments, the canonical response and its hash
+against audit on each pair.
+
+| Tool | Independent postcondition |
+| --- | --- |
+| `save_project_as` | Fresh status selected the created `Pr7Copy.ap21` under the run-owned directory. The file existed. |
+| `open_project` | A same-owner open retained `Pr7Copy.ap21`. An unbound open later returned to `MixOfEverything.ap21`. Fresh status identified the exact owner after each. |
+| `save_project` | Fresh status found the copied owner open and clean. |
+| `archive_project` | `saveBeforeArchive:false` left the copy open. The nonempty `Pr7Archive.zap21` was 78,625,574 bytes, SHA-256 `f282ae5d68077c252b13ab9e52646a230139f7933fc056f3766d6c7b844a588b`. |
+| `close_project` | Closing `Pr7Copy.ap21` and `Pr7New.ap21` left the same Portal PID running with no project in the inventory after each close. |
+| `create_project` | A preview made while unbound applied to the newly created `Pr7New.ap21`. Fresh status and filesystem existence agreed. |
+
+The lifecycle stage returned the Portal to the original disposable owner and observed it open and
+clean. Generated projects and the archive were retained in the run directory.
+
 ## Qualification boundary
 
 The [PR6 milestone matrix](2026-12-05-pr6-write-milestone-acceptance.md) supplies earlier native
