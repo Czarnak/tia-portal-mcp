@@ -183,6 +183,8 @@
       Link="Host\McpToolRegistration.cs" />
     <Compile Include="..\TiaMcpServer\Tools\StrictArgumentsTool.cs"
       Link="Host\StrictArgumentsTool.cs" />
+    <Compile Include="..\TiaMcpServer\Tools\WritePreviewArgumentsTool.cs"
+      Link="Host\WritePreviewArgumentsTool.cs" />
     <Compile Include="..\TiaMcpServer\Tools\StandaloneToolResponses.cs" Link="Host\StandaloneToolResponses.cs" />
     <Compile Include="..\TiaMcpServer\Tools\StandalonePayloadContract.cs" Link="Host\StandalonePayloadContract.cs" />
     <Compile Include="..\TiaMcpServer\Tools\StructuredStandaloneResult.cs" Link="Host\StructuredStandaloneResult.cs" />
