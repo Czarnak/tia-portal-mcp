@@ -23,6 +23,7 @@ public sealed class PersistentWorkerTransport : IDisposable
     private static readonly TimeSpan DisposeGateTimeout = TimeSpan.FromSeconds(2);
 
     private readonly SemaphoreSlim _gate = new(1, 1);
+    private readonly object _processState = new();
     private readonly string _workerExecutablePath;
     private readonly TimeSpan _requestTimeout;
     private readonly ILogger? _logger;
@@ -30,6 +31,9 @@ public sealed class PersistentWorkerTransport : IDisposable
     private readonly ConcurrentQueue<string> _recentStderr = new();
 
     private Process? _process;
+    private bool _recordedProcessLoss;
+    private long _previewRuntimeEpoch;
+    private (string WorkerSessionId, long Generation, int? PortalProcessId, string? ProjectPath)? _observedIdentity;
     private Task? _stderrPump;
     private bool _handshakeComplete;
     private volatile bool _disposed;
@@ -42,13 +46,41 @@ public sealed class PersistentWorkerTransport : IDisposable
         _workerArgs = workerArgs;
     }
 
-    public async Task<WorkerResponse> SendAsync(WorkerRequest request)
+    internal long PreviewRuntimeEpoch
+    {
+        get
+        {
+            // This can be read from a pre-send check that already holds _gate. Check only the
+            // owned process handle here so an exit while idle is visible before a lazy restart.
+            lock (_processState)
+            {
+                if (!_recordedProcessLoss && _process is { } process)
+                {
+                    try
+                    {
+                        if (process.HasExited) RecordProcessLoss();
+                    }
+                    catch (Exception ex) when (ex is InvalidOperationException or Win32Exception)
+                    {
+                        RecordProcessLoss();
+                    }
+                }
+
+                return Interlocked.Read(ref _previewRuntimeEpoch);
+            }
+        }
+    }
+
+    public Task<WorkerResponse> SendAsync(WorkerRequest request) => SendAsync(request, null);
+
+    internal async Task<WorkerResponse> SendAsync(WorkerRequest request, PreviewMutationDispatch? previewDispatch)
     {
         ThrowIfDisposed();
-        await _gate.WaitAsync().ConfigureAwait(false);
+        await _gate.WaitAsync(previewDispatch?.PreSendCancellation ?? default).ConfigureAwait(false);
         try
         {
             ThrowIfDisposed();
+            previewDispatch?.CheckBeforeSend();
             EnsureProcessStarted();
             if (_disposed)
             {
@@ -72,7 +104,26 @@ public sealed class PersistentWorkerTransport : IDisposable
             }
 
             request.ProtocolVersion = WorkerProtocol.Version;
-            return await ExchangeAsync(process, request).ConfigureAwait(false);
+            if (previewDispatch is not null && request.ExpectedSessionIdentity is null
+                && request.Method is "open_project" or "create_project"
+                && _observedIdentity is { } observed && observed.PortalProcessId is > 0)
+            {
+                // An unbound host can still have an observed worker attachment. Use the existing
+                // native identity check to catch attachment loss not yet reported to the host.
+                request.ExpectedSessionIdentity = new WorkerSessionIdentity
+                {
+                    WorkerSessionId = observed.WorkerSessionId,
+                    SessionGeneration = observed.Generation,
+                    PortalProcessId = observed.PortalProcessId,
+                    ProjectPath = observed.ProjectPath
+                };
+                // There may be an already-open owner even when this attachment has no selected
+                // project. Permit resolving that owner only on the same Portal attachment.
+                if (observed.ProjectPath is null) request.PortalProcessId = observed.PortalProcessId;
+            }
+            var response = await ExchangeAsync(process, request, previewDispatch).ConfigureAwait(false);
+            ObserveWorkerContext(request, response);
+            return response;
         }
         finally
         {
@@ -80,12 +131,15 @@ public sealed class PersistentWorkerTransport : IDisposable
         }
     }
 
-    private async Task<WorkerResponse> ExchangeAsync(Process process, WorkerRequest request)
+    private async Task<WorkerResponse> ExchangeAsync(Process process, WorkerRequest request,
+        PreviewMutationDispatch? previewDispatch = null)
     {
+        var requestLine = JsonSerializer.Serialize(request, WorkerJson.Request);
+        previewDispatch?.CheckBeforeSend();
+        previewDispatch?.MarkSending();
         try
         {
-            await process.StandardInput.WriteLineAsync(JsonSerializer.Serialize(request, WorkerJson.Request))
-                .ConfigureAwait(false);
+            await process.StandardInput.WriteLineAsync(requestLine).ConfigureAwait(false);
             await process.StandardInput.FlushAsync().ConfigureAwait(false);
         }
         catch (IOException)
@@ -231,6 +285,29 @@ public sealed class PersistentWorkerTransport : IDisposable
         return response;
     }
 
+    private void ObserveWorkerContext(WorkerRequest request, WorkerResponse response)
+    {
+        if (response.FailureCategory == WorkerFailureCategories.PortalLost
+            || response.FailureCategory == WorkerFailureCategories.BindingConflict && request.ExpectedSessionIdentity is not null)
+        {
+            _observedIdentity = null;
+            Interlocked.Increment(ref _previewRuntimeEpoch);
+            return;
+        }
+
+        if (!response.Success || response.SessionIdentity is not { } identity
+            || string.IsNullOrWhiteSpace(identity.WorkerSessionId) || identity.SessionGeneration < 0) return;
+        if (_observedIdentity is { } previous
+            && (!string.Equals(previous.WorkerSessionId, identity.WorkerSessionId, StringComparison.Ordinal)
+                || previous.Generation != identity.SessionGeneration || previous.PortalProcessId != identity.PortalProcessId
+                || !string.Equals(previous.ProjectPath, identity.ProjectPath, StringComparison.OrdinalIgnoreCase)))
+        {
+            Interlocked.Increment(ref _previewRuntimeEpoch);
+        }
+
+        _observedIdentity = (identity.WorkerSessionId, identity.SessionGeneration, identity.PortalProcessId, identity.ProjectPath);
+    }
+
     private void ValidateHello(WorkerResponse response)
     {
         var capabilities = response.Capabilities ?? new List<string>();
@@ -280,8 +357,22 @@ public sealed class PersistentWorkerTransport : IDisposable
 
         var process = Process.Start(startInfo) ??
             throw new InvalidOperationException("Failed to start the TIA Openness worker process.");
-        _process = process;
-        _stderrPump = Task.Run(() => PumpStderrAsync(process));
+        lock (_processState)
+        {
+            _recordedProcessLoss = false;
+            _process = process;
+        }
+        // The pump spans requests. It must not retain an individual preview claim or MCP context.
+        var pump = () => PumpStderrAsync(process);
+        if (ExecutionContext.IsFlowSuppressed())
+        {
+            _stderrPump = Task.Run(pump);
+        }
+        else
+        {
+            using var suppression = ExecutionContext.SuppressFlow();
+            _stderrPump = Task.Run(pump);
+        }
         _logger?.LogInformation("Started TIA Openness worker process (pid {Pid}).", process.Id);
     }
 
@@ -328,8 +419,7 @@ public sealed class PersistentWorkerTransport : IDisposable
 
     private void KillProcess()
     {
-        var process = _process;
-        _process = null;
+        var process = DetachProcess();
         _stderrPump = null;
         _handshakeComplete = false;
         if (process is null)
@@ -350,6 +440,25 @@ public sealed class PersistentWorkerTransport : IDisposable
         }
 
         process.Dispose();
+    }
+
+    private Process? DetachProcess()
+    {
+        lock (_processState)
+        {
+            var process = _process;
+            if (process is not null) RecordProcessLoss();
+            _process = null;
+            _observedIdentity = null;
+            return process;
+        }
+    }
+
+    private void RecordProcessLoss()
+    {
+        if (_recordedProcessLoss) return;
+        _recordedProcessLoss = true;
+        Interlocked.Increment(ref _previewRuntimeEpoch);
     }
 
     public void Dispose()
@@ -391,7 +500,7 @@ public sealed class PersistentWorkerTransport : IDisposable
 
     private void ShutDownProcess()
     {
-        var process = _process;
+        var process = DetachProcess();
         if (process is not null)
         {
             try
@@ -412,7 +521,6 @@ public sealed class PersistentWorkerTransport : IDisposable
             }
 
             process.Dispose();
-            _process = null;
         }
     }
 

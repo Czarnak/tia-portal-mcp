@@ -50,6 +50,26 @@ internal static class WorkerTransportFailureGuidance
 
 public partial class OpennessWorkerClient
 {
+    private readonly AsyncLocal<PreviewMutationDispatch?> _previewDispatch = new();
+
+    // The final send check runs under the transport gate and must read this without acquiring it.
+    internal long PreviewRuntimeEpoch => Volatile.Read(ref _transport)?.PreviewRuntimeEpoch ?? 0;
+
+    internal async Task<T> RunWithPreviewDispatchCheckAsync<T>(
+        Func<bool> canSend, Action mutationSendStarted, CancellationToken cancellationToken, Func<Task<T>> run)
+    {
+        var previous = _previewDispatch.Value;
+        _previewDispatch.Value = new PreviewMutationDispatch(canSend, mutationSendStarted, cancellationToken);
+        try
+        {
+            return await run().ConfigureAwait(false);
+        }
+        finally
+        {
+            _previewDispatch.Value = previous;
+        }
+    }
+
     private async Task<WorkerCallResult> SendBoundProjectRequestAsync(
         string method,
         string? projectPath,
@@ -189,7 +209,9 @@ public partial class OpennessWorkerClient
             // Exactly one transport request per call: SendAsync neither loops nor retries: on any
             // failure below the transport already killed/will-recreate its process on the NEXT
             // call, and this method never re-invokes SendAsync for the request that just failed.
-            var response = await GetOrCreateTransport().SendAsync(request).ConfigureAwait(false);
+            var previewDispatch = OperationPolicyCatalog.GetCapability(request.Method) is
+                OperationCapability.ProjectMutation or OperationCapability.ProjectLifecycle ? _previewDispatch.Value : null;
+            var response = await GetOrCreateTransport().SendAsync(request, previewDispatch).ConfigureAwait(false);
             var warnings = CapWarnings(response.Warnings);
             foreach (var warning in warnings)
             {
@@ -244,6 +266,14 @@ public partial class OpennessWorkerClient
             }
 
             return failure;
+        }
+        catch (PreviewDispatchRefusedException)
+        {
+            return WorkerCallResult.Fail(WorkerFailureCategories.BindingConflict,
+                "The preview reference expired or its execution context changed before dispatch. Request a fresh preview.") with
+            {
+                DispatchState = WorkerDispatchState.NotSent
+            };
         }
         catch (Win32Exception ex)
         {

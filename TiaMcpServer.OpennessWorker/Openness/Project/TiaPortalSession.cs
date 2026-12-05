@@ -404,7 +404,23 @@ public class TiaPortalSession : IDisposable
         }
     }
 
-    public void OpenProject(string projectPath)
+    internal void RequireSamePortalAttachment((int ProcessId, long Revision) attachment,
+        WorkerSessionIdentity? unboundIdentity = null)
+    {
+        lock (_portalHandleSync)
+        {
+            if (_tiaPortal is not null && _attachedProcessId == attachment.ProcessId
+                && _portalAttachmentRevision == attachment.Revision
+                && (unboundIdentity is null || (_activeContext is null
+                    && string.Equals(_workerSessionId, unboundIdentity.WorkerSessionId, StringComparison.Ordinal)
+                    && Interlocked.Read(ref _sessionGeneration) == unboundIdentity.SessionGeneration))) return;
+        }
+
+        throw new WorkerOperationException(WorkerFailureCategories.BindingConflict,
+            "The previously observed Portal attachment changed before the lifecycle operation.");
+    }
+
+    public void OpenProject(string projectPath, (int ProcessId, long Revision)? openerAttachment = null)
     {
         ThrowIfDisposed();
         if (_activeContext?.ContainerKind == ProjectContainerKinds.ServerProject)
@@ -422,7 +438,9 @@ public class TiaPortalSession : IDisposable
             throw new FileNotFoundException("TIA Portal project file was not found.", projectPath);
         var requestedPath = WindowsPath.GetFullPath(projectPath);
 
-        if (!IsConnected)
+        if (openerAttachment is { } attachment)
+            RequireSamePortalAttachment(attachment);
+        else if (!IsConnected)
             Connect(requestedPath);
 
         var sourceContext = _activeContext;
