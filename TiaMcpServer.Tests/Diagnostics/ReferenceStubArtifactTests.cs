@@ -126,6 +126,35 @@ public class ReferenceStubArtifactTests
         Assert.Equal(0, blob.RemainingBytes);
     }
 
+    // V21 declares Name on each concrete HMI group type, not on HmiGroupBase. A Name on the base stub
+    // compiles the worker against HmiGroupBase.get_Name, which fails at runtime with MissingMethodException.
+    [Fact]
+    public void WinCCUnifiedReferenceDeclaresGroupNameOnConcreteGroupTypesOnly()
+    {
+        using var stream = File.OpenRead(Path.Combine(RepositoryFiles.Root, "ref", "Siemens.Engineering.WinCCUnified.dll"));
+        using var pe = new PEReader(stream);
+        var reader = pe.GetMetadataReader();
+        var types = reader.TypeDefinitions.ToDictionary(h => FullName(reader, h));
+        Assert.DoesNotContain("Name", PropertyNames("Siemens.Engineering.HmiUnified.Common.HmiGroupBase"));
+        foreach (var name in new[] { "Siemens.Engineering.HmiUnified.UI.ScreenGroup.HmiScreenGroup", "Siemens.Engineering.HmiUnified.HmiTags.HmiTagTableGroup" })
+        {
+            Assert.Equal("Siemens.Engineering.HmiUnified.Common.HmiGroupBase", FullName(reader, reader.GetTypeDefinition(types[name]).BaseType));
+            var propertyHandle = Assert.Single(reader.GetTypeDefinition(types[name]).GetProperties(),
+                h => reader.GetString(reader.GetPropertyDefinition(h).Name) == "Name");
+            var accessors = reader.GetPropertyDefinition(propertyHandle).GetAccessors();
+            foreach (var accessor in new[] { accessors.Getter, accessors.Setter })
+            {
+                Assert.False(accessor.IsNil, $"{name}.Name needs a getter and a setter");
+                var method = reader.GetMethodDefinition(accessor);
+                Assert.Equal(MethodAttributes.Public, method.Attributes & MethodAttributes.MemberAccessMask);
+                Assert.Equal((MethodAttributes)0, method.Attributes & MethodAttributes.Static);
+            }
+        }
+
+        IEnumerable<string> PropertyNames(string name) => reader.GetTypeDefinition(types[name]).GetProperties()
+            .Select(h => reader.GetString(reader.GetPropertyDefinition(h).Name));
+    }
+
     // Canonical framing: UTF-8 slash-relative path, LF, decimal byte length, LF, exact bytes, LF.
     internal static string[] SourceFiles(string root) => new[] { "Directory.Build.props", "reference-stubs/Directory.Build.props", "reference-stubs/Siemens.Engineering.PublicKey.snk" }
         .Concat(new[] { "Siemens.Engineering.Base", "Siemens.Engineering.Step7", "Siemens.Engineering.WinCCUnified" }.SelectMany(name =>

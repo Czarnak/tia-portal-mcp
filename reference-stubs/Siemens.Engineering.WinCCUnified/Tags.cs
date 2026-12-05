@@ -14,7 +14,6 @@ namespace Siemens.Engineering.HmiUnified.Common
 {
     public abstract class HmiGroupBase : global::Siemens.Engineering.IEngineeringObject, global::Siemens.Engineering.IEngineeringInstance
     {
-        public string Name { get => throw new global::System.NotSupportedException(); }
         object global::Siemens.Engineering.IEngineeringObject.GetAttribute(string name) => throw new global::System.NotSupportedException();
         void global::Siemens.Engineering.IEngineeringObject.SetAttribute(string name, object value) => throw new global::System.NotSupportedException();
         global::System.Collections.Generic.IList<global::Siemens.Engineering.EngineeringAttributeInfo> global::Siemens.Engineering.IEngineeringObject.GetAttributeInfos() => throw new global::System.NotSupportedException();
@@ -95,6 +94,7 @@ namespace Siemens.Engineering.HmiUnified.HmiTags
     }
     public abstract class HmiTagTableGroup : global::Siemens.Engineering.HmiUnified.Common.HmiGroupBase, global::Siemens.Engineering.IEngineeringObject, global::Siemens.Engineering.IEngineeringInstance
     {
+        public string Name { get => throw new global::System.NotSupportedException(); set => throw new global::System.NotSupportedException(); }
         public HmiTagTableGroupComposition Groups { get => throw new global::System.NotSupportedException(); }
         public HmiTagTableComposition TagTables { get => throw new global::System.NotSupportedException(); }
         object global::Siemens.Engineering.IEngineeringObject.GetAttribute(string name) => throw new global::System.NotSupportedException();
