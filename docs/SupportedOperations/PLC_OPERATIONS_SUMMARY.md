@@ -164,6 +164,11 @@ in any mode. Each item has a unique, non-blank `operationId` of at most 256 char
 bound project only (an item `projectPath` is rejected as `validation_error`). The tool never
 saves, downloads, or controls a PLC.
 
+A qualifying dry run returns a [`previewId`](PROJECT_OPERATIONS_SUMMARY.md#apply-from-a-preview).
+To apply it, pass the ID in place of `operations`. A referenced content update checks the saved
+request's hash against a fresh whole export. A referenced patch also resolves its original anchors
+at the item's execution turn.
+
 | Operation | Required inputs | Optional inputs |
 |---|---|---|
 | `update_block_logic` | `blockPath`, `content`, `expectedContentHash` | `format` (`xml` by default; `source` for global DBs and SCL blocks) |

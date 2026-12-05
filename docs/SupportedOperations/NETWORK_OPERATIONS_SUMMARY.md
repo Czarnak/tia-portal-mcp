@@ -428,6 +428,9 @@ and sets `isError:true`.
 
 Public input is `network_write(operations, dryRun=false)`: **omitting `dryRun` executes**.
 An older operations-only call used to preview; migrate every preview caller to `dryRun:true`.
+A qualifying dry run returns a [`previewId`](PROJECT_OPERATIONS_SUMMARY.md#apply-from-a-preview).
+To apply it, pass the ID in place of `operations`. The worker still resolves each target and
+dependency when its item runs.
 `confirm`, `acknowledge`, unknown root keys and nonboolean `dryRun` are rejected
 before tool entry with the tool's canonical document (`validation_error`, `isError:true`) and no
 audit record, like every argument-shape error in all 21 tools. Entered validation, binding and guard denials have
@@ -459,7 +462,8 @@ in caller order. The first failed item stops the batch. Later items are `skipped
 | `error` | Entered input/binding/planning rejection; root error and MCP `isError:true`. |
 
 All Network write roots declare `tool`, `contractVersion:"3.0"`, `phase`, `success`, `error`, `warnings`,
-`guards`, `effects`, `batch`, `verification`, `omission`. Arrays stay present and declared nulls
+`guards`, `effects`, `batch`, `verification`, `omission`. A qualifying preview adds `previewId`.
+Arrays stay present and declared nulls
 stay explicit. For example, a dry-run envelope contains the resolved effect values in `effects`:
 
 ```jsonc

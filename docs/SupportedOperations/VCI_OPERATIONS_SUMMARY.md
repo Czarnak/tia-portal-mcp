@@ -36,6 +36,10 @@ An effective `SimaticSD` export of an SCL safety cyclic-interrupt OB is refused 
 
 Every write item has `operationId`, `operation`, and `workspaceName`. `vci_write(operations, dryRun=false)` applies directly when `dryRun` is omitted or false. The worker resolves each item's workspace, leaf scope and mappings from current state. `dryRun:true` returns planned leaf counts, effects and guards without mutation or status reads. Neither writable mode sends server elicitation. Client permission and request timeout settings still apply.
 
+A qualifying dry run returns a [`previewId`](PROJECT_OPERATIONS_SUMMARY.md#apply-from-a-preview).
+To apply it, pass the ID in place of `operations`. Workspace, leaf and mapping checks still use
+current state when each referenced item runs.
+
 Binding-gate failures preserve their original category, including `worker_timeout`, `worker_crashed`,
 `portal_lost` and `protocol_error`, in the top-level error and audit. A gate denial stops before planning
 or mutation; a missing, mismatched or changed binding is `binding_conflict`.

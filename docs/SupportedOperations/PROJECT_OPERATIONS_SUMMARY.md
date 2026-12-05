@@ -306,7 +306,8 @@ For example, inspect opening a disposable project with:
 {"projectPath":"<absolute .ap21 path>","dryRun":true}
 ```
 
-Apply with the same operation inputs and `dryRun:false` (or omit `dryRun`). The descriptive
+Apply with the same operation inputs and `dryRun:false` (or omit `dryRun`), or apply from the
+preview using its `previewId`. The descriptive
 effects name the source and destination and report whether the source will close, be saved, or stay open. Same-path
 standalone open is idempotent; an unbound open has no source to close. Same-ALS reuse requires
 continuous verification of the same owner and recorded exact opener provenance; it does not
@@ -329,6 +330,39 @@ process; close the current project explicitly before creating another. Siemens a
 of a modified project with `saveBeforeArchive:false`; save first or use `saveBeforeArchive:true`
 before archiving. These are typed
 attempted-operation failures, so inspect state before a new call.
+
+### Apply from a preview
+
+Submit the normal arguments with `dryRun:true`. When the response includes `previewId`, call the
+same tool with an argument object containing that ID and, optionally, `dryRun:false`. The reference
+form accepts no other arguments. This applies to `open_project`, `create_project`, `save_project`,
+`save_project_as`, `archive_project`, and `close_project`, and to the five batch tools
+`plc_write`, `network_write`, `hmi_write`, `vci_write`, and `library_write`. Batch clients supply
+`operations` for a direct call and `previewId` for a reference call. Empty direct lifecycle inputs
+still work for save and close. `compile_check` has no preview or reference input.
+
+A preview can display effects and guards without issuing an ID. Any block guard prevents issuance,
+as does missing required evidence, inadequate response space, or a full session store. Shortened
+diagnostic excerpts can still qualify. After resolving a block, run a fresh preview to obtain an ID.
+
+The ID restores the original request in the same MCP session and tool. The apply repeats current
+access, binding, target, guard, content and confirmation checks. In read-write, the lifecycle tools
+still ask once and compare fresh consequences after acceptance. The Library batch confirmation rule
+also applies to references. PLC patches resolve against a fresh whole export when their item runs.
+
+IDs expire after 10 minutes. A binding change, including switching away and back, or worker, Portal
+or server restart invalidates them. An ID issued while unbound for open or create requires that same
+unbound context. The store admits up to 16 requests and 16,777,216 combined canonical UTF-8 bytes,
+counting reservations and claimed requests. It keeps existing unexpired references when at capacity.
+
+Only one caller can claim an ID at a time. A successful apply, including a no-op, retires it. Any
+partial or possible mutation also retires it, including a possibly sent request whose response was
+lost. The same ID can retry one failed attempt if the server proved that no mutation request was
+sent and no operation-owned change occurred. A pre-dispatch decline or cancellation with no change
+preserves the failure count. A reference the tool cannot claim returns `binding_conflict`. Check
+any outstanding call and inspect current state after a
+possible mutation before deciding whether to request another preview or submit another write.
+[ADR-0028](../adr/0028-write-preview-references.md)
 
 ### Guards and confirmation
 
@@ -370,7 +404,8 @@ elicitation; full policy confirmation does not establish absence of vendor UI.
 ### Structured lifecycle response
 
 All six tools declare a concrete output schema with `tool`, `contractVersion:"2.0"`, `success`,
-`error`, `warnings`, `phase`, `guards`, `effects`, `result`, and `verification`. One canonical
+`error`, `warnings`, `phase`, `guards`, `effects`, `result`, and `verification`. A qualifying preview
+adds `previewId`. One canonical
 serialization supplies both MCP text and `structuredContent`. Read objects directly; the old
 `operationResult` and `verification.result` JSON strings are removed.
 

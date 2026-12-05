@@ -168,7 +168,7 @@ public sealed class LibraryWriteBudgetTests
     {
         var response = Response([]);
         Assert.Equal(CanonicalJson.Serialize(response), CanonicalJson.Serialize(LibraryWritePayloadBudget.Apply(response)));
-        Assert.Equal("2.0", response.ContractVersion);
+        Assert.Equal("2.1", response.ContractVersion);
     }
 
     private static LibraryGuardedWriteResponse Response(IReadOnlyList<LibraryWriteEffectPresentation> effects)

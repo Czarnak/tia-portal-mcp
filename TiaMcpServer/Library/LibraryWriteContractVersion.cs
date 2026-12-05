@@ -2,5 +2,5 @@ namespace TiaMcpServer.Library;
 
 public static class LibraryWriteContractVersion
 {
-    public const string Current = "2.0";
+    public const string Current = "2.1";
 }

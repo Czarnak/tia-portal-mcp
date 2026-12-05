@@ -134,7 +134,7 @@ Not verified: local sessions (global reads succeeding and project-library `unsup
 
 ## Writes (`library_write`)
 
-`library_write(operations, dryRun=false)` provides 22 operations in read-write and full (tool counts 9/21/21). Write contract `2.0`; `library_read` stays `1.0`. It takes 1-50 items with unique `operationId`s (at most 256 characters), runs them in caller order, stops at the first failure and never rolls back the batch or replays. Every call needs a verified binding, global-only calls included. An unknown or inapplicable member rejects the whole call with canonical `validation_error` and no audit record. Each entered call writes one audit v2 record.
+`library_write(operations, dryRun=false)` provides 22 operations in read-write and full (tool counts 9/21/21). Write contract `2.1`; `library_read` stays `1.0`. It takes 1-50 items with unique `operationId`s (at most 256 characters), runs them in caller order, stops at the first failure and never rolls back the batch or replays. Every call needs a verified binding, global-only calls included. An unknown or inapplicable member rejects the whole call with canonical `validation_error` and no audit record. Each entered call writes one audit v2 record.
 
 ### Operations and selectors
 
@@ -284,6 +284,10 @@ private; permanent reports/provenance and verified native inputs are retained.
 ### Apply, preview and confirmation
 
 The tool plans only for `dryRun:true` or a read-write call containing global-library lifecycle. An ordinary content apply and every full-mode apply resolve each item when it runs and return `effects:[]`; the item `result` records the outcome. A later item can use a type, folder, master copy or library created earlier in an unplanned call. Planned calls show supported earlier-created targets with `createdByItem`; a library created, opened or retrieved by a lifecycle item must be used in a later prompting call.
+
+A qualifying dry run returns a [`previewId`](PROJECT_OPERATIONS_SUMMARY.md#apply-from-a-preview).
+To apply it, pass the ID in place of `operations`. The restored batch follows the same scope
+checks, confirmation policy and consequence comparison as a direct apply.
 
 In read-write, a call containing any of the six global-library lifecycle operations asks once through form elicitation. Decline, cancel, timeout or transport failure is `access_denied` before mutation. Content-only calls, including all eight type operations, never prompt; full never prompts (audit `policy`). A preview never mutates or prompts. There are no acknowledge guards, tokens or public confirmation arguments.
 

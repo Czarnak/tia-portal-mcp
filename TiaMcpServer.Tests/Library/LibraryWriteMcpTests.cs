@@ -711,7 +711,7 @@ public sealed class LibraryWriteMcpTests
     private static JsonElement Document(CallToolResult reply)
     {
         var root = CanonicalToolDocument.Read(reply);
-        Assert.Equal("2.0", root.GetProperty("contractVersion").GetString());
+        Assert.Equal("2.1", root.GetProperty("contractVersion").GetString());
         Assert.Empty(StructuredContractInspector.FindViolations(reply));
         return root;
     }

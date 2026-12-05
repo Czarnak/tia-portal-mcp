@@ -203,6 +203,12 @@ stream were removed.
   pipeline (validate, verified binding, resolve targets, guards, `dryRun`, mutate, verify, audit).
   A new write domain builds on that pipeline (`Safety/Pipeline`), as `plc_write` and
   `network_write`, `hmi_write` and `vci_write` do; do not reintroduce a snapshot reader, `SafetyRead` catalog, or token.
+- **Write preview references.** All 11 mutation tools can return a short-lived `previewId` from a
+  complete dry run without a block guard. It restores the canonical request through the same apply
+  path and retains access, binding, confirmation and current-state checks. Bind references to the
+  tool and original binding/runtime context. Keep claim retirement independent of response delivery
+  and only release a failed claim for retry after affirmative no-send and no-change evidence.
+  See [ADR-0028](docs/adr/0028-write-preview-references.md).
 
 Network read roots declare `contractVersion:"1.0"` and write roots declare `contractVersion:"3.0"`.
 Both retain warnings arrays and explicit nulls.
