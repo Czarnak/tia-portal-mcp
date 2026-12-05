@@ -24,6 +24,17 @@ public class HmiGuardedWriteMcpTests
         new { operationId = "alarm", operation = "create_alarm", alarmName = "NewAlarm", alarmKind = "discrete", triggerTag = "NewTag", eventText = new[] { new { culture = "en-US", text = "A & B \u00e4\u0141\u6f22" } } },
     ];
 
+    internal static object[] AllNineOperations() =>
+    [
+        .. Sequence(),
+        new { operationId = "renameTable", operation = "update_tag_table", hmiName = "device", tableName = "newtable", newName = "RenamedTable" },
+        new { operationId = "renameTag", operation = "update_tag", hmiName = "h", tagName = "newtag", newName = "RenamedTag", acquisitionCycle = "T1s" },
+        new { operationId = "renameAlarm", operation = "update_alarm", alarmName = "NewAlarm", alarmKind = "discrete", newName = "RenamedAlarm", priority = 1 },
+        new { operationId = "deleteAlarm", operation = "delete_alarm", alarmName = "RenamedAlarm", alarmKind = "discrete" },
+        new { operationId = "deleteTag", operation = "delete_tag", tagName = "RenamedTag" },
+        new { operationId = "deleteTable", operation = "delete_tag_table", tableName = "RenamedTable" },
+    ];
+
     [Theory]
     [InlineData(McpAccessMode.ReadWrite, "none")]
     [InlineData(McpAccessMode.Full, "policy")]
@@ -694,15 +705,7 @@ public class HmiGuardedWriteMcpTests
         var bound = await harness.Client.CallToolAsync("bind_project", new Dictionary<string, object?>());
         Assert.False(bound.IsError == true);
         var beforeWrite = requests.Methods().Count();
-        var result = await harness.Client.CallToolAsync("hmi_write", new Dictionary<string, object?> { ["operations"] = Sequence().Concat(new object[]
-        {
-            new { operationId = "renameTable", operation = "update_tag_table", hmiName = "device", tableName = "newtable", newName = "RenamedTable" },
-            new { operationId = "renameTag", operation = "update_tag", hmiName = "h", tagName = "newtag", newName = "RenamedTag", acquisitionCycle = "T1s" },
-            new { operationId = "renameAlarm", operation = "update_alarm", alarmName = "NewAlarm", alarmKind = "discrete", newName = "RenamedAlarm", priority = 1 },
-            new { operationId = "deleteAlarm", operation = "delete_alarm", alarmName = "RenamedAlarm", alarmKind = "discrete" },
-            new { operationId = "deleteTag", operation = "delete_tag", tagName = "RenamedTag" },
-            new { operationId = "deleteTable", operation = "delete_tag_table", tableName = "RenamedTable" },
-        }).ToArray() });
+        var result = await harness.Client.CallToolAsync("hmi_write", new Dictionary<string, object?> { ["operations"] = AllNineOperations() });
         var root = CanonicalToolDocument.Read(result);
         Assert.Equal("3.0", root.GetProperty("contractVersion").GetString());
         Assert.True(root.GetProperty("success").GetBoolean(), root.GetRawText());

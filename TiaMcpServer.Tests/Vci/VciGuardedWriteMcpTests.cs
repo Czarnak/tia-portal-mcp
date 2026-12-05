@@ -15,6 +15,16 @@ public class VciGuardedWriteMcpTests
             scope = operation is "create_workspace" or "delete_workspace" ? null : new[] { new { nodeType = "Device", name = "Fixture" } } };
     internal static Dictionary<string, object?> Args(params object[] items) => new() { ["operations"] = items };
 
+    internal static object[] AllSixOperations(string root) =>
+    [
+        Item("create_workspace", "a", "NewWorkspace", root),
+        Item("export", "b", "NEWWORKSPACE"),
+        Item("sync_to_workspace", "c", "NewWorkspace"),
+        Item("sync_to_project", "d", "NewWorkspace"),
+        Item("delete_mapping", "e", "NewWorkspace"),
+        Item("delete_workspace", "f", "NewWorkspace"),
+    ];
+
     [Theory]
     [InlineData(McpAccessMode.ReadWrite, "none")]
     [InlineData(McpAccessMode.Full, "policy")]
@@ -280,15 +290,7 @@ public class VciGuardedWriteMcpTests
         await using var h = await McpProtocolTestHarness.StartProductionSurfaceAsync(mode, audit.Path, "vci-write-roundtrip");
         Assert.True(h.WorkerClient.BindingSnapshot.IsVerified);
         var beforeWrite = log.Methods().Length;
-        var items = new[]
-        {
-            Item("create_workspace", "a", "NewWorkspace", Path.Combine(audit.Path, "workspace")),
-            Item("export", "b", "NEWWORKSPACE"),
-            Item("sync_to_workspace", "c", "NewWorkspace"),
-            Item("sync_to_project", "d", "NewWorkspace"),
-            Item("delete_mapping", "e", "NewWorkspace"),
-            Item("delete_workspace", "f", "NewWorkspace"),
-        };
+        var items = AllSixOperations(Path.Combine(audit.Path, "workspace"));
         var root = CanonicalToolDocument.Read(await h.Client.CallToolAsync("vci_write", Args(items)));
         Assert.True(root.GetProperty("success").GetBoolean(), root.GetRawText());
         Assert.Empty(root.GetProperty("effects").EnumerateArray());

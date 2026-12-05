@@ -29,7 +29,8 @@ public sealed class PlcDirectApplyTests
         using var audit = new TempAuditDirectory();
         using var requests = new FakeWorkerRequestLog(audit.Path);
         using var fixture = await PlcGuardedWriteFixture.CreateAsync(audit, "plc-write-roundtrip", mode);
-        var request = await RequestAsync(fixture, operation);
+        var request = await RequestAsync(fixture.Client, operation,
+            async seed => Assert.True((await fixture.RunAsync(false, seed)).Success));
         var auditCount = NetworkGuardedWriteMcpTests.AuditLines(audit.Path).Count();
         var before = requests.Methods().Length;
         var domain = new PlannerForbidden(new PlcWriteDomain(fixture.Client));
@@ -151,17 +152,18 @@ public sealed class PlcDirectApplyTests
         Assert.DoesNotContain("MustNotBeCreated", await fixture.InventoryAsync());
     }
 
-    private static async Task<PlcOperationRequest> RequestAsync(PlcGuardedWriteFixture fixture, string operation)
+    internal static async Task<PlcOperationRequest> RequestAsync(
+        OpennessWorkerClient client, string operation, Func<PlcOperationRequest, Task> seedAsync)
     {
         const string table = "Default tag table";
         if (operation == "delete_tag_table")
         {
-            Assert.True((await fixture.RunAsync(false, CreateTable("seed", "Disposable"))).Success);
+            await seedAsync(CreateTable("seed", "Disposable"));
             return new() { OperationId = "write", Operation = operation, PlcName = "PLC_2", TableName = "Disposable" };
         }
         if (operation is "update_block_logic" or "patch_block_logic")
         {
-            var export = await fixture.Client.GetBlockContentAsync("PLC_2/Main", format: "xml");
+            var export = await client.GetBlockContentAsync("PLC_2/Main", format: "xml");
             Assert.True(export.Success);
             return operation == "update_block_logic"
                 ? new()
@@ -179,7 +181,7 @@ public sealed class PlcDirectApplyTests
         if (operation == "update_type_content")
         {
             const string path = "Station_1/Types/UDT_Settings";
-            var export = await fixture.Client.GetTypeContentAsync(path, format: "xml");
+            var export = await client.GetTypeContentAsync(path, format: "xml");
             Assert.True(export.Success);
             return new() { OperationId = "write", Operation = operation, TypePath = path, Format = "xml",
                 ExpectedContentHash = ContentHashRules.Compute("xml", export.Payload), Content = export.Payload };
