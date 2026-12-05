@@ -725,12 +725,12 @@ public class HmiGuardedWriteMcpTests
     }
 
     [Fact]
-    public async Task ToolSchemaContainsOnlyOperationsAndBooleanDryRun()
+    public async Task ToolSchemaExposesOperationsPreviewIdAndBooleanDryRun()
     {
         await using var harness = await McpProtocolTestHarness.StartProductionSurfaceAsync(McpAccessMode.ReadWrite);
         var tool = Assert.Single(await harness.Client.ListToolsAsync(), t => t.Name == "hmi_write").ProtocolTool;
         var properties = tool.InputSchema.GetProperty("properties");
-        Assert.Equal(new[] { "dryRun", "operations" }, properties.EnumerateObject().Select(p => p.Name).Order());
+        Assert.Equal(new[] { "dryRun", "operations", "previewId" }, properties.EnumerateObject().Select(p => p.Name).Order());
         Assert.Equal("boolean", properties.GetProperty("dryRun").GetProperty("type").GetString());
         Assert.False(properties.GetProperty("dryRun").GetProperty("default").GetBoolean());
         Assert.False(tool.InputSchema.GetProperty("additionalProperties").GetBoolean());

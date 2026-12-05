@@ -157,12 +157,12 @@ public sealed class NetworkGuardedWriteMcpTests
     }
 
     [Fact]
-    public async Task RegisteredSchema_OnlyOperationsAndBooleanDryRun()
+    public async Task RegisteredSchema_ExposesOperationsPreviewIdAndBooleanDryRun()
     {
         using var audit = new TempAuditDirectory();
         await using var harness = await McpProtocolTestHarness.StartProductionSurfaceAsync(McpAccessMode.ReadWrite, audit.Path);
         var tool = Assert.Single(await harness.Client.ListToolsAsync(), t => t.Name == "network_write").ProtocolTool;
-        Assert.Equal(new[] { "dryRun", "operations" }, tool.InputSchema.GetProperty("properties").EnumerateObject().Select(p => p.Name).Order());
+        Assert.Equal(new[] { "dryRun", "operations", "previewId" }, tool.InputSchema.GetProperty("properties").EnumerateObject().Select(p => p.Name).Order());
         Assert.False(tool.InputSchema.GetProperty("additionalProperties").GetBoolean());
         Assert.Equal("boolean", tool.InputSchema.GetProperty("properties").GetProperty("dryRun").GetProperty("type").GetString());
         Assert.False(tool.InputSchema.GetProperty("properties").GetProperty("dryRun").GetProperty("default").GetBoolean());
