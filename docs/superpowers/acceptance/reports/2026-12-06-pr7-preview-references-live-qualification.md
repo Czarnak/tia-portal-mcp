@@ -52,6 +52,20 @@ against audit on each pair.
 The lifecycle stage returned the Portal to the original disposable owner and observed it open and
 clean. Generated projects and the archive were retained in the run directory.
 
+## Read-write confirmation finding on `ffa9a0bb`
+
+A compressed archive preview published an ID. A `save_project` call with that archive ID was
+rejected with `binding_conflict`, and the correct `archive_project` call then reached one form.
+Returning `decline` yielded `blocked` and audit confirmation `client/declined`. The destination
+contained no archive. An immediate second call with the same ID failed with `binding_conflict`
+before elicitation, while the verified binding and worker session IDs in audit stayed identical.
+
+The host applied the first-mutation send observer to every request with the `ProjectLifecycle`
+access capability. That capability includes `probe_project_status_for_lifecycle`, a non-opening
+read used to prepare the prompt. Sending the read therefore marked the attempt as a possible
+mutation and retired its reference. The same classification also moved the first-send expiry
+check ahead of the actual mutation. This candidate fails the decline-then-retry requirement.
+
 ## Qualification boundary
 
 The [PR6 milestone matrix](2026-12-05-pr6-write-milestone-acceptance.md) supplies earlier native
