@@ -111,6 +111,7 @@ public sealed class LibraryWriteBudgetTests
         var bounded = LibraryWritePayloadBudget.Apply(response, itemLimit, documentLimit);
         Assert.Null(bounded.Effects[0].Effect);
         Assert.NotNull(bounded.Effects[0].Omission);
+        Assert.False(((IWritePreviewResponse)bounded).HasRequiredPreviewEvidence);
         Assert.Equal("library_read", bounded.Effects[0].Omission!.RetryTool);
         Assert.False(bounded.Success);
         Assert.Equal(original, CanonicalJson.Serialize(response));

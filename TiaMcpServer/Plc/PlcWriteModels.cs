@@ -51,7 +51,15 @@ public sealed record PlcSharedCompilation(string? PlcName, IReadOnlyList<string>
 public sealed record PlcGuardedWriteResponse(string Tool, string ContractVersion, string Phase, bool Success,
     WriteToolError? Error, IReadOnlyList<string> Warnings, IReadOnlyList<WriteGuardReport> Guards,
     IReadOnlyList<PlcWriteEffectPresentation> Effects, StructuredOperationBatch? Batch, PlcWriteVerification? Verification,
-    string CompilationMode, IReadOnlyList<PlcSharedCompilation>? SharedCompilations, StructuredOperationOmission? Omission);
+    string CompilationMode, IReadOnlyList<PlcSharedCompilation>? SharedCompilations, StructuredOperationOmission? Omission)
+    : IWritePreviewResponse
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? PreviewId { get; init; }
+
+    // The effect can still describe the operation when its diagnostic diff was omitted.
+    bool IWritePreviewResponse.HasRequiredPreviewEvidence => Effects.Count > 0 && Effects.All(item => item.Effect is not null);
+}
 
 /// <summary>One item resolved against the working state: an effect with its guards, or a call-stopping error.</summary>
 public sealed record PlcResolution(PlcWriteEffect? Effect, IReadOnlyList<FiredGuard> Guards, WriteToolError? Error);

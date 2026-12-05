@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using TiaMcpServer.Contracts.Project;
 using TiaMcpServer.OperationBatches;
 using TiaMcpServer.Safety.Pipeline;
@@ -10,4 +11,10 @@ public sealed record VciWriteEffectPresentation(string OperationId, VciWriteEffe
 public sealed record VciGuardedWriteResponse(string Tool, string ContractVersion, string Phase, bool Success,
     WriteToolError? Error, IReadOnlyList<string> Warnings, IReadOnlyList<WriteGuardReport> Guards,
     IReadOnlyList<VciWriteEffectPresentation> Effects, StructuredOperationBatch? Batch, WriteVerification? Verification,
-    StructuredOperationOmission? Omission);
+    StructuredOperationOmission? Omission) : IWritePreviewResponse
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? PreviewId { get; init; }
+
+    bool IWritePreviewResponse.HasRequiredPreviewEvidence => Effects.Count > 0 && Effects.All(item => item.Effect is not null);
+}

@@ -357,11 +357,12 @@ public sealed class LifecycleWriteDomain(OpennessWorkerClient workerClient, Life
         if (report.Phase == WritePhases.Applied && (result?.Status != OperationBatchStatus.Succeeded
             || verification?.Status != OperationBatchStatus.Succeeded)) warnings.Add(InspectBeforeRetry);
         var effect = report.Effects.FirstOrDefault()?.Effect;
+        var sourceStatusPresent = effect?.SourceStatus is not null;
         result = BoundOutcome(result);
         verification = BoundOutcome(verification);
         // Response omission changes presentation; the execution and verification verdict stays true.
         var response = new LifecycleWriteResponse(ToolName, ContractVersion, report.Success, report.Error,
-            warnings, report.Phase, report.Guards, effect, result, verification);
+            warnings, report.Phase, report.Guards, effect, result, verification) { PreviewId = report.PreviewId };
         if (effect?.SourceStatus is not null
             && CanonicalJson.Serialize(effect.SourceStatus).Length > StructuredOperationBatchPayloadBudget.MaxItemChars)
         {
@@ -441,7 +442,9 @@ public sealed class LifecycleWriteDomain(OpennessWorkerClient workerClient, Life
                 response = response with { Guards = guards };
             }
         }
-        return response;
+        return sourceStatusPresent && response.Effects?.SourceStatus is null
+            ? response with { PreviewId = null }
+            : response;
     }
 
     private StandaloneToolOutcome<T>? BoundOutcome<T>(StandaloneToolOutcome<T>? outcome) where T : class

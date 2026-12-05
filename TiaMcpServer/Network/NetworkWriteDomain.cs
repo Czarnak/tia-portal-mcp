@@ -82,5 +82,6 @@ public sealed class NetworkWriteDomain(OpennessWorkerClient client) : IWriteDoma
     public bool VerificationSucceeded(WriteVerification? verification) => verification?.Success == true;
     public NetworkGuardedWriteResponse Compose(WriteReport<NetworkWriteEffect, WriteVerification> report) => NetworkWritePayloadBudget.Apply(new(
         ToolName, ContractVersion, report.Phase, report.Success, report.Error, report.Warnings, report.Guards,
-        report.Effects.Select(e => new NetworkWriteEffectPresentation(e.OperationId, e.Effect, null)).ToArray(), report.Batch, report.Verification));
+        report.Effects.Select(e => new NetworkWriteEffectPresentation(e.OperationId, e.Effect, null)).ToArray(), report.Batch, report.Verification)
+        { PreviewId = report.PreviewId });
 }

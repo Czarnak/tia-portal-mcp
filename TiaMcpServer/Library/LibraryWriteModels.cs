@@ -20,4 +20,10 @@ public sealed record LibraryWriteEffectPresentation(string OperationId, LibraryW
 public sealed record LibraryGuardedWriteResponse(string Tool, string ContractVersion, string Phase, bool Success,
     WriteToolError? Error, IReadOnlyList<string> Warnings, IReadOnlyList<WriteGuardReport> Guards,
     IReadOnlyList<LibraryWriteEffectPresentation> Effects, StructuredOperationBatch? Batch, WriteVerification? Verification,
-    StructuredOperationOmission? Omission);
+    StructuredOperationOmission? Omission) : IWritePreviewResponse
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? PreviewId { get; init; }
+
+    bool IWritePreviewResponse.HasRequiredPreviewEvidence => Effects.Count > 0 && Effects.All(item => item.Effect is not null);
+}

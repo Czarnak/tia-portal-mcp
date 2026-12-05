@@ -34,6 +34,31 @@ public sealed class PlcWriteBudgetTests
             effects.Select((e, i) => new PlcWriteEffectPresentation("op" + i, e, null)).ToArray(), null, null, "per-operation", null, null);
 
     [Fact]
+    public void PreviewReferenceCountsAgainstDocumentBudgetAndOnlyRequiresTheEffect()
+    {
+        var plain = Preview(ContentEffect("a"));
+        var withReference = plain with { PreviewId = "wp1_" + new string('A', 43) };
+        var plainLength = CanonicalJson.Serialize(plain).Length;
+        var referenceLength = CanonicalJson.Serialize(withReference).Length;
+        Assert.True(referenceLength > plainLength);
+
+        var exact = PlcWritePayloadBudget.Apply(withReference, maxDocumentChars: referenceLength);
+        Assert.Equal(withReference.PreviewId, exact.PreviewId);
+        Assert.NotNull(Assert.Single(exact.Effects).Effect?.ContentDiff);
+
+        var shortened = PlcWritePayloadBudget.Apply(withReference, maxDocumentChars: plainLength);
+        Assert.Equal(withReference.PreviewId, shortened.PreviewId);
+        Assert.Null(Assert.Single(shortened.Effects).Effect?.ContentDiff);
+        Assert.False(shortened.Success);
+        Assert.True(((IWritePreviewResponse)shortened).HasRequiredPreviewEvidence);
+        Assert.InRange(CanonicalJson.Serialize(shortened).Length, 0, plainLength);
+
+        var omitted = PlcWritePayloadBudget.Apply(withReference, maxItemChars: 50);
+        Assert.Null(Assert.Single(omitted.Effects).Effect);
+        Assert.False(((IWritePreviewResponse)omitted).HasRequiredPreviewEvidence);
+    }
+
+    [Fact]
     public void OversizedDiffEvidenceOmittedWhole()
     {
         // Item limit: the diff alone is dropped; the effect and its identity remain.

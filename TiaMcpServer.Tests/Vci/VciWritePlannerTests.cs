@@ -5,6 +5,8 @@ using TiaMcpServer.Contracts.Json;
 using TiaMcpServer.Contracts.Project;
 using TiaMcpServer.Contracts.Vci;
 using TiaMcpServer.Contracts.Worker;
+using TiaMcpServer.OperationBatches;
+using TiaMcpServer.Safety.Pipeline;
 using TiaMcpServer.Vci;
 using TiaMcpServer.Worker;
 using Xunit;
@@ -33,6 +35,33 @@ public sealed class VciWritePlannerTests
         Assert.Equal("export", effect.Operation); Assert.Equal("Fixture", effect.WorkspaceName);
         Assert.Equal(first.Scope, effect.Scope); Assert.Equal(f.Root, effect.RootPath);
         Assert.Equal(5, effect.Leaves); Assert.Equal(2, effect.MappedLeaves); Assert.Equal(1, effect.FormatFallbacks);
+    }
+
+    [Fact]
+    public async Task PreviewReferenceRequiresTheSameWorkspaceDependencySummary()
+    {
+        using var f = await Fixture.Create();
+        var domain = new VciWriteDomain(f.Client, new(Path.Combine(f.Root, "breadcrumb.json")));
+        VciOperationRequest[] items = [Item(), Item(id: "b")];
+        Assert.Null(domain.ValidateBound(items, f.Client.BindingSnapshot));
+        var plan = await domain.PlanAsync(items);
+        Assert.True(plan.Success, plan.Error?.Message);
+        Assert.Null(plan.Items[1].Effect);
+        var report = new WriteReport<VciWriteEffect, WriteVerification>(WritePhases.Preview, true, null, [], [],
+            [new(items[0].OperationId, plan.Items[0].Effect!)], null, null)
+        { PreviewId = "wp1_" + new string('A', 43) };
+
+        var complete = domain.Compose(report);
+        Assert.Equal(report.PreviewId, complete.PreviewId);
+        Assert.Contains(complete.Warnings, warning => warning.Contains("b after a", StringComparison.Ordinal));
+
+        var compacted = domain.Compose(report with
+        {
+            Warnings = [new string('x', StructuredOperationBatchPayloadBudget.MaxDocumentChars + 1)]
+        });
+        Assert.DoesNotContain(compacted.Warnings, warning => warning.Contains("b after a", StringComparison.Ordinal));
+        Assert.NotNull(Assert.Single(compacted.Effects).Effect);
+        Assert.Null(compacted.PreviewId);
     }
 
     [Fact]

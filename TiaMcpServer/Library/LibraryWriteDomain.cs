@@ -103,5 +103,5 @@ public sealed class LibraryWriteDomain(OpennessWorkerClient client)
         => LibraryWritePayloadBudget.Apply(new LibraryGuardedWriteResponse(ToolName, ContractVersion, report.Phase, report.Success,
             report.Error, report.Warnings, report.Guards,
             report.Effects.Select(e => new LibraryWriteEffectPresentation(e.OperationId, e.Effect, null)).ToArray(),
-            report.Batch, report.Verification, null));
+            report.Batch, report.Verification, null) { PreviewId = report.PreviewId });
 }

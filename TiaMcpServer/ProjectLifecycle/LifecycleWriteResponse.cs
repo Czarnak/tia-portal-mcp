@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using TiaMcpServer.Safety.Pipeline;
 using TiaMcpServer.Tools;
 using TiaMcpServer.Contracts.Project;
@@ -14,4 +15,10 @@ public sealed record LifecycleWriteResponse(
     IReadOnlyList<WriteGuardReport> Guards,
     LifecycleEffects? Effects,
     StandaloneToolOutcome<ProjectLifecycleResultInfo>? Result,
-    StandaloneToolOutcome<ProjectStatusInfo>? Verification);
+    StandaloneToolOutcome<ProjectStatusInfo>? Verification) : IWritePreviewResponse
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? PreviewId { get; init; }
+
+    bool IWritePreviewResponse.HasRequiredPreviewEvidence => Effects is not null;
+}

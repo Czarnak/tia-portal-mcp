@@ -78,6 +78,7 @@ public class VciWriteBudgetTests
         Assert.Null(bounded.Effects[0].Effect);
         Assert.NotNull(bounded.Effects[1].Effect);
         Assert.False(bounded.Success);
+        Assert.False(((IWritePreviewResponse)bounded).HasRequiredPreviewEvidence);
         Assert.True(bounded.Verification.Success);
     }
 
