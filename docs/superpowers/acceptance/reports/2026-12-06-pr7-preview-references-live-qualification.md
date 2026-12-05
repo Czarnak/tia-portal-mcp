@@ -66,6 +66,27 @@ read used to prepare the prompt. Sending the read therefore marked the attempt a
 mutation and retired its reference. The same classification also moved the first-send expiry
 check ahead of the actual mutation. This candidate fails the decline-then-retry requirement.
 
+## Content writes and binding changes on `ffa9a0bb`
+
+A forced open alongside the clean user-opened fixture reached TIA Portal, which refused because
+another project was already open. The next preflight re-established the original clean owner.
+`save_project_as` then created and selected the run-owned `Pr7Content.ap21` copy. One ID minted on
+the original project was refused on the copy, and a separate unused ID was still refused after
+returning to the original. Both refusals were `binding_conflict` without restored audit arguments.
+
+| Domain | Live reference result and independent observation |
+| --- | --- |
+| HMI | Empty tag table create and delete passed on Unified `HMI_RT_1`. `list_tag_tables` observed the exact created table and its subsequent absence. The used create ID was refused. |
+| VCI | Workspace create and delete passed. `list_workspaces` observed the exact workspace and then its absence. The used create ID was refused. The run-owned root retained `.vci/workspace.vci.config`. |
+| Library | Project type folder create and delete passed. `list_children` observed the exact folder and then its absence. The used create ID was refused. |
+| PLC | SCL FC create and delete passed. A direct source update seeded the block and the obsolete patch preview published an ID. A separate direct patch changed the source. Applying the old ID failed the item with `state_changed`. An independent export retained the intervening source byte-for-byte, with `source:sha256:72dcd4bb81f9198a037cf44b62145278fbd65a56e311897f2225a4f71146f2f6`. Fresh content lookup after the reference deletion returned `target_not_found`. |
+| PLC tag table | The harness stopped on the initial `target_not_found` for the deliberately absent table. It issued no table-write request. |
+| Network | The broad hardware result was 960,853 characters against a 60,000-character value budget. This attempt issued no Network write. |
+
+After cleanup, the run closed `Pr7Content.ap21` without saving and reopened the original fixture.
+Fresh status observed the original open and clean. The generated copy and VCI filesystem evidence
+remain in the run directory.
+
 ## Qualification boundary
 
 The [PR6 milestone matrix](2026-12-05-pr6-write-milestone-acceptance.md) supplies earlier native
