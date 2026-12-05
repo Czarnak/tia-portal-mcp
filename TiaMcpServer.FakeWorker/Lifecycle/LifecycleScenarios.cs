@@ -197,14 +197,26 @@ internal sealed class LifecycleScenarios
     {
         var method = ReadMethod(requestLine);
         var mutation = method is "open_project" or "create_project" or "save_project" or "save_project_as" or "archive_project" or "close_project";
+        if ((mutation || method == "probe_project_status_for_lifecycle")
+            && fixture.Contains("-stale-owner", StringComparison.OrdinalIgnoreCase))
+        {
+            return JsonSerializer.Serialize(new WorkerResponse
+            {
+                Success = false, FailureCategory = WorkerFailureCategories.BindingConflict,
+                Error = "The scripted worker rejected a stale owner before the operation."
+            }, WorkerJson.Envelope);
+        }
         if (mutation && fixture.Contains("-worker-failure", StringComparison.OrdinalIgnoreCase))
             return JsonSerializer.Serialize(new WorkerResponse { Success = false, FailureCategory = WorkerFailureCategories.WorkerOperationFailed, Error = "Scripted lifecycle mutation failure." }, WorkerJson.Envelope);
         var path = ProjectPathNormalization.Canonicalize(currentProjectPath ?? fakeProjectPath);
+        if (fakeProjectPath is not null && File.Exists(fakeProjectPath + ".external-dirty"))
+            guardedLifecycleModified = true;
         if (method == "probe_open_project_rebind")
             return Success(WorkerJson.SerializePayload(ProjectRebindStateInfo.Create(fakeProjectPath,
                 ReadField(requestLine, "rebindDestinationProjectPath")!,
                 fakeProjectPath is null ? null : guardedLifecycleModified,
-                fakeProjectPath is not null && fixture.Contains("-ui-owned", StringComparison.OrdinalIgnoreCase) != true)));
+                fakeProjectPath is not null && !fixture.Contains("-ui-owned", StringComparison.OrdinalIgnoreCase)
+                && !File.Exists(fakeProjectPath + ".external-borrowed"))));
         if (method == "create_project")
         {
             var directory = WindowsPath.Combine(ReadField(requestLine, "projectDirectory")!, ReadField(requestLine, "projectName")!);
@@ -238,7 +250,9 @@ internal sealed class LifecycleScenarios
             IsOpen = method != "close_project" && !noProject,
             Path = noProject ? null : path,
             Name = noProject ? null : WindowsPath.GetFileNameWithoutExtension(path),
-            IsModified = noProject || method == "close_project" ? null : guardedLifecycleModified,
+            IsModified = noProject || method == "close_project"
+                || method == "probe_project_status_for_lifecycle" && fixture.Contains("-unknown-dirty", StringComparison.OrdinalIgnoreCase)
+                ? null : guardedLifecycleModified,
             Version = noProject ? null : "V21",
             Author = fixture.Contains("-oversized", StringComparison.OrdinalIgnoreCase) ? new string('x', 70_000) : null
         };

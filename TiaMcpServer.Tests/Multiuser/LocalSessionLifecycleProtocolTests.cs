@@ -329,12 +329,14 @@ public sealed class LocalSessionLifecycleProtocolTests
         var document = result.StructuredContent!.Value;
         Assert.True(document.GetProperty("success").GetBoolean(), document.GetRawText());
         Assert.Equal("applied", document.GetProperty("phase").GetString());
+        Assert.Equal("2.0", document.GetProperty("contractVersion").GetString());
+        Assert.Equal(JsonValueKind.Null, document.GetProperty("effects").ValueKind);
         var project = document.GetProperty("result").GetProperty("value").GetProperty("project");
         Assert.Equal(ProjectPathNormalization.Canonicalize(Amc), project.GetProperty("path").GetString());
         Assert.Equal(ProjectPathNormalization.Canonicalize(input),
             project.GetProperty("context").GetProperty("sessionContainerPath").GetString());
         Assert.Equal(ProjectPathNormalization.Canonicalize(Amc), harness.WorkerClient.BindingSnapshot.ProjectPath);
-        Assert.Equal(1, log.Methods().Count(method => method == "open_project"));
+        Assert.Equal(new[] { "hello", "open_project", "get_basic_project_status" }, log.Methods());
         Assert.Single(Directory.GetFiles(audit.Path, "*.jsonl", SearchOption.AllDirectories));
     }
 

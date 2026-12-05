@@ -1,8 +1,10 @@
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
 using TiaMcpServer.Contracts.Diagnostics;
+using TiaMcpServer.Contracts.Paths;
 using TiaMcpServer.Contracts.Project;
 using TiaMcpServer.Contracts.Worker;
+using TiaMcpServer.ProjectLifecycle;
 
 namespace TiaMcpServer.Worker;
 
@@ -120,7 +122,7 @@ public partial class OpennessWorkerClient
             // Session selection is binding-neutral until strict payload/identity validation and CAS.
             var result = await InvokeWorkerAsync(request).ConfigureAwait(false);
             return result.Success
-                ? ApplyBindingTransition(BindingTransition.BindingNeutral, result, before, false)
+                ? ApplyBindingTransition(BindingTransition.BindingNeutral, result, before, request, bindForceRebind: false)
                 : result;
         }
         async Task<WorkerCallResult?> List()
@@ -571,16 +573,17 @@ public partial class OpennessWorkerClient
 
     /// <summary>
     /// Applies a call's declared <see cref="BindingTransition"/> to a SUCCESSFUL worker result.
-    /// Lifecycle transitions adopt worker ground truth only after a completed successful call.
+    /// Lifecycle transitions adopt the worker's actual identity after proving the requested destination.
     /// Open-project selection separately validates its payload and adopts through compare-and-swap.
     /// Returns the original result, or a
-    /// <c>postcondition_failed</c>/<c>binding_conflict</c> failure if a required bind could not
+    /// <c>postcondition_failed</c>, <c>protocol_error</c>, or <c>binding_conflict</c> failure if a required bind could not
     /// be honored.
     /// </summary>
     private WorkerCallResult ApplyBindingTransition(
         BindingTransition transition,
         WorkerCallResult result,
         ProjectBindingSnapshot bindingBeforeCall,
+        WorkerRequest request,
         bool bindForceRebind)
     {
         switch (transition)
@@ -588,7 +591,7 @@ public partial class OpennessWorkerClient
             case BindingTransition.BindingNeutral:
                 return result;
             case BindingTransition.BindResolvedPath:
-                result = BindToResolvedSessionIdentity(result, bindingBeforeCall, bindForceRebind);
+                result = BindToResolvedSessionIdentity(result, bindingBeforeCall, request, bindForceRebind);
                 if (result.Success)
                 {
                     RefreshAmbientPinnedBinding();
@@ -621,16 +624,16 @@ public partial class OpennessWorkerClient
     private WorkerCallResult BindToResolvedSessionIdentity(
         WorkerCallResult result,
         ProjectBindingSnapshot bindingBeforeCall,
+        WorkerRequest request,
         bool forceRebind)
     {
         if (result.SessionIdentity is null)
         {
-            return WorkerCallResult.Fail(
+            return Reject(
                 WorkerFailureCategories.PostconditionFailed,
                 "The TIA Openness worker reported success but did not return its complete session "
                 + "identity, so this MCP session cannot be bound safely. Inspect the current project "
-                + "state in TIA Portal before retrying.",
-                result.Warnings);
+                + "state in TIA Portal before retrying.");
         }
 
         var resolvedPath = ProjectPathNormalization.Canonicalize(result.ResolvedProjectPath);
@@ -639,11 +642,10 @@ public partial class OpennessWorkerClient
             identityPath is null ||
             !string.Equals(resolvedPath, identityPath, StringComparison.OrdinalIgnoreCase))
         {
-            return WorkerCallResult.Fail(
+            return Reject(
                 WorkerFailureCategories.PostconditionFailed,
                 "The TIA Openness worker returned inconsistent resolvedProjectPath and sessionIdentity.projectPath values, "
-                + "so this MCP session cannot be rebound safely.",
-                result.Warnings);
+                + "so this MCP session cannot be rebound safely.");
         }
 
         if (bindingBeforeCall.IsVerified)
@@ -654,24 +656,60 @@ public partial class OpennessWorkerClient
                 identityPath);
             if (continuityError is not null)
             {
-                _projectSessionBinding.TryInvalidate(bindingBeforeCall, continuityError);
-                return WorkerCallResult.Fail(
-                    WorkerFailureCategories.BindingConflict,
-                    continuityError,
-                    result.Warnings) with
-                {
-                    ResolvedProjectPath = result.ResolvedProjectPath,
-                    SessionIdentity = result.SessionIdentity
-                };
+                return Reject(WorkerFailureCategories.BindingConflict, continuityError);
+            }
+        }
+
+        try
+        {
+            var destinationDirectory = request.Method switch
+            {
+                "create_project" => WindowsPath.Combine(request.ProjectDirectory!, request.ProjectName!),
+                "save_project_as" => WindowsPath.Combine(request.TargetDirectory!, request.TargetName!),
+                _ => null
+            };
+            LifecyclePayloadContract.DecodeDestination(result, request.Method,
+                request.Method == "open_project" ? request.ProjectPath : null, destinationDirectory);
+        }
+        catch (Exception exception) when (exception is JsonException or ArgumentException or NotSupportedException or PathTooLongException)
+        {
+            return Reject(WorkerFailureCategories.ProtocolError, LifecyclePayloadContract.ProtocolFailureMessage);
+        }
+
+        if (bindingBeforeCall.IsVerified && request.Method == "open_project"
+            && bindingBeforeCall.Context is { OpenedByWorker: true, SessionContainerPath: { } sourceContainer }
+            && LifecyclePayloadContract.SamePath(sourceContainer, request.ProjectPath))
+        {
+            const string reuseFailure = "Reopening the same ALS container did not preserve the verified local owner.";
+            if (!LifecyclePayloadContract.SamePath(bindingBeforeCall.ProjectPath, identityPath))
+                return Reject(WorkerFailureCategories.BindingConflict, reuseFailure);
+            try
+            {
+                ProjectContextPayloadContract.ValidateStableOwner(bindingBeforeCall.Context, result.SessionIdentity.Context);
+            }
+            catch (JsonException)
+            {
+                return Reject(WorkerFailureCategories.BindingConflict, reuseFailure);
             }
         }
 
         if (!_projectSessionBinding.BindVerified(result.SessionIdentity, forceRebind, out var bindError))
         {
-            return WorkerCallResult.Fail(WorkerFailureCategories.BindingConflict, bindError!, result.Warnings);
+            return Reject(WorkerFailureCategories.BindingConflict, bindError!);
         }
 
         return result;
+
+        WorkerCallResult Reject(string category, string message)
+        {
+            if (bindingBeforeCall.IsVerified)
+                _projectSessionBinding.TryInvalidate(bindingBeforeCall, message);
+            return WorkerCallResult.Fail(category, message, result.Warnings) with
+            {
+                IsPostOperationFailure = true,
+                DispatchState = result.DispatchState
+            };
+        }
     }
 
     private WorkerCallResult ValidateCloseSessionIdentity(

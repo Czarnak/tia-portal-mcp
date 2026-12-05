@@ -1470,22 +1470,26 @@ public class OpennessWorkerClientIntegrationTests
     }
 
     [Fact]
-    public async Task SaveProject_DryRunAndApply_UseLifecycleProbeNotDirectStatus()
+    public async Task SaveProject_PreviewProbesButFullApplyOnlyMutatesAndVerifies()
     {
         using var audit = new TempAuditDirectory();
+        Directory.CreateDirectory(audit.Path);
+        using var log = new FakeWorkerRequestLog(audit.Path);
         using var uiOpen = new FakeWorkerUiOpenProject("lifecycle-probe-only");
         var binding = new ProjectSessionBinding(null);
         using var client = FakeWorkerClients.Create(McpAccessMode.Full, binding: binding);
         const string projectPath = "lifecycle-probe-only";
         await FakeWorkerBinding.BindVerifiedAsync(client, binding, projectPath);
         var execution = LifecycleTestCalls.Execution(client, audit);
-        Directory.CreateDirectory(audit.Path);
+        var afterBind = log.Methods().Length;
 
         var preview = await ProjectWriteTools.SaveProject(client, execution, dryRun: true);
         LifecycleTestCalls.Phase(CanonicalToolDocument.Read(preview), "preview");
+        Assert.Equal(new[] { "probe_project_status_for_lifecycle" }, log.Methods().Skip(afterBind));
 
         var applied = await ProjectWriteTools.SaveProject(client, execution);
         LifecycleTestCalls.Succeeded(CanonicalToolDocument.Read(applied));
+        Assert.Equal(new[] { "save_project", "get_basic_project_status" }, log.Methods().Skip(afterBind + 1));
         Assert.Equal(2, LifecycleTestCalls.AuditCount(audit));
     }
 
@@ -1515,23 +1519,28 @@ public class OpennessWorkerClientIntegrationTests
     }
 
     [Fact]
-    public async Task SaveProjectAs_DryRunAndApply_UseLifecycleProbeNotDirectStatus()
+    public async Task SaveProjectAs_PreviewProbesButFullApplyOnlyMutatesAndVerifies()
     {
         using var audit = new TempAuditDirectory();
+        Directory.CreateDirectory(audit.Path);
+        using var log = new FakeWorkerRequestLog(audit.Path);
         using var uiOpen = new FakeWorkerUiOpenProject("lifecycle-probe-only");
         var binding = new ProjectSessionBinding(null);
         using var client = FakeWorkerClients.Create(McpAccessMode.Full, binding: binding);
         const string projectPath = "lifecycle-probe-only";
         await FakeWorkerBinding.BindVerifiedAsync(client, binding, projectPath);
         var execution = LifecycleTestCalls.Execution(client, audit);
+        var afterBind = log.Methods().Length;
 
         var preview = await ProjectWriteTools.SaveProjectAs(client, execution,
-            targetDirectory: Directory.CreateDirectory(audit.Path).FullName, targetName: "Copy", dryRun: true);
+            targetDirectory: audit.Path, targetName: "Copy", dryRun: true);
         LifecycleTestCalls.Phase(CanonicalToolDocument.Read(preview), "preview");
+        Assert.Equal(new[] { "probe_project_status_for_lifecycle" }, log.Methods().Skip(afterBind));
 
         var applied = await ProjectWriteTools.SaveProjectAs(client, execution,
             targetDirectory: audit.Path, targetName: "Copy");
         LifecycleTestCalls.Succeeded(CanonicalToolDocument.Read(applied));
+        Assert.Equal(new[] { "save_project_as", "get_basic_project_status" }, log.Methods().Skip(afterBind + 1));
         Assert.Equal(2, LifecycleTestCalls.AuditCount(audit));
     }
 
@@ -1564,7 +1573,7 @@ public class OpennessWorkerClientIntegrationTests
     }
 
     [Fact]
-    public async Task SaveProjectAs_RebindTrue_BindsOnlyWorkerCopiedPath()
+    public async Task SaveProjectAs_RebindTrue_RejectsReportedPathOutsideRequestedCopy()
     {
         using var uiOpen = new FakeWorkerUiOpenProject("ok-with-resolved-path");
         var binding = new ProjectSessionBinding(null);
@@ -1574,19 +1583,15 @@ public class OpennessWorkerClientIntegrationTests
             binding,
             "ok-with-resolved-path");
 
-        // "ok-with-resolved-path" reports resolvedProjectPath "C:\\resolved\\Ground.ap21" - matching
-        // neither the caller's targetDirectory nor targetName. rebind=true must bind the session to
-        // the worker's reported copied path, never to caller input.
+        // The fake reports C:\resolved\Ground.ap21 outside the requested C:\Target\Copy.
         var result = await client.SaveProjectAsAsync(
             targetDirectory: "C:\\Target",
             targetName: "Copy",
             rebind: true);
 
-        Assert.True(result.Success);
-        Assert.Equal("C:\\resolved\\Ground.ap21", binding.CaptureSnapshot().ProjectPath);
-        Assert.DoesNotContain("Target", binding.CaptureSnapshot().ProjectPath!);
-        Assert.DoesNotContain("Copy", binding.CaptureSnapshot().ProjectPath!);
-        Assert.Empty(result.Warnings);
+        Assert.False(result.Success);
+        Assert.Equal(WorkerFailureCategories.ProtocolError, result.FailureCategory);
+        Assert.Equal(ProjectBindingSnapshot.InvalidatedState, binding.CaptureSnapshot().State);
     }
 
     [Fact]
@@ -1638,27 +1643,37 @@ public class OpennessWorkerClientIntegrationTests
         Assert.True(before.SameBinding(binding.CaptureSnapshot()));
     }
 
-    [Fact]
-    public async Task ArchiveProject_DryRunAndApply_UseLifecycleProbeNotDirectStatus()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ArchiveProject_FullApplyProbesOnlyForNoSaveAdmission(bool saveBeforeArchive)
     {
         using var audit = new TempAuditDirectory();
+        Directory.CreateDirectory(audit.Path);
+        using var log = new FakeWorkerRequestLog(audit.Path);
         using var uiOpen = new FakeWorkerUiOpenProject("lifecycle-probe-only");
         var binding = new ProjectSessionBinding(null);
         using var client = FakeWorkerClients.Create(McpAccessMode.Full, binding: binding);
         const string projectPath = "lifecycle-probe-only";
         await FakeWorkerBinding.BindVerifiedAsync(client, binding, projectPath);
         var execution = LifecycleTestCalls.Execution(client, audit);
+        var afterBind = log.Methods().Length;
 
         var archiveDirectory = Directory.CreateTempSubdirectory("tia-archive-test-").FullName;
         try
         {
             var preview = await ProjectWriteTools.ArchiveProject(client, execution,
-                archiveDirectory, "Backup", dryRun: true);
+                archiveDirectory, "Backup", saveBeforeArchive: saveBeforeArchive, dryRun: true);
             LifecycleTestCalls.Phase(CanonicalToolDocument.Read(preview), "preview");
+            Assert.Equal(new[] { "probe_project_status_for_lifecycle" }, log.Methods().Skip(afterBind));
 
             var applied = await ProjectWriteTools.ArchiveProject(client, execution,
-                archiveDirectory, "Backup");
+                archiveDirectory, "Backup", saveBeforeArchive: saveBeforeArchive);
             LifecycleTestCalls.Succeeded(CanonicalToolDocument.Read(applied));
+            Assert.Equal(saveBeforeArchive
+                ? new[] { "archive_project", "get_basic_project_status" }
+                : new[] { "probe_project_status_for_lifecycle", "archive_project", "get_basic_project_status" },
+                log.Methods().Skip(afterBind + 1));
         }
         finally { if (Directory.Exists(archiveDirectory)) Directory.Delete(archiveDirectory, recursive: true); }
     }
@@ -1685,24 +1700,35 @@ public class OpennessWorkerClientIntegrationTests
         Assert.Equal(1, LifecycleTestCalls.AuditCount(audit));
     }
 
-    [Fact]
-    public async Task CloseProject_DryRunAndApply_UseLifecycleProbeNotDirectStatus()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task CloseProject_FullApplyProbesOnlyForNoSaveAdmission(bool saveBeforeClose)
     {
         using var audit = new TempAuditDirectory();
+        Directory.CreateDirectory(audit.Path);
+        using var log = new FakeWorkerRequestLog(audit.Path);
         using var uiOpen = new FakeWorkerUiOpenProject("lifecycle-probe-only");
         var binding = new ProjectSessionBinding(null);
         using var client = FakeWorkerClients.Create(McpAccessMode.Full, binding: binding);
         const string projectPath = "lifecycle-probe-only";
         await FakeWorkerBinding.BindVerifiedAsync(client, binding, projectPath);
         var execution = LifecycleTestCalls.Execution(client, audit);
+        var afterBind = log.Methods().Length;
 
-        var preview = await ProjectWriteTools.CloseProject(client, execution, dryRun: true);
+        var preview = await ProjectWriteTools.CloseProject(client, execution,
+            saveBeforeClose: saveBeforeClose, dryRun: true);
         LifecycleTestCalls.Phase(CanonicalToolDocument.Read(preview), "preview");
+        Assert.Equal(new[] { "probe_project_status_for_lifecycle" }, log.Methods().Skip(afterBind));
 
-        var applied = await ProjectWriteTools.CloseProject(client, execution);
+        var applied = await ProjectWriteTools.CloseProject(client, execution, saveBeforeClose: saveBeforeClose);
         var document = CanonicalToolDocument.Read(applied);
         LifecycleTestCalls.Succeeded(document);
         Assert.False(document.GetProperty("verification").GetProperty("value").GetProperty("isOpen").GetBoolean());
+        Assert.Equal(saveBeforeClose
+            ? new[] { "close_project", "get_basic_project_status" }
+            : new[] { "probe_project_status_for_lifecycle", "close_project", "get_basic_project_status" },
+            log.Methods().Skip(afterBind + 1));
         Assert.Null(binding.CaptureSnapshot().ProjectPath);
     }
 
@@ -1739,40 +1765,35 @@ public class OpennessWorkerClientIntegrationTests
     }
 
     [Fact]
-    public async Task OpenSuccess_BindsWorkerResolvedPath_NotCallerPath()
+    public async Task OpenSuccessEnvelope_RejectsReportedPathOtherThanRequestedProject()
     {
         var binding = new ProjectSessionBinding(null);
         using var client = FakeWorkerClients.Create(McpAccessMode.Full, binding: binding);
 
-        // Caller asks for "open-resolved-differs"; the worker reports it actually opened
-        // "C:\\worker\\Ground.ap21". The session must bind the worker's ground truth, never the
-        // caller's argument.
+        // The fake reports C:\worker\Ground.ap21 for a different request.
         var result = await client.OpenProjectAsync("open-resolved-differs", forceRebind: false);
 
-        Assert.True(result.Success);
-        Assert.Equal("C:\\worker\\Ground.ap21", binding.CaptureSnapshot().ProjectPath);
-        Assert.DoesNotContain("open-resolved-differs", binding.CaptureSnapshot().ProjectPath!);
+        Assert.False(result.Success);
+        Assert.Equal(WorkerFailureCategories.ProtocolError, result.FailureCategory);
+        Assert.False(binding.IsVerified);
     }
 
     [Fact]
-    public async Task CreateSuccess_BindsWorkerResolvedPath_NotCallerPath()
+    public async Task CreateSuccessEnvelope_RejectsReportedPathOutsideRequestedProjectDirectory()
     {
         var binding = new ProjectSessionBinding(null);
         using var client = FakeWorkerClients.Create(McpAccessMode.Full, binding: binding);
 
-        // Caller supplies directory "create-resolved-differs" and name "Line"; the worker reports
-        // it created "C:\\worker\\Created.ap21". The session must bind the worker's ground truth,
-        // never the caller's directory/name arguments.
+        // The fake reports C:\worker\Created.ap21 outside the requested directory.
         var result = await client.CreateProjectAsync(
             projectDirectory: "create-resolved-differs",
             projectName: "Line",
             author: null,
             comment: null);
 
-        Assert.True(result.Success);
-        Assert.Equal("C:\\worker\\Created.ap21", binding.CaptureSnapshot().ProjectPath);
-        Assert.DoesNotContain("create-resolved-differs", binding.CaptureSnapshot().ProjectPath!);
-        Assert.DoesNotContain("Line", binding.CaptureSnapshot().ProjectPath!);
+        Assert.False(result.Success);
+        Assert.Equal(WorkerFailureCategories.ProtocolError, result.FailureCategory);
+        Assert.False(binding.IsVerified);
     }
 
     [Fact]

@@ -16,8 +16,9 @@ public sealed class LifecycleWriteDomain(OpennessWorkerClient workerClient, Life
     : IWriteDomain<LifecycleWriteItem, LifecycleEffects, StandaloneToolOutcome<ProjectStatusInfo>, LifecycleWriteResponse>
 {
     public string ToolName => item.Operation;
-    public string ContractVersion => "1.0";
+    public string ContractVersion => "2.0";
     public bool ConfirmsEveryCall => true;
+    public bool PlansBeforeApply(IReadOnlyList<LifecycleWriteItem> items) => false;
 
     public string DescribeForConfirmation(IReadOnlyList<LifecycleWriteItem> items, IReadOnlyList<ItemPlan<LifecycleEffects>> plans)
     {
@@ -54,7 +55,18 @@ public sealed class LifecycleWriteDomain(OpennessWorkerClient workerClient, Life
 
     public static WriteGuardCatalog Catalog { get; } = new(GuardDefinitions);
 
-    private LifecycleEffects? _planned;
+    private sealed record ExecutionExpectation(
+        ProjectBindingSnapshot Source,
+        string? SourcePath,
+        string? DestinationPath,
+        string? DestinationParent,
+        string? DestinationDirectory,
+        string? ArchiveMode);
+
+    private readonly record struct SourceObservation(ProjectStatusInfo? Status, bool? OpenedByWorker = null, bool WillClose = false);
+
+    private ExecutionExpectation? _execution;
+    private ExecutionExpectation Execution => _execution ?? throw new InvalidOperationException("The lifecycle source was not pinned.");
     private StandaloneToolOutcome<ProjectLifecycleResultInfo>? _mutation;
     private IReadOnlyList<string> _verificationWarnings = Array.Empty<string>();
     private const string InspectBeforeRetry = "The lifecycle mutation may already have completed. Inspect the current project and filesystem before retrying; no rollback or replay was attempted.";
@@ -108,66 +120,91 @@ public sealed class LifecycleWriteDomain(OpennessWorkerClient workerClient, Life
         return WriteValidation.Valid();
     }
 
+    public WriteToolError? ValidateBound(IReadOnlyList<LifecycleWriteItem> items, ProjectBindingSnapshot binding)
+    {
+        var (parent, name) = item.Operation switch
+        {
+            "create_project" => (item.ProjectDirectory, item.ProjectName),
+            "save_project_as" => (item.TargetDirectory, item.TargetName),
+            _ => (null, null)
+        };
+        var destinationParent = parent is null ? null : WindowsPath.GetFullPath(parent);
+        ArchiveModeNames.TryNormalize(item.Mode, out var archiveMode, out _);
+        _execution = new(binding,
+            ProjectPathNormalization.Canonicalize(binding.ProjectPath),
+            item.Operation == "open_project" ? ProjectPathNormalization.Canonicalize(item.ProjectPath) : null,
+            destinationParent,
+            destinationParent is null ? null : WindowsPath.GetFullPath(WindowsPath.Combine(destinationParent, name!)),
+            item.Operation == "archive_project" ? archiveMode : null);
+        return null;
+    }
+
+    private bool RequiresDirtyState => item.Operation == "close_project" && !item.SaveBeforeClose
+        || item.Operation == "archive_project" && !item.SaveBeforeArchive;
+
+    private async Task<(SourceObservation Source, WriteToolError? Error)> ObserveSourceAsync(bool describesConsequences)
+    {
+        var expected = Execution;
+        if (!expected.Source.IsVerified) return (default, null);
+        try
+        {
+            if (item.Operation == "open_project"
+                && !LifecyclePayloadContract.SamePath(expected.SourcePath, expected.DestinationPath))
+            {
+                var probe = await workerClient.ProbeOpenProjectRebindAsync(expected.SourcePath!, expected.DestinationPath!)
+                    .ConfigureAwait(false);
+                if (!probe.Success) return (default, ProbeFailure(probe));
+                var rebind = ProjectRebindStatePayloadContract.Decode(probe.Payload, expected.SourcePath!, expected.DestinationPath!);
+                var rebindStatus = new ProjectStatusInfo { IsOpen = true, Path = expected.SourcePath,
+                    IsModified = rebind.SourceIsModified, Context = rebind.SourceContext };
+                return (new(rebindStatus, rebind.SourceOpenedByWorker, rebind.WillCloseSource), null);
+            }
+            if (!describesConsequences && !RequiresDirtyState) return (default, null);
+
+            var statusProbe = await workerClient.ProbeProjectStatusForLifecycleAsync(expected.SourcePath).ConfigureAwait(false);
+            if (!statusProbe.Success) return (default, ProbeFailure(statusProbe));
+            var status = LifecyclePayloadContract.DecodeStatus(statusProbe, "probe_project_status_for_lifecycle",
+                expected.SourcePath, expectOpen: true);
+            if (RequiresDirtyState && status.IsModified is null)
+                return (default, new(WorkerFailureCategories.ProtocolError,
+                    "The lifecycle probe did not establish whether the source has unsaved changes."));
+            return (new(status), null);
+        }
+        catch (JsonException)
+        {
+            return (default, new(WorkerFailureCategories.ProtocolError, LifecyclePayloadContract.ProtocolFailureMessage));
+        }
+    }
+
+    public async Task<DirectApplyPreparation> PrepareDirectApplyAsync(
+        IReadOnlyList<LifecycleWriteItem> items, ProjectBindingSnapshot binding, CancellationToken cancellationToken)
+    {
+        var expected = Execution;
+        var (source, error) = await ObserveSourceAsync(describesConsequences: false).ConfigureAwait(false);
+        if (error is not null) return new(error, []);
+        var guards = new List<FiredGuard>();
+        AddSourceGuards(guards, expected.SourcePath, expected.DestinationPath, source.Status?.Context,
+            source.Status?.IsModified, source.WillClose, describesConsequences: false);
+        AddDestinationGuards(guards, expected.SourcePath, expected.DestinationDirectory, TargetExists(expected.DestinationDirectory));
+        return guards.Count == 0 ? DirectApplyPreparation.Ready : new(null, guards);
+    }
+
     public async Task<WritePlan<LifecycleEffects>> PlanAsync(IReadOnlyList<LifecycleWriteItem> items)
     {
-        var binding = workerClient.BindingSnapshot;
-        var sourcePath = ProjectPathNormalization.Canonicalize(binding.ProjectPath);
-        ProjectStatusInfo? sourceStatus = null;
-        bool? sourceOwned = null;
-        var closesSource = false;
-        ProjectContextInfo? sourceContext = binding.Context;
-        string? destinationPath = item.Operation == "open_project" ? ProjectPathNormalization.Canonicalize(item.ProjectPath) : null;
-        string? destinationDirectory = item.Operation switch
-        {
-            "create_project" => WindowsPath.GetFullPath(WindowsPath.Combine(item.ProjectDirectory!, item.ProjectName!)),
-            "save_project_as" => WindowsPath.GetFullPath(WindowsPath.Combine(item.TargetDirectory!, item.TargetName!)),
-            _ => null
-        };
+        var expected = Execution;
+        var (source, error) = await ObserveSourceAsync(describesConsequences: true).ConfigureAwait(false);
+        if (error is not null) return WritePlan<LifecycleEffects>.Fail(error.Category, error.Message);
 
-        if (binding.IsVerified && item.Operation == "open_project" && !LifecyclePayloadContract.SamePath(sourcePath, destinationPath))
-        {
-            var probe = await workerClient.ProbeOpenProjectRebindAsync(sourcePath!, destinationPath!).ConfigureAwait(false);
-            if (!probe.Success) return FailedPlan(probe);
-            try
-            {
-                var rebind = ProjectRebindStatePayloadContract.Decode(probe.Payload, sourcePath!, destinationPath!);
-                sourceOwned = rebind.SourceOpenedByWorker;
-                closesSource = rebind.WillCloseSource;
-                sourceContext = rebind.SourceContext;
-                // The rebind probe is the authoritative saved-state/ownership observation.
-                sourceStatus = new ProjectStatusInfo { IsOpen = true, Path = sourcePath,
-                    IsModified = rebind.SourceIsModified, Context = sourceContext };
-            }
-            catch (JsonException) { return ProtocolPlan(); }
-        }
-        else if (binding.IsVerified)
-        {
-            var probe = await workerClient.ProbeProjectStatusForLifecycleAsync(sourcePath).ConfigureAwait(false);
-            if (!probe.Success) return FailedPlan(probe);
-            try
-            {
-                sourceStatus = LifecyclePayloadContract.DecodeStatus(probe, "probe_project_status_for_lifecycle", sourcePath, expectOpen: true);
-                sourceContext = sourceStatus.Context;
-                if ((item.Operation == "close_project" && !item.SaveBeforeClose
-                    || item.Operation == "archive_project" && !item.SaveBeforeArchive) && sourceStatus.IsModified is null)
-                    return WritePlan<LifecycleEffects>.Fail(WorkerFailureCategories.ProtocolError,
-                        "The lifecycle probe did not establish whether the source has unsaved changes.");
-            }
-            catch (JsonException) { return ProtocolPlan(); }
-        }
-
-        ArchiveModeNames.TryNormalize(item.Mode, out var archiveMode, out _);
-        var effect = new LifecycleEffects(sourcePath, destinationPath, destinationDirectory, sourceStatus,
-            sourceOwned, closesSource,
+        var effect = new LifecycleEffects(expected.SourcePath, expected.DestinationPath, expected.DestinationDirectory,
+            source.Status, source.OpenedByWorker, source.WillClose,
             item.Operation == "save_project" || item.Operation == "close_project" && item.SaveBeforeClose
                 || item.Operation == "archive_project" && item.SaveBeforeArchive,
             item.Operation is "open_project" or "create_project" or "save_project_as",
-            destinationDirectory is not null && (Directory.Exists(destinationDirectory) || File.Exists(destinationDirectory)),
-            item.Operation == "archive_project" ? archiveMode : null,
+            TargetExists(expected.DestinationDirectory),
+            expected.ArchiveMode,
             item.Operation == "archive_project" ? WindowsPath.GetFullPath(WindowsPath.Combine(item.ArchiveDirectory!,
-                ArchiveModeNames.EnsureArchiveExtension(item.ArchiveName!, archiveMode))) : null,
-            sourceContext);
-        _planned = effect;
+                ArchiveModeNames.EnsureArchiveExtension(item.ArchiveName!, expected.ArchiveMode!))) : null,
+            source.Status is null ? expected.Source.Context : source.Status.Context);
         return WritePlan<LifecycleEffects>.Ok(new[] { ItemPlan<LifecycleEffects>.Resolved(effect) });
     }
 
@@ -175,39 +212,56 @@ public sealed class LifecycleWriteDomain(OpennessWorkerClient workerClient, Life
     {
         var effect = plans.Single().Effect!;
         var guards = new List<FiredGuard>();
-        void Fire(string id, string message) => guards.Add(new(id, item.OperationId, message));
-        if (item.Operation == "open_project" && effect.SourceContext is not null
-            && !LifecyclePayloadContract.SamePath(effect.SourceContext.SessionContainerPath,
-                effect.DestinationProjectPath))
-        {
-            if (effect.SourceContext.OpenedByWorker)
-                Fire("local_session_requires_terminal_operation",
-                    "The worker-opened local session requires an explicit terminal operation before another container opens.");
-            else
-                Fire("local_session_source_preservation_unproved",
-                    "The already-open local session cannot be proved preserved during another project or session open.");
-        }
-        if (effect.WillCloseSource)
-        {
-            if (effect.SourceStatus?.IsModified == true)
-                Fire("discards_unsaved_source_changes", $"Worker-owned source '{effect.SourceProjectPath}' has unsaved changes and would close. Save or close it explicitly first.");
-            else
-                Fire("closes_source_project", $"Worker-owned saved source '{effect.SourceProjectPath}' will close when '{effect.DestinationProjectPath}' opens.");
-        }
-        if (item.Operation == "close_project" && !item.SaveBeforeClose && effect.SourceStatus?.IsModified == true)
-            Fire("discards_unsaved_changes", $"Close '{effect.SourceProjectPath}' without saving and discard its unsaved changes.");
+        AddSourceGuards(guards, effect.SourceProjectPath, effect.DestinationProjectPath, effect.SourceContext,
+            effect.SourceStatus?.IsModified, effect.WillCloseSource, describesConsequences: true);
         if (item.Operation == "archive_project")
         {
             if (!item.SaveBeforeArchive && effect.SourceStatus?.IsModified == true)
-                Fire("archive_without_save", $"Archive modified project '{effect.SourceProjectPath}' to '{effect.ArchivePath}' without saving first.");
+                guards.Add(new("archive_without_save", item.OperationId,
+                    $"Archive modified project '{effect.SourceProjectPath}' to '{effect.ArchivePath}' without saving first."));
             if (effect.ArchiveMode is ArchiveModeNames.DiscardRestorableData or ArchiveModeNames.DiscardRestorableDataAndCompressed)
-                Fire("archive_discards_restorable_data", $"Archive '{effect.ArchivePath}' omits restorable data.");
-            if (ArchiveDirectoryGuard.IsWithinProjectFolder(item.ArchiveDirectory!, effect.SourceProjectPath ?? string.Empty))
-                Fire("archive_inside_project_folder", ArchiveDirectoryGuard.BuildRejectionMessage(item.ArchiveDirectory!));
+                guards.Add(new("archive_discards_restorable_data", item.OperationId,
+                    $"Archive '{effect.ArchivePath}' omits restorable data."));
         }
-        if (effect.TargetExists)
-            Fire("target_exists", $"Destination '{effect.DestinationDirectory}' already exists.");
+        AddDestinationGuards(guards, effect.SourceProjectPath, effect.DestinationDirectory, effect.TargetExists);
         return guards;
+    }
+
+    private void AddSourceGuards(List<FiredGuard> guards, string? sourcePath, string? destinationPath,
+        ProjectContextInfo? sourceContext, bool? isModified, bool willClose, bool describesConsequences)
+    {
+        if (item.Operation == "open_project" && sourceContext is not null
+            && !LifecyclePayloadContract.SamePath(sourceContext.SessionContainerPath, destinationPath))
+        {
+            if (sourceContext.OpenedByWorker)
+                guards.Add(new("local_session_requires_terminal_operation", item.OperationId,
+                    "The worker-opened local session requires an explicit terminal operation before another container opens."));
+            else
+                guards.Add(new("local_session_source_preservation_unproved", item.OperationId,
+                    "The already-open local session cannot be proved preserved during another project or session open."));
+        }
+        if (willClose)
+        {
+            if (isModified == true)
+                guards.Add(new("discards_unsaved_source_changes", item.OperationId,
+                    $"Worker-owned source '{sourcePath}' has unsaved changes and would close. Save or close it explicitly first."));
+            else if (describesConsequences)
+                guards.Add(new("closes_source_project", item.OperationId,
+                    $"Worker-owned saved source '{sourcePath}' will close when '{destinationPath}' opens."));
+        }
+        if (item.Operation == "close_project" && !item.SaveBeforeClose && isModified == true)
+            guards.Add(new("discards_unsaved_changes", item.OperationId,
+                $"Close '{sourcePath}' without saving and discard its unsaved changes."));
+    }
+
+    private void AddDestinationGuards(List<FiredGuard> guards, string? sourcePath, string? destinationDirectory, bool targetExists)
+    {
+        if (item.Operation == "archive_project"
+            && ArchiveDirectoryGuard.IsWithinProjectFolder(item.ArchiveDirectory!, sourcePath ?? string.Empty))
+            guards.Add(new("archive_inside_project_folder", item.OperationId,
+                ArchiveDirectoryGuard.BuildRejectionMessage(item.ArchiveDirectory!)));
+        if (targetExists)
+            guards.Add(new("target_exists", item.OperationId, $"Destination '{destinationDirectory}' already exists."));
     }
 
     public async Task<ItemReplan<LifecycleEffects>> ReplanAsync(LifecycleWriteItem requestedItem)
@@ -219,11 +273,11 @@ public sealed class LifecycleWriteDomain(OpennessWorkerClient workerClient, Life
 
     public Task<WorkerCallResult> MutateAsync(LifecycleWriteItem requestedItem) => item.Operation switch
     {
-        "open_project" => workerClient.OpenProjectAsync(item.ProjectPath!, item.ForceRebind),
-        "create_project" => workerClient.CreateProjectAsync(item.ProjectDirectory!, item.ProjectName!, item.Author, item.Comment),
+        "open_project" => workerClient.OpenProjectAsync(Execution.DestinationPath!, item.ForceRebind),
+        "create_project" => workerClient.CreateProjectAsync(Execution.DestinationParent!, item.ProjectName!, item.Author, item.Comment),
         "save_project" => workerClient.SaveProjectAsync(),
-        "save_project_as" => workerClient.SaveProjectAsAsync(item.TargetDirectory!, item.TargetName!, item.Rebind),
-        "archive_project" => workerClient.ArchiveProjectAsync(item.ArchiveDirectory!, item.ArchiveName!, item.Mode, item.SaveBeforeArchive),
+        "save_project_as" => workerClient.SaveProjectAsAsync(Execution.DestinationParent!, item.TargetName!, item.Rebind),
+        "archive_project" => workerClient.ArchiveProjectAsync(item.ArchiveDirectory!, item.ArchiveName!, Execution.ArchiveMode, item.SaveBeforeArchive),
         "close_project" => workerClient.CloseProjectAsync(saveBeforeClose: item.SaveBeforeClose),
         _ => throw new InvalidOperationException("Unknown lifecycle operation.")
     };
@@ -235,20 +289,24 @@ public sealed class LifecycleWriteDomain(OpennessWorkerClient workerClient, Life
         {
             try
             {
-                var expected = item.Operation switch
+                var expected = Execution;
+                ProjectLifecycleResultInfo payload;
+                if (item.Operation is "open_project" or "create_project" or "save_project_as")
                 {
-                    "open_project" when string.Equals(WindowsPath.GetExtension(_planned!.DestinationProjectPath),
-                        ".als21", StringComparison.OrdinalIgnoreCase) => null,
-                    "open_project" => _planned!.DestinationProjectPath,
-                    "save_project" or "archive_project" or "close_project" => _planned!.SourceProjectPath,
-                    _ => workerClient.BindingSnapshot.ProjectPath
-                };
-                var payload = LifecyclePayloadContract.Decode(result, item.Operation, expected, _planned!.DestinationDirectory);
-                if (item.Operation == "open_project" && string.Equals(WindowsPath.GetExtension(item.ProjectPath),
-                        ".als21", StringComparison.OrdinalIgnoreCase)
-                    && (!LifecyclePayloadContract.SamePath(payload.Project?.Context?.SessionContainerPath, item.ProjectPath)
-                        || payload.Project?.Context?.OpenedByWorker != true))
-                    throw new JsonException(LifecyclePayloadContract.ProtocolFailureMessage);
+                    payload = LifecyclePayloadContract.DecodeDestination(result, item.Operation,
+                        expected.DestinationPath, expected.DestinationDirectory);
+                    var adopted = workerClient.BindingSnapshot;
+                    if (!adopted.IsVerified || !LifecyclePayloadContract.SamePath(adopted.ProjectPath, payload.ProjectPath)
+                        || result.SessionIdentity is not { } identity || adopted.WorkerSessionId != identity.WorkerSessionId
+                        || adopted.SessionGeneration != identity.SessionGeneration || adopted.PortalProcessId != identity.PortalProcessId)
+                        throw new JsonException(LifecyclePayloadContract.ProtocolFailureMessage);
+                    ProjectContextPayloadContract.ValidateStableOwner(adopted.Context, payload.Project?.Context);
+                }
+                else
+                {
+                    payload = LifecyclePayloadContract.Decode(result, item.Operation, expected.SourcePath);
+                    ProjectContextPayloadContract.ValidateStableOwner(expected.Source.Context, payload.Project?.Context);
+                }
                 _mutation = new(OperationBatchStatus.Succeeded, payload, null, null);
             }
             catch (JsonException) { _mutation = LifecyclePayloadContract.ProtocolFailure<ProjectLifecycleResultInfo>(); }
@@ -406,8 +464,8 @@ public sealed class LifecycleWriteDomain(OpennessWorkerClient workerClient, Life
     private static bool ValidName(string? name) => !string.IsNullOrWhiteSpace(name) && name is not "." and not ".."
         && name.IndexOfAny(WindowsPath.GetInvalidFileNameChars()) < 0 && !name.EndsWith(' ') && !name.EndsWith('.');
     private static WriteValidation Invalid(string message) => WriteValidation.Invalid(WorkerFailureCategories.ValidationError, message);
-    private static WritePlan<LifecycleEffects> FailedPlan(WorkerCallResult result) => WritePlan<LifecycleEffects>.Fail(
+    private static bool TargetExists(string? directory)
+        => directory is not null && (Directory.Exists(directory) || File.Exists(directory));
+    private static WriteToolError ProbeFailure(WorkerCallResult result) => new(
         result.FailureCategory ?? WorkerFailureCategories.ProtocolError, result.Error ?? "The lifecycle state probe failed.");
-    private static WritePlan<LifecycleEffects> ProtocolPlan() => WritePlan<LifecycleEffects>.Fail(
-        WorkerFailureCategories.ProtocolError, LifecyclePayloadContract.ProtocolFailureMessage);
 }

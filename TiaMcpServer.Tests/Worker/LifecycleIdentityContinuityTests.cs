@@ -1,11 +1,14 @@
 using System.Reflection;
 using System.Text;
 using System.Text.Json;
+using TiaMcpServer.Contracts.Json;
+using TiaMcpServer.Contracts.Multiuser;
 using TiaMcpServer.Contracts.Project;
 using TiaMcpServer.Contracts.Safety;
 using TiaMcpServer.Contracts.Worker;
 using TiaMcpServer.Safety;
 using TiaMcpServer.Tests.TestSupport;
+using TiaMcpServer.Tools;
 using TiaMcpServer.Worker;
 using Xunit;
 
@@ -72,6 +75,124 @@ public sealed class LifecycleIdentityContinuityTests
         Assert.False(outcome.Result.Success);
         Assert.NotEqual(ProjectBindingSnapshot.UnboundState, outcome.After.State);
         Assert.False(string.Equals(ProjectB, outcome.After.ProjectPath, StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Theory]
+    [InlineData("open", "open_project", @"C:\Projects\Wrong.ap21")]
+    [InlineData("create", "create_project", @"C:\Projects\B-other\B.ap21")]
+    [InlineData("save-as", "save_project_as", @"C:\Projects\B-other\B.ap21")]
+    public async Task RebindingLifecycle_CoherentWrongDestinationFailsBeforeBindingPublication(
+        string operation, string method, string wrongPath)
+    {
+        var outcome = await InvokeLifecycleAsync(operation, SuccessfulLifecycleResponse(
+            Identity("worker-a", 6, 4242, wrongPath), wrongPath, method));
+
+        Assert.False(outcome.Result.Success);
+        Assert.Equal(WorkerFailureCategories.ProtocolError, outcome.Result.FailureCategory);
+        Assert.Equal(WorkerDispatchState.Sent, outcome.Result.DispatchState);
+        Assert.True(outcome.Result.IsPostOperationFailure);
+        Assert.Equal(ProjectBindingSnapshot.InvalidatedState, outcome.After.State);
+        Assert.Equal(outcome.Before.ProjectPath, outcome.After.ProjectPath);
+    }
+
+    [Theory]
+    [InlineData("open", "open_project", ProjectB)]
+    [InlineData("create", "create_project", @"C:\Projects\B\B.ap21")]
+    [InlineData("save-as", "save_project_as", @"C:\Projects\B\Source.ap21")]
+    public async Task RebindingLifecycle_CoherentRequestedDestinationPublishesActualPath(
+        string operation, string method, string actualPath)
+    {
+        var outcome = await InvokeLifecycleAsync(operation, SuccessfulLifecycleResponse(
+            Identity("worker-a", 6, 4242, actualPath), actualPath, method));
+
+        Assert.True(outcome.Result.Success, outcome.Result.Error);
+        Assert.True(outcome.After.IsVerified);
+        Assert.Equal(actualPath, outcome.After.ProjectPath);
+        Assert.Equal(6, outcome.After.SessionGeneration);
+    }
+
+    [Theory]
+    [InlineData("open_project")]
+    [InlineData("create_project")]
+    [InlineData("save_project_as")]
+    public async Task WrongDestination_IsTypedAppliedFailureWithoutVerificationRead(string operation)
+    {
+        using var fixture = new LifecycleProtocolFixture();
+        using var audit = new TempAuditDirectory();
+        var binding = new ProjectSessionBinding(null);
+        if (operation == "save_project_as")
+        {
+            Assert.True(binding.BindVerified(Identity("worker-a", 5, 4242, fixture.SourcePath),
+                forceRebind: false, out var bindError), bindError);
+        }
+
+        var wrongPath = Path.Combine(fixture.Root, "Other", "Wrong.ap21");
+        var identity = Identity("worker-a", 6, 4242, wrongPath);
+        using var client = new OpennessWorkerClient(binding, requestTimeout: TimeSpan.FromSeconds(5),
+            accessPolicy: new OperationAccessPolicy(McpAccessMode.Full));
+        InjectTransport(client, CreateTransport(fixture.Root, SuccessfulLifecycleResponse(identity, wrongPath, operation)));
+        var execution = LifecycleTestCalls.Execution(client, audit);
+
+        var call = operation switch
+        {
+            "open_project" => await ProjectWriteTools.OpenProject(client, execution, fixture.DestinationPath),
+            "create_project" => await ProjectWriteTools.CreateProject(client, execution, fixture.Root, "Created"),
+            "save_project_as" => await ProjectWriteTools.SaveProjectAs(client, execution, fixture.Root, "Copy"),
+            _ => throw new ArgumentOutOfRangeException(nameof(operation))
+        };
+
+        var document = CanonicalToolDocument.Read(call);
+        Assert.False(call.IsError);
+        Assert.False(document.GetProperty("success").GetBoolean());
+        LifecycleTestCalls.Phase(document, "applied");
+        Assert.Equal(JsonValueKind.Null, document.GetProperty("error").ValueKind);
+        Assert.Equal(WorkerFailureCategories.ProtocolError,
+            document.GetProperty("result").GetProperty("failure").GetProperty("category").GetString());
+        Assert.Equal(JsonValueKind.Null, document.GetProperty("verification").ValueKind);
+        Assert.Equal(new[] { operation }, File.ReadAllLines(Path.Combine(fixture.Root, "methods.log")));
+        Assert.False(binding.IsVerified);
+        Assert.NotEqual(wrongPath, binding.CaptureSnapshot().ProjectPath);
+    }
+
+    [Fact]
+    public async Task KnownAlsReuse_DifferentEngineeringOwnerCannotBePublished()
+    {
+        using var fixture = new LifecycleProtocolFixture();
+        var container = Path.Combine(fixture.Root, "Owner.als21");
+        var currentOwner = Path.Combine(fixture.Root, "Current.amc21");
+        var changedOwner = Path.Combine(fixture.Root, "Changed.amc21");
+        var source = LocalIdentity(5, currentOwner);
+        var returned = LocalIdentity(6, changedOwner);
+        var binding = new ProjectSessionBinding(null);
+        Assert.True(binding.BindVerified(source, forceRebind: false, out var bindError), bindError);
+        var response = SuccessfulLifecycleResponse(returned, changedOwner, "open_project");
+        using var client = new OpennessWorkerClient(binding, requestTimeout: TimeSpan.FromSeconds(5),
+            accessPolicy: new OperationAccessPolicy(McpAccessMode.Full));
+        InjectTransport(client, CreateTransport(fixture.Root, response));
+
+        var result = await client.OpenProjectAsync(container, forceRebind: false);
+
+        Assert.False(result.Success);
+        Assert.Equal(WorkerFailureCategories.BindingConflict, result.FailureCategory);
+        Assert.Equal(WorkerDispatchState.Sent, result.DispatchState);
+        Assert.True(result.IsPostOperationFailure);
+        Assert.Equal(ProjectBindingSnapshot.InvalidatedState, binding.CaptureSnapshot().State);
+        Assert.Equal(currentOwner, binding.CaptureSnapshot().ProjectPath);
+
+        WorkerSessionIdentity LocalIdentity(long generation, string path)
+        {
+            var identity = Identity("worker-a", generation, 4242, path);
+            identity.Context = new ProjectContextInfo
+            {
+                ContainerKind = ProjectContainerKinds.LocalSession,
+                EngineeringProjectPath = path,
+                SessionContainerPath = container,
+                OpenedByWorker = true,
+                SessionMode = MultiuserSessionModes.Unknown,
+                Capabilities = ProjectCapabilityCatalog.Describe(ProjectContainerKinds.LocalSession).ToList(),
+            };
+            return identity;
+        }
     }
 
     [Theory]
@@ -187,11 +308,20 @@ public sealed class LifecycleIdentityContinuityTests
 
     private static WorkerResponse SuccessfulLifecycleResponse(
         WorkerSessionIdentity identity,
-        string? resolvedProjectPath)
+        string? resolvedProjectPath,
+        string? method = null)
         => new()
         {
             Success = true,
-            Payload = "{}",
+            Payload = method is null ? "{}" : WorkerJson.SerializePayload(new ProjectLifecycleResultInfo
+            {
+                Operation = method,
+                ProjectPath = resolvedProjectPath,
+                Project = new ProjectStatusInfo
+                {
+                    IsOpen = true, Path = resolvedProjectPath, IsModified = false, Context = identity.Context
+                },
+            }),
             ResolvedProjectPath = resolvedProjectPath,
             SessionIdentity = identity
         };

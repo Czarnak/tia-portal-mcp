@@ -49,6 +49,7 @@ To add one, copy [TEMPLATE.md](TEMPLATE.md) to `NNNN-<slug>.md` with the next fr
 | [0024](0024-direct-network-apply-with-execution-evidence.md) | Network apply resolves current targets without descriptive planning | Accepted | network | 2026-11-30 |  |
 | [0025](0025-direct-hmi-apply-with-execution-evidence.md) | HMI apply resolves current targets without descriptive planning | Accepted | hmi | 2026-12-01 |  |
 | [0026](0026-direct-vci-apply.md) | VCI resolves current targets on apply and guards the confirmed SIMATIC SD hazard | Accepted | vci | 2026-12-02 |  |
+| [0027](0027-direct-project-lifecycle-apply.md) | Full-mode project lifecycle applies directly with execution admission checks | Accepted | write-safety | 2026-12-05 |  |
 
 `Record` links an original plan or spec kept verbatim under `records/` because it holds material no ADR carries.
 

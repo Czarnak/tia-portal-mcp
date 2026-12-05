@@ -7,6 +7,14 @@ History lives in the ADRs, the acceptance reports and the archive tag; see
 are recorded in the [orchestration ledger](https://github.com/Czarnak/tia-portal-mcp/blob/docs-archive-2026-10-30/docs/superpowers/plans/2026-10-24-workstream-c-followups-orchestration.md).
 An accepted implementation does not establish unexecuted native or plant acceptance.
 
+## Open: PR6 lifecycle native follow-ups (2026-12-05)
+
+The [PR6 acceptance matrix](superpowers/acceptance/reports/2026-12-05-pr6-write-milestone-acceptance.md)
+records the installed-reference tests for both standalone modes, the authorized local session, all
+22 Library writes, and the paired measurements. Archive restoration, dirty borrowed-source
+replacement, and an accepted read-write ALS opener are outside the tested scope. Existing broader
+Library follow-ups are listed below. Keep new raw captures in the private working area.
+
 ## Open: direct-apply verification follow-ups (2026-12-01)
 
 From the HMI direct-apply review ([ADR-0025](adr/0025-direct-hmi-apply-with-execution-evidence.md),

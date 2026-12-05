@@ -14,6 +14,26 @@ namespace TiaMcpServer.Tests.Project;
 public sealed class StandaloneCompileToolTests
 {
     [Theory]
+    [InlineData(McpAccessMode.ReadWrite)]
+    [InlineData(McpAccessMode.Full)]
+    public async Task BoundCompile_DispatchesOnlyCompileCheck(McpAccessMode mode)
+    {
+        const string scenario = "compile-passed";
+        using var audit = new TempAuditDirectory();
+        Directory.CreateDirectory(audit.Path);
+        using var requests = new FakeWorkerRequestLog(audit.Path);
+        using var uiOpen = new FakeWorkerUiOpenProject(scenario);
+        using var client = FakeWorkerClients.Create(mode, binding: new ProjectSessionBinding(scenario));
+        Assert.True((await client.GetProjectStatusAsync(scenario)).Success);
+        var beforeCompile = requests.Methods().Length;
+
+        var response = await ProjectEngineeringTools.CompileCheck(client);
+
+        Assert.True(CanonicalToolDocument.Read(response).GetProperty("success").GetBoolean());
+        Assert.Equal("compile_check", Assert.Single(requests.Methods().Skip(beforeCompile)));
+    }
+
+    [Theory]
     [InlineData("compile-passed", true, "Success")]
     [InlineData("compile-warning", true, "Warning")]
     [InlineData("compile-errors", false, "Error")]

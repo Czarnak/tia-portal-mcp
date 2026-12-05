@@ -21,9 +21,9 @@ public partial class OpennessWorkerClient
     }
 
     /// <summary>
-    /// Internal state read used only by save/save-as/archive/close preview and apply-time
-    /// current-state checks. The worker only inspects a project that is already open; it never
-    /// opens one for this probe. Exactly like <see cref="GetProjectStatusAsync"/>, this
+    /// Internal state read for lifecycle previews, confirmation comparisons and the dirty-state
+    /// check before direct archive or close without saving. The worker inspects a project that
+    /// is already open. Exactly like <see cref="GetProjectStatusAsync"/>, this
     /// host-side call is <see cref="BindingTransition.None"/>: an unbound session stays
     /// unbound even on success. Never exposed as an MCP tool; callable only from
     /// <c>ProjectLifecycleTools</c>'s own lifecycle-write implementations.
@@ -81,8 +81,7 @@ public partial class OpennessWorkerClient
     }
 
     /// <summary>
-    /// Internal basic-status read used only for lifecycle post-write verification (open / create /
-    /// save / save-as / archive apply paths). Backed by the worker's
+    /// Internal basic-status read used only for lifecycle post-write verification. Backed by the worker's
     /// <c>get_basic_project_status</c> operation, which returns the plain
     /// <see cref="ProjectStatusInfo"/> with no extended metadata - so a lifecycle write never
     /// enumerates history, queries the V21 settings providers, or surfaces metadata warnings
@@ -132,13 +131,13 @@ public partial class OpennessWorkerClient
     private async Task<WorkerCallResult> OpenProjectCoreAsync(string projectPath, bool forceRebind)
     {
         var bindingCheck = CheckOpenProjectBinding(projectPath, forceRebind);
-        if (!bindingCheck.Success) return bindingCheck;
+        if (!bindingCheck.Success) return bindingCheck with { DispatchState = WorkerDispatchState.NotSent };
 
         var currentBinding = _projectSessionBinding.CaptureSnapshot();
         var bindingBeforeCall = _bindingOperationContext.Value?.PinnedBinding ?? currentBinding;
         if (CheckPinnedBinding(_bindingOperationContext.Value?.PinnedBinding, currentBinding) is { } failure)
         {
-            return failure;
+            return failure with { DispatchState = WorkerDispatchState.NotSent };
         }
         WorkerSessionIdentity? emptyIdentity = null;
         if (_emptyPortalRecovery is { } recovery && recovery.Binding.SameBinding(bindingBeforeCall))
@@ -147,13 +146,13 @@ public partial class OpennessWorkerClient
             if (!empty.Success) return empty with { DispatchState = WorkerDispatchState.NotSent };
             emptyIdentity = recovery.Identity;
         }
-        var result = await InvokeWorkerAsync(
-            new WorkerRequest
-            {
-                Method = "open_project",
-                ProjectPath = projectPath,
-                ExpectedSessionIdentity = emptyIdentity ?? bindingBeforeCall.ToWorkerIdentity(),
-            }).ConfigureAwait(false);
+        var request = new WorkerRequest
+        {
+            Method = "open_project",
+            ProjectPath = projectPath,
+            ExpectedSessionIdentity = emptyIdentity ?? bindingBeforeCall.ToWorkerIdentity(),
+        };
+        var result = await InvokeWorkerAsync(request).ConfigureAwait(false);
 
         if (!result.Success)
         {
@@ -178,40 +177,12 @@ public partial class OpennessWorkerClient
                 with { DispatchState = result.DispatchState, IsPostOperationFailure = true };
         }
 
-        if (string.Equals(WindowsPath.GetExtension(projectPath), ".als21", StringComparison.OrdinalIgnoreCase))
-        {
-            try
-            {
-                var opened = LifecyclePayloadContract.Decode(result, "open_project", null);
-                if (opened.Project?.Context?.OpenedByWorker != true
-                    || !LifecyclePayloadContract.SamePath(opened.Project.Context.SessionContainerPath, projectPath))
-                    throw new JsonException(LifecyclePayloadContract.ProtocolFailureMessage);
-            }
-            catch (JsonException)
-            {
-                InvalidateVerifiedBinding("the ALS opener returned contradictory owner evidence");
-                return WorkerCallResult.Fail(WorkerFailureCategories.ProtocolError,
-                    LifecyclePayloadContract.ProtocolFailureMessage, result.Warnings) with
-                {
-                    IsPostOperationFailure = true,
-                    DispatchState = result.DispatchState
-                };
-            }
-        }
-
-        // Bind to the project the worker actually opened, never the caller's projectPath argument.
-        result = ApplyBindingTransition(
+        return ApplyBindingTransition(
             BindingTransition.BindResolvedPath,
             result,
             bindingBeforeCall,
+            request,
             bindForceRebind: forceRebind);
-
-        if (!result.Success)
-        {
-            return result;
-        }
-
-        return string.IsNullOrEmpty(result.Payload) ? result with { Payload = "{}" } : result;
     }
 
     public Task<WorkerCallResult> CreateProjectAsync(
@@ -232,39 +203,30 @@ public partial class OpennessWorkerClient
         var bindingBeforeCall = _bindingOperationContext.Value?.PinnedBinding ?? currentBinding;
         if (CheckPinnedBinding(_bindingOperationContext.Value?.PinnedBinding, currentBinding) is { } failure)
         {
-            return failure;
+            return failure with { DispatchState = WorkerDispatchState.NotSent };
         }
-        var result = await InvokeWorkerAsync(
-            new WorkerRequest
-            {
-                Method = "create_project",
-                ExpectedSessionIdentity = bindingBeforeCall.ToWorkerIdentity(),
-                ProjectDirectory = projectDirectory,
-                ProjectName = projectName,
-                Author = author,
-                Comment = comment,
-            }).ConfigureAwait(false);
+        var request = new WorkerRequest
+        {
+            Method = "create_project",
+            ExpectedSessionIdentity = bindingBeforeCall.ToWorkerIdentity(),
+            ProjectDirectory = projectDirectory,
+            ProjectName = projectName,
+            Author = author,
+            Comment = comment,
+        };
+        var result = await InvokeWorkerAsync(request).ConfigureAwait(false);
 
         if (!result.Success)
         {
             return result;
         }
 
-        // Bind to the project the worker actually created (its ResolvedProjectPath), never a path
-        // parsed from payload text or reconstructed from the caller's directory/name. A newly
-        // created project is a fresh binding target, so force-rebind past any prior binding.
-        result = ApplyBindingTransition(
+        return ApplyBindingTransition(
             BindingTransition.BindResolvedPath,
             result,
             bindingBeforeCall,
+            request,
             bindForceRebind: true);
-
-        if (!result.Success)
-        {
-            return result;
-        }
-
-        return string.IsNullOrEmpty(result.Payload) ? result with { Payload = "{}" } : result;
     }
 
     public Task<WorkerCallResult> SaveProjectAsync()
@@ -296,13 +258,12 @@ public partial class OpennessWorkerClient
         if (!rebind)
         {
             return Task.FromResult(
-                WorkerCallResult.Fail(WorkerFailureCategories.ValidationError, RebindFalseUnsupportedMessage));
+                WorkerCallResult.Fail(WorkerFailureCategories.ValidationError, RebindFalseUnsupportedMessage)
+                with { DispatchState = WorkerDispatchState.NotSent });
         }
 
-        // Past the guard rebind is always true: the worker opens the copy before this call
-        // returns, so the session adopts the worker's ResolvedProjectPath (never payload text) and
-        // gets no divergence warning. Task 4 tightens the worker-side copied-path guarantees behind
-        // that ResolvedProjectPath.
+        // The worker opens the copy before returning. Publish its actual path only after the
+        // result proves the copy is inside the requested directory.
         return SendBoundProjectRequestAsync(
             "save_project_as",
             null,

@@ -16,9 +16,6 @@ internal static class LibraryWriteScenario
     {
         var request = JsonSerializer.Deserialize<WorkerRequest>(line, WorkerJson.Envelope)!;
         if (request.LibraryWrite is not { } item || LibraryWriteMethods.Validate(item) is not null
-            || !(LibraryWriteMethods.LifecycleOperations.Contains(item.Operation, StringComparer.Ordinal)
-                || item.Operation is "create_folder" or "copy_master_copy" or "set_comments" or "set_languages"
-                || LibraryWriteMethods.TypeOperations.Contains(item.Operation, StringComparer.Ordinal))
             || request.Method != LibraryWriteMethods.PlanFor(item) && request.Method != LibraryWriteMethods.ForItem(item)
             || scenario == "library-write-roundtrip.amc21"
                 && (item.Operation == "create_folder" && request.Method != LibraryWriteMethods.GlobalPlan))
@@ -37,10 +34,11 @@ internal static class LibraryWriteScenario
             LibraryPath = item.LibraryPath ?? item.FilePath ?? "C:/Fixture/Library.al21" };
         if (item.Operation is "set_comments" or "set_languages")
             return MetadataOperation(item, library, planning);
+        var targetName = item.Name ?? item.PlcObjectName ?? "Copy";
         var target = new LibraryIdentityInfo { Scope = library.Scope,
-            Kind = item.Operation == "create_folder" ? "folder" : "masterCopy", Name = item.Name ?? "Folder",
+            Kind = item.Operation is "create_folder" or "delete_folder" ? "folder" : "masterCopy", Name = targetName,
             LibraryName = library.LibraryName, LibraryPath = library.LibraryPath,
-            FolderKind = item.FolderKind, FolderPath = (item.FolderPath ?? []).Concat(new[] { item.Name! }).ToList() };
+            FolderKind = item.FolderKind, FolderPath = (item.FolderPath ?? []).Append(targetName).ToList() };
         var lifecycle = LibraryWriteMethods.LifecycleOperations.Contains(item.Operation, StringComparer.Ordinal);
         if (planning)
             return Success(new LibraryWritePlanInfo { Library = library, Target = lifecycle ? library : target,
@@ -73,7 +71,7 @@ internal static class LibraryWriteScenario
         };
         if (planning)
             return Success(new LibraryWritePlanInfo { Library = library, MetadataChange = change,
-                MissingTargets = item.Operation == "set_comments" && !_metadataLanguageActive
+                MissingTargets = change.Comments?.Any(comment => comment.Culture == "pl-PL") == true && !_metadataLanguageActive
                     ? [new() { Scope = "global", Kind = "comment", LibraryPath = library.LibraryPath, Name = "pl-PL" }] : null });
         if (item.LibraryName == "MalformedMetadata")
             return """{"success":false,"failureCategory":"worker_operation_failed","error":"PRIVATE_METADATA","libraryWriteOutcome":{"saved":null,"actualName":null,"metadataChange":{"comments":[null],"activatedLanguages":null,"editingLanguage":null,"referenceLanguage":null}}}""";

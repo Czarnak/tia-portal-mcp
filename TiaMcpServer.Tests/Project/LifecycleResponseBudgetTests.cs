@@ -90,9 +90,11 @@ public sealed class LifecycleResponseBudgetTests
     }
 
     [Theory]
-    [InlineData("oversized")]
-    [InlineData("document-limit")]
-    public async Task OversizedResponse_PreservesActualSuccessAndDisclosesWholeValueOmission(string scenario)
+    [InlineData("oversized", McpAccessMode.Full, StructuredOperationBatchPayloadBudget.ItemLimitReason)]
+    [InlineData("document-limit", McpAccessMode.ReadWrite, StructuredOperationBatchPayloadBudget.DocumentLimitReason)]
+    [InlineData("document-limit", McpAccessMode.Full, null)]
+    public async Task LargeResponse_PreservesExecutionTruthAndDisclosesAnyOmission(
+        string scenario, McpAccessMode mode, string? omissionReason)
     {
         var directory = Path.Combine(Path.GetTempPath(), "guarded-lifecycle-" + scenario + "-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(directory);
@@ -101,29 +103,45 @@ public sealed class LifecycleResponseBudgetTests
         try
         {
             using var uiOpen = new FakeWorkerUiOpenProject(path);
-            using var client = FakeWorkerClients.Create(McpAccessMode.Full, binding: new ProjectSessionBinding(path));
+            using var client = FakeWorkerClients.Create(mode, binding: new ProjectSessionBinding(path));
             var audit = new Audit();
             var execution = new WriteExecution(new OpennessWriteBindingGate(client), audit,
                 LifecycleWriteDomain.Catalog, TimeProvider.System);
+            var confirmation = new UserConfirmation(true, (_, _) =>
+                ValueTask.FromResult(new ElicitResult
+                {
+                    Action = "accept",
+                    Content = new Dictionary<string, JsonElement> { ["confirm"] = JsonSerializer.SerializeToElement(true) }
+                }), TimeSpan.FromSeconds(5));
             var result = await ProjectWriteTools.ExecuteAsync(client, execution,
-                new("save_project"), new(null));
+                new("save_project"), new(confirmation));
             var text = Assert.IsType<TextContentBlock>(Assert.Single(result.Content)).Text;
             using var document = JsonDocument.Parse(text);
             var root = document.RootElement;
             Assert.True(root.GetProperty("success").GetBoolean(), text);
             Assert.True(text.Length <= StructuredOperationBatchPayloadBudget.MaxDocumentChars);
             Assert.Equal(text, Assert.Single(audit.Records).ResponseText);
+            if (mode == McpAccessMode.Full)
+                Assert.Equal(JsonValueKind.Null, root.GetProperty("effects").ValueKind);
             var outcome = root.GetProperty("result");
+            if (omissionReason is null)
+            {
+                Assert.Equal(OperationBatchStatus.Succeeded, outcome.GetProperty("status").GetString());
+                Assert.Equal(OperationBatchStatus.Succeeded, root.GetProperty("verification").GetProperty("status").GetString());
+                Assert.Equal(JsonValueKind.Null, outcome.GetProperty("omission").ValueKind);
+                return;
+            }
             Assert.Equal(OperationBatchStatus.Omitted, outcome.GetProperty("status").GetString());
             Assert.Equal(JsonValueKind.Null, outcome.GetProperty("value").ValueKind);
-            Assert.Equal(scenario == "oversized" ? StructuredOperationBatchPayloadBudget.ItemLimitReason
-                : StructuredOperationBatchPayloadBudget.DocumentLimitReason,
-                outcome.GetProperty("omission").GetProperty("reason").GetString());
+            Assert.Equal(omissionReason, outcome.GetProperty("omission").GetProperty("reason").GetString());
             if (scenario == "oversized")
             {
-                Assert.Equal(OperationBatchStatus.Omitted, root.GetProperty("verification").GetProperty("status").GetString());
+                var verification = root.GetProperty("verification");
+                Assert.Equal(OperationBatchStatus.Omitted, verification.GetProperty("status").GetString());
+                Assert.Equal(JsonValueKind.Null, verification.GetProperty("value").ValueKind);
+                Assert.Equal(StructuredOperationBatchPayloadBudget.ItemLimitReason,
+                    verification.GetProperty("omission").GetProperty("reason").GetString());
                 Assert.Contains(root.GetProperty("warnings").EnumerateArray(), warning => warning.GetString() == "retained mutation warning");
-                Assert.Contains(root.GetProperty("warnings").EnumerateArray(), warning => warning.GetString()!.Contains("omitted", StringComparison.Ordinal));
             }
         }
         finally { Directory.Delete(directory, recursive: true); }

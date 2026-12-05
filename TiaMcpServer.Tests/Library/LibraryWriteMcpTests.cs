@@ -1,10 +1,12 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
 using TiaMcpServer.Contracts.Library;
 using TiaMcpServer.Contracts.Project;
 using TiaMcpServer.Contracts.Safety;
 using TiaMcpServer.Contracts.Shared;
+using TiaMcpServer.Library;
 using TiaMcpServer.Tests.TestSupport;
 using Xunit;
 
@@ -13,6 +15,63 @@ namespace TiaMcpServer.Tests.Library;
 [Collection("Mcp protocol serial")]
 public sealed class LibraryWriteMcpTests
 {
+    private static readonly JsonSerializerOptions RequestJson = new(JsonSerializerDefaults.Web)
+    { DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull };
+
+    [Theory]
+    [InlineData(McpAccessMode.Full, 22)]
+    [InlineData(McpAccessMode.ReadWrite, 16)]
+    public async Task Apply_UsesCatalogOrderWithoutPlanningOrVerificationRpc(McpAccessMode mode, int count)
+    {
+        var cases = QualificationCases(mode);
+        Assert.Equal(count, cases.Length);
+        Assert.Equal(mode == McpAccessMode.Full
+                ? LibraryWriteMethods.Operations
+                : LibraryWriteMethods.Operations.Except(LibraryWriteMethods.LifecycleOperations),
+            cases.Select(row => row.Item.Operation));
+        var prompts = new List<string>();
+        await using var fixture = await Fixture.StartAsync(mode, Options(prompts));
+        var before = fixture.Requests.Methods().Length;
+
+        var reply = await CallAsync(fixture, ToWireRequests(cases));
+
+        AssertApplied(reply, cases.Select(row => row.Item.Operation).ToArray());
+        var root = Document(reply);
+        Assert.Equal(0, root.GetProperty("effects").GetArrayLength());
+        var batch = root.GetProperty("batch").GetProperty("operations");
+        Assert.Equal(cases.Select(row => row.Item.OperationId), batch.EnumerateArray().Select(item => item.GetProperty("operationId").GetString()));
+        var verification = root.GetProperty("verification").GetProperty("operations");
+        Assert.Equal(cases.Select(row => row.Item.OperationId), verification.EnumerateArray().Select(entry => entry.GetProperty("operationId").GetString()));
+        Assert.All(verification.EnumerateArray(), entry => Assert.Contains(entry.GetProperty("check").GetString(), new[] { "trusted", "superseded" }));
+        Assert.Equal(cases.Select(row => row.Method), fixture.Requests.Methods().Skip(before));
+        Assert.Empty(prompts);
+        AssertAudit(fixture, reply, mode == McpAccessMode.Full ? "policy" : "none", "not_requested",
+            Enumerable.Repeat("succeeded", count).ToArray());
+    }
+
+    [Fact]
+    public async Task Preview_AllCatalogRowsDescribeEffectsWithoutPromptOrMutation()
+    {
+        var cases = QualificationCases(McpAccessMode.Full);
+        var prompts = new List<string>();
+        await using var fixture = await Fixture.StartAsync(McpAccessMode.ReadWrite, Options(prompts));
+        var before = fixture.Requests.Methods().Length;
+
+        var reply = await fixture.Harness.Client.CallToolAsync("library_write", new Dictionary<string, object?>
+            { ["operations"] = ToWireRequests(cases), ["dryRun"] = true });
+
+        var root = Document(reply);
+        Assert.True(root.GetProperty("success").GetBoolean(), root.GetRawText());
+        Assert.Equal("preview", root.GetProperty("phase").GetString());
+        Assert.Equal(cases.Select(row => row.Item.OperationId), root.GetProperty("effects").EnumerateArray()
+            .Select(effect => effect.GetProperty("operationId").GetString()));
+        var expectedPlans = cases.Select(row => row.Method.StartsWith("library_project_", StringComparison.Ordinal)
+            ? LibraryWriteMethods.ProjectPlan : LibraryWriteMethods.GlobalPlan);
+        Assert.Equal(expectedPlans, fixture.Requests.Methods().Skip(before));
+        Assert.Empty(prompts);
+        AssertAudit(fixture, reply, "none", "not_requested", Enumerable.Repeat("skipped", cases.Length).ToArray());
+    }
+
     [Theory]
     [InlineData(McpAccessMode.ReadWrite, false)]
     [InlineData(McpAccessMode.Full, false)]
@@ -280,14 +339,18 @@ public sealed class LibraryWriteMcpTests
     public async Task ReadWrite_LifecycleCall_PromptsOnce_AuditUser(string operation)
     {
         var prompts = new List<string>();
-        await using var fixture = await Fixture.StartAsync(McpAccessMode.ReadWrite, Options(prompts));
+        string[]? atConfirmation = null;
+        Fixture? running = null;
+        await using var fixture = running = await Fixture.StartAsync(McpAccessMode.ReadWrite,
+            Options(prompts, onElicit: () => atConfirmation = running!.LibraryRequests()));
 
         var reply = await CallAsync(fixture, Lifecycle(operation));
 
         AssertApplied(reply, operation);
         Assert.Contains(operation, Assert.Single(prompts));
-        Assert.Equal(new[] { "library_global_" + operation }, fixture.Mutations());
-        Assert.Equal(2, fixture.Requests.Methods().Count(method => method == "library_global_plan"));
+        Assert.Equal(new[] { "library_global_plan" }, atConfirmation);
+        Assert.Equal(new[] { "library_global_plan", "library_global_plan", "library_global_" + operation }, fixture.LibraryRequests());
+        Assert.Single(Document(reply).GetProperty("effects").EnumerateArray());
         AssertAudit(fixture, reply, "client", "confirmed", "succeeded");
     }
 
@@ -297,12 +360,21 @@ public sealed class LibraryWriteMcpTests
         var prompts = new List<string>();
         await using var fixture = await Fixture.StartAsync(McpAccessMode.ReadWrite, Options(prompts));
 
-        var reply = await CallAsync(fixture, Lifecycle("save_global"), Folder());
+        var save = new { operationId = "save", operation = "save_global", scope = "global", libraryPath = "C:/Fixture/First.al21" };
+        var archive = new { operationId = "archive", operation = "archive_global", scope = "global",
+            libraryPath = "C:/Fixture/Second.al21", directory = "C:/Fixture/Archive", name = "Backup" };
+        var folder = Folder();
+        folder.Remove("libraryName");
+        folder["libraryPath"] = "C:/Fixture/Second.al21";
+        var reply = await CallAsync(fixture, save, archive, folder);
 
-        AssertApplied(reply, "save_global", "create_folder");
-        Assert.Single(prompts);
-        Assert.Equal(new[] { "library_global_save_global", "library_global_create_folder" }, fixture.Mutations());
-        AssertAudit(fixture, reply, "client", "confirmed", "succeeded", "succeeded");
+        AssertApplied(reply, "save_global", "archive_global", "create_folder");
+        var prompt = Assert.Single(prompts);
+        Assert.Contains("C:/Fixture/First.al21", prompt);
+        Assert.Contains("C:/Fixture/Second.al21", prompt);
+        Assert.Equal(Enumerable.Repeat("library_global_plan", 6).Concat(
+            ["library_global_save_global", "library_global_archive_global", "library_global_create_folder"]), fixture.LibraryRequests());
+        AssertAudit(fixture, reply, "client", "confirmed", "succeeded", "succeeded", "succeeded");
     }
 
     [Fact]
@@ -355,6 +427,20 @@ public sealed class LibraryWriteMcpTests
         Assert.Empty(fixture.Mutations());
         Assert.True(before.SameBinding(fixture.Harness.WorkerClient.BindingSnapshot));
         AssertAudit(fixture, reply, "client", "declined", "skipped");
+    }
+
+    [Fact]
+    public async Task ReadWrite_UnsupportedConfirmation_LeavesLibraryUnchanged()
+    {
+        await using var fixture = await Fixture.StartAsync(McpAccessMode.ReadWrite, new McpClientOptions());
+        var before = fixture.Harness.WorkerClient.BindingSnapshot;
+
+        var reply = await CallAsync(fixture, Lifecycle("close_global"));
+
+        AssertRejected(reply, "access_denied", "blocked");
+        Assert.Equal(new[] { "library_global_plan" }, fixture.LibraryRequests());
+        Assert.True(before.SameBinding(fixture.Harness.WorkerClient.BindingSnapshot));
+        AssertAudit(fixture, reply, "client", "unsupported", "skipped");
     }
 
     [Fact]
@@ -426,6 +512,32 @@ public sealed class LibraryWriteMcpTests
     }
 
     [Fact]
+    public async Task Apply_TypedFailureKeepsCompletedPrefixAndSkipsSuffix()
+    {
+        await using var fixture = await Fixture.StartAsync(McpAccessMode.Full);
+
+        var reply = await CallAsync(fixture, Folder(), Copy("Renamed"), Lifecycle("save_global"));
+
+        var root = Document(reply);
+        var operations = root.GetProperty("batch").GetProperty("operations");
+        Assert.False(reply.IsError == true);
+        Assert.False(root.GetProperty("success").GetBoolean());
+        Assert.Equal("applied", root.GetProperty("phase").GetString());
+        Assert.Equal(JsonValueKind.Null, root.GetProperty("error").ValueKind);
+        Assert.Equal(new[] { "succeeded", "failed", "skipped" },
+            operations.EnumerateArray().Select(operation => operation.GetProperty("status").GetString()));
+        Assert.Equal("postcondition_failed", operations[1].GetProperty("failure").GetProperty("category").GetString());
+        Assert.Equal("Renamed_1", operations[1].GetProperty("result").GetProperty("actualName").GetString());
+        var verification = root.GetProperty("verification");
+        Assert.True(verification.GetProperty("success").GetBoolean());
+        var completed = Assert.Single(verification.GetProperty("operations").EnumerateArray());
+        Assert.Equal("folder", completed.GetProperty("operationId").GetString());
+        Assert.Equal("superseded", completed.GetProperty("check").GetString());
+        Assert.Equal(new[] { "library_global_create_folder", "library_global_copy_master_copy" }, fixture.LibraryRequests());
+        AssertAudit(fixture, reply, "policy", "not_requested", "succeeded", "failed", "skipped");
+    }
+
+    [Fact]
     public async Task MissingLibrary_TargetNotFound_NoMutation()
     {
         await using var fixture = await Fixture.StartAsync(McpAccessMode.Full);
@@ -489,6 +601,41 @@ public sealed class LibraryWriteMcpTests
         Assert.Equal(methods, fixture.Requests.Methods());
     }
 
+    internal static (LibraryWriteItem Item, string Method)[] QualificationCases(McpAccessMode mode)
+    {
+        (LibraryWriteItem Item, string Method)[] cases =
+        [
+            (new() { Operation = "create_global", Directory = "C:/Fixture/Output", Name = "Created" }, "library_global_create_global"),
+            (new() { Operation = "open_global", FilePath = "C:/Fixture/Existing.al21", OpenMode = "readWrite" }, "library_global_open_global"),
+            (new() { Operation = "retrieve_global", FilePath = "C:/Fixture/Backup.zal21", Directory = "C:/Fixture/Retrieved", OpenMode = "readOnly" }, "library_global_retrieve_global"),
+            (new() { Operation = "save_global", Scope = "global", LibraryName = "Saved" }, "library_global_save_global"),
+            (new() { Operation = "close_global", Scope = "global", LibraryName = "Closed", CloseAction = "discard" }, "library_global_close_global"),
+            (new() { Operation = "archive_global", Scope = "global", LibraryName = "Archived", Directory = "C:/Fixture/Output", Name = "Backup" }, "library_global_archive_global"),
+            (new() { Operation = "create_folder", Scope = "project", FolderKind = "types", Name = "Created" }, "library_project_create_folder"),
+            (new() { Operation = "delete_folder", Scope = "global", LibraryName = "Fixture", FolderKind = "masterCopies", Name = "Deleted" }, "library_global_delete_folder"),
+            (new() { Operation = "create_master_copy", Scope = "global", LibraryName = "Fixture", PlcName = "PLC", PlcKind = "block", PlcObjectName = "Source" }, "library_project_create_master_copy"),
+            (new() { Operation = "copy_master_copy", Scope = "global", LibraryName = "Destination", SourceScope = "global", SourceLibraryName = "Source", Name = "Copy" }, "library_global_copy_master_copy"),
+            (new() { Operation = "instantiate_master_copy", Scope = "global", LibraryName = "Fixture", Name = "Copy", PlcName = "PLC", PlcKind = "blockGroup" }, "library_project_instantiate_master_copy"),
+            (new() { Operation = "delete_master_copy", Scope = "project", Name = "Deleted" }, "library_project_delete_master_copy"),
+            (new() { Operation = "create_type", PlcName = "PLC", PlcKind = "block", PlcObjectName = "CreatedType" }, "library_project_create_type"),
+            (new() { Operation = "create_type_version", PlcName = "PLC", PlcKind = "block", PlcObjectName = "FixtureType",
+                Content = "<Document />", ExpectedContentHash = ContentHashRules.Compute("xml", "<Document />") }, "library_project_create_type_version"),
+            (new() { Operation = "release_type_version", Scope = "project", TypeName = "FixtureType" }, "library_project_release_type_version"),
+            (new() { Operation = "set_default_type_version", Scope = "project", TypeName = "FixtureType", VersionNumber = "1.0.0" }, "library_project_set_default_type_version"),
+            (new() { Operation = "synchronize_type", SourceScope = "project", Scope = "global", LibraryName = "Destination", TypeName = "FixtureType" }, "library_project_synchronize_type"),
+            (new() { Operation = "instantiate_type_version", SourceScope = "project", TypeName = "FixtureType", PlcName = "PLC" }, "library_project_instantiate_type_version"),
+            (new() { Operation = "delete_type", Scope = "global", LibraryName = "Fixture", TypeName = "Unused" }, "library_global_delete_type"),
+            (new() { Operation = "delete_type_version", Scope = "project", TypeName = "Unused", InWork = true }, "library_project_delete_type_version"),
+            (new() { Operation = "set_comments", Scope = "global", LibraryName = "Fixture", Comments = [new() { Culture = "en-US", Text = "" }] }, "library_global_set_comments"),
+            (new() { Operation = "set_languages", Scope = "global", LibraryName = "Fixture", ActivateLanguages = ["pl-PL"] }, "library_global_set_languages")
+        ];
+        foreach (var (item, _) in cases)
+            item.OperationId = item.Operation;
+        return mode == McpAccessMode.Full
+            ? cases
+            : cases.Where(row => !LibraryWriteMethods.LifecycleOperations.Contains(row.Item.Operation)).ToArray();
+    }
+
     private static Dictionary<string, object?> TypeOperation(string operation)
     {
         var item = new Dictionary<string, object?> { ["operationId"] = operation, ["operation"] = operation };
@@ -539,7 +686,10 @@ public sealed class LibraryWriteMcpTests
     private static ValueTask<CallToolResult> CallAsync(Fixture fixture, params object[] items)
         => fixture.Harness.Client.CallToolAsync("library_write", new Dictionary<string, object?> { ["operations"] = items });
 
-    private static McpClientOptions Options(List<string> prompts, string action = "accept") => new()
+    private static object[] ToWireRequests(IEnumerable<(LibraryWriteItem Item, string Method)> cases)
+        => cases.Select(row => (object)JsonSerializer.SerializeToElement(row.Item, RequestJson)).ToArray();
+
+    private static McpClientOptions Options(List<string> prompts, string action = "accept", Action? onElicit = null) => new()
     {
         Capabilities = new ClientCapabilities { Elicitation = new ElicitationCapability { Form = new FormElicitationCapability() } },
         Handlers = new McpClientHandlers
@@ -549,6 +699,7 @@ public sealed class LibraryWriteMcpTests
                 Assert.NotNull(request);
                 prompts.Add(request.Message);
                 Assert.Contains("confirm", request.RequestedSchema!.Required!);
+                onElicit?.Invoke();
                 return ValueTask.FromResult(new ElicitResult
                 {
                     Action = action, Content = new Dictionary<string, JsonElement> { ["confirm"] = JsonSerializer.SerializeToElement(true) }
@@ -647,6 +798,7 @@ public sealed class LibraryWriteMcpTests
 
         public string[] Mutations() => Requests.Methods().Where(method => LibraryWriteMethods.All.Contains(method, StringComparer.Ordinal)
             && method is not (LibraryWriteMethods.GlobalPlan or LibraryWriteMethods.ProjectPlan)).ToArray();
+        public string[] LibraryRequests() => Requests.Methods().Where(method => method.StartsWith("library_", StringComparison.Ordinal)).ToArray();
         public string[] AuditLines() => Directory.GetFiles(_audit.Path, "writes-*.jsonl").SelectMany(File.ReadLines).ToArray();
 
         public async ValueTask DisposeAsync()
