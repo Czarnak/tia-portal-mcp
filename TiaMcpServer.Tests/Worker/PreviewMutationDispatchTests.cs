@@ -47,6 +47,48 @@ public sealed class PreviewMutationDispatchTests
     }
 
     [Fact]
+    public async Task LifecycleReadsDoNotStartTheMutationAndExpiryStillRefusesTheFirstSave()
+    {
+        using var directory = new TempAuditDirectory();
+        Directory.CreateDirectory(directory.Path);
+        using var requestLog = new FakeWorkerRequestLog(directory.Path);
+        var source = Path.Combine(directory.Path, "guarded-lifecycle-pr7-probes.ap21");
+        var destination = Path.Combine(directory.Path, "Destination.ap21");
+        using var client = await FakeWorkerClients.CreateBoundAsync(source, McpAccessMode.ReadWrite);
+        var initialRequests = requestLog.Methods().Length;
+        var stillValid = true;
+        var sendChecks = 0;
+        var mutationSends = 0;
+
+        var save = await client.RunWithPreviewDispatchCheckAsync(() =>
+        {
+            sendChecks++;
+            return stillValid;
+        }, () => mutationSends++, default, async () =>
+        {
+            var sourceStatus = await client.ProbeProjectStatusForLifecycleAsync(source);
+            var rebindState = await client.ProbeOpenProjectRebindAsync(source, destination);
+            var basicStatus = await client.GetBasicProjectStatusAsync(source);
+
+            Assert.True(sourceStatus.Success, sourceStatus.Error);
+            Assert.True(rebindState.Success, rebindState.Error);
+            Assert.True(basicStatus.Success, basicStatus.Error);
+            Assert.Equal(0, sendChecks);
+            Assert.Equal(0, mutationSends);
+
+            stillValid = false;
+            return await client.SaveProjectAsync();
+        });
+
+        Assert.False(save.Success);
+        Assert.Equal(WorkerDispatchState.NotSent, save.DispatchState);
+        Assert.True(sendChecks > 0);
+        Assert.Equal(0, mutationSends);
+        Assert.Equal(new[] { "probe_project_status_for_lifecycle", "probe_open_project_rebind", "get_basic_project_status" },
+            requestLog.Methods().Skip(initialRequests));
+    }
+
+    [Fact]
     public async Task UnboundFirstStartCanSendButIdleWorkerExitRefusesAnOlderReference()
     {
         using var wire = new Fixture("""[{"success":false,"failureCategory":"engineering_rejected","error":"Synthetic refusal"}]""");

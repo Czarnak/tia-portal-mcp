@@ -209,8 +209,7 @@ public partial class OpennessWorkerClient
             // Exactly one transport request per call: SendAsync neither loops nor retries: on any
             // failure below the transport already killed/will-recreate its process on the NEXT
             // call, and this method never re-invokes SendAsync for the request that just failed.
-            var previewDispatch = OperationPolicyCatalog.GetCapability(request.Method) is
-                OperationCapability.ProjectMutation or OperationCapability.ProjectLifecycle ? _previewDispatch.Value : null;
+            var previewDispatch = PreviewMutationDispatch.IsMutationRequest(request.Method) ? _previewDispatch.Value : null;
             var response = await GetOrCreateTransport().SendAsync(request, previewDispatch).ConfigureAwait(false);
             var warnings = CapWarnings(response.Warnings);
             foreach (var warning in warnings)

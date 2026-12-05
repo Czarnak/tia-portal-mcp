@@ -149,6 +149,51 @@ public sealed class WritePreviewReferenceMcpTests
         Assert.DoesNotContain("create_project", requests.Methods());
     }
 
+    [Fact]
+    public async Task DeclinedBoundArchiveKeepsReferenceForAnAcceptedRetry()
+    {
+        using var fixture = new LifecycleProtocolFixture();
+        using var audit = new TempAuditDirectory();
+        using var requests = new FakeWorkerRequestLog(fixture.Root);
+        using var uiOpen = new FakeWorkerUiOpenProject(fixture.SourcePath);
+        var prompts = 0;
+        var options = new McpClientOptions
+        {
+            Capabilities = new ClientCapabilities
+            {
+                Elicitation = new ElicitationCapability { Form = new FormElicitationCapability() }
+            },
+            Handlers = new McpClientHandlers
+            {
+                ElicitationHandler = (_, _) => ValueTask.FromResult(++prompts == 1
+                    ? new ElicitResult { Action = "decline" }
+                    : new ElicitResult
+                    {
+                        Action = "accept",
+                        Content = new Dictionary<string, JsonElement> { ["confirm"] = JsonSerializer.SerializeToElement(true) }
+                    })
+            }
+        };
+        await using var harness = await McpProtocolTestHarness.StartProductionSurfaceAsync(
+            McpAccessMode.ReadWrite, audit.Path, fixture.SourcePath, clientOptions: options);
+
+        var arguments = fixture.Arguments("archive_project");
+        arguments["dryRun"] = true;
+        arguments["saveBeforeArchive"] = false;
+        var id = ReadId(await harness.Client.CallToolAsync("archive_project", arguments));
+
+        var beforeDecline = requests.Methods().Length;
+        var decline = await harness.Client.CallToolAsync("archive_project", Ref(id));
+        Assert.Equal(WorkerFailureCategories.AccessDenied, ErrorCategory(decline));
+        Assert.Equal(new[] { "probe_project_status_for_lifecycle" }, requests.Methods().Skip(beforeDecline));
+
+        var applied = CanonicalToolDocument.Read(await harness.Client.CallToolAsync("archive_project", Ref(id)));
+        Assert.True(applied.GetProperty("success").GetBoolean(), applied.GetRawText());
+        Assert.Equal(2, prompts);
+        Assert.Single(requests.Methods(), method => method == "archive_project");
+        AssertUnavailable(await harness.Client.CallToolAsync("archive_project", Ref(id)));
+    }
+
     private static Dictionary<string, object?> Ref(string id) => new() { ["previewId"] = id };
 
     private static string ReadId(CallToolResult result)
