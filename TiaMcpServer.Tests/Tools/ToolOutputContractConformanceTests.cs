@@ -6,25 +6,13 @@ using Xunit;
 namespace TiaMcpServer.Tests.Tools;
 
 /// <summary>
-/// Phase 0 guard of docs/roadmap/json-contract.md, observed through the real MCP protocol on the
-/// production read-write surface.
-///
-/// <para>
-/// Every registered tool is either on the structured JSON contract - it advertises an output
-/// schema - or is listed in <see cref="LegacyTextContractTools"/> with the reason it has not
-/// migrated. The register only shrinks: migrating a tool without removing it here fails, and so does
-/// registering a tool that is neither structured nor listed. Every structured tool also carries a
-/// success probe and a rejection probe in <see cref="StructuredToolProbes"/>, and each probe must
-/// return one canonical document, identical in both representations, with no JSON inside a string.
-/// </para>
+/// Every tool on the full production MCP surface advertises an output schema and has a success
+/// probe and a rejection probe in <see cref="StructuredToolProbes"/>. Each probe must return one
+/// canonical document, identical in both representations, with no JSON inside a string.
 /// </summary>
 [Collection("Mcp protocol serial")]
 public sealed class ToolOutputContractConformanceTests
 {
-    /// <summary>Tools still on a legacy text contract, each with the reason it has not migrated.</summary>
-    private static readonly IReadOnlyDictionary<string, string> LegacyTextContractTools =
-        new Dictionary<string, string>(StringComparer.Ordinal);
-
     private static readonly object XrefTarget = new
     {
         path = new[]
@@ -320,44 +308,22 @@ public sealed class ToolOutputContractConformanceTests
     }
 
     [Fact]
-    public async Task EveryRegisteredToolIsStructuredOrListedAsLegacy()
+    public async Task EveryRegisteredToolAdvertisesAnOutputSchemaAndHasProbes()
     {
         await using var harness = await McpProtocolTestHarness.StartProductionSurfaceAsync(
             McpAccessMode.Full);
         var tools = await harness.Client.ListToolsAsync();
-        var registered = tools.Select(tool => tool.Name).ToHashSet(StringComparer.Ordinal);
-        var structured = tools
-            .Where(tool => tool.ProtocolTool.OutputSchema is not null)
+        var withoutSchema = tools
+            .Where(tool => tool.ProtocolTool.OutputSchema is null)
             .Select(tool => tool.Name)
-            .ToHashSet(StringComparer.Ordinal);
-
-        var unlisted = registered
-            .Where(name => !structured.Contains(name) && !LegacyTextContractTools.ContainsKey(name))
             .Order(StringComparer.Ordinal)
             .ToArray();
         Assert.True(
-            unlisted.Length == 0,
-            "These tools advertise no output schema and are not listed in LegacyTextContractTools: "
-                + string.Join(", ", unlisted));
+            withoutSchema.Length == 0,
+            "These tools advertise no output schema: " + string.Join(", ", withoutSchema));
 
-        var migrated = LegacyTextContractTools.Keys
-            .Where(structured.Contains)
-            .Order(StringComparer.Ordinal)
-            .ToArray();
-        Assert.True(
-            migrated.Length == 0,
-            "These tools now advertise an output schema; remove them from LegacyTextContractTools "
-                + "and give them probes: " + string.Join(", ", migrated));
-
-        var stale = LegacyTextContractTools.Keys
-            .Where(name => !registered.Contains(name))
-            .Order(StringComparer.Ordinal)
-            .ToArray();
-        Assert.True(
-            stale.Length == 0,
-            "LegacyTextContractTools lists tools that are not registered: " + string.Join(", ", stale));
-
-        var withoutBothProbes = structured
+        var registered = tools.Select(tool => tool.Name).ToHashSet(StringComparer.Ordinal);
+        var withoutBothProbes = registered
             .Where(name => !HasProbe(name, expectIsError: true) || !HasProbe(name, expectIsError: false))
             .Order(StringComparer.Ordinal)
             .ToArray();
@@ -366,16 +332,15 @@ public sealed class ToolOutputContractConformanceTests
             "These structured tools need both a success and a rejection probe in StructuredToolProbes: "
                 + string.Join(", ", withoutBothProbes));
 
-        var probedButNotStructured = StructuredToolProbes.Values
+        var unregisteredProbes = StructuredToolProbes.Values
             .Select(probe => probe.Tool)
-            .Where(name => !structured.Contains(name))
+            .Where(name => !registered.Contains(name))
             .Distinct(StringComparer.Ordinal)
             .Order(StringComparer.Ordinal)
             .ToArray();
         Assert.True(
-            probedButNotStructured.Length == 0,
-            "StructuredToolProbes probes tools that advertise no output schema: "
-                + string.Join(", ", probedButNotStructured));
+            unregisteredProbes.Length == 0,
+            "StructuredToolProbes lists tools that are not registered: " + string.Join(", ", unregisteredProbes));
     }
 
     [Theory]

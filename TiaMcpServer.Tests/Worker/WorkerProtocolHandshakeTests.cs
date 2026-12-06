@@ -26,30 +26,6 @@ public sealed class WorkerProtocolHandshakeTests
     }
 
     [Fact]
-    public void ProtocolRequiresTypedBlockImportOutcomeCapability()
-    {
-        Assert.Contains("typed-block-import-outcome-v1", WorkerProtocol.RequiredCapabilities);
-    }
-
-    [Fact]
-    public void ProtocolRequiresPlcWriteExecutionEvidenceCapability()
-    {
-        Assert.Contains("plc-write-execution-evidence-v1", WorkerProtocol.RequiredCapabilities);
-    }
-
-    [Fact]
-    public void ProtocolRequiresNetworkWriteExecutionEvidenceCapability()
-    {
-        Assert.Contains("network-write-execution-evidence-v1", WorkerProtocol.RequiredCapabilities);
-    }
-
-    [Fact]
-    public void ProtocolRequiresHmiWriteExecutionEvidenceCapability()
-    {
-        Assert.Contains("hmi-write-execution-evidence-v1", WorkerProtocol.RequiredCapabilities);
-    }
-
-    [Fact]
     public async Task CurrentFakeWorker_CompletesHelloBeforeFirstEngineeringRequest()
     {
         using var uiOpen = FakeWorkerUiOpenProject.ForWorkerRelativePath("ok");

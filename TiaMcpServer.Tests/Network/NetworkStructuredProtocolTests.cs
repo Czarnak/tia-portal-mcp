@@ -385,42 +385,44 @@ public class NetworkStructuredProtocolTests
         Assert.Contains("\"additionalProperties\":false", schema, StringComparison.Ordinal);
     }
 
-    /// <summary>
-    /// Malformed nested input has to be refused where an agent actually sends it — through
-    /// <c>tools/call</c> — not merely where a test can construct the CLR type. A member that is
-    /// silently dropped here would turn "connect this subnet" into "change only the IP address"
-    /// and still return a preview, so the assertion is that nothing was previewed.
-    /// </summary>
     [Theory]
-    // An unknown nested member must be refused rather than silently dropped...
-    [InlineData("unknown-nested-member", """{"deviceName":"PLC_1","nodeId":"n1","interfaceName":"PROFINET"}""", null)]
-    // ...as must a legacy flat field an older caller might still send...
-    [InlineData("legacy-flat-field", null, """{"ipAddress":"192.168.0.10","subnetName":"PN/IE_1"}""")]
-    // ...and a nested value of the wrong JSON type.
-    [InlineData("mistyped-target", "\"PLC_1\"", null)]
-    [InlineData("mistyped-io-system-number", null, """{"ioSystem":{"subnetId":"S1","number":"first"}}""")]
-    public async Task NetworkWrite_RejectsMalformedNestedInputAtTheProtocolBoundary(
-        string _,
-        string? targetJson,
-        string? changesJson)
+    [InlineData("target", """{"deviceName":"PLC_1","nodeId":"node-1","unknownSelector":true}""", "$[0].target.unknownSelector")]
+    [InlineData("subnetName", "\"PN/IE_1\"", "$[0].subnetName")]
+    [InlineData("target", "\"PLC_1\"", "$[0].target")]
+    [InlineData("changes", """{"ipAddress":"192.168.0.10","ioSystem":{"subnetId":"S1","number":"first"}}""",
+        "$[0].changes.ioSystem.number")]
+    public async Task NetworkWrite_RejectsMalformedOperationInputAtTheProtocolBoundary(
+        string member,
+        string json,
+        string expectedPath)
     {
         using var audit = new TempAuditDirectory();
-        await using var harness = await McpProtocolTestHarness.StartAsync<NetworkWriteTools>(audit.Path);
+        Directory.CreateDirectory(audit.Path);
+        using var requests = new FakeWorkerRequestLog(audit.Path);
+        await using var harness = await McpProtocolTestHarness.StartAsync<NetworkWriteTools>(
+            audit.Path, startupProjectPath: "network-roundtrip");
+        Assert.True(harness.WorkerClient.BindingSnapshot.IsVerified);
+        var before = requests.Methods();
 
         var operation = new Dictionary<string, object?>
         {
             ["operationId"] = "configure",
             ["operation"] = "configure_network_device",
-            ["projectPath"] = "network-roundtrip",
-            ["target"] = JsonSerializer.Deserialize<JsonElement>(targetJson ?? """{"deviceName":"PLC_1","nodeId":"n1"}"""),
-            ["changes"] = JsonSerializer.Deserialize<JsonElement>(changesJson ?? """{"ipAddress":"192.168.0.10"}"""),
+            ["target"] = new { deviceName = "PLC_1", nodeId = "node-1" },
+            ["changes"] = new { ipAddress = "192.168.0.10" },
         };
+        operation[member] = JsonSerializer.Deserialize<JsonElement>(json);
 
         var result = await CallWriteAsync(harness, new object[] { operation });
 
         ArgumentRejectionAssert.IsCanonicalValidationError(result, "network_write");
-        Assert.Equal("error", result.StructuredContent!.Value.GetProperty("phase").GetString());
-        Assert.Equal("network_write", result.StructuredContent.Value.GetProperty("tool").GetString());
+        var rejection = result.StructuredContent!.Value;
+        Assert.Equal("error", rejection.GetProperty("phase").GetString());
+        Assert.Equal("network_write", rejection.GetProperty("tool").GetString());
+        Assert.Contains($"argument 'operations' is malformed at {expectedPath}.",
+            rejection.GetProperty("error").GetProperty("message").GetString());
+        Assert.Equal(before, requests.Methods());
+        Assert.Empty(NetworkGuardedWriteMcpTests.AuditLines(audit.Path));
     }
 
     private static ValueTask<CallToolResult> CallWriteAsync(

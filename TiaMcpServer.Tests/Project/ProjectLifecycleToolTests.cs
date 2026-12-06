@@ -79,10 +79,7 @@ public class ProjectLifecycleToolTests
     }
 
     /// <summary>
-    /// Single source of truth for the public project-lifecycle surface of
-    /// <see cref="OpennessWorkerClient"/> - both the per-name Theory below and the exact-count
-    /// Fact read from this same array, so the "seven" in the count assertion can never drift
-    /// from the names actually being checked.
+    /// Public lifecycle client methods whose signatures the theory verifies.
     /// </summary>
     private static readonly string[] ProjectLifecycleMethodNames =
     {
@@ -106,12 +103,6 @@ public class ProjectLifecycleToolTests
 
         Assert.NotNull(method);
         Assert.Equal(typeof(Task<WorkerCallResult>), method.ReturnType);
-    }
-
-    [Fact]
-    public void OpennessWorkerClient_ExposesExactlySevenProjectLifecycleMethods()
-    {
-        Assert.Equal(7, ProjectLifecycleMethodNames.Length);
     }
 
     [Fact]

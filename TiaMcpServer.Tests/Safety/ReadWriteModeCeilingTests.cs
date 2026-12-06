@@ -76,9 +76,13 @@ public class ReadWriteModeCeilingTests
     [Fact]
     public async Task MissingPolicy_EnforcesReadOnlyDefault()
     {
+        const string operation = "save_project";
+        Assert.True(OperationPolicyCatalog.IsAllowed(McpAccessMode.ReadWrite, operation));
+
         using var client = new OpennessWorkerClient(new ProjectSessionBinding(null), workerExecutablePath: "worker-must-not-start.exe");
-        var result = await InvokeRaw(client, "start_plc");
+        var result = await InvokeRaw(client, operation);
         Assert.Equal(WorkerFailureCategories.AccessDenied, result.FailureCategory);
+        Assert.Equal(WorkerDispatchState.NotSent, result.DispatchState);
         AssertNoTransport(client);
     }
 

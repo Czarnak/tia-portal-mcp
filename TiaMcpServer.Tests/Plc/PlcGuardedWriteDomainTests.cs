@@ -757,7 +757,9 @@ public sealed class PlcGuardedWriteDomainTests
         var hash = await fixture.ReadHashAsync("PLC_2/Main", "xml");
         var patch = Patch("patch", "PLC_2/Main", hash);
         var domain = new PlcWriteDomain(fixture.Client);
-        Assert.True((await domain.PlanAsync(new[] { patch })).Success);
+        var preview = await domain.PlanAsync(new[] { CreateTag("touch", "Main"), patch });
+        Assert.True(preview.Success, preview.Error?.Message);
+        Assert.Equal("touch", preview.Items[1].DependsOn);
         Assert.True((await fixture.RunAsync(false, UpdateBlock("outside", "PLC_2/Main", hash))).Success);
 
         var before = requests.Methods().Count(method => method == "update_block_logic");
