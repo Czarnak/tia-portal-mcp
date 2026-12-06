@@ -115,6 +115,12 @@ Each apply elicited once and recorded `client/confirmed`. An independent enumera
 the exact run-owned library open following create and found no open handle at its exact path
 following close. The run retained the library file and prompted archive.
 
+## Server restart on `cd2261a4`
+
+A full-mode host published a save preview ID and exited. A new host independently bound the same
+open project in the same Portal PID. Applying the old ID returned `binding_conflict` and produced
+an invocation-only audit. Fresh status still showed the original owner open and clean.
+
 ## Qualification boundary
 
 The [PR6 milestone matrix](2026-12-05-pr6-write-milestone-acceptance.md) supplies earlier native
