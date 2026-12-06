@@ -121,7 +121,34 @@ A full-mode host published a save preview ID and exited. A new host independentl
 open project in the same Portal PID. Applying the old ID returned `binding_conflict` and produced
 an invocation-only audit. Fresh status still showed the original owner open and clean.
 
-## Qualification boundary
+## Bounded Network run and fixture end state
+
+On `cd2261a4`, the full-mode client made a fresh `Pr7Targeted.ap21` copy. It used
+`list_network_objects` filtered to `subnet` for its independent observations. Ethernet subnet
+create and delete passed by reference. The filtered inventory started without `Pr7LiveNet20261206`,
+reported the created subnet with exact selector ID `590-5`, and reported the name absent after
+deleting that selector. The create and delete previews took about 72 and 52 seconds respectively.
+Apply took about 1.7 and 0.5 seconds in this run.
+
+The run closed the targeted copy without saving, observed the Portal empty, and reopened the
+original project. After the write clients detached, a separate read-only candidate independently
+bound `MixOfEverything.ap21` on PID `31836` and observed it open and clean. Open-file sharing
+prevented a source file digest comparison. The observations establish owner identity and dirty
+state. Run-owned copies, archives, the closed global library and the VCI root were retained.
+
+## Coverage and unverified cases
+
+Across the two frozen builds there were 27 successful reference apply calls, covering 18 distinct
+operations and all 11 write tools. The stale PLC patch is separate refusal evidence. The corrected
+build reran the read-write path that exposed the defect and exercised the Network and restart
+cases. Full-mode and content cases attributed above to `ffa9a0bb` retain that provenance.
+
+| Area | Remaining live scope |
+| --- | --- |
+| Project lifecycle | Other read-write lifecycle mutations, local and server project sessions, dirty-source and overwrite cases beyond the recorded refusal, and archive restoration. |
+| PLC and HMI | Successful patch mutation by reference, PLC tag-table and other PLC writes, linked or safety content, Unified tag and alarm writes, and other HMI owners. |
+| Network, VCI and Library | Device configuration and connected subnet changes, VCI mapping, format and synchronization operations, and other Library metadata, types, versions, and mixed-batch cases. |
+| Shared reference behavior | Live expiry and quota boundaries, concurrent claims, simulated partial mutation or lost response, and worker or Portal restart and failure. Offline cases cover these or representative equivalents. |
 
 The [PR6 milestone matrix](2026-12-05-pr6-write-milestone-acceptance.md) supplies earlier native
 operation evidence. PR7's FakeWorker matrix separately covers all 63 operations in direct and

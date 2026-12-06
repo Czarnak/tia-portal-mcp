@@ -55,5 +55,6 @@ Read and compilation contracts are outside this change.
 ## Evidence
 
 The [PR6 milestone matrix](../superpowers/acceptance/reports/2026-12-05-pr6-write-milestone-acceptance.md)
-records the direct, preview and confirmation behavior on which this design builds. Reference
-behavior requires its own protocol and execution coverage.
+records the direct, preview and confirmation behavior on which this design builds. The
+[PR7 live qualification report](../superpowers/acceptance/reports/2026-12-06-pr7-preview-references-live-qualification.md)
+records installed V21 reference evidence, the dispatch fix, and unverified cases.
