@@ -101,4 +101,7 @@ public sealed record WriteReport<TEffect, TVerification>(
     IReadOnlyList<WriteGuardReport> Guards,
     IReadOnlyList<WriteEffect<TEffect>> Effects,
     StructuredOperationBatch? Batch,
-    TVerification? Verification);
+    TVerification? Verification)
+{
+    internal string? PreviewId { get; init; }
+}

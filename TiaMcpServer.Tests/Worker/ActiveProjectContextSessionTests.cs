@@ -102,6 +102,38 @@ public sealed class ActiveProjectContextSessionTests
     }
 
     [Fact]
+    public void ObservedUnboundOpenerAttachment_AllowsOwnerResolutionWithinTheSamePortal()
+    {
+        using var f = new Fixture();
+        f.Session.EnsurePortalConnected(101);
+        var unbound = f.Session.GetSessionIdentity();
+        var attachment = (101, f.Session.PortalAttachmentRevision);
+        Assert.Null(unbound.ProjectPath);
+
+        f.Session.RequireSamePortalAttachment(attachment, unbound);
+        f.Session.EnsureConnected(f.PathA, 101);
+        f.Session.RequireSamePortalAttachment(attachment);
+
+        Assert.Equal(f.PathA, f.Session.CurrentProjectPath);
+        AssertCategory(WorkerFailureCategories.BindingConflict,
+            () => f.Session.RequireSamePortalAttachment(attachment, unbound));
+        Assert.Equal(1, f.A.AttachCalls);
+    }
+
+    [Fact]
+    public void ObservedUnboundOpenerAttachment_RefusesReplacementEvenAtTheSamePid()
+    {
+        using var f = new Fixture();
+        f.Session.EnsurePortalConnected(101);
+        var attachment = (101, f.Session.PortalAttachmentRevision);
+        f.A.Portal.RaiseDisposed();
+        f.Session.EnsurePortalConnected(101);
+
+        AssertCategory(WorkerFailureCategories.BindingConflict,
+            () => f.Session.RequireSamePortalAttachment(attachment));
+    }
+
+    [Fact]
     public void FailedLivenessProbe_IsNotAReportedDisposal()
     {
         using var f = new Fixture();

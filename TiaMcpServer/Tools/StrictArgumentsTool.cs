@@ -75,7 +75,7 @@ internal static class ClosedToolRegistration
         Func<IServiceProvider, string, string, CallToolResult> reject, bool closeNestedSchemas,
         Func<AIJsonSchemaCreateContext, JsonNode, JsonNode>? transformSchemaNode = null,
         IReadOnlyDictionary<string, string>? retiredItemMembers = null,
-        Func<string, McpServerTool, McpServerTool>? decorate = null)
+        Func<IServiceProvider, string, McpServerTool, McpServerTool>? decorate = null)
     {
         var methods = toolType.GetMethods(BindingFlags.Public | BindingFlags.Static)
             .Where(method => method.IsDefined(typeof(McpServerToolAttribute)))
@@ -88,7 +88,7 @@ internal static class ClosedToolRegistration
                 var strict = StrictArgumentsTool.CreateClosedTool(method, services, message => reject(services, name, message),
                     closeNestedSchemas, transformSchemaNode, retiredItemMembers);
                 name = strict.ProtocolTool.Name;
-                return decorate is null ? strict : decorate(name, strict);
+                return decorate is null ? strict : decorate(services, name, strict);
             });
         }
 

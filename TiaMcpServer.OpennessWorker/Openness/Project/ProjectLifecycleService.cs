@@ -84,12 +84,13 @@ public static partial class ProjectLifecycleService
         return GetBasicStatusReadOnly(session, projectPath);
     }
 
-    public static ProjectLifecycleResultInfo OpenProject(TiaPortalSession session, string projectPath)
+    public static ProjectLifecycleResultInfo OpenProject(TiaPortalSession session, string projectPath,
+        (int ProcessId, long Revision)? openerAttachment = null)
     {
         RequireAbsoluteFile(projectPath, "ProjectPath");
 
-        session.EnsureConnected(projectPath);
-        session.OpenProject(projectPath);
+        if (openerAttachment is null) session.EnsureConnected(projectPath);
+        session.OpenProject(projectPath, openerAttachment);
 
         if (session.ActiveContext is { Owner: LocalSessionOwner } context)
             return LocalResult("open_project", context);
@@ -112,14 +113,16 @@ public static partial class ProjectLifecycleService
         string projectDirectory,
         string projectName,
         string? author,
-        string? comment)
+        string? comment,
+        (int ProcessId, long Revision)? openerAttachment = null)
     {
         RequireAbsoluteDirectory(projectDirectory, "ProjectDirectory", mustExist: true);
         RequireName(projectName, "ProjectName");
 
         if (session.ActiveContext is not null)
             session.RequireStandaloneOwner();
-        session.EnsureConnected(requestedProjectPath: null);
+        if (openerAttachment is { } attachment) session.RequireSamePortalAttachment(attachment);
+        else session.EnsureConnected(requestedProjectPath: null);
         if (session.TiaPortal is null)
         {
             throw new InvalidOperationException("No TIA Portal session is connected. Please start TIA Portal and try again.");

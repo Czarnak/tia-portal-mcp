@@ -4,6 +4,13 @@ using TiaMcpServer.OperationBatches;
 
 namespace TiaMcpServer.Safety.Pipeline;
 
+/// <summary>Exposes whether the budgeted preview still describes the required effects.</summary>
+internal interface IWritePreviewResponse
+{
+    string? PreviewId { get; }
+    bool HasRequiredPreviewEvidence { get; }
+}
+
 /// <summary>Budgets delivery copies without changing execution or verification truth.</summary>
 internal sealed class GuardedWriteResponseBudget(string retryTool, string guidance, string diagnosticSummary)
 {

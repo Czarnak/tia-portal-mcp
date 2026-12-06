@@ -686,7 +686,7 @@ public sealed class LibraryWriteMcpTests
     private static ValueTask<CallToolResult> CallAsync(Fixture fixture, params object[] items)
         => fixture.Harness.Client.CallToolAsync("library_write", new Dictionary<string, object?> { ["operations"] = items });
 
-    private static object[] ToWireRequests(IEnumerable<(LibraryWriteItem Item, string Method)> cases)
+    internal static object[] ToWireRequests(IEnumerable<(LibraryWriteItem Item, string Method)> cases)
         => cases.Select(row => (object)JsonSerializer.SerializeToElement(row.Item, RequestJson)).ToArray();
 
     private static McpClientOptions Options(List<string> prompts, string action = "accept", Action? onElicit = null) => new()
@@ -711,7 +711,7 @@ public sealed class LibraryWriteMcpTests
     private static JsonElement Document(CallToolResult reply)
     {
         var root = CanonicalToolDocument.Read(reply);
-        Assert.Equal("2.0", root.GetProperty("contractVersion").GetString());
+        Assert.Equal("2.1", root.GetProperty("contractVersion").GetString());
         Assert.Empty(StructuredContractInspector.FindViolations(reply));
         return root;
     }

@@ -138,5 +138,6 @@ public sealed class PlcWriteDomain(OpennessWorkerClient client)
         => PlcWritePayloadBudget.Apply(new PlcGuardedWriteResponse(ToolName, ContractVersion, report.Phase, report.Success,
             report.Error, report.Warnings, report.Guards,
             report.Effects.Select(e => new PlcWriteEffectPresentation(e.OperationId, e.Effect, null)).ToArray(),
-            report.Batch, report.Verification, _deferred.Count > 0 ? "shared-per-plc" : "per-operation", _sharedCompilations, null));
+            report.Batch, report.Verification, _deferred.Count > 0 ? "shared-per-plc" : "per-operation", _sharedCompilations, null)
+        { PreviewId = report.PreviewId });
 }

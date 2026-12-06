@@ -43,7 +43,8 @@ public sealed class LifecycleResponseBudgetTests
         var error = dryRun ? null : new WriteToolError(WorkerFailureCategories.GuardBlocked, "The archive destination is blocked.");
         var report = new WriteReport<LifecycleEffects, StandaloneToolOutcome<ProjectStatusInfo>>(
             dryRun ? WritePhases.Preview : WritePhases.Blocked, dryRun, error, Array.Empty<string>(),
-            guards, new[] { new WriteEffect<LifecycleEffects>(item.OperationId, effect) }, null, null);
+            guards, new[] { new WriteEffect<LifecycleEffects>(item.OperationId, effect) }, null, null)
+        { PreviewId = dryRun ? "wp1_" + new string('A', 43) : null };
         var response = domain.Compose(report);
         Assert.True(CanonicalJson.Serialize(response).Length <= StructuredOperationBatchPayloadBudget.MaxDocumentChars);
         Assert.Equal(report.Phase, response.Phase);
@@ -53,6 +54,7 @@ public sealed class LifecycleResponseBudgetTests
             response.Guards.Select(guard => (guard.Id, guard.Severity, guard.OperationId, guard.Acknowledged)));
         Assert.Contains(response.Warnings, warning => warning.Contains("omitted", StringComparison.Ordinal));
         Assert.True(response.Effects is null || response.Effects.SourceStatus is null);
+        Assert.Null(response.PreviewId);
         if (response.Effects is not null)
         {
             Assert.Equal(source, response.Effects.SourceProjectPath);

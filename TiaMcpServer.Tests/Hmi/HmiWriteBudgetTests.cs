@@ -103,6 +103,7 @@ public class HmiWriteBudgetTests
 
         Assert.False(bounded.Success);
         Assert.Same(omission, bounded.Effects[0].Omission);
+        Assert.False(((IWritePreviewResponse)bounded).HasRequiredPreviewEvidence);
         Assert.Null(bounded.Batch);
         Assert.Null(bounded.Verification);
     }

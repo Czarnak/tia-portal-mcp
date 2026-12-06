@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using TiaMcpServer.Contracts.Hmi;
 using TiaMcpServer.OperationBatches;
 using TiaMcpServer.Safety.Pipeline;
@@ -14,7 +15,13 @@ public sealed record HmiWriteEffectPresentation(string OperationId, HmiWriteEffe
 public sealed record HmiGuardedWriteResponse(string Tool, string ContractVersion, string Phase, bool Success,
     WriteToolError? Error, IReadOnlyList<string> Warnings, IReadOnlyList<WriteGuardReport> Guards,
     IReadOnlyList<HmiWriteEffectPresentation> Effects, StructuredOperationBatch? Batch, WriteVerification? Verification,
-    StructuredOperationOmission? Omission);
+    StructuredOperationOmission? Omission) : IWritePreviewResponse
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? PreviewId { get; init; }
+
+    bool IWritePreviewResponse.HasRequiredPreviewEvidence => Effects.Count > 0 && Effects.All(item => item.Effect is not null);
+}
 public sealed record HmiResolution(HmiWriteEffect? Effect, IReadOnlyList<FiredGuard> Guards, WriteToolError? Error);
 public sealed record HmiTableEvidence(string Name, string? GroupPath);
 

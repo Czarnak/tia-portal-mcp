@@ -142,6 +142,8 @@
       Link="Host\OperationAccessPolicy.cs" />
     <Compile Include="..\TiaMcpServer\Worker\PersistentWorkerTransport.cs"
       Link="Host\PersistentWorkerTransport.cs" />
+    <Compile Include="..\TiaMcpServer\Worker\PreviewMutationDispatch.cs"
+      Link="Host\PreviewMutationDispatch.cs" />
     <Compile Include="..\TiaMcpServer\Worker\WorkerCallResult.cs" Link="Host\WorkerCallResult.cs" />
     <Compile Include="..\TiaMcpServer\Worker\BlockImportOutcomeValidator.cs"
       Link="Host\BlockImportOutcomeValidator.cs" />
@@ -183,6 +185,8 @@
       Link="Host\McpToolRegistration.cs" />
     <Compile Include="..\TiaMcpServer\Tools\StrictArgumentsTool.cs"
       Link="Host\StrictArgumentsTool.cs" />
+    <Compile Include="..\TiaMcpServer\Tools\WritePreviewArgumentsTool.cs"
+      Link="Host\WritePreviewArgumentsTool.cs" />
     <Compile Include="..\TiaMcpServer\Tools\StandaloneToolResponses.cs" Link="Host\StandaloneToolResponses.cs" />
     <Compile Include="..\TiaMcpServer\Tools\StandalonePayloadContract.cs" Link="Host\StandalonePayloadContract.cs" />
     <Compile Include="..\TiaMcpServer\Tools\StructuredStandaloneResult.cs" Link="Host\StructuredStandaloneResult.cs" />

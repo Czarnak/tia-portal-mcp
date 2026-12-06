@@ -459,13 +459,16 @@ internal static partial class Program
             throw new WorkerOperationException(WorkerFailureCategories.ValidationError, "ProjectPath is required.");
         }
 
+        var attachment = ObservedOpenerAttachment(request);
         return ProjectLifecycle(
             request,
-            session => ProjectLifecycleService.OpenProject(session, request.ProjectPath!));
+            session => ProjectLifecycleService.OpenProject(session, request.ProjectPath!, attachment),
+            attachment);
     }
 
     private static WorkerResponse CreateProject(WorkerRequest request)
     {
+        var attachment = ObservedOpenerAttachment(request);
         return ProjectLifecycle(
             request,
             session => ProjectLifecycleService.CreateProject(
@@ -473,8 +476,17 @@ internal static partial class Program
                 request.ProjectDirectory!,
                 request.ProjectName!,
                 request.Author,
-                request.Comment));
+                request.Comment,
+                attachment),
+            attachment);
     }
+
+    private static (int ProcessId, long Revision)? ObservedOpenerAttachment(WorkerRequest request)
+        => request.PortalProcessId is int pid && pid > 0
+            && request.ExpectedSessionIdentity is { ProjectPath: null, Context: null } expected
+            && pid == expected.PortalProcessId
+            ? (pid, _sharedSession.PortalAttachmentRevision)
+            : null;
 
     private static WorkerResponse SaveProject(WorkerRequest request)
     {
@@ -526,9 +538,10 @@ internal static partial class Program
 
     private static WorkerResponse ProjectLifecycle(
         WorkerRequest request,
-        Func<WorkerTiaPortalSession, ProjectLifecycleResultInfo> operation)
+        Func<WorkerTiaPortalSession, ProjectLifecycleResultInfo> operation,
+        (int ProcessId, long Revision)? openerAttachment = null)
     {
-        return WithSession(request, session => Success(operation(session)));
+        return WithSession(request, session => Success(operation(session)), openerAttachment);
     }
 
     /// <summary>
@@ -631,25 +644,35 @@ internal static partial class Program
         => Execute(() => MultiuserPortalReadDispatch.Run(_sharedSession, request, body));
 
     /// <summary>Runs <paramref name="body"/> with the shared long-lived session.</summary>
-    private static WorkerResponse WithSession(WorkerRequest request, Func<WorkerTiaPortalSession, WorkerResponse> body)
+    private static WorkerResponse WithSession(WorkerRequest request, Func<WorkerTiaPortalSession, WorkerResponse> body,
+        (int ProcessId, long Revision)? openerAttachment = null)
     {
         return Execute(() =>
         {
             var allowMissingExpectedIdentity = AllowsMissingExpectedSessionIdentity(request.Method);
 
-            // First compare against the cached identity. A request carrying an identity from a
-            // restarted worker is rejected before Attach() or any other Siemens call. Then refresh
-            // the live Portal/project handles and compare again so a UI-side close, reopen, or
-            // SaveAs cannot race into the requested engineering operation.
-            ValidateExpectedSessionIdentityForRequest(
-                _sharedSession,
-                request,
-                allowMissingExpectedIdentity);
-            _sharedSession.EnsureConnected(request.ProjectPath);
-            ValidateExpectedSessionIdentityForRequest(
-                _sharedSession,
-                request,
-                allowMissingExpectedIdentity);
+            if (openerAttachment is { } attachment)
+            {
+                // A reference issued for a Portal-only attachment can resolve an owner during
+                // normal open/create preparation. The underlying Portal must stay the same.
+                _sharedSession.RequireSamePortalAttachment(attachment, request.ExpectedSessionIdentity!);
+                _sharedSession.EnsureConnected(request.ProjectPath, attachment.ProcessId);
+                _sharedSession.RequireSamePortalAttachment(attachment);
+            }
+            else
+            {
+                // Refresh the live Portal/project handles and compare again so a UI-side close,
+                // reopen, or SaveAs cannot race into the requested engineering operation.
+                ValidateExpectedSessionIdentityForRequest(
+                    _sharedSession,
+                    request,
+                    allowMissingExpectedIdentity);
+                _sharedSession.EnsureConnected(request.ProjectPath);
+                ValidateExpectedSessionIdentityForRequest(
+                    _sharedSession,
+                    request,
+                    allowMissingExpectedIdentity);
+            }
 
             var capabilityOperation = ProjectCapabilityCatalog.OperationFor(request.Method);
             if (capabilityOperation is not null && _sharedSession.ActiveContext is { } activeContext

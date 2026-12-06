@@ -111,6 +111,7 @@ public sealed class LibraryWriteBudgetTests
         var bounded = LibraryWritePayloadBudget.Apply(response, itemLimit, documentLimit);
         Assert.Null(bounded.Effects[0].Effect);
         Assert.NotNull(bounded.Effects[0].Omission);
+        Assert.False(((IWritePreviewResponse)bounded).HasRequiredPreviewEvidence);
         Assert.Equal("library_read", bounded.Effects[0].Omission!.RetryTool);
         Assert.False(bounded.Success);
         Assert.Equal(original, CanonicalJson.Serialize(response));
@@ -167,7 +168,7 @@ public sealed class LibraryWriteBudgetTests
     {
         var response = Response([]);
         Assert.Equal(CanonicalJson.Serialize(response), CanonicalJson.Serialize(LibraryWritePayloadBudget.Apply(response)));
-        Assert.Equal("2.0", response.ContractVersion);
+        Assert.Equal("2.1", response.ContractVersion);
     }
 
     private static LibraryGuardedWriteResponse Response(IReadOnlyList<LibraryWriteEffectPresentation> effects)

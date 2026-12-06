@@ -61,6 +61,13 @@ public sealed record WriteAuditBinding(
 /// <summary>Call-level confirmation provenance, including calls that never requested confirmation.</summary>
 public sealed record WriteAuditConfirmation(string By, string Outcome);
 
+/// <summary>Invocation arguments for an issued preview or an apply that restored one.</summary>
+public sealed record WriteAuditPreviewReference(string PreviewId, JsonElement InvocationArguments)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public JsonElement? RestoredArguments { get; init; }
+}
+
 /// <summary>The one canonical audit record a guarded write call produces, whatever its phase.</summary>
 public sealed record WriteAuditRecord(
     string RecordKind,
@@ -80,6 +87,9 @@ public sealed record WriteAuditRecord(
     IReadOnlyList<WriteAuditItem> Items,
     long? DurationMs)
 {
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public WriteAuditPreviewReference? PreviewReference { get; init; }
+
     /// <summary>Value of <see cref="RecordKind"/> for every write record.</summary>
     public const string Kind = "write";
 

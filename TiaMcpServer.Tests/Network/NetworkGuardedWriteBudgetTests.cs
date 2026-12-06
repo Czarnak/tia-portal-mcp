@@ -209,6 +209,23 @@ public sealed class NetworkGuardedWriteBudgetTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void MissingPreviewEffectCannotSupportAReference()
+    {
+        var report = Report(new string('x', 70_000)) with
+        {
+            Phase = WritePhases.Preview,
+            PreviewId = "wp1_" + new string('A', 43),
+            Batch = null,
+            Verification = null
+        };
+
+        var response = Compose(report);
+
+        Assert.Null(Assert.Single(response.Effects).Effect);
+        Assert.False(((IWritePreviewResponse)response).HasRequiredPreviewEvidence);
+    }
+
+    [Fact]
     public void OversizedUnprotectedResult_OmissionRetainsFailure()
     {
         var input = Report(new string('x', 70000));

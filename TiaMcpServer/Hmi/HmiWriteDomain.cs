@@ -78,5 +78,5 @@ public sealed class HmiWriteDomain(OpennessWorkerClient client)
         => HmiWritePayloadBudget.Apply(new HmiGuardedWriteResponse(ToolName, ContractVersion, report.Phase, report.Success,
             report.Error, report.Warnings, report.Guards,
             report.Effects.Select(e => new HmiWriteEffectPresentation(e.OperationId, e.Effect, null)).ToArray(),
-            report.Batch, report.Verification, null));
+            report.Batch, report.Verification, null) { PreviewId = report.PreviewId });
 }

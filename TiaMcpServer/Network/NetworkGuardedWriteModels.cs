@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using TiaMcpServer.OperationBatches;
 using TiaMcpServer.Safety.Pipeline;
 using TiaMcpServer.Contracts.Network;
@@ -18,4 +19,10 @@ public sealed record NetworkWriteEffectPresentation(string OperationId, NetworkW
 public sealed record NetworkGuardedWriteResponse(string Tool, string ContractVersion, string Phase, bool Success,
     WriteToolError? Error, IReadOnlyList<string> Warnings, IReadOnlyList<WriteGuardReport> Guards,
     IReadOnlyList<NetworkWriteEffectPresentation> Effects, StructuredOperationBatch? Batch, WriteVerification? Verification,
-    StructuredOperationOmission? Omission = null);
+    StructuredOperationOmission? Omission = null) : IWritePreviewResponse
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? PreviewId { get; init; }
+
+    bool IWritePreviewResponse.HasRequiredPreviewEvidence => Effects.Count > 0 && Effects.All(item => item.Effect is not null);
+}

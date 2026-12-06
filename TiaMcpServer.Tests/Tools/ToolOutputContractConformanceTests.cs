@@ -452,7 +452,7 @@ public sealed class ToolOutputContractConformanceTests
         if (probe.Tool is "network_write" or "hmi_write" or "vci_write")
             Assert.Equal("3.0", result.StructuredContent!.Value.GetProperty("contractVersion").GetString());
         if (probe.Tool == "library_write")
-            Assert.Equal("2.0", result.StructuredContent!.Value.GetProperty("contractVersion").GetString());
+            Assert.Equal("2.1", result.StructuredContent!.Value.GetProperty("contractVersion").GetString());
         if (probe.Name == "library_write/previewed")
         {
             Assert.True(result.StructuredContent!.Value.GetProperty("success").GetBoolean(), TextOf(result));

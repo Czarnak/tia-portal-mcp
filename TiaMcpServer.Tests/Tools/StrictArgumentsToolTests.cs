@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 using TiaMcpServer.Contracts.Safety;
+using TiaMcpServer.Safety.Pipeline;
 using TiaMcpServer.Tests.TestSupport;
 using TiaMcpServer.Tools;
 using Xunit;
@@ -22,6 +23,11 @@ public sealed class StrictArgumentsToolTests
         [McpServerTool(Name = "echo"), Description("Strict argument fixture.")]
         public static string Echo(int[] values, bool flag = false, string? name = null, Item[]? items = null,
             string title = "default", int? count = null) => "entered";
+
+        [McpServerTool(Name = "preview_echo"), Description("Write preview argument fixture.")]
+        public static string PreviewEcho(int[] values, RequestContext<CallToolRequestParams> request,
+            bool dryRun = false, string? name = null)
+            => $"{string.Join(",", values)}|{dryRun}|{name is null}|{request.Params.Arguments!.ContainsKey("name")}";
     }
 
     [Fact]
@@ -130,6 +136,134 @@ public sealed class StrictArgumentsToolTests
         await using var harness = await StartAsync(null);
         var tool = Assert.Single(await harness.Client.ListToolsAsync()).ProtocolTool;
         Assert.False(tool.InputSchema.GetProperty("additionalProperties").GetBoolean());
+    }
+
+    [Theory]
+    [InlineData("\"previewId\":null")]
+    [InlineData("\"previewId\":42")]
+    [InlineData("\"previewId\":\"invalid\"")]
+    [InlineData("\"previewId\":\"{ID}\",\"dryRun\":true")]
+    [InlineData("\"previewId\":\"{ID}\",\"dryRun\":null")]
+    [InlineData("\"previewId\":\"{ID}\",\"dryRun\":\"false\"")]
+    [InlineData("\"previewId\":\"{ID}\",\"values\":[]")]
+    [InlineData("\"previewId\":\"{ID}\",\"name\":null")]
+    [InlineData("\"previewId\":\"{ID}\",\"DryRun\":false")]
+    [InlineData("\"PreviewId\":\"{ID}\"")]
+    public async Task MalformedReference_DoesNotEnterTheInvocationScope(string fields)
+    {
+        var invocation = new PreviewInvocationFixture();
+        await using var harness = await StartPreviewAsync(invocation);
+        var result = await CallPreviewAsync(harness, "{" + fields.Replace("{ID}", PreviewId, StringComparison.Ordinal) + "}");
+
+        Assert.True(result.IsError);
+        Assert.StartsWith("REJECT:validation_error:", Text(result));
+        Assert.DoesNotContain(PreviewId, Text(result));
+        Assert.Empty(invocation.Requests);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData(",\"dryRun\":false")]
+    public async Task Reference_ReentersTheOriginalMcpToolWithRestoredArguments(string dryRunMember)
+    {
+        var invocation = new PreviewInvocationFixture();
+        await using var harness = await StartPreviewAsync(invocation);
+        var result = await CallPreviewAsync(harness, "{\"previewId\":\"" + PreviewId + "\"" + dryRunMember + "}");
+
+        Assert.Equal("2,1|False|True|True", Text(result));
+        var (toolName, previewId, rawArguments) = Assert.Single(invocation.Requests);
+        Assert.Equal("preview_echo", toolName);
+        Assert.Equal(PreviewId, previewId);
+        Assert.DoesNotContain("values", rawArguments.Keys);
+        Assert.Equal(dryRunMember.Length != 0, rawArguments.ContainsKey("dryRun"));
+    }
+
+    [Fact]
+    public async Task DirectPreview_PreservesExplicitNullAndDirectApplyUsesTheOriginalPath()
+    {
+        var invocation = new PreviewInvocationFixture();
+        await using var harness = await StartPreviewAsync(invocation);
+        var apply = await CallPreviewAsync(harness, """{"values":[3]}""");
+        var preview = await CallPreviewAsync(harness, """{"values":[3],"name":null,"dryRun":true}""");
+
+        Assert.Equal("3|False|True|False", Text(apply));
+        Assert.Equal("3|True|True|True", Text(preview));
+        var (_, previewId, rawArguments) = Assert.Single(invocation.Requests);
+        Assert.Null(previewId);
+        Assert.Equal(JsonValueKind.Null, rawArguments["name"].ValueKind);
+        Assert.True(rawArguments["dryRun"].GetBoolean());
+    }
+
+    [Fact]
+    public async Task ProductionSchema_AdvertisesTheTwoFormsOnAllElevenWriteToolsOnly()
+    {
+        var invocation = new PreviewInvocationFixture();
+        await using var harness = await McpProtocolTestHarness.StartAsync(McpAccessMode.Full, builder =>
+        {
+            builder.Services.AddSingleton<IWritePreviewInvocation>(invocation);
+            builder.WithAccessModeTools(McpAccessMode.Full);
+        });
+        var exposed = (await harness.Client.ListToolsAsync())
+            .Select(tool => tool.ProtocolTool)
+            .Where(tool => tool.InputSchema.TryGetProperty("properties", out var properties)
+                && properties.TryGetProperty("previewId", out _))
+            .OrderBy(tool => tool.Name, StringComparer.Ordinal)
+            .ToArray();
+
+        Assert.Equal(new[] { "archive_project", "close_project", "create_project", "hmi_write", "library_write",
+            "network_write", "open_project", "plc_write", "save_project", "save_project_as", "vci_write" },
+            exposed.Select(tool => tool.Name));
+        foreach (var tool in exposed)
+        {
+            var schema = tool.InputSchema;
+            Assert.False(schema.GetProperty("additionalProperties").GetBoolean());
+            Assert.False(schema.TryGetProperty("required", out _));
+            var alternatives = schema.GetProperty("oneOf").EnumerateArray().ToArray();
+            Assert.Equal(2, alternatives.Length);
+            var direct = alternatives[0];
+            Assert.Equal("previewId", Assert.Single(direct.GetProperty("not").GetProperty("required").EnumerateArray()).GetString());
+            if (tool.Name.EndsWith("_write", StringComparison.Ordinal))
+                Assert.Equal("operations", Assert.Single(direct.GetProperty("required").EnumerateArray()).GetString());
+            if (tool.Name == "open_project")
+                Assert.Equal("projectPath", Assert.Single(direct.GetProperty("required").EnumerateArray()).GetString());
+            if (tool.Name is "save_project" or "close_project")
+                Assert.False(direct.TryGetProperty("required", out _));
+            var reference = alternatives[1];
+            Assert.False(reference.GetProperty("additionalProperties").GetBoolean());
+            Assert.Equal("previewId", Assert.Single(reference.GetProperty("required").EnumerateArray()).GetString());
+            var properties = reference.GetProperty("properties");
+            Assert.False(properties.GetProperty("dryRun").GetProperty("const").GetBoolean());
+            Assert.Equal(2, properties.EnumerateObject().Count());
+        }
+    }
+
+    private const string PreviewId = "wp1_0123456789abcdefghijklmnopqrstuvwxyzABCDEF_";
+
+    private static Task<McpProtocolTestHarness> StartPreviewAsync(PreviewInvocationFixture invocation)
+        => McpProtocolTestHarness.StartAsync(McpAccessMode.Full, builder => builder.Services.AddSingleton<McpServerTool>(services =>
+            new WritePreviewArgumentsTool(
+                StrictArgumentsTool.CreateClosedTool(typeof(Fixture).GetMethod(nameof(Fixture.PreviewEcho))!, services,
+                    message => Reject("validation_error:" + message),
+                    closeNestedSchemas: true),
+                invocation, error => Reject(error.Category + ":" + error.Message))));
+
+    private static ValueTask<CallToolResult> CallPreviewAsync(McpProtocolTestHarness harness, string arguments)
+        => harness.Client.CallToolAsync("preview_echo", JsonSerializer.Deserialize<Dictionary<string, object?>>(arguments)!);
+
+    private sealed class PreviewInvocationFixture : IWritePreviewInvocation
+    {
+        public List<(string Tool, string? PreviewId, IReadOnlyDictionary<string, JsonElement> Arguments)> Requests { get; } = [];
+
+        public ValueTask<CallToolResult> InvokeAsync(string toolName, IReadOnlyDictionary<string, JsonElement> arguments,
+            string? previewId, Func<IDictionary<string, JsonElement>, CancellationToken, ValueTask<CallToolResult>> invokeWrite,
+            Func<WriteToolError, CallToolResult> rejectWrite, CancellationToken cancellationToken)
+        {
+            Requests.Add((toolName, previewId, arguments));
+            var restored = previewId is null
+                ? new Dictionary<string, JsonElement>(arguments)
+                : JsonSerializer.Deserialize<Dictionary<string, JsonElement>>("""{"values":[2,1],"name":null}""")!;
+            return invokeWrite(restored, cancellationToken);
+        }
     }
 
     private static async Task<string> RejectedAsync(string arguments, IReadOnlyDictionary<string, string>? retired = null)

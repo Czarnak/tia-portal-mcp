@@ -57,14 +57,14 @@ public sealed class PlcGuardedWriteMcpTests
     }
 
     [Fact]
-    public async Task RegisteredSchema_OnlyOperationsAndBooleanDryRun()
+    public async Task RegisteredSchema_ExposesOperationsPreviewIdAndBooleanDryRun()
     {
         using var audit = new TempAuditDirectory();
         await using var harness = await McpProtocolTestHarness.StartProductionSurfaceAsync(McpAccessMode.ReadWrite, audit.Path);
         var tool = Assert.Single(await harness.Client.ListToolsAsync(), t => t.Name == "plc_write").ProtocolTool;
         var properties = tool.InputSchema.GetProperty("properties");
 
-        Assert.Equal(new[] { "dryRun", "operations" }, properties.EnumerateObject().Select(p => p.Name).Order());
+        Assert.Equal(new[] { "dryRun", "operations", "previewId" }, properties.EnumerateObject().Select(p => p.Name).Order());
         Assert.False(tool.InputSchema.GetProperty("additionalProperties").GetBoolean());
         Assert.Equal("boolean", properties.GetProperty("dryRun").GetProperty("type").GetString());
         Assert.False(properties.GetProperty("dryRun").GetProperty("default").GetBoolean());

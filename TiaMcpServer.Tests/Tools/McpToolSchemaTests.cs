@@ -587,6 +587,7 @@ public class McpToolSchemaTests
     /// <summary>
     /// The snapshot is the tools/list outputSchema on main. Wrapped tools skip the SDK's legacy-wire
     /// reshaping, so the legacy protocol is compared too; on main both protocols emit the same schemas.
+    /// Validate the optional preview ID separately so both versions of the baseline can be compared.
     /// </summary>
     [Theory]
     [InlineData(null)]
@@ -601,12 +602,42 @@ public class McpToolSchemaTests
 
         Assert.Equal(snapshot.Select(entry => entry.Key).Order(StringComparer.Ordinal),
             tools.Select(tool => tool.Name).Order(StringComparer.Ordinal));
-        var differing = tools
-            .Where(tool => !JsonNode.DeepEquals(snapshot[tool.Name],
-                tool.ProtocolTool.OutputSchema is { } schema ? JsonNode.Parse(schema.GetRawText()) : null))
-            .Select(tool => tool.Name)
-            .ToArray();
-        Assert.True(differing.Length == 0, "Output schemas differ from main: " + string.Join(", ", differing));
+        var previewTools = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "archive_project", "close_project", "create_project", "hmi_write", "library_write", "network_write",
+            "open_project", "plc_write", "save_project", "save_project_as", "vci_write",
+        };
+        var differing = new List<string>();
+        foreach (var tool in tools)
+        {
+            var baseline = snapshot[tool.Name];
+            var actual = tool.ProtocolTool.OutputSchema is { } schema ? JsonNode.Parse(schema.GetRawText()) : null;
+            if (previewTools.Contains(tool.Name))
+            {
+                Assert.NotNull(actual);
+                RemoveCheckedPreviewId(actual.AsObject(), tool.Name, mustAdvertise: true);
+                Assert.NotNull(baseline);
+                RemoveCheckedPreviewId(baseline.AsObject(), tool.Name, mustAdvertise: false);
+            }
+            if (!JsonNode.DeepEquals(baseline, actual))
+                differing.Add(tool.Name);
+        }
+        Assert.True(differing.Count == 0, "Output schemas differ from main: " + string.Join(", ", differing));
+    }
+
+    private static void RemoveCheckedPreviewId(JsonObject schema, string tool, bool mustAdvertise)
+    {
+        var properties = schema["properties"]!.AsObject();
+        if (!properties.TryGetPropertyValue("previewId", out var previewId))
+        {
+            Assert.False(mustAdvertise, $"{tool} must advertise a previewId output.");
+            return;
+        }
+
+        var expected = new JsonObject { ["type"] = new JsonArray("string", "null") };
+        Assert.True(JsonNode.DeepEquals(expected, previewId), $"{tool} has an unexpected previewId schema: {previewId}");
+        Assert.DoesNotContain(schema["required"]!.AsArray(), property => property?.GetValue<string>() == "previewId");
+        properties.Remove("previewId");
     }
 }
 

@@ -85,10 +85,14 @@ public sealed class VciWriteDomain(OpennessWorkerClient client, VciBreadcrumbLoc
     public VciGuardedWriteResponse Compose(WriteReport<VciWriteEffect, WriteVerification> report)
     {
         var dependents = _items.Where(i => _dependents.ContainsKey(i.OperationId)).Select(i => i.OperationId + " after " + _dependents[i.OperationId]).ToArray();
-        var warnings = dependents.Length == 0 ? report.Warnings : report.Warnings.Concat(new[] {
-            "Dependent operations [" + string.Join(", ", dependents) + "]: they rely on the earlier same-workspace item's plan; no inventory, counts or evidence guards are computed for them." }).ToArray();
-        return VciWritePayloadBudget.Apply(new(ToolName, ContractVersion, report.Phase, report.Success, report.Error,
+        var dependencyWarning = dependents.Length == 0 ? null : "Dependent operations [" + string.Join(", ", dependents)
+            + "]: they rely on the earlier same-workspace item's plan; no inventory, counts or evidence guards are computed for them.";
+        var warnings = dependencyWarning is null ? report.Warnings : report.Warnings.Append(dependencyWarning).ToArray();
+        var response = VciWritePayloadBudget.Apply(new(ToolName, ContractVersion, report.Phase, report.Success, report.Error,
             warnings, report.Guards, report.Effects.Select(e => new VciWriteEffectPresentation(e.OperationId, e.Effect, null)).ToArray(),
-            report.Batch, report.Verification, null));
+            report.Batch, report.Verification, null) { PreviewId = report.PreviewId });
+        return dependencyWarning is not null && !response.Warnings.Contains(dependencyWarning, StringComparer.Ordinal)
+            ? response with { PreviewId = null }
+            : response;
     }
 }

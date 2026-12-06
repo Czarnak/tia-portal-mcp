@@ -165,6 +165,10 @@ name must identify one Unified HMI. Unknown fields, including a retired item `pr
 validation before worker activity. The tool and its nine worker methods require a writable access
 mode.
 
+A qualifying dry run returns a [`previewId`](PROJECT_OPERATIONS_SUMMARY.md#apply-from-a-preview).
+To apply it, pass the ID in place of `operations`. Each item still resolves the current HMI owner
+and target at its execution turn.
+
 | Operation | Required | Optional |
 | --- | --- | --- |
 | `create_tag_table` | `tableName` | `groupPath` |
@@ -284,7 +288,8 @@ calls `LocalSession.Save()` only.
 ### Write response data
 
 The root is `{tool, contractVersion, phase, success, error, warnings, guards, effects, batch,
-verification, omission}`. Text and structured content are the same canonical document.
+verification, omission}`. A qualifying preview adds `previewId`. Text and structured content are
+the same canonical document.
 
 | Value | Fields |
 | --- | --- |
