@@ -87,6 +87,34 @@ After cleanup, the run closed `Pr7Content.ap21` without saving and reopened the 
 Fresh status observed the original open and clean. The generated copy and VCI filesystem evidence
 remain in the run directory.
 
+## Corrected candidate and read-write rerun
+
+Commit `cd2261a4` restricts the send observer to actual mutation requests. The two regression
+tests failed on the original code. After the fix, 145 focused tests passed with reference stubs,
+including the FakeWorker operation matrix, a bound archive decline followed by acceptance on the
+same ID, and a transport case proving expiry still blocks the first actual mutation after all
+three lifecycle reads.
+
+The installed-reference Release host build completed with zero errors and four warnings.
+The corrected freeze used the same installed V21 Openness version.
+
+| Frozen binary | SHA-256 |
+| --- | --- |
+| `TiaMcpServer.exe` | `82e040886937a8e96db7fedc07c4fe1fc1b3d284b54f257a8af17144e682d1ae` |
+| `TiaMcpServer.dll` | `e98af5148b9c1e67de9bc51a1c1f59b95e0bad116abc5dfdb3d6351892d2f69d` |
+| `TiaMcpServer.OpennessWorker.exe` | `b613fc9042b76613450140276cc27dd1f0089c44334333f35705891d42d3c8e8` |
+
+On the original disposable owner, the corrected archive preview published an ID. The wrong-tool
+attempt was refused. The first correct apply elicited once, recorded `client/declined`, and
+produced no archive. A retry of that same ID elicited once, recorded `client/confirmed`, and
+created a 78,622,407-byte archive. Reuse after success failed with `binding_conflict`. The client
+script supplied the elicitation responses.
+
+`library_write` `create_global` and `close_global` also passed by reference on contract `2.1`.
+Each apply elicited once and recorded `client/confirmed`. An independent enumeration observed
+the exact run-owned library open following create and found no open handle at its exact path
+following close. The run retained the library file and prompted archive.
+
 ## Qualification boundary
 
 The [PR6 milestone matrix](2026-12-05-pr6-write-milestone-acceptance.md) supplies earlier native
