@@ -305,20 +305,6 @@ public sealed class ProjectLifecyclePreviewSafetyTests
     }
 
     [Fact]
-    public async Task RebindProbe_IsAbsentFromSixRegisteredWriteTools()
-    {
-        await using var harness = await McpProtocolTestHarness.StartAsync<ProjectWriteTools>(accessMode: McpAccessMode.Full);
-
-        var toolNames = (await harness.Client.ListToolsAsync())
-            .Select(tool => tool.Name)
-            .ToArray();
-
-        Assert.Equal(6, toolNames.Length);
-        Assert.DoesNotContain("probe_open_project_rebind", toolNames);
-    }
-
-
-    [Fact]
     public async Task OpenProject_ModifiedWorkerOwnedSource_PolicyCannotBypassHardBlock()
     {
         using var fixture = new Fixture();

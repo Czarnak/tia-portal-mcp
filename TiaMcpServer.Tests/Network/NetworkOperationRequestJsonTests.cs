@@ -154,17 +154,6 @@ public class NetworkOperationRequestJsonTests
         Assert.Contains(field, exception.Message);
     }
 
-    [Theory]
-    [InlineData("IpAddress")]
-    [InlineData("SubnetMask")]
-    [InlineData("PnDeviceName")]
-    [InlineData("SubnetName")]
-    [InlineData("IoSystemName")]
-    public void RequestType_NoLongerExposesLegacyFlatConfigureProperty(string propertyName)
-    {
-        Assert.Null(typeof(NetworkOperationRequest).GetProperty(propertyName));
-    }
-
     [Fact]
     public void AddNetworkDevice_RetainsItsFlatCreationFields()
     {

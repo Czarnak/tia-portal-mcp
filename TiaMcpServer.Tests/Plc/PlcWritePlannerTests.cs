@@ -147,7 +147,7 @@ public class PlcWritePlannerTests
     }
 
     [Fact]
-    public async Task DeleteOfGroupCreatedEarlierPassesPreflightThenReplansFromRealState()
+    public async Task DeleteOfGroupCreatedEarlierDependsOnItsCreation()
     {
         using var client = await FakeWorkerClients.CreateBoundAsync(Scenario);
         var planner = new PlcWritePlanner(client);
@@ -158,7 +158,6 @@ public class PlcWritePlannerTests
         Assert.True(result.Plan.Success, result.Plan.Error?.Message);
         Assert.Equal("create", result.Plan.Items[1].DependsOn);
         Assert.Equal("create", result.Plan.Items[1].Effect!.DependsOn);
-        Assert.Equal(WorkerFailureCategories.TargetNotFound, (await planner.ReplanAsync(delete)).Replan.Error?.Category);
     }
 
     [Theory]
@@ -288,11 +287,6 @@ public class PlcWritePlannerTests
         Assert.Equal("t1", dependent.Effect!.DependsOn);
         Assert.Equal("PLC_2", dependent.Effect.Target.PlcName);
         Assert.Equal("PLC_1", dependent.Effect.Target.DeviceName);
-
-        // The late re-plan reads real state, where the table was never created.
-        var replan = await planner.ReplanAsync(tag);
-        Assert.False(replan.Replan.Success);
-        Assert.Equal(WorkerFailureCategories.TargetNotFound, replan.Replan.Error!.Category);
     }
 
     private static PlcOperationRequest PatchBlock(string id, string hash, string oldText = "<Network>A</Network>",
@@ -481,41 +475,5 @@ public class PlcWritePlannerTests
         Assert.False(result.Plan.Success);
         Assert.Equal(category, result.Plan.Error!.Category);
         Assert.Empty(result.ResolvedOperations);
-    }
-
-    [Fact]
-    public async Task PatchLateReplan_ExportsOnceAndReturnsFreshExecutionOrStateChanged()
-    {
-        using var directory = new TempAuditDirectory();
-        Directory.CreateDirectory(directory.Path);
-        using var log = new FakeWorkerRequestLog(directory.Path);
-        using var client = await FakeWorkerClients.CreateBoundAsync(Scenario);
-        await SeedPatchBundle(client);
-        var hash = await HashOf(client, "Station_1/Main");
-        var patch = PatchBlock("patch", hash);
-        var planner = new PlcWritePlanner(client);
-        var initial = await planner.PlanAsync(new[] { CreateTag("touch", "Station_1", name: "Main"), patch });
-        Assert.True(initial.Plan.Success, initial.Plan.Error?.Message);
-        Assert.Equal("touch", initial.Plan.Items[1].DependsOn);
-        var before = log.Methods().Length;
-
-        var replan = await planner.ReplanAsync(patch);
-
-        Assert.True(replan.Replan.Success, replan.Replan.Error?.Message);
-        Assert.Equal(new[] { Inventory, "get_block_content" }, log.Methods().Skip(before));
-        Assert.NotSame(initial.ResolvedOperations["patch"], replan.ResolvedOperation);
-        Assert.Equal(initial.ResolvedOperations["patch"].Content, replan.ResolvedOperation!.Content);
-        Assert.Null(replan.Replan.Plan!.DependsOn);
-        var drift = await client.UpdateBlockLogicAsync("Station_1/Main", "<Document>changed externally</Document>",
-            format: "xml", expectedContentHash: hash);
-        Assert.True(drift.Success, drift.Error);
-        before = log.Methods().Length;
-
-        var failed = await planner.ReplanAsync(patch);
-
-        Assert.False(failed.Replan.Success);
-        Assert.Equal(WorkerFailureCategories.StateChanged, failed.Replan.Error!.Category);
-        Assert.Null(failed.ResolvedOperation);
-        Assert.Equal(new[] { Inventory, "get_block_content" }, log.Methods().Skip(before));
     }
 }

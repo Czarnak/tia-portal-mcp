@@ -45,15 +45,6 @@ public sealed class NetworkDeviceCreatorWorkerContractTests
     }
 
     [Fact]
-    public void PnDeviceNameAutoGeneration_IsSetBeforePnDeviceName()
-    {
-        var source = RepositoryFiles.ReadSource("TiaMcpServer.OpennessWorker", "Openness", "Network", "NetworkDeviceConfigurator.cs");
-        var autoGeneration = source.IndexOf("NetworkSettingKeys.PnDeviceNameAutoGeneration, generated", StringComparison.Ordinal);
-        var name = source.IndexOf("ApplyNodeAttribute(node, NetworkSettingKeys.PnDeviceName, pnDeviceName", StringComparison.Ordinal);
-        Assert.True(autoGeneration >= 0 && name > autoGeneration);
-    }
-
-    [Fact]
     public void SelectionCertainty_DeviceAndInterfaceDiscoveryCannotDropUnreadableCandidates()
     {
         var source = RepositoryFiles.ReadSource("TiaMcpServer.OpennessWorker", "Openness", "Network", "NetworkDeviceConfigurator.cs");

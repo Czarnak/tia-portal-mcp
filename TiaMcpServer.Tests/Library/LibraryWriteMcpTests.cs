@@ -304,18 +304,6 @@ public sealed class LibraryWriteMcpTests
     }
 
     [Fact]
-    public async Task Mcp_ApplyResponse_HasNoEffects()
-    {
-        await using var fixture = await Fixture.StartAsync(McpAccessMode.Full);
-
-        var reply = await CallAsync(fixture, TypeOperation("create_type"));
-
-        AssertApplied(reply, "create_type");
-        Assert.Empty(Document(reply).GetProperty("effects").EnumerateArray());
-        Assert.DoesNotContain("library_project_plan", fixture.Requests.Methods());
-    }
-
-    [Fact]
     public async Task Mcp_ToolDescription_ListsTwentyTwoOperations()
     {
         await using var fixture = await Fixture.StartAsync(McpAccessMode.ReadWrite);

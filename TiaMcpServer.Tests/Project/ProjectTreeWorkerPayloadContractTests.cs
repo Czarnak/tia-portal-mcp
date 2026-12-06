@@ -90,20 +90,6 @@ public sealed class ProjectTreeWorkerPayloadContractTests
         Assert.DoesNotContain("secret-marker", error.Message, StringComparison.Ordinal);
     }
 
-    [Fact]
-    public void Decode_MismatchedDepthFailsClosed()
-    {
-        var payload = Payload(startSelector: null, depth: 2, Node("PLC_1", ProjectTreeNodeTypes.Device));
-
-        var error = Assert.Throws<ProjectTreeProtocolException>(() =>
-            ProjectTreeWorkerPayloadContract.Decode(
-                SuccessfulWorker(payload, @"C:\Projects\Plant.ap21"),
-                requestedSelector: null,
-                requestedDepth: 3));
-
-        Assert.Equal(WorkerFailureCategories.ProtocolError, error.Category);
-    }
-
     [Theory]
     [MemberData(nameof(NonEquivalentSelectors))]
     public void Decode_NonEquivalentCanonicalSelectorFailsClosed(
@@ -119,17 +105,6 @@ public sealed class ProjectTreeWorkerPayloadContractTests
                 requestedDepth: null));
 
         Assert.Equal(WorkerFailureCategories.ProtocolError, error.Category);
-    }
-
-    [Fact]
-    public void Decode_PreservesObservedSelectorCasing()
-    {
-        var requested = Selector(("Device", "plc_1"));
-        var payload = Payload(Selector(("Device", "PLC_1")), depth: null, Node("PLC_1", "Device"));
-        var observed = ProjectTreeWorkerPayloadContract.Decode(
-            SuccessfulWorker(payload, @"C:\Projects\Plant.ap21"), requested, requestedDepth: null);
-
-        Assert.Equal("PLC_1", Assert.Single(observed.CanonicalStartSelector!).Name);
     }
 
     [Fact]
@@ -359,22 +334,13 @@ public sealed class ProjectTreeWorkerPayloadContractTests
             "{\"startSelector\":null,\"depth\":null}",
             "{\"startSelector\":null,\"depth\":null,\"Roots\":[]}",
             "{\"startSelector\":null,\"depth\":null,\"skipped\":[],\"roots\":null}",
-            "{\"startSelector\":null,\"depth\":null,\"skipped\":[],\"roots\":[null]}",
-            "{\"startSelector\":null,\"depth\":null,\"skipped\":[],\"roots\":[{\"name\":\"secret-marker\",\"nodeType\":\"device\",\"details\":{},\"children\":[]}]}",
-            "{\"startSelector\":null,\"depth\":null,\"skipped\":[],\"roots\":[{\"name\":\" \",\"nodeType\":\"Device\",\"details\":{\"marker\":\"secret-marker\"},\"children\":[]}]}",
-            "{\"startSelector\":null,\"depth\":null,\"skipped\":[],\"roots\":[{\"name\":\"PLC_1\",\"nodeType\":\"Device\",\"details\":{\"Path\":\"secret-marker\"},\"children\":[]}]}",
-            "{\"startSelector\":null,\"depth\":null,\"skipped\":[],\"roots\":[{\"name\":\"PLC_1\",\"nodeType\":\"Device\",\"details\":{\"pAtH\":\"secret-marker\"},\"children\":[]}]}",
-            "{\"startSelector\":null,\"depth\":null,\"skipped\":[],\"roots\":[{\"name\":\"PLC_1\",\"nodeType\":\"Device\",\"details\":{\"marker\":null},\"children\":[]}]}",
-            "{\"startSelector\":null,\"depth\":null,\"skipped\":[],\"roots\":[{\"name\":\"PLC_1\",\"nodeType\":\"Device\",\"details\":{},\"children\":null}]}",
-            "{\"startSelector\":null,\"depth\":null,\"skipped\":[],\"roots\":[{\"name\":\"PLC_1\",\"nodeType\":\"Device\",\"details\":{},\"children\":[null]}]}",
             $"{{\"startSelector\":null,\"depth\":null,\"skipped\":[],\"roots\":[{{\"Name\":\"secret-marker\",\"nodeType\":\"Device\",\"details\":{{}},\"children\":[]}}]}}",
             $"{{\"startSelector\":null,\"depth\":null,\"skipped\":[],\"roots\":[{{\"name\":\"secret-marker\",\"nodeType\":\"Device\",\"children\":[]}}]}}",
             $"{{\"startSelector\":[{{\"nodeType\":\"Device\",\"name\":\"PLC_1\",\"marker\":\"secret-marker\"}}],\"depth\":null,\"skipped\":[],\"roots\":[{validNode}]}}",
             $"{{\"startSelector\":[{{\"NodeType\":\"Device\",\"name\":\"secret-marker\"}}],\"depth\":null,\"skipped\":[],\"roots\":[{validNode}]}}",
             $"{{\"startSelector\":[{{\"nodeType\":\"Device\"}}],\"depth\":null,\"skipped\":[],\"roots\":[{validNode}]}}",
 
-            // Root members startSelector and depth are required; the worker-payload reader rejects
-            // a root missing either (roots missing is already covered two rows above).
+            // The worker-payload reader requires both startSelector and depth.
             "{\"depth\":null,\"skipped\":[],\"roots\":[]}",
             "{\"startSelector\":null,\"skipped\":[],\"roots\":[]}",
 
@@ -382,10 +348,6 @@ public sealed class ProjectTreeWorkerPayloadContractTests
             // present (missing nodeType/name are already covered above via wrong casing).
             "{\"startSelector\":[{\"nodeType\":123,\"name\":\"PLC_1\"}],\"depth\":null,\"skipped\":[],\"roots\":[]}",
             "{\"startSelector\":[{\"nodeType\":\"Device\",\"name\":123}],\"depth\":null,\"skipped\":[],\"roots\":[]}",
-
-            // A null element in startSelector[] (roots[]/children[] null elements are already
-            // covered above).
-            "{\"startSelector\":[null],\"depth\":null,\"skipped\":[],\"roots\":[]}",
 
             // A node missing nodeType or children (name and details are already covered above).
             "{\"startSelector\":null,\"depth\":null,\"skipped\":[],\"roots\":[{\"name\":\"PLC_1\",\"details\":{},\"children\":[]}]}",

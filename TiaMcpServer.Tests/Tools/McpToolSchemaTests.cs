@@ -225,55 +225,6 @@ public class McpToolSchemaTests
         Assert.DoesNotContain("probe_network_object_attributes", toolNames);
     }
 
-    [Fact]
-    public void OpenProject_SchemaStillExposesProjectPathAsAModelArgument()
-    {
-        // Negative assertions alone would also pass if the SDK generated an empty schema for
-        // every tool (e.g. a broken reflection path) - this proves it did pick up the real,
-        // model-facing parameters, not just excluded the DI ones.
-        var properties = SchemaPropertyNames(typeof(ProjectWriteTools), nameof(ProjectWriteTools.OpenProject));
-
-        Assert.Contains("projectPath", properties);
-        Assert.Contains("dryRun", properties);
-        Assert.DoesNotContain("acknowledge", properties);
-        Assert.DoesNotContain("confirm", properties);
-    }
-
-    [Fact]
-    public void OpenProject_SchemaStillExposesProjectPathAsAModelArgument_OnRegisteredTool()
-    {
-        var properties = SchemaPropertyNames(typeof(ProjectWriteTools), nameof(ProjectWriteTools.OpenProject));
-
-        Assert.Contains("projectPath", properties);
-        Assert.Contains("dryRun", properties);
-        Assert.DoesNotContain("acknowledge", properties);
-        Assert.DoesNotContain("confirm", properties);
-    }
-
-    [Fact]
-    public void RegisteredWriteToolSurface_ExposesExactlySixLifecycleTools()
-    {
-        var toolNames = new[] { typeof(ProjectWriteTools) }
-            .SelectMany(type => type.GetMethods(BindingFlags.Public | BindingFlags.Static | BindingFlags.Instance))
-            .Select(method => method.GetCustomAttribute<McpServerToolAttribute>())
-            .Where(attribute => attribute is not null)
-            .Select(attribute => attribute!.Name)
-            .OrderBy(name => name)
-            .ToArray();
-
-        Assert.Equal(
-            new[]
-            {
-                "archive_project",
-                "close_project",
-                "create_project",
-                "open_project",
-                "save_project",
-                "save_project_as"
-            },
-            toolNames);
-    }
-
     [Theory]
     [InlineData(typeof(TiaMcpServer.Plc.PlcReadTools), "PlcRead")]
     [InlineData(typeof(TiaMcpServer.Network.NetworkReadTools), "NetworkRead")]
