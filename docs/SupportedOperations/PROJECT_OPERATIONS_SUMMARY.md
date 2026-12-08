@@ -359,9 +359,10 @@ Only one caller can claim an ID at a time. A successful apply, including a no-op
 partial or possible mutation also retires it, including a possibly sent request whose response was
 lost. The same ID can retry one failed attempt if the server proved that no mutation request was
 sent and no operation-owned change occurred. A pre-dispatch decline or cancellation with no change
-preserves the failure count. A reference the tool cannot claim returns `binding_conflict`. Check
-any outstanding call and inspect current state after a
-possible mutation before deciding whether to request another preview or submit another write.
+preserves the failure count. A reference the tool cannot claim returns `validation_error`; it does not indicate that the project
+binding needs to be changed. Run a fresh preview to obtain a new reference. Check any outstanding
+call and inspect current state after a possible mutation before deciding whether to request another
+preview or submit another write.
 [ADR-0028](../adr/0028-write-preview-references.md)
 
 ### Guards and confirmation

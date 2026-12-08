@@ -207,7 +207,7 @@ public sealed class WritePreviewOperationMatrixTests
 
         var retry = await harness.Client.CallToolAsync("vci_write", applyArguments);
         Assert.True(retry.IsError);
-        Assert.Equal("binding_conflict", CanonicalToolDocument.Read(retry).GetProperty("error").GetProperty("category").GetString());
+        Assert.Equal("validation_error", CanonicalToolDocument.Read(retry).GetProperty("error").GetProperty("category").GetString());
         Assert.Equal(start + 2, requests.Methods().Length);
     }
 

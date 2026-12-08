@@ -120,7 +120,7 @@ internal sealed class WritePreviewArgumentsTool : DelegatingMcpServerTool
         schema["properties"]![PreviewIdKey] = new JsonObject
         {
             ["type"] = "string",
-            ["description"] = "Apply using the ID from a preview of this same write tool.",
+            ["description"] = "Apply using the ID from a preview of this same write tool. Unavailable or consumed IDs return validation_error; run a fresh preview.",
             ["pattern"] = "^wp1_[A-Za-z0-9_-]{43}$",
             ["minLength"] = PreviewIdLength,
             ["maxLength"] = PreviewIdLength,

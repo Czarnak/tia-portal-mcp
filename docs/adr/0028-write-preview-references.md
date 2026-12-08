@@ -40,6 +40,8 @@ effects cannot establish that the same targets, content or consequences still ho
   unavailable, audit the invocation arguments and leave the restored arguments absent. Store the
   exact canonical response and its hash. Decide retirement from the execution outcome before
   composing the response.
+- Report an unavailable reference as `validation_error`, not `binding_conflict`, so callers do not
+  mistake an expired, consumed, mismatched or otherwise unclaimable ID for an unbound project.
 
 ## Consequences
 
