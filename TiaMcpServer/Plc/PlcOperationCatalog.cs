@@ -167,9 +167,28 @@ public static class PlcOperationCatalog
         return false;
     }
 
+    /// <summary>
+    /// Call-level read validation: count, operationId envelope and a known read operation name.
+    /// Item field errors are left to <see cref="ValidateReadItem"/> so one bad item fails alone.
+    /// </summary>
     public static OperationValidation ValidateRead(
         IReadOnlyList<PlcOperationRequest>? operations
     ) => Validate(operations, write: false);
+
+    /// <summary>
+    /// Field validation for one read item that passed <see cref="ValidateRead"/>; returns the
+    /// joined errors, or null when the item may run.
+    /// </summary>
+    public static string? ValidateReadItem(PlcOperationRequest operation)
+    {
+        var errors = new List<string>();
+        if (ResolveSpec(operation, errors, write: false) is { } spec)
+        {
+            ValidateFields(operation, spec, errors, write: false);
+        }
+
+        return errors.Count == 0 ? null : string.Join("\n", errors);
+    }
 
     public static OperationValidation ValidateWrite(
         IReadOnlyList<PlcOperationRequest>? operations
@@ -221,7 +240,11 @@ public static class PlcOperationCatalog
             }
 
             envelopeValid.Add(operation);
-            ValidateItem(operation, errors, write);
+            // Reads check only the operation name here; ValidateReadItem fails bad fields per item.
+            if (ResolveSpec(operation, errors, write) is { } spec && write)
+            {
+                ValidateFields(operation, spec, errors, write);
+            }
         }
 
         if (write)
@@ -237,12 +260,12 @@ public static class PlcOperationCatalog
             );
     }
 
-    private static void ValidateItem(PlcOperationRequest operation, List<string> errors, bool write)
+    private static Spec? ResolveSpec(PlcOperationRequest operation, List<string> errors, bool write)
     {
         if (string.IsNullOrWhiteSpace(operation.Operation))
         {
             errors.Add($"Operation name is required for operationId '{operation.OperationId}'.");
-            return;
+            return null;
         }
 
         if (!Specs.TryGetValue(operation.Operation, out var spec))
@@ -252,7 +275,7 @@ public static class PlcOperationCatalog
                     + $"Valid {(write ? "write" : "read")} operations: "
                     + $"{string.Join(", ", write ? WriteOperationNames : ReadOperationNames)}."
             );
-            return;
+            return null;
         }
 
         if (spec.IsWrite != write)
@@ -262,9 +285,19 @@ public static class PlcOperationCatalog
                     ? $"'{operation.Operation}' is a read operation; use plc_read."
                     : $"'{operation.Operation}' is a write operation; use plc_write."
             );
-            return;
+            return null;
         }
 
+        return spec;
+    }
+
+    private static void ValidateFields(
+        PlcOperationRequest operation,
+        Spec spec,
+        List<string> errors,
+        bool write
+    )
+    {
         var prefix = $"Operation '{operation.Operation}' (operationId '{operation.OperationId}')";
         foreach (var (name, isSet) in OperationFields)
         {

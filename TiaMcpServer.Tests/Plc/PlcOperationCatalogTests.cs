@@ -114,10 +114,11 @@ public class PlcOperationCatalogTests
         var op = Block();
         op.TypePath = "PLC_1/Types/T";
 
-        var result = PlcOperationCatalog.ValidateRead(new[] { op });
-
-        Assert.False(result.IsValid);
-        Assert.Contains("'typePath' is not valid for get_block_content", result.Error);
+        Assert.True(PlcOperationCatalog.ValidateRead(new[] { op }).IsValid);
+        Assert.Contains(
+            "'typePath' is not valid for get_block_content",
+            PlcOperationCatalog.ValidateReadItem(op)
+        );
     }
 
     [Fact]
@@ -131,7 +132,7 @@ public class PlcOperationCatalogTests
             TableName = "Motors",
             FolderPath = "/Line",
         };
-        Assert.True(PlcOperationCatalog.ValidateRead(new[] { narrowed }).IsValid);
+        Assert.Null(PlcOperationCatalog.ValidateReadItem(narrowed));
 
         var withTable = Block("b");
         withTable.TableName = "Motors";
@@ -142,10 +143,14 @@ public class PlcOperationCatalogTests
             TypePath = "t",
             FolderPath = "/Line",
         };
-        var error = PlcOperationCatalog.ValidateRead(new[] { withTable, withFolder }).Error;
-
-        Assert.Contains("'tableName' is not valid for get_block_content", error);
-        Assert.Contains("'folderPath' is not valid for get_type_content", error);
+        Assert.Contains(
+            "'tableName' is not valid for get_block_content",
+            PlcOperationCatalog.ValidateReadItem(withTable)
+        );
+        Assert.Contains(
+            "'folderPath' is not valid for get_type_content",
+            PlcOperationCatalog.ValidateReadItem(withFolder)
+        );
     }
 
     [Theory]
@@ -161,7 +166,7 @@ public class PlcOperationCatalogTests
             FolderPath = folderPath,
         };
 
-        Assert.Contains("must be nonblank", PlcOperationCatalog.ValidateRead(new[] { op }).Error);
+        Assert.Contains("must be nonblank", PlcOperationCatalog.ValidateReadItem(op));
     }
 
     [Fact]
@@ -170,15 +175,13 @@ public class PlcOperationCatalogTests
         var missing = new PlcOperationRequest { OperationId = "a", Operation = "get_type_content" };
         Assert.Contains(
             "missing required field(s): typePath",
-            PlcOperationCatalog.ValidateRead(new[] { missing }).Error
+            PlcOperationCatalog.ValidateReadItem(missing)
         );
 
-        var badFormat = Block();
+        var badFormat = Block("b");
         badFormat.Format = "yaml";
-        Assert.Contains(
-            "Invalid format 'yaml'",
-            PlcOperationCatalog.ValidateRead(new[] { badFormat }).Error
-        );
+        Assert.Contains("Invalid format 'yaml'", PlcOperationCatalog.ValidateReadItem(badFormat));
+        Assert.True(PlcOperationCatalog.ValidateRead(new[] { missing, badFormat }).IsValid);
     }
 
     [Fact]
