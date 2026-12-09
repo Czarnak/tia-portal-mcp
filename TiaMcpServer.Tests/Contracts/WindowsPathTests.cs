@@ -18,7 +18,8 @@ public sealed class WindowsPathTests
     [Fact]
     public void NativeUnixPath_UsesHostRules()
     {
-        if (OperatingSystem.IsWindows()) return;
+        if (OperatingSystem.IsWindows())
+            return;
         Assert.True(WindowsPath.IsNativeUnixPath("/tmp/x/A.ap21"));
         Assert.True(WindowsPath.IsPathFullyQualified("/tmp/x/A.ap21"));
         Assert.Equal("/tmp/A.ap21", WindowsPath.GetFullPath("/tmp/x/../A.ap21"));
@@ -30,7 +31,8 @@ public sealed class WindowsPathTests
     [Fact]
     public void Combine_NativeRootWithWindowsRelativePart_UsesNativeSeparators()
     {
-        if (OperatingSystem.IsWindows()) return;
+        if (OperatingSystem.IsWindows())
+            return;
         Assert.Equal("/tmp/ws/missing/nested", WindowsPath.Combine("/tmp/ws", @"missing\nested"));
     }
 
@@ -40,13 +42,17 @@ public sealed class WindowsPathTests
         // Windows resolves a plain relative path against the working directory; off Windows the
         // native working directory stands in, so keyword paths (FakeWorker "echo") canonicalize alike.
         Assert.Equal(Path.GetFullPath("echo"), WindowsPath.GetFullPath("echo"));
-        Assert.Equal(Path.GetFullPath(Path.Combine("Projects", "A.ap21")), WindowsPath.GetFullPath(@"Projects\A.ap21"));
+        Assert.Equal(
+            Path.GetFullPath(Path.Combine("Projects", "A.ap21")),
+            WindowsPath.GetFullPath(@"Projects\A.ap21")
+        );
     }
 
     [Fact]
     public void GetFullPath_DriveRelativeOrRootedWithoutDrive_IsRejectedOffWindows()
     {
-        if (OperatingSystem.IsWindows()) return;
+        if (OperatingSystem.IsWindows())
+            return;
         Assert.Throws<ArgumentException>(() => WindowsPath.GetFullPath("C:A.ap21"));
         Assert.Throws<ArgumentException>(() => WindowsPath.GetFullPath(@"\A.ap21"));
     }
@@ -56,7 +62,10 @@ public sealed class WindowsPathTests
     {
         // Openness hands out FileInfo/DirectoryInfo for Windows locations. On Windows this is
         // FullName; off Windows FullName would prefix the working directory to "C:\...".
-        Assert.Equal(@"C:\Libs\Lib.al21", WindowsPath.FullNameOf(new FileInfo(@"C:\Libs\Lib.al21")));
+        Assert.Equal(
+            @"C:\Libs\Lib.al21",
+            WindowsPath.FullNameOf(new FileInfo(@"C:\Libs\Lib.al21"))
+        );
         Assert.Equal(@"C:\Work\Vci", WindowsPath.FullNameOf(new DirectoryInfo(@"C:\Work\Vci")));
         Assert.Null(WindowsPath.FullNameOf(null));
         var native = Path.Combine(Path.GetTempPath(), "x.al21");
@@ -69,12 +78,15 @@ public sealed class WindowsPathTests
         // Sites that read a non-null Openness location (workspace.RootPath.FullName) must keep
         // throwing NullReferenceException on null, as before the WindowsPath migration.
         Assert.Throws<NullReferenceException>(() => WindowsPath.RequiredFullNameOf(null!));
-        Assert.Equal(@"C:\Work\Vci", WindowsPath.RequiredFullNameOf(new DirectoryInfo(@"C:\Work\Vci")));
+        Assert.Equal(
+            @"C:\Work\Vci",
+            WindowsPath.RequiredFullNameOf(new DirectoryInfo(@"C:\Work\Vci"))
+        );
     }
 
     [Fact]
-    public void UncWithForwardSlashes_IsNotNative()
-        => Assert.False(WindowsPath.IsNativeUnixPath("//server/share/A.ap21"));
+    public void UncWithForwardSlashes_IsNotNative() =>
+        Assert.False(WindowsPath.IsNativeUnixPath("//server/share/A.ap21"));
 
     [Fact]
     public void SeparatorFor_MatchesPathKind()
@@ -84,8 +96,8 @@ public sealed class WindowsPathTests
     }
 
     [Fact]
-    public void TrimEndingSeparators_TrimsBothKinds()
-        => Assert.Equal(@"C:\Projects", WindowsPath.TrimEndingSeparators(@"C:\Projects\/"));
+    public void TrimEndingSeparators_TrimsBothKinds() =>
+        Assert.Equal(@"C:\Projects", WindowsPath.TrimEndingSeparators(@"C:\Projects\/"));
 
     [Fact]
     public void PathsEqual_IgnoresCaseTrailingSeparatorsAndDotSegments()

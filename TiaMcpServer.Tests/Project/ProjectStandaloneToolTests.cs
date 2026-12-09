@@ -16,7 +16,8 @@ public class ProjectStandaloneToolTests
     private static async Task VerifyBindingAsync(
         OpennessWorkerClient client,
         ProjectSessionBinding binding,
-        string projectPath)
+        string projectPath
+    )
     {
         using var uiOpen = new FakeWorkerUiOpenProject(projectPath);
         var result = await client.GetProjectStatusAsync(projectPath);
@@ -29,7 +30,8 @@ public class ProjectStandaloneToolTests
     {
         var method = typeof(ProjectReadTools).GetMethod(
             nameof(ProjectReadTools.BrowseProjectTree),
-            BindingFlags.Public | BindingFlags.Static);
+            BindingFlags.Public | BindingFlags.Static
+        );
 
         Assert.NotNull(method);
         var attribute = method!.GetCustomAttribute<McpServerToolAttribute>();
@@ -45,7 +47,8 @@ public class ProjectStandaloneToolTests
     {
         var method = typeof(ProjectEngineeringTools).GetMethod(
             nameof(ProjectEngineeringTools.CompileCheck),
-            BindingFlags.Public | BindingFlags.Static);
+            BindingFlags.Public | BindingFlags.Static
+        );
 
         Assert.NotNull(method);
         var attribute = method!.GetCustomAttribute<McpServerToolAttribute>();
@@ -67,7 +70,8 @@ public class ProjectStandaloneToolTests
         var response = await ProjectEngineeringTools.CompileCheck(
             client,
             plcName: "PLC_1",
-            blockPath: "PLC_1/Blocks/Main");
+            blockPath: "PLC_1/Blocks/Main"
+        );
         var root = CanonicalToolDocument.Read(response);
         Assert.True(root.GetProperty("success").GetBoolean());
         var report = root.GetProperty("result").GetProperty("value");
@@ -86,12 +90,15 @@ public class ProjectStandaloneToolTests
 
         var response = await ProjectEngineeringTools.CompileCheck(
             client,
-            blockPath: new string('x', StructuredOperationBatchPayloadBudget.MaxItemChars + 100));
+            blockPath: new string('x', StructuredOperationBatchPayloadBudget.MaxItemChars + 100)
+        );
         var root = CanonicalToolDocument.Read(response);
         var outcome = root.GetProperty("result");
         Assert.Equal("omitted", outcome.GetProperty("status").GetString());
         Assert.Equal(JsonValueKind.Null, outcome.GetProperty("value").ValueKind);
-        Assert.Contains("plcName or blockPath", outcome.GetProperty("omission").GetProperty("guidance").GetString());
+        Assert.Contains(
+            "plcName or blockPath",
+            outcome.GetProperty("omission").GetProperty("guidance").GetString()
+        );
     }
-
 }

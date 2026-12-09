@@ -16,10 +16,14 @@ public class WriteValidationTests
             OperationValidation.Invalid("catalog_rejection", "The catalog rejected this item."),
             () => throw new InvalidOperationException("Budget measurement must not run."),
             () => throw new InvalidOperationException("Access validation must not run."),
-            "plc_write");
+            "plc_write"
+        );
 
         Assert.False(result.IsValid);
-        Assert.Equal(new WriteToolError("catalog_rejection", "The catalog rejected this item."), result.Error);
+        Assert.Equal(
+            new WriteToolError("catalog_rejection", "The catalog rejected this item."),
+            result.Error
+        );
     }
 
     [Theory]
@@ -34,11 +38,17 @@ public class WriteValidationTests
             OperationValidation.Valid,
             () => StructuredOperationBatchPayloadBudget.MaxDocumentChars + 1,
             () => throw new InvalidOperationException("Access validation must not run."),
-            toolName);
+            toolName
+        );
 
         Assert.False(result.IsValid);
-        Assert.Equal(new WriteToolError(WorkerFailureCategories.ValidationError,
-            $"The encoded operation identities leave insufficient room for the required response summaries. Use smaller {toolName} calls."), result.Error);
+        Assert.Equal(
+            new WriteToolError(
+                WorkerFailureCategories.ValidationError,
+                $"The encoded operation identities leave insufficient room for the required response summaries. Use smaller {toolName} calls."
+            ),
+            result.Error
+        );
     }
 
     [Fact]
@@ -48,8 +58,13 @@ public class WriteValidationTests
         var result = WriteValidation.Compose(
             OperationValidation.Valid,
             () => StructuredOperationBatchPayloadBudget.MaxDocumentChars,
-            () => { accessCalls++; return []; },
-            "plc_write");
+            () =>
+            {
+                accessCalls++;
+                return [];
+            },
+            "plc_write"
+        );
 
         Assert.True(result.IsValid);
         Assert.Null(result.Error);
@@ -59,10 +74,18 @@ public class WriteValidationTests
     [Fact]
     public void Compose_AccessErrorsPreserveOrderAndNewlines()
     {
-        var result = WriteValidation.Compose(OperationValidation.Valid, () => 0, () => ["first", "second"], "plc_write");
+        var result = WriteValidation.Compose(
+            OperationValidation.Valid,
+            () => 0,
+            () => ["first", "second"],
+            "plc_write"
+        );
 
         Assert.False(result.IsValid);
-        Assert.Equal(new WriteToolError(WorkerFailureCategories.AccessDenied, "first\nsecond"), result.Error);
+        Assert.Equal(
+            new WriteToolError(WorkerFailureCategories.AccessDenied, "first\nsecond"),
+            result.Error
+        );
     }
 
     [Fact]
@@ -70,10 +93,20 @@ public class WriteValidationTests
     {
         var stages = new List<string>();
 
-        var result = WriteValidation.Compose(OperationValidation.Valid,
-            () => { stages.Add("budget"); return 0; },
-            () => { stages.Add("access"); return []; },
-            "plc_write");
+        var result = WriteValidation.Compose(
+            OperationValidation.Valid,
+            () =>
+            {
+                stages.Add("budget");
+                return 0;
+            },
+            () =>
+            {
+                stages.Add("access");
+                return [];
+            },
+            "plc_write"
+        );
 
         Assert.True(result.IsValid);
         Assert.Null(result.Error);
@@ -89,9 +122,18 @@ public class WriteValidationTests
         {
             StructuredOperationBatchPayloadBudget.Configure(previousItemLimit, 300_000);
 
-            var result = WriteValidation.Compose(OperationValidation.Valid, () => 250_000, () => [], "plc_write");
-            var overflow = WriteValidation.Compose(OperationValidation.Valid, () => 300_001,
-                () => throw new InvalidOperationException("Access validation must not run."), "plc_write");
+            var result = WriteValidation.Compose(
+                OperationValidation.Valid,
+                () => 250_000,
+                () => [],
+                "plc_write"
+            );
+            var overflow = WriteValidation.Compose(
+                OperationValidation.Valid,
+                () => 300_001,
+                () => throw new InvalidOperationException("Access validation must not run."),
+                "plc_write"
+            );
 
             Assert.True(result.IsValid);
             Assert.Null(result.Error);
@@ -100,7 +142,10 @@ public class WriteValidationTests
         }
         finally
         {
-            StructuredOperationBatchPayloadBudget.Configure(previousItemLimit, previousDocumentLimit);
+            StructuredOperationBatchPayloadBudget.Configure(
+                previousItemLimit,
+                previousDocumentLimit
+            );
         }
     }
 }

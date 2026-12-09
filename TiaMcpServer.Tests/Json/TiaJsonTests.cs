@@ -21,7 +21,10 @@ public class TiaJsonTests
     [Fact]
     public void Presentation_StillSerializesCamelCaseAndCompact()
     {
-        var json = JsonSerializer.Serialize(new { ProjectPath = "C:\\p.ap21" }, TiaJson.Presentation);
+        var json = JsonSerializer.Serialize(
+            new { ProjectPath = "C:\\p.ap21" },
+            TiaJson.Presentation
+        );
 
         Assert.Equal("{\"projectPath\":\"C:\\\\p.ap21\"}", json);
     }

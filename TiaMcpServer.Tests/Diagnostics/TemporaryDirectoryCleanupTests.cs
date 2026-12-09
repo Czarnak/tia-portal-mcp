@@ -1,7 +1,7 @@
-using TiaMcpServer.Tests.TestSupport;
 using TiaMcpServer.Contracts.Worker;
 using TiaMcpServer.OpennessWorker.Openness.Infrastructure;
 using TiaMcpServer.OpennessWorker.Worker;
+using TiaMcpServer.Tests.TestSupport;
 using Xunit;
 
 namespace TiaMcpServer.Tests.Diagnostics;
@@ -10,7 +10,9 @@ namespace TiaMcpServer.Tests.Diagnostics;
 public sealed class TemporaryDirectoryCleanupTests : IDisposable
 {
     private readonly string _directory = Path.Combine(
-        Path.GetTempPath(), "tia-test-export-cleanup-" + Guid.NewGuid().ToString("N"));
+        Path.GetTempPath(),
+        "tia-test-export-cleanup-" + Guid.NewGuid().ToString("N")
+    );
     private readonly TextWriter _originalError = Console.Error;
     private readonly StringWriter _warnings = new();
 
@@ -49,15 +51,22 @@ public sealed class TemporaryDirectoryCleanupTests : IDisposable
     public void TryDeleteTempDirectory_LockedFilePreservesExportOutcome(bool exportFails)
     {
         using var locked = new FileStream(
-            Path.Combine(_directory, "export.xml"), FileMode.Create, FileAccess.ReadWrite, FileShare.None);
+            Path.Combine(_directory, "export.xml"),
+            FileMode.Create,
+            FileAccess.ReadWrite,
+            FileShare.None
+        );
         var exportFailure = new WorkerOperationException(
-            WorkerFailureCategories.PortalLost, "Original export failure.");
+            WorkerFailureCategories.PortalLost,
+            "Original export failure."
+        );
 
         string Export()
         {
             try
             {
-                if (exportFails) throw exportFailure;
+                if (exportFails)
+                    throw exportFailure;
                 return "exported content";
             }
             finally
@@ -76,8 +85,9 @@ public sealed class TemporaryDirectoryCleanupTests : IDisposable
         }
 
         Assert.True(Directory.Exists(_directory));
-        var warning = Assert.Single(_warnings.ToString().Split(
-            Environment.NewLine, StringSplitOptions.RemoveEmptyEntries));
+        var warning = Assert.Single(
+            _warnings.ToString().Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries)
+        );
         Assert.StartsWith("Temporary export directory cleanup failed: ", warning);
     }
 
@@ -85,6 +95,7 @@ public sealed class TemporaryDirectoryCleanupTests : IDisposable
     {
         Console.SetError(_originalError);
         _warnings.Dispose();
-        if (Directory.Exists(_directory)) Directory.Delete(_directory, recursive: true);
+        if (Directory.Exists(_directory))
+            Directory.Delete(_directory, recursive: true);
     }
 }

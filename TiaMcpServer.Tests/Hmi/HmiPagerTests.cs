@@ -12,8 +12,17 @@ public class HmiPagerTests
     private static readonly HmiSoftware Software = new();
 
     private static (IReadOnlyList<string> Items, TiaMcpServer.Contracts.Hmi.HmiPage Page) Fresh(
-        IEnumerable<string> source, int offset, int limit)
-        => HmiPager.Page(() => source, n => n, new HmiPaging(offset, limit, Op, null), Project, Software);
+        IEnumerable<string> source,
+        int offset,
+        int limit
+    ) =>
+        HmiPager.Page(
+            () => source,
+            n => n,
+            new HmiPaging(offset, limit, Op, null),
+            Project,
+            Software
+        );
 
     [Fact]
     public void CaseOnlyDifferentNamesKeepStableOrderAcrossPages()
@@ -83,7 +92,13 @@ public class HmiPagerTests
         var first = Fresh(new[] { "a", "b", "c" }, 0, 2);
         var snapshot = HmiSnapshotStore.Shared.Take(Project, first.Page.SnapshotId!, Op);
 
-        var last = HmiPager.Page(() => new[] { "a", "b", "c" }, n => n, new HmiPaging(2, 2, Op, snapshot), Project, Software);
+        var last = HmiPager.Page(
+            () => new[] { "a", "b", "c" },
+            n => n,
+            new HmiPaging(2, 2, Op, snapshot),
+            Project,
+            Software
+        );
 
         Assert.NotNull(first.Page.SnapshotId);
         Assert.Equal(new[] { "c" }, last.Items);
@@ -95,9 +110,16 @@ public class HmiPagerTests
     public void Page_WithSnapshot_DoesNotScan()
     {
         var snapshot = new HmiSnapshot(Software, new object[] { "a", "b", "c" }, "held");
-        IEnumerable<string> Scan() => throw new InvalidOperationException("A continuation must not scan.");
+        IEnumerable<string> Scan() =>
+            throw new InvalidOperationException("A continuation must not scan.");
 
-        var (items, page) = HmiPager.Page(Scan, n => n, new HmiPaging(0, 2, Op, snapshot), Project, Software);
+        var (items, page) = HmiPager.Page(
+            Scan,
+            n => n,
+            new HmiPaging(0, 2, Op, snapshot),
+            Project,
+            Software
+        );
 
         Assert.Equal(new[] { "a", "b" }, items);
         Assert.Equal(3, page.Total);

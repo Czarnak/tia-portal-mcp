@@ -19,8 +19,9 @@ public class ProjectMetadataTests
 {
     private static readonly JsonSerializerOptions JsonOptions = WorkerJson.ExplicitNullPayload;
 
-    private static JsonElement PayloadFromEnvelope(ModelContextProtocol.Protocol.CallToolResult response)
-        => CanonicalToolDocument.Read(response).GetProperty("result").GetProperty("value");
+    private static JsonElement PayloadFromEnvelope(
+        ModelContextProtocol.Protocol.CallToolResult response
+    ) => CanonicalToolDocument.Read(response).GetProperty("result").GetProperty("value");
 
     [Fact]
     public void StatusWithoutMetadata_WritesUnknownValuesAsExplicitNull()
@@ -31,7 +32,7 @@ public class ProjectMetadataTests
             Name = "Ground",
             Path = @"C:\Ground\Ground.ap21",
             Version = "V21",
-            Author = "TiaBot"
+            Author = "TiaBot",
         };
 
         var json = JsonSerializer.Serialize(status, JsonOptions);
@@ -85,7 +86,10 @@ public class ProjectMetadataTests
             },
         };
 
-        var json = JsonSerializer.Serialize(new ProjectStatusInfo { Metadata = metadata }, JsonOptions);
+        var json = JsonSerializer.Serialize(
+            new ProjectStatusInfo { Metadata = metadata },
+            JsonOptions
+        );
         using var document = JsonDocument.Parse(json);
         var root = document.RootElement;
         var meta = root.GetProperty("metadata");
@@ -93,26 +97,46 @@ public class ProjectMetadataTests
         Assert.Equal("© ACME", meta.GetProperty("copyright").GetString());
         Assert.Equal("Lines", meta.GetProperty("family").GetString());
 
-        var comment = meta.GetProperty("comment").GetProperty("translations").EnumerateArray().ToArray();
+        var comment = meta.GetProperty("comment")
+            .GetProperty("translations")
+            .EnumerateArray()
+            .ToArray();
         Assert.Equal(2, comment.Length);
         Assert.Equal("en-US", comment[0].GetProperty("culture").GetString());
         Assert.Equal("Ground", comment[0].GetProperty("text").GetString());
 
         var language = meta.GetProperty("languageSettings");
-        Assert.Equal(new[] { "en-US", "pt-BR" }, language.GetProperty("languages").EnumerateArray().Select(x => x.GetString()));
-        Assert.Equal(new[] { "en-US" }, language.GetProperty("activeLanguages").EnumerateArray().Select(x => x.GetString()));
+        Assert.Equal(
+            new[] { "en-US", "pt-BR" },
+            language.GetProperty("languages").EnumerateArray().Select(x => x.GetString())
+        );
+        Assert.Equal(
+            new[] { "en-US" },
+            language.GetProperty("activeLanguages").EnumerateArray().Select(x => x.GetString())
+        );
         Assert.Equal("en-US", language.GetProperty("editingLanguage").GetString());
         Assert.Equal("de-DE", language.GetProperty("referenceLanguage").GetString());
 
-        Assert.Equal("created", meta.GetProperty("historyEntries")[0].GetProperty("text").GetString());
+        Assert.Equal(
+            "created",
+            meta.GetProperty("historyEntries")[0].GetProperty("text").GetString()
+        );
         Assert.False(meta.GetProperty("historyTruncated").GetBoolean());
 
-        Assert.Equal("S7-1500", meta.GetProperty("usedProducts")[0].GetProperty("name").GetString());
+        Assert.Equal(
+            "S7-1500",
+            meta.GetProperty("usedProducts")[0].GetProperty("name").GetString()
+        );
 
         var compilation = meta.GetProperty("compilationSettings");
-        Assert.True(compilation.GetProperty("isSimulationDuringBlockCompilationEnabled").GetBoolean());
+        Assert.True(
+            compilation.GetProperty("isSimulationDuringBlockCompilationEnabled").GetBoolean()
+        );
         // An unavailable service is explicitly unknown, never reported as false.
-        Assert.Equal(JsonValueKind.Null, compilation.GetProperty("isVirtualPlcDuringBlockCompilationEnabled").ValueKind);
+        Assert.Equal(
+            JsonValueKind.Null,
+            compilation.GetProperty("isVirtualPlcDuringBlockCompilationEnabled").ValueKind
+        );
     }
 
     [Fact]
@@ -125,7 +149,10 @@ public class ProjectMetadataTests
             HistoryTruncated = null,
         };
 
-        var json = JsonSerializer.Serialize(new ProjectStatusInfo { Metadata = metadata }, JsonOptions);
+        var json = JsonSerializer.Serialize(
+            new ProjectStatusInfo { Metadata = metadata },
+            JsonOptions
+        );
         using var document = JsonDocument.Parse(json);
         var meta = document.RootElement.GetProperty("metadata");
 
@@ -141,16 +168,21 @@ public class ProjectMetadataTests
     {
         var metadata = new ProjectMetadataInfo
         {
-            HistoryEntries = new List<ProjectHistoryEntryInfo>
-            {
-                new() { Text = "created" },
-            },
+            HistoryEntries = new List<ProjectHistoryEntryInfo> { new() { Text = "created" } },
             HistoryTruncated = true,
         };
 
-        var json = JsonSerializer.Serialize(new ProjectStatusInfo { Metadata = metadata }, JsonOptions);
+        var json = JsonSerializer.Serialize(
+            new ProjectStatusInfo { Metadata = metadata },
+            JsonOptions
+        );
         using var document = JsonDocument.Parse(json);
-        Assert.True(document.RootElement.GetProperty("metadata").GetProperty("historyTruncated").GetBoolean());
+        Assert.True(
+            document
+                .RootElement.GetProperty("metadata")
+                .GetProperty("historyTruncated")
+                .GetBoolean()
+        );
     }
 
     [Fact]
@@ -169,15 +201,25 @@ public class ProjectMetadataTests
         Assert.Equal("© ACME Controls", metadata.GetProperty("copyright").GetString());
         Assert.Equal("Lines", metadata.GetProperty("family").GetString());
 
-        var comment = metadata.GetProperty("comment").GetProperty("translations").EnumerateArray().ToArray();
+        var comment = metadata
+            .GetProperty("comment")
+            .GetProperty("translations")
+            .EnumerateArray()
+            .ToArray();
         Assert.Equal(2, comment.Length);
         Assert.Equal("en-US", comment[0].GetProperty("culture").GetString());
         Assert.Equal("Ground line", comment[0].GetProperty("text").GetString());
         Assert.Equal("pt-BR", comment[1].GetProperty("culture").GetString());
 
         var language = metadata.GetProperty("languageSettings");
-        Assert.Equal(new[] { "en-US", "de-DE", "pt-BR" }, language.GetProperty("languages").EnumerateArray().Select(x => x.GetString()));
-        Assert.Equal(new[] { "en-US", "pt-BR" }, language.GetProperty("activeLanguages").EnumerateArray().Select(x => x.GetString()));
+        Assert.Equal(
+            new[] { "en-US", "de-DE", "pt-BR" },
+            language.GetProperty("languages").EnumerateArray().Select(x => x.GetString())
+        );
+        Assert.Equal(
+            new[] { "en-US", "pt-BR" },
+            language.GetProperty("activeLanguages").EnumerateArray().Select(x => x.GetString())
+        );
         Assert.Equal("en-US", language.GetProperty("editingLanguage").GetString());
         Assert.Equal("de-DE", language.GetProperty("referenceLanguage").GetString());
 
@@ -193,7 +235,11 @@ public class ProjectMetadataTests
         Assert.Equal("V4.5", products[0].GetProperty("version").GetString());
 
         var compilation = metadata.GetProperty("compilationSettings");
-        Assert.True(compilation.GetProperty("isSimulationDuringBlockCompilationEnabled").GetBoolean());
-        Assert.False(compilation.GetProperty("isVirtualPlcDuringBlockCompilationEnabled").GetBoolean());
+        Assert.True(
+            compilation.GetProperty("isSimulationDuringBlockCompilationEnabled").GetBoolean()
+        );
+        Assert.False(
+            compilation.GetProperty("isVirtualPlcDuringBlockCompilationEnabled").GetBoolean()
+        );
     }
 }

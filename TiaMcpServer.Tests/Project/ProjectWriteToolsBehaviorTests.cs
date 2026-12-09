@@ -20,13 +20,20 @@ public sealed class ProjectWriteToolsBehaviorTests
     public async Task SaveProjectAs_RebindFalse_RejectsBeforeWorkerActivity(bool dryRun)
     {
         using var audit = new TempAuditDirectory();
-        using var client = new OpennessWorkerClient(new ProjectSessionBinding(null),
+        using var client = new OpennessWorkerClient(
+            new ProjectSessionBinding(null),
             workerExecutablePath: "worker-must-not-start.exe",
-            accessPolicy: new OperationAccessPolicy(McpAccessMode.Full));
+            accessPolicy: new OperationAccessPolicy(McpAccessMode.Full)
+        );
 
-        var result = await ProjectWriteTools.SaveProjectAs(client,
+        var result = await ProjectWriteTools.SaveProjectAs(
+            client,
             LifecycleTestCalls.Execution(client, audit),
-            targetDirectory: @"C:\Target", targetName: "Copy", rebind: false, dryRun: dryRun);
+            targetDirectory: @"C:\Target",
+            targetName: "Copy",
+            rebind: false,
+            dryRun: dryRun
+        );
 
         LifecycleTestCalls.Rejected(result, WorkerFailureCategories.ValidationError);
         Assert.Equal(1, LifecycleTestCalls.AuditCount(audit));
@@ -41,18 +48,29 @@ public sealed class ProjectWriteToolsBehaviorTests
         await FakeWorkerBinding.BindVerifiedAsync(client, binding, "save-as-uncertain-state");
         Directory.CreateDirectory(audit.Path);
 
-        var result = await ProjectWriteTools.SaveProjectAs(client,
+        var result = await ProjectWriteTools.SaveProjectAs(
+            client,
             LifecycleTestCalls.Execution(client, audit),
-            targetDirectory: audit.Path, targetName: "Copy");
+            targetDirectory: audit.Path,
+            targetName: "Copy"
+        );
         var document = CanonicalToolDocument.Read(result);
 
         Assert.True(result.IsError != true, document.GetRawText());
         Assert.False(document.GetProperty("success").GetBoolean());
         Assert.Equal(JsonValueKind.Null, document.GetProperty("error").ValueKind);
-        Assert.Equal(WorkerFailureCategories.PostconditionFailed,
-            document.GetProperty("result").GetProperty("failure").GetProperty("category").GetString());
-        Assert.Contains(document.GetProperty("warnings").EnumerateArray(), warning =>
-            warning.GetString()!.Contains("state", StringComparison.OrdinalIgnoreCase));
+        Assert.Equal(
+            WorkerFailureCategories.PostconditionFailed,
+            document
+                .GetProperty("result")
+                .GetProperty("failure")
+                .GetProperty("category")
+                .GetString()
+        );
+        Assert.Contains(
+            document.GetProperty("warnings").EnumerateArray(),
+            warning => warning.GetString()!.Contains("state", StringComparison.OrdinalIgnoreCase)
+        );
         Assert.Equal(1, LifecycleTestCalls.AuditCount(audit));
     }
 }

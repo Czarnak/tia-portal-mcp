@@ -8,7 +8,9 @@ namespace TiaMcpServer.Worker;
 
 public partial class OpennessWorkerClient : IDisposable
 {
-    private static readonly TimeSpan DefaultRequestTimeout = TimeSpan.FromMinutes(WorkerTimeoutParser.DefaultMinutes);
+    private static readonly TimeSpan DefaultRequestTimeout = TimeSpan.FromMinutes(
+        WorkerTimeoutParser.DefaultMinutes
+    );
 
     private readonly ProjectSessionBinding _projectSessionBinding;
     private readonly ILogger<OpennessWorkerClient>? _logger;
@@ -16,6 +18,7 @@ public partial class OpennessWorkerClient : IDisposable
     private readonly TimeSpan _requestTimeout;
     private readonly Safety.OperationAccessPolicy _accessPolicy;
     private readonly object _transportLock = new();
+
     // Never disposed: an operation still running at shutdown calls Release() in its finally.
     private readonly SemaphoreSlim _bindingOperationGate = new(1, 1);
     private readonly AsyncLocal<BindingOperationContext?> _bindingOperationContext = new();
@@ -28,7 +31,8 @@ public partial class OpennessWorkerClient : IDisposable
         ILogger<OpennessWorkerClient>? logger = null,
         string? workerExecutablePath = null,
         TimeSpan? requestTimeout = null,
-        Safety.OperationAccessPolicy? accessPolicy = null)
+        Safety.OperationAccessPolicy? accessPolicy = null
+    )
     {
         _projectSessionBinding = projectSessionBinding;
         _logger = logger;

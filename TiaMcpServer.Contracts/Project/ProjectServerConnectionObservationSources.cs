@@ -10,10 +10,7 @@ public static class ProjectServerConnectionObservationSources
 
     public const string ExplicitRead = "explicitRead";
 
-    public static readonly IReadOnlyCollection<string> All = Array.AsReadOnly(new[]
-    {
-        SessionOpen,
-        SessionBind,
-        ExplicitRead,
-    });
+    public static readonly IReadOnlyCollection<string> All = Array.AsReadOnly(
+        new[] { SessionOpen, SessionBind, ExplicitRead }
+    );
 }

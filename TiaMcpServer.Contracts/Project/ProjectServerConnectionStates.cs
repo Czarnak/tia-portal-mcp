@@ -7,10 +7,7 @@ public static class ProjectServerConnectionStates
     public const string Unavailable = "unavailable";
     public const string Unknown = "unknown";
 
-    public static readonly IReadOnlyCollection<string> All = Array.AsReadOnly(new[]
-    {
-        Connected,
-        Unavailable,
-        Unknown,
-    });
+    public static readonly IReadOnlyCollection<string> All = Array.AsReadOnly(
+        new[] { Connected, Unavailable, Unknown }
+    );
 }

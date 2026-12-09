@@ -1,8 +1,8 @@
-using TiaMcpServer.Tests.TestSupport;
 using TiaMcpServer.Contracts.Project;
 using TiaMcpServer.Contracts.Safety;
 using TiaMcpServer.Contracts.Worker;
 using TiaMcpServer.Safety;
+using TiaMcpServer.Tests.TestSupport;
 using TiaMcpServer.Tools;
 using TiaMcpServer.Worker;
 using Xunit;
@@ -16,13 +16,17 @@ public sealed class ProjectLifecycleDelegationTests
     {
         using var audit = new TempAuditDirectory();
         var binding = new ProjectSessionBinding(null);
-        using var client = new OpennessWorkerClient(binding,
+        using var client = new OpennessWorkerClient(
+            binding,
             workerExecutablePath: "worker-must-not-start.exe",
-            accessPolicy: new OperationAccessPolicy(McpAccessMode.Full));
+            accessPolicy: new OperationAccessPolicy(McpAccessMode.Full)
+        );
         var before = binding.CaptureSnapshot();
 
-        var result = await ProjectWriteTools.SaveProject(client,
-            LifecycleTestCalls.Execution(client, audit));
+        var result = await ProjectWriteTools.SaveProject(
+            client,
+            LifecycleTestCalls.Execution(client, audit)
+        );
 
         LifecycleTestCalls.Rejected(result, WorkerFailureCategories.BindingConflict);
         Assert.True(before.SameBinding(binding.CaptureSnapshot()));

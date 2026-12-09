@@ -13,25 +13,36 @@ public class CrossReferencePayloadContractTests
     private static string Payload(string access, string referenceType)
     {
         var report = new CrossReferenceReport { IsComplete = true, TotalSourceCount = 1 };
-        report.Sources.Add(new CrossReferenceSourceInfo
-        {
-            Name = "FB1",
-            References =
+        report.Sources.Add(
+            new CrossReferenceSourceInfo
             {
-                new CrossReferenceTargetInfo
+                Name = "FB1",
+                References =
                 {
-                    Name = "Tag1",
-                    Locations = { new CrossReferenceLocationInfo { Access = access, ReferenceType = referenceType } },
+                    new CrossReferenceTargetInfo
+                    {
+                        Name = "Tag1",
+                        Locations =
+                        {
+                            new CrossReferenceLocationInfo
+                            {
+                                Access = access,
+                                ReferenceType = referenceType,
+                            },
+                        },
+                    },
                 },
-            },
-        });
+            }
+        );
         return WorkerJson.SerializePayload(report);
     }
 
     [Fact]
     public void ValidPayloadDecodes()
     {
-        var report = CrossReferencePayloadContract.Decode(WorkerCallResult.Ok(Payload("Read", "Uses")));
+        var report = CrossReferencePayloadContract.Decode(
+            WorkerCallResult.Ok(Payload("Read", "Uses"))
+        );
 
         Assert.Equal("FB1", Assert.Single(report.Sources).Name);
     }

@@ -19,7 +19,8 @@ namespace TiaMcpServer.Tests.Network;
 [Collection(RealWorkerProcessCollection.Name)]
 public class IoMapFieldForwardingTests : IDisposable
 {
-    private readonly FakeWorkerUiOpenProject _uiOpen = FakeWorkerUiOpenProject.ForWorkerRelativePath("echo");
+    private readonly FakeWorkerUiOpenProject _uiOpen =
+        FakeWorkerUiOpenProject.ForWorkerRelativePath("echo");
 
     public void Dispose() => _uiOpen.Dispose();
 
@@ -101,7 +102,10 @@ public class IoMapFieldForwardingTests : IDisposable
     [Theory]
     [InlineData("IncludeIoDetails", typeof(bool))]
     [InlineData("IncludeTagMatches", typeof(bool))]
-    public void WorkerRequest_ExposesTheIoMapFlagsAsPlainBools(string propertyName, Type expectedType)
+    public void WorkerRequest_ExposesTheIoMapFlagsAsPlainBools(
+        string propertyName,
+        Type expectedType
+    )
     {
         var property = typeof(WorkerRequest).GetProperty(propertyName);
         Assert.NotNull(property);

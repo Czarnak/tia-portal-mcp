@@ -17,15 +17,34 @@ public class Phase1bCliModeTests
         {
             Environment.SetEnvironmentVariable("TIA_MCP_ACCESS_MODE", "full");
             Assert.Equal(McpAccessMode.Full, AccessModeParser.Parse(Array.Empty<string>()).Mode);
-            Assert.Equal(McpAccessMode.ReadOnly, AccessModeParser.Parse(new[] { "--read-only" }).Mode);
-            Assert.Equal(McpAccessMode.Full, AccessModeParser.Parse(new[] { "--access-mode", "full" }).Mode);
-            Assert.Equal(McpAccessMode.Full, AccessModeParser.Parse(new[] { "--access-mode=FULL", "--access-mode", "full" }).Mode);
-            Assert.False(AccessModeParser.Parse(new[] { "--read-write", "--access-mode=full" }).IsValid);
-            Assert.False(AccessModeParser.Parse(new[] { "--read-only", "--access-mode=full" }).IsValid);
+            Assert.Equal(
+                McpAccessMode.ReadOnly,
+                AccessModeParser.Parse(new[] { "--read-only" }).Mode
+            );
+            Assert.Equal(
+                McpAccessMode.Full,
+                AccessModeParser.Parse(new[] { "--access-mode", "full" }).Mode
+            );
+            Assert.Equal(
+                McpAccessMode.Full,
+                AccessModeParser.Parse(new[] { "--access-mode=FULL", "--access-mode", "full" }).Mode
+            );
+            Assert.False(
+                AccessModeParser.Parse(new[] { "--read-write", "--access-mode=full" }).IsValid
+            );
+            Assert.False(
+                AccessModeParser.Parse(new[] { "--read-only", "--access-mode=full" }).IsValid
+            );
             Environment.SetEnvironmentVariable("TIA_MCP_ACCESS_MODE", null);
-            Assert.Equal(McpAccessMode.ReadOnly, AccessModeParser.Parse(Array.Empty<string>()).Mode);
+            Assert.Equal(
+                McpAccessMode.ReadOnly,
+                AccessModeParser.Parse(Array.Empty<string>()).Mode
+            );
         }
-        finally { Environment.SetEnvironmentVariable("TIA_MCP_ACCESS_MODE", previous); }
+        finally
+        {
+            Environment.SetEnvironmentVariable("TIA_MCP_ACCESS_MODE", previous);
+        }
     }
 
     [Fact]
@@ -34,8 +53,17 @@ public class Phase1bCliModeTests
         var options = DoctorCliParser.Parse(new[] { "--access-mode", "full" });
         Assert.True(options.Valid, options.ParseError);
         Assert.Equal(McpAccessMode.Full, options.AccessMode);
-        var report = new DoctorReport(DiagnosticStatus.Passed, DateTimeOffset.UtcNow, "1.0.0", new DoctorSummary(0, 0, 0), Array.Empty<DiagnosticCheckResult>());
-        Assert.Contains("\"accessMode\": \"full\"", DoctorJsonRenderer.Render(report, false, McpAccessMode.Full));
+        var report = new DoctorReport(
+            DiagnosticStatus.Passed,
+            DateTimeOffset.UtcNow,
+            "1.0.0",
+            new DoctorSummary(0, 0, 0),
+            Array.Empty<DiagnosticCheckResult>()
+        );
+        Assert.Contains(
+            "\"accessMode\": \"full\"",
+            DoctorJsonRenderer.Render(report, false, McpAccessMode.Full)
+        );
         using var writer = new StringWriter();
         DoctorTextRenderer.Render(report, false, writer, McpAccessMode.Full);
         Assert.Contains("Access mode: FULL", writer.ToString());

@@ -19,8 +19,20 @@ public class NetworkSelectorFactoryTests
     {
         var path = new List<DeviceItemPathSegmentInfo>
         {
-            new() { Index = 0, Name = "Rack_0", PositionNumber = 0, TypeIdentifier = "Rack" },
-            new() { Index = 1, Name = "CPU_Slot", PositionNumber = 1, TypeIdentifier = "CPU" },
+            new()
+            {
+                Index = 0,
+                Name = "Rack_0",
+                PositionNumber = 0,
+                TypeIdentifier = "Rack",
+            },
+            new()
+            {
+                Index = 1,
+                Name = "CPU_Slot",
+                PositionNumber = 1,
+                TypeIdentifier = "CPU",
+            },
         };
 
         var selector = NetworkSelectorFactory.DeviceItem("PLC_1", path);
@@ -40,10 +52,7 @@ public class NetworkSelectorFactoryTests
     [Fact]
     public void DeviceItem_ClonesItemPath_MutationDoesNotAffectSelector()
     {
-        var path = new List<DeviceItemPathSegmentInfo>
-        {
-            ValidSegment(0, "Rack_0"),
-        };
+        var path = new List<DeviceItemPathSegmentInfo> { ValidSegment(0, "Rack_0") };
 
         var selector = NetworkSelectorFactory.DeviceItem("PLC_1", path);
         path.Add(new DeviceItemPathSegmentInfo { Index = 99, Name = "injected" });
@@ -66,17 +75,15 @@ public class NetworkSelectorFactoryTests
     [Fact]
     public void DeviceItem_RejectsEmptyItemPath()
     {
-        Assert.Throws<ArgumentException>(
-            () => NetworkSelectorFactory.DeviceItem("PLC_1", new List<DeviceItemPathSegmentInfo>()));
+        Assert.Throws<ArgumentException>(() =>
+            NetworkSelectorFactory.DeviceItem("PLC_1", new List<DeviceItemPathSegmentInfo>())
+        );
     }
 
     [Fact]
     public void DeviceItem_RejectsNegativeIndexInSegment()
     {
-        var path = new List<DeviceItemPathSegmentInfo>
-        {
-            ValidSegment(-1, "Bad"),
-        };
+        var path = new List<DeviceItemPathSegmentInfo> { ValidSegment(-1, "Bad") };
 
         Assert.Throws<ArgumentException>(() => NetworkSelectorFactory.DeviceItem("PLC_1", path));
     }
@@ -96,22 +103,28 @@ public class NetworkSelectorFactoryTests
         };
         switch (field)
         {
-            case "name": segment.Name = "   "; break;
-            case "positionNumber": segment.PositionNumber = -1; break;
-            case "typeIdentifier": segment.TypeIdentifier = "   "; break;
+            case "name":
+                segment.Name = "   ";
+                break;
+            case "positionNumber":
+                segment.PositionNumber = -1;
+                break;
+            case "typeIdentifier":
+                segment.TypeIdentifier = "   ";
+                break;
         }
 
-        Assert.Throws<ArgumentException>(
-            () => NetworkSelectorFactory.DeviceItem("PLC_1", new[] { segment }));
+        Assert.Throws<ArgumentException>(() =>
+            NetworkSelectorFactory.DeviceItem("PLC_1", new[] { segment })
+        );
     }
 
     [Fact]
     public void DeviceItem_RejectsNullPathSegment()
     {
-        Assert.Throws<ArgumentException>(
-            () => NetworkSelectorFactory.DeviceItem(
-                "PLC_1",
-                new DeviceItemPathSegmentInfo[] { null! }));
+        Assert.Throws<ArgumentException>(() =>
+            NetworkSelectorFactory.DeviceItem("PLC_1", new DeviceItemPathSegmentInfo[] { null! })
+        );
     }
 
     // -------------------------------------------------------------------------
@@ -123,11 +136,22 @@ public class NetworkSelectorFactoryTests
     {
         var path = new List<DeviceItemPathSegmentInfo>
         {
-            new() { Index = 0, Name = "Interface_Slot", PositionNumber = 1, TypeIdentifier = "IF" },
+            new()
+            {
+                Index = 0,
+                Name = "Interface_Slot",
+                PositionNumber = 1,
+                TypeIdentifier = "IF",
+            },
         };
 
         var selector = NetworkSelectorFactory.NetworkInterface(
-            "PLC_1", path, "PROFINET interface_1", "PROFINET", "IoController");
+            "PLC_1",
+            path,
+            "PROFINET interface_1",
+            "PROFINET",
+            "IoController"
+        );
 
         Assert.Equal(NetworkObjectKinds.NetworkInterface, selector.Kind);
         Assert.Equal("PLC_1", selector.DeviceName);
@@ -143,8 +167,7 @@ public class NetworkSelectorFactoryTests
     {
         var path = new List<DeviceItemPathSegmentInfo> { ValidSegment(0, "Interface_Slot") };
 
-        var selector = NetworkSelectorFactory.NetworkInterface(
-            "PLC_1", path, null, null, null);
+        var selector = NetworkSelectorFactory.NetworkInterface("PLC_1", path, null, null, null);
 
         Assert.Equal(NetworkObjectKinds.NetworkInterface, selector.Kind);
         Assert.Null(selector.InterfaceName);
@@ -159,16 +182,23 @@ public class NetworkSelectorFactoryTests
     {
         var path = new List<DeviceItemPathSegmentInfo> { ValidSegment(0, "Interface_Slot") };
 
-        Assert.Throws<ArgumentException>(
-            () => NetworkSelectorFactory.NetworkInterface(deviceName, path, null, null, null));
+        Assert.Throws<ArgumentException>(() =>
+            NetworkSelectorFactory.NetworkInterface(deviceName, path, null, null, null)
+        );
     }
 
     [Fact]
     public void NetworkInterface_RejectsEmptyItemPath()
     {
-        Assert.Throws<ArgumentException>(
-            () => NetworkSelectorFactory.NetworkInterface(
-                "PLC_1", new List<DeviceItemPathSegmentInfo>(), null, null, null));
+        Assert.Throws<ArgumentException>(() =>
+            NetworkSelectorFactory.NetworkInterface(
+                "PLC_1",
+                new List<DeviceItemPathSegmentInfo>(),
+                null,
+                null,
+                null
+            )
+        );
     }
 
     // -------------------------------------------------------------------------
@@ -247,11 +277,12 @@ public class NetworkSelectorFactoryTests
         Assert.Equal(1, selector1.ItemPath![0].Index);
     }
 
-    private static DeviceItemPathSegmentInfo ValidSegment(int index, string name) => new()
-    {
-        Index = index,
-        Name = name,
-        PositionNumber = index < 0 ? 0 : index,
-        TypeIdentifier = "OrderNumber:Fixture",
-    };
+    private static DeviceItemPathSegmentInfo ValidSegment(int index, string name) =>
+        new()
+        {
+            Index = index,
+            Name = name,
+            PositionNumber = index < 0 ? 0 : index,
+            TypeIdentifier = "OrderNumber:Fixture",
+        };
 }

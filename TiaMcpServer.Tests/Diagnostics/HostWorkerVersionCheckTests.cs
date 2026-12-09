@@ -9,7 +9,11 @@ public class HostWorkerVersionCheckTests
     [Fact]
     public void WorkerNotFound_ReturnsWarning()
     {
-        var appInfo = new FakeApplicationInfoService { BaseDirectory = "/app", HostVersion = "1.0.0" };
+        var appInfo = new FakeApplicationInfoService
+        {
+            BaseDirectory = "/app",
+            HostVersion = "1.0.0",
+        };
         var fileSystem = new FakeFileSystemService();
         // No worker found
 
@@ -23,9 +27,17 @@ public class HostWorkerVersionCheckTests
     [Fact]
     public void MatchingMajorVersions_ReturnsPassed()
     {
-        var appInfo = new FakeApplicationInfoService { BaseDirectory = "/app", HostVersion = "1.2.3" };
+        var appInfo = new FakeApplicationInfoService
+        {
+            BaseDirectory = "/app",
+            HostVersion = "1.2.3",
+        };
         var fileSystem = new FakeFileSystemService();
-        var workerPath = System.IO.Path.Combine("/app", "openness-worker", "TiaMcpServer.OpennessWorker.exe");
+        var workerPath = System.IO.Path.Combine(
+            "/app",
+            "openness-worker",
+            "TiaMcpServer.OpennessWorker.exe"
+        );
         fileSystem.AddFile(workerPath);
         fileSystem.SetFileVersion(workerPath, "1.5.0.0");
 
@@ -40,9 +52,17 @@ public class HostWorkerVersionCheckTests
     [Fact]
     public void DifferentMajorVersions_ReturnsFailed()
     {
-        var appInfo = new FakeApplicationInfoService { BaseDirectory = "/app", HostVersion = "1.0.0" };
+        var appInfo = new FakeApplicationInfoService
+        {
+            BaseDirectory = "/app",
+            HostVersion = "1.0.0",
+        };
         var fileSystem = new FakeFileSystemService();
-        var workerPath = System.IO.Path.Combine("/app", "openness-worker", "TiaMcpServer.OpennessWorker.exe");
+        var workerPath = System.IO.Path.Combine(
+            "/app",
+            "openness-worker",
+            "TiaMcpServer.OpennessWorker.exe"
+        );
         fileSystem.AddFile(workerPath);
         fileSystem.SetFileVersion(workerPath, "2.0.0.0");
 
@@ -57,9 +77,17 @@ public class HostWorkerVersionCheckTests
     [Fact]
     public void WorkerVersionNull_ReturnsWarning()
     {
-        var appInfo = new FakeApplicationInfoService { BaseDirectory = "/app", HostVersion = "1.0.0" };
+        var appInfo = new FakeApplicationInfoService
+        {
+            BaseDirectory = "/app",
+            HostVersion = "1.0.0",
+        };
         var fileSystem = new FakeFileSystemService();
-        var workerPath = System.IO.Path.Combine("/app", "openness-worker", "TiaMcpServer.OpennessWorker.exe");
+        var workerPath = System.IO.Path.Combine(
+            "/app",
+            "openness-worker",
+            "TiaMcpServer.OpennessWorker.exe"
+        );
         fileSystem.AddFile(workerPath);
         // No version set -> null
 
@@ -73,9 +101,17 @@ public class HostWorkerVersionCheckTests
     [Fact]
     public void MalformedHostVersion_ReturnsWarningWithEvidence()
     {
-        var appInfo = new FakeApplicationInfoService { BaseDirectory = "/app", HostVersion = "not-a-version" };
+        var appInfo = new FakeApplicationInfoService
+        {
+            BaseDirectory = "/app",
+            HostVersion = "not-a-version",
+        };
         var fileSystem = new FakeFileSystemService();
-        var workerPath = System.IO.Path.Combine("/app", "openness-worker", "TiaMcpServer.OpennessWorker.exe");
+        var workerPath = System.IO.Path.Combine(
+            "/app",
+            "openness-worker",
+            "TiaMcpServer.OpennessWorker.exe"
+        );
         fileSystem.AddFile(workerPath);
         fileSystem.SetFileVersion(workerPath, "1.0.0.0");
 
@@ -85,15 +121,27 @@ public class HostWorkerVersionCheckTests
         Assert.Contains("host version", result.Message, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("could not be parsed", result.Message, StringComparison.OrdinalIgnoreCase);
         Assert.Equal("not-a-version", result.Evidence!["hostVersion"]);
-        Assert.Contains("host", result.Evidence["versionParseError"], StringComparison.OrdinalIgnoreCase);
+        Assert.Contains(
+            "host",
+            result.Evidence["versionParseError"],
+            StringComparison.OrdinalIgnoreCase
+        );
     }
 
     [Fact]
     public void MalformedWorkerVersion_ReturnsWarningWithEvidence()
     {
-        var appInfo = new FakeApplicationInfoService { BaseDirectory = "/app", HostVersion = "1.0.0" };
+        var appInfo = new FakeApplicationInfoService
+        {
+            BaseDirectory = "/app",
+            HostVersion = "1.0.0",
+        };
         var fileSystem = new FakeFileSystemService();
-        var workerPath = System.IO.Path.Combine("/app", "openness-worker", "TiaMcpServer.OpennessWorker.exe");
+        var workerPath = System.IO.Path.Combine(
+            "/app",
+            "openness-worker",
+            "TiaMcpServer.OpennessWorker.exe"
+        );
         fileSystem.AddFile(workerPath);
         fileSystem.SetFileVersion(workerPath, "not-a-version");
 
@@ -103,6 +151,10 @@ public class HostWorkerVersionCheckTests
         Assert.Contains("worker version", result.Message, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("could not be parsed", result.Message, StringComparison.OrdinalIgnoreCase);
         Assert.Equal("not-a-version", result.Evidence!["workerVersion"]);
-        Assert.Contains("worker", result.Evidence["versionParseError"], StringComparison.OrdinalIgnoreCase);
+        Assert.Contains(
+            "worker",
+            result.Evidence["versionParseError"],
+            StringComparison.OrdinalIgnoreCase
+        );
     }
 }

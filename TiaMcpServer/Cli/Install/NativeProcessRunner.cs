@@ -4,7 +4,10 @@ namespace TiaMcpServer.Cli.Install;
 
 internal sealed class NativeProcessRunner : INativeProcessRunner
 {
-    public async Task<NativeCommandResult> RunAsync(NativeCommand command, CancellationToken cancellationToken)
+    public async Task<NativeCommandResult> RunAsync(
+        NativeCommand command,
+        CancellationToken cancellationToken
+    )
     {
         var (fileName, argumentList) = BuildProcessArgs(command);
 
@@ -15,7 +18,7 @@ internal sealed class NativeProcessRunner : INativeProcessRunner
             CreateNoWindow = !command.Interactive,
             RedirectStandardOutput = !command.Interactive,
             RedirectStandardError = !command.Interactive,
-            RedirectStandardInput = !command.Interactive
+            RedirectStandardInput = !command.Interactive,
         };
 
         foreach (var arg in argumentList)
@@ -58,17 +61,24 @@ internal sealed class NativeProcessRunner : INativeProcessRunner
         }
     }
 
-    internal static (string FileName, IReadOnlyList<string> Arguments) BuildProcessArgs(NativeCommand command)
+    internal static (string FileName, IReadOnlyList<string> Arguments) BuildProcessArgs(
+        NativeCommand command
+    )
     {
         var resolvedPath = command.ResolvedPath ?? command.Executable;
 
-        if (command.Kind == ExecutableKind.CommandScript || command.Kind == ExecutableKind.BatchScript)
+        if (
+            command.Kind == ExecutableKind.CommandScript
+            || command.Kind == ExecutableKind.BatchScript
+        )
         {
             // .cmd and .bat must be executed through cmd.exe
-            var cmdExe = Environment.GetEnvironmentVariable("COMSPEC")
+            var cmdExe =
+                Environment.GetEnvironmentVariable("COMSPEC")
                 ?? Path.Combine(
                     Environment.GetFolderPath(Environment.SpecialFolder.System),
-                    "cmd.exe");
+                    "cmd.exe"
+                );
 
             var args = new List<string> { "/d", "/s", "/c", resolvedPath };
             args.AddRange(command.Arguments);

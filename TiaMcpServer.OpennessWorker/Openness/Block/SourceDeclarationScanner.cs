@@ -36,12 +36,18 @@ internal sealed class SourceDeclaration
     {
         switch (kind)
         {
-            case SourceObjectKind.Type: return "TYPE";
-            case SourceObjectKind.DataBlock: return "DATA_BLOCK";
-            case SourceObjectKind.FunctionBlock: return "FUNCTION_BLOCK";
-            case SourceObjectKind.Function: return "FUNCTION";
-            case SourceObjectKind.OrganizationBlock: return "ORGANIZATION_BLOCK";
-            default: return kind.ToString();
+            case SourceObjectKind.Type:
+                return "TYPE";
+            case SourceObjectKind.DataBlock:
+                return "DATA_BLOCK";
+            case SourceObjectKind.FunctionBlock:
+                return "FUNCTION_BLOCK";
+            case SourceObjectKind.Function:
+                return "FUNCTION";
+            case SourceObjectKind.OrganizationBlock:
+                return "ORGANIZATION_BLOCK";
+            default:
+                return kind.ToString();
         }
     }
 }
@@ -75,8 +81,9 @@ internal static class SourceDeclarationScanner
     // FUNCTION in the alternation so the longer keyword wins.
     private static readonly Regex DeclarationPattern = new Regex(
         @"^[ \t]*(?<keyword>ORGANIZATION_BLOCK|FUNCTION_BLOCK|DATA_BLOCK|FUNCTION|TYPE)[ \t]+"
-        + @"(?:""(?<quoted>[^""\r\n]+)""|(?<bare>[A-Za-z_][A-Za-z0-9_]*))",
-        RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.Multiline);
+            + @"(?:""(?<quoted>[^""\r\n]+)""|(?<bare>[A-Za-z_][A-Za-z0-9_]*))",
+        RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.Multiline
+    );
 
     public static IReadOnlyList<SourceDeclaration> Scan(string content)
     {
@@ -94,10 +101,13 @@ internal static class SourceDeclarationScanner
             var quoted = match.Groups["quoted"];
             var name = quoted.Success ? quoted.Value : match.Groups["bare"].Value;
 
-            declarations.Add(new SourceDeclaration(
-                KindFor(match.Groups["keyword"].Value),
-                name,
-                LineNumberAt(masked, match.Index)));
+            declarations.Add(
+                new SourceDeclaration(
+                    KindFor(match.Groups["keyword"].Value),
+                    name,
+                    LineNumberAt(masked, match.Index)
+                )
+            );
         }
 
         return declarations;
@@ -145,7 +155,9 @@ internal static class SourceDeclarationScanner
                 Blank(masked, i + 1);
                 i += 2;
 
-                while (i < length && !(content[i] == '*' && i + 1 < length && content[i + 1] == ')'))
+                while (
+                    i < length && !(content[i] == '*' && i + 1 < length && content[i + 1] == ')')
+                )
                 {
                     Blank(masked, i);
                     i++;
@@ -223,10 +235,14 @@ internal static class SourceDeclarationScanner
 
     private static SourceObjectKind KindFor(string keyword)
     {
-        if (keyword.Equals("TYPE", StringComparison.OrdinalIgnoreCase)) return SourceObjectKind.Type;
-        if (keyword.Equals("DATA_BLOCK", StringComparison.OrdinalIgnoreCase)) return SourceObjectKind.DataBlock;
-        if (keyword.Equals("FUNCTION_BLOCK", StringComparison.OrdinalIgnoreCase)) return SourceObjectKind.FunctionBlock;
-        if (keyword.Equals("ORGANIZATION_BLOCK", StringComparison.OrdinalIgnoreCase)) return SourceObjectKind.OrganizationBlock;
+        if (keyword.Equals("TYPE", StringComparison.OrdinalIgnoreCase))
+            return SourceObjectKind.Type;
+        if (keyword.Equals("DATA_BLOCK", StringComparison.OrdinalIgnoreCase))
+            return SourceObjectKind.DataBlock;
+        if (keyword.Equals("FUNCTION_BLOCK", StringComparison.OrdinalIgnoreCase))
+            return SourceObjectKind.FunctionBlock;
+        if (keyword.Equals("ORGANIZATION_BLOCK", StringComparison.OrdinalIgnoreCase))
+            return SourceObjectKind.OrganizationBlock;
         return SourceObjectKind.Function;
     }
 }

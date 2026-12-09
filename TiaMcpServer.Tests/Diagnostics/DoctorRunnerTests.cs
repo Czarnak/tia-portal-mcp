@@ -12,7 +12,7 @@ public class DoctorRunnerTests
         var checks = new IDiagnosticCheck[]
         {
             new StubCheck("c1", "Check 1", DiagnosticStatus.Passed),
-            new StubCheck("c2", "Check 2", DiagnosticStatus.Passed)
+            new StubCheck("c2", "Check 2", DiagnosticStatus.Passed),
         };
 
         var runner = new DoctorRunner(appInfo, checks);
@@ -33,7 +33,7 @@ public class DoctorRunnerTests
         {
             new StubCheck("c1", "Check 1", DiagnosticStatus.Passed),
             new StubCheck("c2", "Check 2", DiagnosticStatus.Warning),
-            new StubCheck("c3", "Check 3", DiagnosticStatus.Failed)
+            new StubCheck("c3", "Check 3", DiagnosticStatus.Failed),
         };
 
         var runner = new DoctorRunner(appInfo, checks);
@@ -52,7 +52,7 @@ public class DoctorRunnerTests
         var checks = new IDiagnosticCheck[]
         {
             new StubCheck("c1", "Check 1", DiagnosticStatus.Warning),
-            new StubCheck("c2", "Check 2", DiagnosticStatus.Warning)
+            new StubCheck("c2", "Check 2", DiagnosticStatus.Warning),
         };
 
         var runner = new DoctorRunner(appInfo, checks);
@@ -70,7 +70,7 @@ public class DoctorRunnerTests
         {
             new StubCheck("c1", "Check 1", DiagnosticStatus.Passed),
             new ThrowingCheck(),
-            new StubCheck("c3", "Check 3", DiagnosticStatus.Passed)
+            new StubCheck("c3", "Check 3", DiagnosticStatus.Passed),
         };
 
         var runner = new DoctorRunner(appInfo, checks);
@@ -120,9 +120,17 @@ public class DoctorRunnerTests
     private sealed class StubCheck : IDiagnosticCheck
     {
         private readonly DiagnosticStatus _status;
-        public StubCheck(string id, string name, DiagnosticStatus status) { Id = id; Name = name; _status = status; }
+
+        public StubCheck(string id, string name, DiagnosticStatus status)
+        {
+            Id = id;
+            Name = name;
+            _status = status;
+        }
+
         public string Id { get; }
         public string Name { get; }
+
         public DiagnosticCheckResult Run() => new(Id, Name, _status, $"{Name} message");
     }
 
@@ -130,6 +138,7 @@ public class DoctorRunnerTests
     {
         public string Id => "throwing";
         public string Name => "Throwing Check";
+
         public DiagnosticCheckResult Run() => throw new InvalidOperationException("boom");
     }
 }

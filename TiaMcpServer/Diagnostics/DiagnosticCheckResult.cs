@@ -6,4 +6,5 @@ public sealed record DiagnosticCheckResult(
     DiagnosticStatus Status,
     string Message,
     string? Remediation = null,
-    IReadOnlyDictionary<string, string?>? Evidence = null);
+    IReadOnlyDictionary<string, string?>? Evidence = null
+);

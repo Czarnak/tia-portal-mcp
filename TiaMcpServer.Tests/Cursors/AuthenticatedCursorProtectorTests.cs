@@ -11,12 +11,19 @@ public class AuthenticatedCursorProtectorTests
 {
     private const string ProcessInstanceId = "process-a";
     private const string Purpose = "project-tree";
-    private static readonly byte[] TestKey = Enumerable.Range(0, 32).Select(value => (byte)value).ToArray();
-    private static readonly byte[] OtherKey = Enumerable.Range(1, 32).Select(value => (byte)value).ToArray();
+    private static readonly byte[] TestKey = Enumerable
+        .Range(0, 32)
+        .Select(value => (byte)value)
+        .ToArray();
+    private static readonly byte[] OtherKey = Enumerable
+        .Range(1, 32)
+        .Select(value => (byte)value)
+        .ToArray();
     private static readonly CursorKind TestKind = new(
         Purpose,
         "The supplied test cursor is invalid.",
-        WorkerFailureCategories.SnapshotUnavailable);
+        WorkerFailureCategories.SnapshotUnavailable
+    );
 
     [Fact]
     public void ProtectUnprotect_WithInjectedKeyAndProcessId_IsDeterministicAndRoundTrips()
@@ -31,7 +38,8 @@ public class AuthenticatedCursorProtectorTests
         Assert.Equal(first, second);
         Assert.Equal(
             "{\"formatVersion\":1,\"processInstanceId\":\"process-a\",\"purpose\":\"project-tree\",\"state\":{\"value\":\"value\"}}",
-            DecodePayload(first));
+            DecodePayload(first)
+        );
         Assert.DoesNotContain("=", first);
         Assert.Equal(1, first.Count(character => character == '.'));
         Assert.Equal(AuthenticatedCursorStatus.Success, result.Status);
@@ -45,9 +53,11 @@ public class AuthenticatedCursorProtectorTests
         var parts = protector.Protect(Purpose, new TestState("value")).Split('.');
 
         Assert.Throws<AuthenticatedCursorException>(() =>
-            protector.Unprotect<TestState>(Purpose, $"{ChangeByte(parts[0])}.{parts[1]}"));
+            protector.Unprotect<TestState>(Purpose, $"{ChangeByte(parts[0])}.{parts[1]}")
+        );
         Assert.Throws<AuthenticatedCursorException>(() =>
-            protector.Unprotect<TestState>(Purpose, $"{parts[0]}.{ChangeByte(parts[1])}"));
+            protector.Unprotect<TestState>(Purpose, $"{parts[0]}.{ChangeByte(parts[1])}")
+        );
     }
 
     [Fact]
@@ -57,7 +67,8 @@ public class AuthenticatedCursorProtectorTests
         var cursor = protector.Protect("hardware-page", new TestState("value"));
 
         Assert.Throws<AuthenticatedCursorException>(() =>
-            protector.Unprotect<TestState>(Purpose, cursor));
+            protector.Unprotect<TestState>(Purpose, cursor)
+        );
     }
 
     [Theory]
@@ -73,7 +84,8 @@ public class AuthenticatedCursorProtectorTests
         using var protector = new AuthenticatedCursorProtector(TestKey, ProcessInstanceId);
 
         Assert.Throws<AuthenticatedCursorException>(() =>
-            protector.Unprotect<TestState>(Purpose, cursor));
+            protector.Unprotect<TestState>(Purpose, cursor)
+        );
     }
 
     [Fact]
@@ -83,17 +95,21 @@ public class AuthenticatedCursorProtectorTests
         var parts = protector.Protect(Purpose, new TestState("value")).Split('.');
 
         Assert.Throws<AuthenticatedCursorException>(() =>
-            protector.Unprotect<TestState>(Purpose, $"{parts[0]}.{ChangeUnusedPadBits(parts[1])}"));
+            protector.Unprotect<TestState>(Purpose, $"{parts[0]}.{ChangeUnusedPadBits(parts[1])}")
+        );
     }
 
     [Theory]
     [MemberData(nameof(NonCanonicalEnvelopes))]
-    public void Unprotect_RejectsCorrectlySignedNonCanonicalOrStructurallyInvalidEnvelope(string payload)
+    public void Unprotect_RejectsCorrectlySignedNonCanonicalOrStructurallyInvalidEnvelope(
+        string payload
+    )
     {
         using var protector = new AuthenticatedCursorProtector(TestKey, ProcessInstanceId);
 
         Assert.Throws<AuthenticatedCursorException>(() =>
-            protector.Unprotect<TestState>(Purpose, Sign(payload, TestKey)));
+            protector.Unprotect<TestState>(Purpose, Sign(payload, TestKey))
+        );
     }
 
     [Fact]
@@ -103,7 +119,8 @@ public class AuthenticatedCursorProtectorTests
         var invalidUtf8 = new byte[] { 0xC3, 0x28 };
 
         Assert.Throws<AuthenticatedCursorException>(() =>
-            protector.Unprotect<TestState>(Purpose, Sign(invalidUtf8, TestKey)));
+            protector.Unprotect<TestState>(Purpose, Sign(invalidUtf8, TestKey))
+        );
     }
 
     [Theory]
@@ -129,7 +146,8 @@ public class AuthenticatedCursorProtectorTests
         var (_, signedCursor) = BoundaryCursor(4098);
 
         Assert.Throws<AuthenticatedCursorException>(() =>
-            protector.Unprotect<TestState>(Purpose, signedCursor));
+            protector.Unprotect<TestState>(Purpose, signedCursor)
+        );
     }
 
     [Fact]
@@ -163,7 +181,8 @@ public class AuthenticatedCursorProtectorTests
         var cursor = issuer.Protect(Purpose, new TestState("value"));
 
         Assert.Throws<AuthenticatedCursorException>(() =>
-            reader.Unprotect<TestState>(Purpose, cursor));
+            reader.Unprotect<TestState>(Purpose, cursor)
+        );
     }
 
     [Fact]
@@ -173,20 +192,28 @@ public class AuthenticatedCursorProtectorTests
         var protector = new AuthenticatedCursorProtector(callerKey, ProcessInstanceId);
         var cursor = protector.Protect(Purpose, new TestState("value"));
         var sealedCursor = protector.Seal(TestKind, new TestState("value"), IsValidTestState);
-        var ownedKey = Assert.IsType<byte[]>(typeof(AuthenticatedCursorProtector)
-            .GetField("_key", BindingFlags.Instance | BindingFlags.NonPublic)!
-            .GetValue(protector));
+        var ownedKey = Assert.IsType<byte[]>(
+            typeof(AuthenticatedCursorProtector)
+                .GetField("_key", BindingFlags.Instance | BindingFlags.NonPublic)!
+                .GetValue(protector)
+        );
 
         protector.Dispose();
 
         Assert.All(ownedKey, value => Assert.Equal(0, value));
         Assert.Equal(TestKey, callerKey);
-        Assert.Throws<ObjectDisposedException>(() => protector.Protect(Purpose, new TestState("value")));
-        Assert.Throws<ObjectDisposedException>(() => protector.Unprotect<TestState>(Purpose, cursor));
         Assert.Throws<ObjectDisposedException>(() =>
-            protector.Seal(TestKind, new TestState("value"), IsValidTestState));
+            protector.Protect(Purpose, new TestState("value"))
+        );
         Assert.Throws<ObjectDisposedException>(() =>
-            protector.Open<TestState>(TestKind, sealedCursor, IsValidTestState));
+            protector.Unprotect<TestState>(Purpose, cursor)
+        );
+        Assert.Throws<ObjectDisposedException>(() =>
+            protector.Seal(TestKind, new TestState("value"), IsValidTestState)
+        );
+        Assert.Throws<ObjectDisposedException>(() =>
+            protector.Open<TestState>(TestKind, sealedCursor, IsValidTestState)
+        );
     }
 
     [Fact]
@@ -208,7 +235,8 @@ public class AuthenticatedCursorProtectorTests
         var cursor = issuer.Seal(TestKind, new TestState("value"), IsValidTestState);
 
         var exception = Assert.Throws<CursorException>(() =>
-            reader.Open<TestState>(TestKind, cursor, IsValidTestState));
+            reader.Open<TestState>(TestKind, cursor, IsValidTestState)
+        );
 
         Assert.Equal(WorkerFailureCategories.SnapshotUnavailable, exception.Category);
         Assert.Equal(TestKind.InvalidMessage, exception.Message);
@@ -226,7 +254,8 @@ public class AuthenticatedCursorProtectorTests
         Func<TestState, bool> isValid = tamper ? IsValidTestState : _ => false;
 
         var exception = Assert.Throws<CursorException>(() =>
-            protector.Open(TestKind, supplied, isValid));
+            protector.Open(TestKind, supplied, isValid)
+        );
 
         Assert.Equal(WorkerFailureCategories.InvalidCursor, exception.Category);
         Assert.Equal(TestKind.InvalidMessage, exception.Message);
@@ -238,7 +267,8 @@ public class AuthenticatedCursorProtectorTests
         using var protector = new AuthenticatedCursorProtector(TestKey, ProcessInstanceId);
 
         var exception = Assert.Throws<CursorException>(() =>
-            protector.Seal(TestKind, new TestState("invalid"), IsValidTestState));
+            protector.Seal(TestKind, new TestState("invalid"), IsValidTestState)
+        );
 
         Assert.Equal(WorkerFailureCategories.InvalidCursor, exception.Category);
         Assert.Equal(TestKind.InvalidMessage, exception.Message);
@@ -251,7 +281,8 @@ public class AuthenticatedCursorProtectorTests
         var (state, _) = BoundaryCursor(4098);
 
         var exception = Assert.Throws<CursorException>(() =>
-            protector.Seal(TestKind, state, IsValidTestState));
+            protector.Seal(TestKind, state, IsValidTestState)
+        );
 
         Assert.Equal(WorkerFailureCategories.InvalidCursor, exception.Category);
         var size = Assert.IsType<AuthenticatedCursorSizeException>(exception.InnerException);
@@ -268,12 +299,36 @@ public class AuthenticatedCursorProtectorTests
             "{\"processInstanceId\":\"process-a\",\"formatVersion\":1,\"purpose\":\"project-tree\",\"state\":{\"value\":\"value\"}}",
         };
         yield return new object[] { "{ " + canonical[1..] };
-        yield return new object[] { canonical.Replace("process-a", "\\u0070rocess-a", StringComparison.Ordinal) };
+        yield return new object[]
+        {
+            canonical.Replace("process-a", "\\u0070rocess-a", StringComparison.Ordinal),
+        };
         yield return new object[] { canonical[..^1] + ",\"purpose\":\"project-tree\"}" };
         yield return new object[] { canonical[..^1] + ",\"extra\":true}" };
-        yield return new object[] { canonical.Replace(",\"purpose\":\"project-tree\"", string.Empty, StringComparison.Ordinal) };
-        yield return new object[] { canonical.Replace("\"formatVersion\":1", "\"formatVersion\":2", StringComparison.Ordinal) };
-        yield return new object[] { canonical.Replace("\"processInstanceId\":\"process-a\"", "\"processInstanceId\":\"\"", StringComparison.Ordinal) };
+        yield return new object[]
+        {
+            canonical.Replace(
+                ",\"purpose\":\"project-tree\"",
+                string.Empty,
+                StringComparison.Ordinal
+            ),
+        };
+        yield return new object[]
+        {
+            canonical.Replace(
+                "\"formatVersion\":1",
+                "\"formatVersion\":2",
+                StringComparison.Ordinal
+            ),
+        };
+        yield return new object[]
+        {
+            canonical.Replace(
+                "\"processInstanceId\":\"process-a\"",
+                "\"processInstanceId\":\"\"",
+                StringComparison.Ordinal
+            ),
+        };
         yield return new object[] { canonical + "{}" };
     }
 
@@ -281,20 +336,24 @@ public class AuthenticatedCursorProtectorTests
 
     private static (TestState State, string Cursor) BoundaryCursor(int cursorChars)
     {
-        const string prefix = "{\"formatVersion\":1,\"processInstanceId\":\"process-a\",\"purpose\":\"project-tree\",\"state\":{\"value\":\"";
+        const string prefix =
+            "{\"formatVersion\":1,\"processInstanceId\":\"process-a\",\"purpose\":\"project-tree\",\"state\":{\"value\":\"";
         const string suffix = "\"}}";
         // Derive ASCII payload size independently of Protect; each extra byte changes framing length.
-        var valueChars = Enumerable.Range(0, cursorChars).Single(count =>
-            ((prefix.Length + count + suffix.Length) * 8 + 5) / 6 + 1 + 43 == cursorChars);
+        var valueChars = Enumerable
+            .Range(0, cursorChars)
+            .Single(count =>
+                ((prefix.Length + count + suffix.Length) * 8 + 5) / 6 + 1 + 43 == cursorChars
+            );
         var value = new string('x', valueChars);
         return (new TestState(value), Sign(prefix + value + suffix, TestKey));
     }
 
-    private static string DecodePayload(string cursor)
-        => Encoding.UTF8.GetString(DecodeBase64Url(cursor.Split('.')[0]));
+    private static string DecodePayload(string cursor) =>
+        Encoding.UTF8.GetString(DecodeBase64Url(cursor.Split('.')[0]));
 
-    private static string Sign(string payload, byte[] key)
-        => Sign(Encoding.UTF8.GetBytes(payload), key);
+    private static string Sign(string payload, byte[] key) =>
+        Sign(Encoding.UTF8.GetBytes(payload), key);
 
     private static string Sign(byte[] payload, byte[] key)
     {
@@ -302,8 +361,7 @@ public class AuthenticatedCursorProtectorTests
         return $"{EncodeBase64Url(payload)}.{EncodeBase64Url(hmac.ComputeHash(payload))}";
     }
 
-    private static string ChangeByte(string value)
-        => (value[0] == 'A' ? "B" : "A") + value[1..];
+    private static string ChangeByte(string value) => (value[0] == 'A' ? "B" : "A") + value[1..];
 
     private static string ChangeUnusedPadBits(string value)
     {
@@ -311,19 +369,24 @@ public class AuthenticatedCursorProtectorTests
         var index = Alphabet.IndexOf(value[^1], StringComparison.Ordinal);
         if (index < 0 || index % 4 != 0 || index == Alphabet.Length - 1)
         {
-            throw new InvalidOperationException("A 32-byte value must end in canonical base64 data with two zero pad bits.");
+            throw new InvalidOperationException(
+                "A 32-byte value must end in canonical base64 data with two zero pad bits."
+            );
         }
 
         return value[..^1] + Alphabet[index + 1];
     }
 
-    private static string EncodeBase64Url(byte[] bytes)
-        => Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+    private static string EncodeBase64Url(byte[] bytes) =>
+        Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
 
     private static byte[] DecodeBase64Url(string value)
     {
         var normalized = value.Replace('-', '+').Replace('_', '/');
-        normalized = normalized.PadRight(normalized.Length + ((4 - normalized.Length % 4) % 4), '=');
+        normalized = normalized.PadRight(
+            normalized.Length + ((4 - normalized.Length % 4) % 4),
+            '='
+        );
         return Convert.FromBase64String(normalized);
     }
 

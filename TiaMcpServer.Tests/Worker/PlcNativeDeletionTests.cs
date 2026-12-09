@@ -26,7 +26,7 @@ public sealed class PlcNativeDeletionTests
         {
             (Path: "PLC_1/Outer", Unit: false),
             (Path: "Device/Blocks/outer", Unit: false),
-            (Path: "Device/Units/UnitA/Blocks/outer", Unit: true)
+            (Path: "Device/Units/UnitA/Blocks/outer", Unit: true),
         }
         from nativeRefuses in new[] { false, true }
         select new object[] { route.Path, route.Unit, nativeRefuses };
@@ -34,28 +34,37 @@ public sealed class PlcNativeDeletionTests
     [Theory]
     [MemberData(nameof(BlockCases))]
     public void LinkedBlockDeleteDefersAcceptanceToNativeCall(
-        string kind, LibraryTypeVersionState state, bool nativeRefuses)
+        string kind,
+        LibraryTypeVersionState state,
+        bool nativeRefuses
+    )
     {
         var (project, plc) = ProjectWithPlc();
         PlcBlock block = kind == "FB" ? new FB() : new FC();
         block.Name = "Probe";
         block.LibraryTypeInstanceInfo = Link(state);
-        block.LibraryTypeInstanceInfoFailure = new EngineeringException("Library descriptors must not be inspected.");
+        block.LibraryTypeInstanceInfoFailure = new EngineeringException(
+            "Library descriptors must not be inspected."
+        );
         plc.BlockGroup.Blocks.Items.Add(block);
         var nativeFailure = new EngineeringException("Native deletion refused.");
         var nativeCalls = 0;
         block.DeleteAction = () =>
         {
             nativeCalls++;
-            if (nativeRefuses) throw nativeFailure;
+            if (nativeRefuses)
+                throw nativeFailure;
             plc.BlockGroup.Blocks.Items.Remove(block);
         };
 
-        var error = Record.Exception(() => BlockMutationService.DeleteBlock(project, "Device/Blocks/Probe"));
+        var error = Record.Exception(() =>
+            BlockMutationService.DeleteBlock(project, "Device/Blocks/Probe")
+        );
 
         Assert.Equal(1, nativeCalls);
         Assert.Equal(0, block.LibraryTypeInstanceInfoRequests);
-        if (nativeRefuses) Assert.Same(nativeFailure, error);
+        if (nativeRefuses)
+            Assert.Same(nativeFailure, error);
         else
         {
             Assert.Null(error);
@@ -66,7 +75,10 @@ public sealed class PlcNativeDeletionTests
     [Theory]
     [MemberData(nameof(GroupCases))]
     public void NestedGroupDeleteUsesExistingAliasAndSoftwareUnitResolutionAndNativeOutcome(
-        string path, bool softwareUnit, bool nativeRefuses)
+        string path,
+        bool softwareUnit,
+        bool nativeRefuses
+    )
     {
         var (project, plc) = ProjectWithPlc();
         PlcBlockGroup root = plc.BlockGroup;
@@ -81,13 +93,20 @@ public sealed class PlcNativeDeletionTests
         var nested = outer.Groups.Create("Nested");
         var linked = new FB
         {
-            Name = "Probe", LibraryTypeInstanceInfo = Link(LibraryTypeVersionState.InWork),
-            LibraryTypeInstanceInfoFailure = new EngineeringException("Library descriptors must not be inspected.")
+            Name = "Probe",
+            LibraryTypeInstanceInfo = Link(LibraryTypeVersionState.InWork),
+            LibraryTypeInstanceInfoFailure = new EngineeringException(
+                "Library descriptors must not be inspected."
+            ),
         };
         nested.Blocks.Items.Add(linked);
         outer.Blocks.Items.Add(new FC { Name = "Plain" });
         var nativeFailure = new EngineeringException("Native group deletion refused.");
-        outer.DeleteAction = () => { if (nativeRefuses) throw nativeFailure; };
+        outer.DeleteAction = () =>
+        {
+            if (nativeRefuses)
+                throw nativeFailure;
+        };
 
         var error = Record.Exception(() => BlockMutationService.DeleteBlockGroup(project, path));
 
@@ -95,8 +114,10 @@ public sealed class PlcNativeDeletionTests
         Assert.Equal(0, nested.DeleteCalls);
         Assert.Equal(0, linked.LibraryTypeInstanceInfoRequests);
         Assert.Equal(!nativeRefuses, outer.Deleted);
-        if (nativeRefuses) Assert.Same(nativeFailure, error);
-        else Assert.Null(error);
+        if (nativeRefuses)
+            Assert.Same(nativeFailure, error);
+        else
+            Assert.Null(error);
     }
 
     [Fact]
@@ -106,21 +127,24 @@ public sealed class PlcNativeDeletionTests
         var existing = plc.BlockGroup.Groups.Create("Existing");
 
         var failure = Assert.Throws<WorkerOperationException>(() =>
-            BlockMutationService.DeleteBlockGroup(project, "Device/Blocks/Missing"));
+            BlockMutationService.DeleteBlockGroup(project, "Device/Blocks/Missing")
+        );
 
         Assert.Equal(WorkerFailureCategories.TargetNotFound, failure.FailureCategory);
         Assert.Equal(0, existing.DeleteCalls);
     }
 
-    private static LibraryTypeInstanceInfo Link(LibraryTypeVersionState state)
-        => new() { LibraryTypeVersion = new LibraryTypeVersion { State = state } };
+    private static LibraryTypeInstanceInfo Link(LibraryTypeVersionState state) =>
+        new() { LibraryTypeVersion = new LibraryTypeVersion { State = state } };
 
     private static (SiemensProject Project, PlcSoftware Plc) ProjectWithPlc()
     {
         var project = new SiemensProject { Path = new FileInfo(@"C:\fixture\p.ap21") };
         var plc = new PlcSoftware { Name = "PLC_1" };
         var device = new Device { Name = "Device" };
-        device.DeviceItems.Items.Add(new DeviceItem { Container = new SoftwareContainer { Software = plc } });
+        device.DeviceItems.Items.Add(
+            new DeviceItem { Container = new SoftwareContainer { Software = plc } }
+        );
         project.Devices.Items.Add(device);
         return (project, plc);
     }

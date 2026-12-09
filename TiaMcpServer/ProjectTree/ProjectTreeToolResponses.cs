@@ -21,18 +21,21 @@ public sealed record ProjectTreeSnapshotMetadata(
     string SnapshotId,
     DateTimeOffset CreatedAt,
     DateTimeOffset IdleExpiresAt,
-    int TotalNodes);
+    int TotalNodes
+);
 
 public sealed record ProjectTreeQuery(
     string ProjectPath,
     IReadOnlyList<ProjectTreeSelectorSegment>? StartSelector,
-    int? Depth);
+    int? Depth
+);
 
 public sealed record ProjectTreePagination(
     int Offset,
     int RequestedPageSize,
     int ReturnedCount,
-    string? NextCursor);
+    string? NextCursor
+);
 
 public sealed record ProjectTreeFlatNode(
     string NodeId,
@@ -40,13 +43,15 @@ public sealed record ProjectTreeFlatNode(
     int Sequence,
     string Name,
     string NodeType,
-    IReadOnlyDictionary<string, string> Details);
+    IReadOnlyDictionary<string, string> Details
+);
 
 public sealed record BrowseProjectTreeResult(
     ProjectTreeSnapshotMetadata Snapshot,
     ProjectTreeQuery Query,
     ProjectTreePagination Pagination,
-    IReadOnlyList<ProjectTreeFlatNode> Nodes);
+    IReadOnlyList<ProjectTreeFlatNode> Nodes
+);
 
 public sealed record BrowseProjectTreeFailure(string Category, string Message);
 
@@ -55,4 +60,5 @@ public sealed record BrowseProjectTreeResponse(
     string Status,
     BrowseProjectTreeResult? Result,
     BrowseProjectTreeFailure? Failure,
-    IReadOnlyList<string> Warnings);
+    IReadOnlyList<string> Warnings
+);

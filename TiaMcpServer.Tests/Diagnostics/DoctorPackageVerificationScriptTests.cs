@@ -30,7 +30,8 @@ public class DoctorPackageVerificationScriptTests
         Assert.Throws<TimeoutException>(() => RunProcess(startInfo, 200, "Slow test process"));
         Assert.True(
             stopwatch.Elapsed < TimeSpan.FromSeconds(8),
-            $"Process timeout took {stopwatch.Elapsed.TotalMilliseconds:F0} ms.");
+            $"Process timeout took {stopwatch.Elapsed.TotalMilliseconds:F0} ms."
+        );
     }
 
     [Theory]
@@ -41,7 +42,8 @@ public class DoctorPackageVerificationScriptTests
         var workerOutput = FindBuiltWorkerOutput();
         var isolatedRoot = Path.Combine(
             Path.GetTempPath(),
-            $"openness-worker-pack-{Guid.NewGuid():N}");
+            $"openness-worker-pack-{Guid.NewGuid():N}"
+        );
         var outputPath = Path.Combine(isolatedRoot, "host-output");
         var packageOutput = Path.Combine(isolatedRoot, "packages");
 
@@ -52,23 +54,32 @@ public class DoctorPackageVerificationScriptTests
                 var buildResult = RunBuild(outputPath);
                 Assert.True(
                     buildResult.ExitCode == 0,
-                    $"Isolated prerequisite build failed.{Environment.NewLine}{buildResult.StandardOutput}{Environment.NewLine}{buildResult.StandardError}");
+                    $"Isolated prerequisite build failed.{Environment.NewLine}{buildResult.StandardOutput}{Environment.NewLine}{buildResult.StandardError}"
+                );
             }
 
             var copiedWorkerOutput = Path.Combine(outputPath, "openness-worker");
             Directory.CreateDirectory(copiedWorkerOutput);
-            File.WriteAllText(Path.Combine(copiedWorkerOutput, "obsolete-worker-assembly.dll"), "stale");
+            File.WriteAllText(
+                Path.Combine(copiedWorkerOutput, "obsolete-worker-assembly.dll"),
+                "stale"
+            );
 
             var packResult = RunPack(outputPath, packageOutput, noBuild);
             Assert.True(
                 packResult.ExitCode == 0,
-                $"Direct pack failed (noBuild={noBuild}).{Environment.NewLine}{packResult.StandardOutput}{Environment.NewLine}{packResult.StandardError}");
+                $"Direct pack failed (noBuild={noBuild}).{Environment.NewLine}{packResult.StandardOutput}{Environment.NewLine}{packResult.StandardError}"
+            );
 
             var packagePath = Path.Combine(packageOutput, "TiaMcpServer.3.0.0.nupkg");
-            Assert.True(File.Exists(packagePath), $"Expected package was not created at {packagePath}.");
+            Assert.True(
+                File.Exists(packagePath),
+                $"Expected package was not created at {packagePath}."
+            );
             Assert.Equal(
                 EnumerateAuthoritativeWorkerFiles(workerOutput),
-                EnumeratePackagedWorkerFiles(packagePath));
+                EnumeratePackagedWorkerFiles(packagePath)
+            );
         }
         finally
         {
@@ -85,7 +96,8 @@ public class DoctorPackageVerificationScriptTests
         var sdkVersion = FindInstalledSdk10Version();
         var isolatedRoot = Path.Combine(
             Path.GetTempPath(),
-            $"openness-worker-sdk10-pack-{Guid.NewGuid():N}");
+            $"openness-worker-sdk10-pack-{Guid.NewGuid():N}"
+        );
         var outputPath = Path.Combine(isolatedRoot, "host-output");
         var packageOutput = Path.Combine(isolatedRoot, "packages");
         Directory.CreateDirectory(isolatedRoot);
@@ -98,43 +110,55 @@ public class DoctorPackageVerificationScriptTests
                 "rollForward": "disable"
               }
             }
-            """);
+            """
+        );
 
         try
         {
             var selectedSdk = RunDotnetVersion(isolatedRoot);
             Assert.True(
                 selectedSdk.ExitCode == 0,
-                $"SDK selection failed.{Environment.NewLine}{selectedSdk.StandardOutput}{Environment.NewLine}{selectedSdk.StandardError}");
+                $"SDK selection failed.{Environment.NewLine}{selectedSdk.StandardOutput}{Environment.NewLine}{selectedSdk.StandardError}"
+            );
             Assert.Equal(sdkVersion, selectedSdk.StandardOutput.Trim());
 
             var restoreResult = RunWorkerRestore(isolatedRoot);
             Assert.True(
                 restoreResult.ExitCode == 0,
-                $"SDK 10 worker restore failed.{Environment.NewLine}{restoreResult.StandardOutput}{Environment.NewLine}{restoreResult.StandardError}");
+                $"SDK 10 worker restore failed.{Environment.NewLine}{restoreResult.StandardOutput}{Environment.NewLine}{restoreResult.StandardError}"
+            );
 
             if (noBuild)
             {
                 var buildResult = RunBuild(outputPath, isolatedRoot);
                 Assert.True(
                     buildResult.ExitCode == 0,
-                    $"SDK 10 prerequisite build failed.{Environment.NewLine}{buildResult.StandardOutput}{Environment.NewLine}{buildResult.StandardError}");
+                    $"SDK 10 prerequisite build failed.{Environment.NewLine}{buildResult.StandardOutput}{Environment.NewLine}{buildResult.StandardError}"
+                );
             }
 
             var copiedWorkerOutput = Path.Combine(outputPath, "openness-worker");
             Directory.CreateDirectory(copiedWorkerOutput);
-            File.WriteAllText(Path.Combine(copiedWorkerOutput, "obsolete-worker-assembly.dll"), "stale");
+            File.WriteAllText(
+                Path.Combine(copiedWorkerOutput, "obsolete-worker-assembly.dll"),
+                "stale"
+            );
 
             var packResult = RunPack(outputPath, packageOutput, noBuild, isolatedRoot);
             Assert.True(
                 packResult.ExitCode == 0,
-                $"SDK 10 direct pack failed (noBuild={noBuild}).{Environment.NewLine}{packResult.StandardOutput}{Environment.NewLine}{packResult.StandardError}");
+                $"SDK 10 direct pack failed (noBuild={noBuild}).{Environment.NewLine}{packResult.StandardOutput}{Environment.NewLine}{packResult.StandardError}"
+            );
 
             var packagePath = Path.Combine(packageOutput, "TiaMcpServer.3.0.0.nupkg");
-            Assert.True(File.Exists(packagePath), $"Expected package was not created at {packagePath}.");
+            Assert.True(
+                File.Exists(packagePath),
+                $"Expected package was not created at {packagePath}."
+            );
             Assert.Equal(
                 EnumerateAuthoritativeWorkerFiles(workerOutput),
-                EnumeratePackagedWorkerFiles(packagePath));
+                EnumeratePackagedWorkerFiles(packagePath)
+            );
         }
         finally
         {
@@ -143,7 +167,8 @@ public class DoctorPackageVerificationScriptTests
                 var restoreResult = RunWorkerRestore();
                 Assert.True(
                     restoreResult.ExitCode == 0,
-                    $"Current SDK worker restore failed.{Environment.NewLine}{restoreResult.StandardOutput}{Environment.NewLine}{restoreResult.StandardError}");
+                    $"Current SDK worker restore failed.{Environment.NewLine}{restoreResult.StandardOutput}{Environment.NewLine}{restoreResult.StandardError}"
+                );
             }
             finally
             {
@@ -158,11 +183,18 @@ public class DoctorPackageVerificationScriptTests
         var workerOutput = FindBuiltWorkerOutput();
         var isolatedOutput = Path.Combine(
             Path.GetTempPath(),
-            $"openness-worker-copy-{Guid.NewGuid():N}");
+            $"openness-worker-copy-{Guid.NewGuid():N}"
+        );
         var copiedWorkerOutput = Path.Combine(isolatedOutput, "openness-worker");
         Directory.CreateDirectory(copiedWorkerOutput);
-        File.WriteAllText(Path.Combine(copiedWorkerOutput, "obsolete-worker-assembly.dll"), "stale");
-        File.WriteAllText(Path.Combine(copiedWorkerOutput, "TiaMcpServer.OpennessWorker.runtimeconfig.json"), "stale");
+        File.WriteAllText(
+            Path.Combine(copiedWorkerOutput, "obsolete-worker-assembly.dll"),
+            "stale"
+        );
+        File.WriteAllText(
+            Path.Combine(copiedWorkerOutput, "TiaMcpServer.OpennessWorker.runtimeconfig.json"),
+            "stale"
+        );
         File.WriteAllText(Path.Combine(copiedWorkerOutput, "Siemens.Engineering.dll"), "stale");
 
         try
@@ -171,7 +203,8 @@ public class DoctorPackageVerificationScriptTests
 
             Assert.True(
                 result.ExitCode == 0,
-                $"Worker copy target failed.{Environment.NewLine}{result.StandardOutput}{Environment.NewLine}{result.StandardError}");
+                $"Worker copy target failed.{Environment.NewLine}{result.StandardOutput}{Environment.NewLine}{result.StandardError}"
+            );
 
             var expectedFiles = EnumerateAuthoritativeWorkerFiles(workerOutput);
             var actualFiles = EnumerateRelativeFiles(copiedWorkerOutput);
@@ -195,7 +228,8 @@ public class DoctorPackageVerificationScriptTests
 
             Assert.True(
                 result.ExitCode == 0,
-                $"Package verifier failed.{Environment.NewLine}{result.StandardOutput}{Environment.NewLine}{result.StandardError}");
+                $"Package verifier failed.{Environment.NewLine}{result.StandardOutput}{Environment.NewLine}{result.StandardError}"
+            );
         }
         finally
         {
@@ -227,9 +261,7 @@ public class DoctorPackageVerificationScriptTests
     public void WorkerPayloadWithoutPipelines_FailsPackageVerification()
     {
         var workerOutput = FindBuiltWorkerOutput();
-        var packagePath = CreatePackage(
-            workerOutput,
-            excludedFile: "System.IO.Pipelines.dll");
+        var packagePath = CreatePackage(workerOutput, excludedFile: "System.IO.Pipelines.dll");
 
         try
         {
@@ -251,9 +283,7 @@ public class DoctorPackageVerificationScriptTests
     public void NonCanonicalWorkerLayout_FailsPackageVerification(string nonCanonicalEntry)
     {
         var workerOutput = FindBuiltWorkerOutput();
-        var packagePath = CreatePackage(
-            workerOutput,
-            additionalPackageEntry: nonCanonicalEntry);
+        var packagePath = CreatePackage(workerOutput, additionalPackageEntry: nonCanonicalEntry);
 
         try
         {
@@ -275,7 +305,8 @@ public class DoctorPackageVerificationScriptTests
         var workerOutput = FindBuiltWorkerOutput();
         var packagePath = CreatePackage(
             workerOutput,
-            additionalPackageEntry: "tools/net10.0/any/openness-worker/unexpected-worker-notes.txt");
+            additionalPackageEntry: "tools/net10.0/any/openness-worker/unexpected-worker-notes.txt"
+        );
 
         try
         {
@@ -295,7 +326,8 @@ public class DoctorPackageVerificationScriptTests
         var workerOutput = FindBuiltWorkerOutput();
         var packagePath = CreatePackage(
             workerOutput,
-            additionalPackageEntry: "tools/net10.0/win-x64/TiaMcpServer.dll");
+            additionalPackageEntry: "tools/net10.0/win-x64/TiaMcpServer.dll"
+        );
 
         try
         {
@@ -314,12 +346,12 @@ public class DoctorPackageVerificationScriptTests
     [Fact]
     public void CaseVariantToolRoot_FailsPackageVerification()
     {
-        const string archiveControlledEntry =
-            "Tools/net10.0/win-x64/ARCHIVE_CONTROLLED_CASE.dll";
+        const string archiveControlledEntry = "Tools/net10.0/win-x64/ARCHIVE_CONTROLLED_CASE.dll";
         var workerOutput = FindBuiltWorkerOutput();
         var packagePath = CreatePackage(
             workerOutput,
-            additionalPackageEntry: archiveControlledEntry);
+            additionalPackageEntry: archiveControlledEntry
+        );
 
         try
         {
@@ -346,7 +378,8 @@ public class DoctorPackageVerificationScriptTests
         var workerOutput = FindBuiltWorkerOutput();
         var packagePath = CreatePackage(
             workerOutput,
-            additionalPackageEntry: archiveControlledEntry);
+            additionalPackageEntry: archiveControlledEntry
+        );
 
         try
         {
@@ -373,7 +406,8 @@ public class DoctorPackageVerificationScriptTests
         var workerOutput = FindBuiltWorkerOutput();
         var packagePath = CreatePackage(
             workerOutput,
-            additionalPackageEntry: archiveControlledEntry);
+            additionalPackageEntry: archiveControlledEntry
+        );
 
         try
         {
@@ -394,7 +428,8 @@ public class DoctorPackageVerificationScriptTests
     {
         var isolatedRoot = Path.Combine(
             Path.GetTempPath(),
-            $"openness-worker-valuetuple-{Guid.NewGuid():N}");
+            $"openness-worker-valuetuple-{Guid.NewGuid():N}"
+        );
         var workerOutput = Path.Combine(isolatedRoot, "worker-output");
         var staleValueTuplePath = Path.Combine(workerOutput, "System.ValueTuple.dll");
         var expectedValueTuple = File.ReadAllBytes(GetValueTuplePackageAsset());
@@ -408,23 +443,27 @@ public class DoctorPackageVerificationScriptTests
             var buildResult = RunWorkerBuild(workerOutput);
             Assert.True(
                 buildResult.ExitCode == 0,
-                $"Isolated worker build failed.{Environment.NewLine}{buildResult.StandardOutput}{Environment.NewLine}{buildResult.StandardError}");
+                $"Isolated worker build failed.{Environment.NewLine}{buildResult.StandardOutput}{Environment.NewLine}{buildResult.StandardError}"
+            );
 
             // Applying one OutputPath to both the worker and its project reference makes the
             // isolated build co-locate a Contracts deps file that the normal worker output and
             // package pipeline never produce. Keep this fixture aligned with that 15-file payload.
             var packagePath = CreatePackage(
                 workerOutput,
-                excludedFile: "TiaMcpServer.Contracts.deps.json");
+                excludedFile: "TiaMcpServer.Contracts.deps.json"
+            );
             try
             {
                 var verifierResult = RunVerifier(packagePath);
                 Assert.True(
                     verifierResult.ExitCode == 0,
-                    $"Package verifier failed.{Environment.NewLine}{verifierResult.StandardOutput}{Environment.NewLine}{verifierResult.StandardError}");
+                    $"Package verifier failed.{Environment.NewLine}{verifierResult.StandardOutput}{Environment.NewLine}{verifierResult.StandardError}"
+                );
                 Assert.Equal(
                     expectedValueTuple,
-                    ReadPackageEntry(packagePath, "System.ValueTuple.dll"));
+                    ReadPackageEntry(packagePath, "System.ValueTuple.dll")
+                );
             }
             finally
             {
@@ -440,16 +479,30 @@ public class DoctorPackageVerificationScriptTests
     private static string CreatePackage(
         string workerOutput,
         string? excludedFile = null,
-        string? additionalPackageEntry = null)
+        string? additionalPackageEntry = null
+    )
     {
         var packagePath = Path.Combine(
             Path.GetTempPath(),
-            $"doctor-package-{Guid.NewGuid():N}.nupkg");
+            $"doctor-package-{Guid.NewGuid():N}.nupkg"
+        );
 
         using var archive = ZipFile.Open(packagePath, ZipArchiveMode.Create);
-        foreach (var builtFile in Directory.EnumerateFiles(workerOutput, "*", SearchOption.TopDirectoryOnly))
+        foreach (
+            var builtFile in Directory.EnumerateFiles(
+                workerOutput,
+                "*",
+                SearchOption.TopDirectoryOnly
+            )
+        )
         {
-            if (string.Equals(Path.GetFileName(builtFile), excludedFile, StringComparison.OrdinalIgnoreCase))
+            if (
+                string.Equals(
+                    Path.GetFileName(builtFile),
+                    excludedFile,
+                    StringComparison.OrdinalIgnoreCase
+                )
+            )
             {
                 continue;
             }
@@ -470,17 +523,22 @@ public class DoctorPackageVerificationScriptTests
     {
         var repositoryRoot = RepositoryFiles.Root;
         var configuration = new DirectoryInfo(AppContext.BaseDirectory).Parent?.Name;
-        Assert.False(string.IsNullOrEmpty(configuration), "Test build configuration could not be determined.");
+        Assert.False(
+            string.IsNullOrEmpty(configuration),
+            "Test build configuration could not be determined."
+        );
 
         var outputDir = Path.Combine(
             repositoryRoot,
             "TiaMcpServer.OpennessWorker",
             "bin",
             configuration!,
-            "net48");
+            "net48"
+        );
         Assert.True(
             File.Exists(Path.Combine(outputDir, "TiaMcpServer.OpennessWorker.exe")),
-            $"No built net48 output found under {outputDir}. Build TiaMcpServer.OpennessWorker before running this test.");
+            $"No built net48 output found under {outputDir}. Build TiaMcpServer.OpennessWorker before running this test."
+        );
         return outputDir;
     }
 
@@ -508,7 +566,10 @@ public class DoctorPackageVerificationScriptTests
     {
         var projectPath = Path.Combine(RepositoryFiles.Root, "TiaMcpServer", "TiaMcpServer.csproj");
         var configuration = new DirectoryInfo(AppContext.BaseDirectory).Parent?.Name;
-        Assert.False(string.IsNullOrEmpty(configuration), "Test build configuration could not be determined.");
+        Assert.False(
+            string.IsNullOrEmpty(configuration),
+            "Test build configuration could not be determined."
+        );
 
         var startInfo = new ProcessStartInfo
         {
@@ -524,7 +585,9 @@ public class DoctorPackageVerificationScriptTests
         startInfo.ArgumentList.Add("/m:1");
         startInfo.ArgumentList.Add("/nr:false");
         startInfo.ArgumentList.Add($"/p:Configuration={configuration}");
-        startInfo.ArgumentList.Add($"/p:OutputPath={Path.TrimEndingDirectorySeparator(outputPath)}{Path.DirectorySeparatorChar}");
+        startInfo.ArgumentList.Add(
+            $"/p:OutputPath={Path.TrimEndingDirectorySeparator(outputPath)}{Path.DirectorySeparatorChar}"
+        );
         startInfo.ArgumentList.Add("/p:UseTiaPortalReferenceStubs=true");
         startInfo.ArgumentList.Add("/v:minimal");
 
@@ -536,9 +599,13 @@ public class DoctorPackageVerificationScriptTests
         var projectPath = Path.Combine(
             RepositoryFiles.Root,
             "TiaMcpServer.OpennessWorker",
-            "TiaMcpServer.OpennessWorker.csproj");
+            "TiaMcpServer.OpennessWorker.csproj"
+        );
         var configuration = new DirectoryInfo(AppContext.BaseDirectory).Parent?.Name;
-        Assert.False(string.IsNullOrEmpty(configuration), "Test build configuration could not be determined.");
+        Assert.False(
+            string.IsNullOrEmpty(configuration),
+            "Test build configuration could not be determined."
+        );
 
         var startInfo = CreateDotnetStartInfo();
         startInfo.ArgumentList.Add("build");
@@ -547,7 +614,9 @@ public class DoctorPackageVerificationScriptTests
         startInfo.ArgumentList.Add("--disable-build-servers");
         startInfo.ArgumentList.Add("-m:1");
         startInfo.ArgumentList.Add($"/p:Configuration={configuration}");
-        startInfo.ArgumentList.Add($"/p:OutputPath={Path.TrimEndingDirectorySeparator(outputPath)}{Path.DirectorySeparatorChar}");
+        startInfo.ArgumentList.Add(
+            $"/p:OutputPath={Path.TrimEndingDirectorySeparator(outputPath)}{Path.DirectorySeparatorChar}"
+        );
         startInfo.ArgumentList.Add("/p:UseTiaPortalReferenceStubs=true");
         startInfo.ArgumentList.Add("/v:minimal");
         return RunProcess(startInfo, 60_000, "Isolated worker build");
@@ -557,7 +626,10 @@ public class DoctorPackageVerificationScriptTests
     {
         var projectPath = Path.Combine(RepositoryFiles.Root, "TiaMcpServer", "TiaMcpServer.csproj");
         var configuration = new DirectoryInfo(AppContext.BaseDirectory).Parent?.Name;
-        Assert.False(string.IsNullOrEmpty(configuration), "Test build configuration could not be determined.");
+        Assert.False(
+            string.IsNullOrEmpty(configuration),
+            "Test build configuration could not be determined."
+        );
 
         var startInfo = CreateDotnetStartInfo(workingDirectory);
         startInfo.ArgumentList.Add("build");
@@ -566,7 +638,9 @@ public class DoctorPackageVerificationScriptTests
         startInfo.ArgumentList.Add("--disable-build-servers");
         startInfo.ArgumentList.Add("-m:1");
         startInfo.ArgumentList.Add($"/p:Configuration={configuration}");
-        startInfo.ArgumentList.Add($"/p:OutputPath={Path.TrimEndingDirectorySeparator(outputPath)}{Path.DirectorySeparatorChar}");
+        startInfo.ArgumentList.Add(
+            $"/p:OutputPath={Path.TrimEndingDirectorySeparator(outputPath)}{Path.DirectorySeparatorChar}"
+        );
         startInfo.ArgumentList.Add("/p:UseTiaPortalReferenceStubs=true");
         startInfo.ArgumentList.Add("/v:minimal");
         return RunProcess(startInfo, 60_000, "Isolated build");
@@ -577,7 +651,8 @@ public class DoctorPackageVerificationScriptTests
         var workerProjectPath = Path.Combine(
             RepositoryFiles.Root,
             "TiaMcpServer.OpennessWorker",
-            "TiaMcpServer.OpennessWorker.csproj");
+            "TiaMcpServer.OpennessWorker.csproj"
+        );
         var startInfo = CreateDotnetStartInfo(workingDirectory);
         startInfo.ArgumentList.Add("restore");
         startInfo.ArgumentList.Add(workerProjectPath);
@@ -594,11 +669,15 @@ public class DoctorPackageVerificationScriptTests
         string outputPath,
         string packageOutput,
         bool noBuild,
-        string? workingDirectory = null)
+        string? workingDirectory = null
+    )
     {
         var projectPath = Path.Combine(RepositoryFiles.Root, "TiaMcpServer", "TiaMcpServer.csproj");
         var configuration = new DirectoryInfo(AppContext.BaseDirectory).Parent?.Name;
-        Assert.False(string.IsNullOrEmpty(configuration), "Test build configuration could not be determined.");
+        Assert.False(
+            string.IsNullOrEmpty(configuration),
+            "Test build configuration could not be determined."
+        );
 
         var startInfo = CreateDotnetStartInfo(workingDirectory);
         startInfo.ArgumentList.Add("pack");
@@ -614,7 +693,9 @@ public class DoctorPackageVerificationScriptTests
         startInfo.ArgumentList.Add("-o");
         startInfo.ArgumentList.Add(packageOutput);
         startInfo.ArgumentList.Add($"/p:Configuration={configuration}");
-        startInfo.ArgumentList.Add($"/p:OutputPath={Path.TrimEndingDirectorySeparator(outputPath)}{Path.DirectorySeparatorChar}");
+        startInfo.ArgumentList.Add(
+            $"/p:OutputPath={Path.TrimEndingDirectorySeparator(outputPath)}{Path.DirectorySeparatorChar}"
+        );
         startInfo.ArgumentList.Add("/p:Version=3.0.0");
         startInfo.ArgumentList.Add("/p:PackageVersion=3.0.0");
         startInfo.ArgumentList.Add("/p:InformationalVersion=3.0.0");
@@ -638,10 +719,11 @@ public class DoctorPackageVerificationScriptTests
         var result = RunProcess(startInfo, 10_000, "Installed SDK probe");
         Assert.True(
             result.ExitCode == 0,
-            $"Installed SDK probe failed.{Environment.NewLine}{result.StandardOutput}{Environment.NewLine}{result.StandardError}");
+            $"Installed SDK probe failed.{Environment.NewLine}{result.StandardOutput}{Environment.NewLine}{result.StandardError}"
+        );
 
-        var installedSdk10 = result.StandardOutput
-            .Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)
+        var installedSdk10 = result
+            .StandardOutput.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)
             .Select(line => line.Split(' ', 2)[0])
             .Select(value => Version.TryParse(value, out var version) ? version : null)
             .Where(version => version?.Major == 10)
@@ -656,15 +738,22 @@ public class DoctorPackageVerificationScriptTests
             RepositoryFiles.Root,
             "TiaMcpServer.OpennessWorker",
             "obj",
-            "project.assets.json");
+            "project.assets.json"
+        );
         using var document = JsonDocument.Parse(File.ReadAllText(assetsPath));
-        var packageFolder = document.RootElement
-            .GetProperty("packageFolders")
+        var packageFolder = document
+            .RootElement.GetProperty("packageFolders")
             .EnumerateObject()
             .Select(property => property.Name)
             .FirstOrDefault();
-        Assert.False(string.IsNullOrEmpty(packageFolder), $"No package folder found in {assetsPath}.");
-        Assert.True(Directory.Exists(packageFolder), $"NuGet package folder does not exist: {packageFolder}");
+        Assert.False(
+            string.IsNullOrEmpty(packageFolder),
+            $"No package folder found in {assetsPath}."
+        );
+        Assert.True(
+            Directory.Exists(packageFolder),
+            $"NuGet package folder does not exist: {packageFolder}"
+        );
         return packageFolder;
     }
 
@@ -693,9 +782,14 @@ public class DoctorPackageVerificationScriptTests
         return startInfo;
     }
 
-    private static ScriptResult RunProcess(ProcessStartInfo startInfo, int timeoutMilliseconds, string operation)
+    private static ScriptResult RunProcess(
+        ProcessStartInfo startInfo,
+        int timeoutMilliseconds,
+        string operation
+    )
     {
-        using var process = Process.Start(startInfo)
+        using var process =
+            Process.Start(startInfo)
             ?? throw new InvalidOperationException($"Failed to start {operation} process.");
         var standardOutput = process.StandardOutput.ReadToEndAsync();
         var standardError = process.StandardError.ReadToEndAsync();
@@ -708,33 +802,50 @@ public class DoctorPackageVerificationScriptTests
 
             if (!process.WaitForExit(5_000))
             {
-                throw new TimeoutException($"{operation} did not terminate after its process tree was killed.");
+                throw new TimeoutException(
+                    $"{operation} did not terminate after its process tree was killed."
+                );
             }
 
             WaitForRedirectedStreams(standardOutput, standardError, operation);
-            throw new TimeoutException($"{operation} did not exit within {timeoutMilliseconds} milliseconds.");
+            throw new TimeoutException(
+                $"{operation} did not exit within {timeoutMilliseconds} milliseconds."
+            );
         }
 
         WaitForRedirectedStreams(standardOutput, standardError, operation);
         return new ScriptResult(
             process.ExitCode,
             standardOutput.GetAwaiter().GetResult(),
-            standardError.GetAwaiter().GetResult());
+            standardError.GetAwaiter().GetResult()
+        );
     }
 
-    private static void WaitForRedirectedStreams(Task<string> standardOutput, Task<string> standardError, string operation)
+    private static void WaitForRedirectedStreams(
+        Task<string> standardOutput,
+        Task<string> standardError,
+        string operation
+    )
     {
         if (!Task.WaitAll(new Task[] { standardOutput, standardError }, 5_000))
         {
-            throw new TimeoutException($"{operation} output streams did not close within 5 seconds.");
+            throw new TimeoutException(
+                $"{operation} output streams did not close within 5 seconds."
+            );
         }
     }
 
     private static string[] EnumerateAuthoritativeWorkerFiles(string workerOutput)
     {
-        return Directory.EnumerateFiles(workerOutput, "*", SearchOption.AllDirectories)
-            .Where(path => !Path.GetFileName(path).StartsWith("Siemens.Engineering", StringComparison.OrdinalIgnoreCase))
-            .Where(path => !path.EndsWith(".runtimeconfig.json", StringComparison.OrdinalIgnoreCase))
+        return Directory
+            .EnumerateFiles(workerOutput, "*", SearchOption.AllDirectories)
+            .Where(path =>
+                !Path.GetFileName(path)
+                    .StartsWith("Siemens.Engineering", StringComparison.OrdinalIgnoreCase)
+            )
+            .Where(path =>
+                !path.EndsWith(".runtimeconfig.json", StringComparison.OrdinalIgnoreCase)
+            )
             .Select(path => Path.GetRelativePath(workerOutput, path))
             .OrderBy(path => path, StringComparer.OrdinalIgnoreCase)
             .ToArray();
@@ -748,7 +859,8 @@ public class DoctorPackageVerificationScriptTests
             "4.6.2",
             "lib",
             "net47",
-            "System.ValueTuple.dll");
+            "System.ValueTuple.dll"
+        );
         Assert.True(File.Exists(path), $"System.ValueTuple package asset was not found: {path}");
         return path;
     }
@@ -767,7 +879,8 @@ public class DoctorPackageVerificationScriptTests
 
     private static string[] EnumerateRelativeFiles(string directory)
     {
-        return Directory.EnumerateFiles(directory, "*", SearchOption.AllDirectories)
+        return Directory
+            .EnumerateFiles(directory, "*", SearchOption.AllDirectories)
             .Select(path => Path.GetRelativePath(directory, path))
             .OrderBy(path => path, StringComparer.OrdinalIgnoreCase)
             .ToArray();
@@ -777,8 +890,8 @@ public class DoctorPackageVerificationScriptTests
     {
         const string prefix = "tools/net10.0/any/openness-worker/";
         using var archive = ZipFile.OpenRead(packagePath);
-        return archive.Entries
-            .Where(entry => entry.FullName.StartsWith(prefix, StringComparison.Ordinal))
+        return archive
+            .Entries.Where(entry => entry.FullName.StartsWith(prefix, StringComparison.Ordinal))
             .Select(entry => entry.FullName[prefix.Length..])
             .Where(path => path.Length > 0)
             .OrderBy(path => path, StringComparer.OrdinalIgnoreCase)

@@ -9,64 +9,124 @@ public sealed class TiaPortalSessionBindingGuidanceSourceTests
     public void GuidanceStrings_NameBindProject()
     {
         // Source guard for user guidance, alongside source-linked session behavior tests.
-        var repositoryRoot = RepositoryFiles.Root;
-        var source = File.ReadAllText(Path.Combine(repositoryRoot,
-            "TiaMcpServer.OpennessWorker", "Openness", "Project", "TiaPortalSession.cs"));
-        var methodStart = source.IndexOf("public void ValidateExpectedSessionIdentity(", StringComparison.Ordinal);
+        var source = SourcePins.Read(
+            "TiaMcpServer.OpennessWorker",
+            "Openness",
+            "Project",
+            "TiaPortalSession.cs"
+        );
+        var methodStart = SourcePins.IndexOf(
+            source,
+            "public void ValidateExpectedSessionIdentity("
+        );
         Assert.True(methodStart >= 0, "ValidateExpectedSessionIdentity method was not found.");
-        var missingIdentityEnd = source.IndexOf("var current =", methodStart, StringComparison.Ordinal);
+        var missingIdentityEnd = SourcePins.IndexOf(source, "var current =", methodStart);
         Assert.True(missingIdentityEnd > methodStart, "Missing-identity branch was not found.");
         var guidance = source.Substring(methodStart, missingIdentityEnd - methodStart);
 
-        Assert.Contains("verified project binding", guidance, StringComparison.Ordinal);
-        Assert.Contains("bind_project", guidance, StringComparison.Ordinal);
-        Assert.Contains("open_project", guidance, StringComparison.Ordinal);
-        Assert.True(guidance.IndexOf("bind_project", StringComparison.Ordinal)
-            < guidance.IndexOf("open_project", StringComparison.Ordinal));
-        Assert.Contains("create_project", guidance, StringComparison.Ordinal);
-        Assert.Contains("--project", guidance, StringComparison.Ordinal);
-        Assert.DoesNotContain("get_project_status", guidance, StringComparison.Ordinal);
+        SourcePins.Contains("verified project binding", guidance);
+        SourcePins.Contains("bind_project", guidance);
+        SourcePins.Contains("open_project", guidance);
+        Assert.True(
+            SourcePins.IndexOf(guidance, "bind_project")
+                < SourcePins.IndexOf(guidance, "open_project")
+        );
+        SourcePins.Contains("create_project", guidance);
+        SourcePins.Contains("--project", guidance);
+        SourcePins.DoesNotContain("get_project_status", guidance);
 
-        foreach (var relativePath in new[] { "TiaMcpServer.OpennessWorker/Openness/Project/ProjectOpenGate.cs", "TiaMcpServer.FakeWorker/Program.cs" })
+        foreach (
+            var relativePath in new[]
+            {
+                "TiaMcpServer.OpennessWorker/Openness/Project/ProjectOpenGate.cs",
+                "TiaMcpServer.FakeWorker/Program.cs",
+            }
+        )
         {
-            var workerSource = File.ReadAllText(Path.Combine(repositoryRoot, relativePath));
-            Assert.Contains("ProjectOpenPolicy.NoProjectOpenMessage(", workerSource, StringComparison.Ordinal);
-            Assert.DoesNotContain("No project is open in TIA Portal. Open the intended project manually and retry.", workerSource);
-            Assert.DoesNotContain("Provide a projectPath argument or open a project in TIA Portal.", workerSource);
+            var workerSource = SourcePins.Read(relativePath);
+            SourcePins.Contains("ProjectOpenPolicy.NoProjectOpenMessage(", workerSource);
+            SourcePins.DoesNotContain(
+                "No project is open in TIA Portal. Open the intended project manually and retry.",
+                workerSource
+            );
+            SourcePins.DoesNotContain(
+                "Provide a projectPath argument or open a project in TIA Portal.",
+                workerSource
+            );
         }
 
-        var lifecycle = File.ReadAllText(Path.Combine(repositoryRoot,
-            "TiaMcpServer.OpennessWorker", "Openness", "Project", "ProjectLifecycleService.cs"));
-        Assert.DoesNotContain("Provide a projectPath argument or open a project in TIA Portal.", lifecycle);
-        Assert.Contains("session.RequireStandaloneOwner().Project", lifecycle);
-        Assert.Contains("ProjectOpenPolicy.NoProjectOpenMessage(", source, StringComparison.Ordinal);
-        Assert.Contains("internal McpAccessMode AccessMode { get; }", source);
-        Assert.Contains("AccessMode = WorkerOperationAuthorization.ParseAccessMode(Environment.GetCommandLineArgs());", source);
-        Assert.Contains("WorkerOperationAuthorization.AllowsTiaConfirmations(AccessMode)", source);
-        Assert.Equal(1, RepositoryFiles.CountOccurrences(source, "WorkerOperationAuthorization.ParseAccessMode("));
-        var ownerStart = source.IndexOf("internal StandaloneProjectOwner RequireStandaloneOwner()", StringComparison.Ordinal);
-        var ownerEnd = source.IndexOf("public TiaPortal? TiaPortal", ownerStart, StringComparison.Ordinal);
+        var lifecycle = SourcePins.Read(
+            "TiaMcpServer.OpennessWorker",
+            "Openness",
+            "Project",
+            "ProjectLifecycleService.cs"
+        );
+        SourcePins.DoesNotContain(
+            "Provide a projectPath argument or open a project in TIA Portal.",
+            lifecycle
+        );
+        SourcePins.Contains("session.RequireStandaloneOwner().Project", lifecycle);
+        SourcePins.Contains("ProjectOpenPolicy.NoProjectOpenMessage(", source);
+        SourcePins.Contains("internal McpAccessMode AccessMode { get; }", source);
+        SourcePins.Contains(
+            "AccessMode = WorkerOperationAuthorization.ParseAccessMode(Environment.GetCommandLineArgs());",
+            source
+        );
+        SourcePins.Contains(
+            "WorkerOperationAuthorization.AllowsTiaConfirmations(AccessMode)",
+            source
+        );
+        Assert.Equal(1, SourcePins.Count(source, "WorkerOperationAuthorization.ParseAccessMode("));
+        var ownerStart = SourcePins.IndexOf(
+            source,
+            "internal StandaloneProjectOwner RequireStandaloneOwner()"
+        );
+        var ownerEnd = SourcePins.IndexOf(source, "public TiaPortal? TiaPortal", ownerStart);
         Assert.True(ownerStart >= 0 && ownerEnd > ownerStart);
         var owner = source.Substring(ownerStart, ownerEnd - ownerStart);
-        Assert.Contains("throw new InvalidOperationException(ProjectOpenPolicy.NoProjectOpenMessage(AccessMode))", owner);
-        Assert.DoesNotContain("McpAccessMode.ReadWrite", owner);
+        SourcePins.Contains(
+            "throw new InvalidOperationException(ProjectOpenPolicy.NoProjectOpenMessage(AccessMode))",
+            owner
+        );
+        SourcePins.DoesNotContain("McpAccessMode.ReadWrite", owner);
 
-        var clientSource = File.ReadAllText(Path.Combine(repositoryRoot, "TiaMcpServer", "Worker", "OpennessWorkerClient.Binding.cs"));
-        var refusalStart = clientSource.IndexOf("An invalidated source can be re-grounded", StringComparison.Ordinal);
+        var clientSource = SourcePins.Read(
+            "TiaMcpServer",
+            "Worker",
+            "OpennessWorkerClient.Binding.cs"
+        );
+        var refusalStart = SourcePins.IndexOf(
+            clientSource,
+            "An invalidated source can be re-grounded"
+        );
         Assert.True(refusalStart >= 0);
-        var refusalEnd = clientSource.IndexOf("));", refusalStart, StringComparison.Ordinal);
+        var refusalEnd = SourcePins.IndexOf(clientSource, "));", refusalStart);
         Assert.True(refusalEnd > refusalStart);
         var refusal = clientSource.Substring(refusalStart, refusalEnd - refusalStart);
-        Assert.Contains("bind_project", refusal);
-        Assert.True(refusal.IndexOf("bind_project", StringComparison.Ordinal)
-            < refusal.IndexOf("open_project", StringComparison.Ordinal));
+        SourcePins.Contains("bind_project", refusal);
+        Assert.True(
+            SourcePins.IndexOf(refusal, "bind_project")
+                < SourcePins.IndexOf(refusal, "open_project")
+        );
 
-        var gateCommentStart = clientSource.IndexOf("Fail-closed gate for every project-scoped call, read or write.", StringComparison.Ordinal);
-        var gateCommentEnd = clientSource.IndexOf("public async Task<WorkerCallResult> RequireVerifiedBindingAsync()", gateCommentStart, StringComparison.Ordinal);
+        var gateCommentStart = SourcePins.IndexOf(
+            clientSource,
+            "Fail-closed gate for every project-scoped call, read or write."
+        );
+        var gateCommentEnd = SourcePins.IndexOf(
+            clientSource,
+            "public async Task<WorkerCallResult> RequireVerifiedBindingAsync()",
+            gateCommentStart
+        );
         Assert.True(gateCommentStart >= 0 && gateCommentEnd > gateCommentStart);
-        var gateComment = clientSource.Substring(gateCommentStart, gateCommentEnd - gateCommentStart);
-        Assert.Contains("bind_project", gateComment);
-        Assert.True(gateComment.IndexOf("bind_project", StringComparison.Ordinal)
-            < gateComment.IndexOf("open_project", StringComparison.Ordinal));
+        var gateComment = clientSource.Substring(
+            gateCommentStart,
+            gateCommentEnd - gateCommentStart
+        );
+        SourcePins.Contains("bind_project", gateComment);
+        Assert.True(
+            SourcePins.IndexOf(gateComment, "bind_project")
+                < SourcePins.IndexOf(gateComment, "open_project")
+        );
     }
 }

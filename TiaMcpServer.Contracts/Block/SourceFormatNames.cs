@@ -22,7 +22,12 @@ public static class SourceFormatNames
 
     public static readonly IReadOnlyList<string> Allowed = new[] { Source, Xml };
 
-    public static bool TryNormalize(string? value, string fallback, out string normalized, out string? error)
+    public static bool TryNormalize(
+        string? value,
+        string fallback,
+        out string normalized,
+        out string? error
+    )
     {
         if (string.IsNullOrWhiteSpace(value))
         {

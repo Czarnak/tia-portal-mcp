@@ -26,7 +26,10 @@ public class StartupProjectPathTests
     [InlineData(@"C:\Projects\Line")]
     public void Validate_RejectsRelativeOrUnsupportedPath(string? path)
     {
-        Assert.Equal("must be an absolute .ap21 or .amc21 engineering path.", ConfiguredProjectPath.Validate(path));
+        Assert.Equal(
+            "must be an absolute .ap21 or .amc21 engineering path.",
+            ConfiguredProjectPath.Validate(path)
+        );
     }
 
     [Theory]
@@ -38,8 +41,11 @@ public class StartupProjectPathTests
         var result = await StartupProcess.RunAsync(null, args);
 
         Assert.Equal(1, result.ExitCode);
-        Assert.StartsWith("Error: --project must be an absolute .ap21 or .amc21 engineering path.",
-            result.StandardError, StringComparison.Ordinal);
+        Assert.StartsWith(
+            "Error: --project must be an absolute .ap21 or .amc21 engineering path.",
+            result.StandardError,
+            StringComparison.Ordinal
+        );
         Assert.Empty(result.StandardOutput);
     }
 
@@ -48,14 +54,16 @@ public class StartupProjectPathTests
     [InlineData(@"C:\Projects\Line.zap21")]
     public async Task StartupRejectsInvalidProjectEnvironment(string value)
     {
-        var result = await StartupProcess.RunAsync(new Dictionary<string, string>
-        {
-            [ConfiguredProjectPath.EnvVar] = value
-        });
+        var result = await StartupProcess.RunAsync(
+            new Dictionary<string, string> { [ConfiguredProjectPath.EnvVar] = value }
+        );
 
         Assert.Equal(1, result.ExitCode);
-        Assert.StartsWith($"Error: {ConfiguredProjectPath.EnvVar} must be an absolute .ap21 or .amc21 engineering path.",
-            result.StandardError, StringComparison.Ordinal);
+        Assert.StartsWith(
+            $"Error: {ConfiguredProjectPath.EnvVar} must be an absolute .ap21 or .amc21 engineering path.",
+            result.StandardError,
+            StringComparison.Ordinal
+        );
         Assert.Empty(result.StandardOutput);
     }
 
@@ -75,10 +83,9 @@ public class StartupProjectPathTests
     [InlineData("   ")]
     public async Task StartupAcceptsAbsoluteOrBlankProjectEnvironment(string value)
     {
-        var result = await StartupProcess.RunAsync(new Dictionary<string, string>
-        {
-            [ConfiguredProjectPath.EnvVar] = value
-        });
+        var result = await StartupProcess.RunAsync(
+            new Dictionary<string, string> { [ConfiguredProjectPath.EnvVar] = value }
+        );
 
         Assert.Equal(0, result.ExitCode);
         Assert.DoesNotContain("Error:", result.StandardError, StringComparison.Ordinal);

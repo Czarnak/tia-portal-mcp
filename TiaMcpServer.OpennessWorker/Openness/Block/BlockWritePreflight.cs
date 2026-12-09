@@ -38,7 +38,8 @@ internal static class BlockWritePreflight
     public static BlockUpdatePreflight PrepareUpdate(
         string blockPath,
         string documentName,
-        string rawContent)
+        string rawContent
+    )
     {
         var address = ParseAddress(blockPath);
         var bundle = BlockImportBundleParser.Parse(documentName, rawContent);
@@ -48,7 +49,8 @@ internal static class BlockWritePreflight
     public static BlockCreatePreflight PrepareCreate(
         string blockPath,
         string blockType,
-        string? language)
+        string? language
+    )
     {
         if (string.IsNullOrWhiteSpace(blockType))
         {
@@ -56,7 +58,9 @@ internal static class BlockWritePreflight
         }
 
         var normalizedType = blockType.ToUpperInvariant();
-        var normalizedLanguage = (language ?? DefaultLanguageFor(normalizedType)).ToUpperInvariant();
+        var normalizedLanguage = (
+            language ?? DefaultLanguageFor(normalizedType)
+        ).ToUpperInvariant();
         BlockSourceValidator.ValidateTypeLanguage(normalizedType, normalizedLanguage);
 
         var address = ParseAddress(blockPath);

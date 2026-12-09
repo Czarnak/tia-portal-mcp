@@ -12,8 +12,10 @@ internal static class BlockPostconditionVerifier
 
     public static void Verify(BlockPostconditionEvidence evidence, string operation)
     {
-        if (evidence is null) throw new ArgumentNullException(nameof(evidence));
-        if (string.IsNullOrWhiteSpace(operation)) throw new ArgumentException("Operation is required.", nameof(operation));
+        if (evidence is null)
+            throw new ArgumentNullException(nameof(evidence));
+        if (string.IsNullOrWhiteSpace(operation))
+            throw new ArgumentException("Operation is required.", nameof(operation));
 
         if (evidence.CompileSucceeded && evidence.ReExportSucceeded)
         {
@@ -23,16 +25,20 @@ internal static class BlockPostconditionVerifier
         throw new WorkerOperationException(
             WorkerFailureCategories.PostconditionFailed,
             "Block " + operation + " postcondition failed: " + PublicFailureDetail,
-            new[] { UncertainStateWarning });
+            new[] { UncertainStateWarning }
+        );
     }
 
     public static BlockImportOutcomeInfo VerifyImport(
         BlockPostconditionEvidence evidence,
         BlockImportInvocationSnapshot invocation,
-        string temporarySourceState)
+        string temporarySourceState
+    )
     {
-        if (evidence is null) throw new ArgumentNullException(nameof(evidence));
-        if (invocation is null) throw new ArgumentNullException(nameof(invocation));
+        if (evidence is null)
+            throw new ArgumentNullException(nameof(evidence));
+        if (invocation is null)
+            throw new ArgumentNullException(nameof(invocation));
 
         var outcome = CreateImportOutcome(evidence, invocation, temporarySourceState);
         if (!evidence.CompileObservation.SessionAvailable)
@@ -41,19 +47,23 @@ internal static class BlockPostconditionVerifier
                 WorkerFailureCategories.PortalLost,
                 "Block update verification did not complete.",
                 new[] { UncertainStateWarning },
-                outcome);
+                outcome
+            );
         }
 
-        if (outcome.ImportStage == "completed"
+        if (
+            outcome.ImportStage == "completed"
             && outcome.ImportResultState == "success"
             && outcome.FinalReadStage == "succeeded"
-            && outcome.TargetPresent == true)
+            && outcome.TargetPresent == true
+        )
         {
             return outcome;
         }
 
         var warnings = new List<string>(
-            BlockImportDiagnosticSanitizer.SanitizeWarnings(evidence.Warnings));
+            BlockImportDiagnosticSanitizer.SanitizeWarnings(evidence.Warnings)
+        );
         if (!warnings.Contains(UncertainStateWarning))
             warnings.Add(UncertainStateWarning);
 
@@ -61,36 +71,38 @@ internal static class BlockPostconditionVerifier
             WorkerFailureCategories.PostconditionFailed,
             "Block update postcondition failed: " + PublicFailureDetail,
             warnings,
-            outcome);
+            outcome
+        );
     }
 
     internal static BlockImportOutcomeInfo CreateImportOutcome(
         BlockPostconditionEvidence evidence,
         BlockImportInvocationSnapshot invocation,
-        string temporarySourceState)
+        string temporarySourceState
+    )
     {
-        var compile = invocation.ImportStage == "completed"
-            ? evidence.CompileObservation
-            : invocation.ImportStage == "not_started"
-                ? BlockCompileObservation.NotStarted()
-                : BlockCompileObservation.Unavailable(evidence.CompileObservation.Report);
-        var finalReadStage = invocation.ImportStage == "not_started"
-            ? "not_started"
-            : evidence.FinalReadStage;
+        var compile =
+            invocation.ImportStage == "completed" ? evidence.CompileObservation
+            : invocation.ImportStage == "not_started" ? BlockCompileObservation.NotStarted()
+            : BlockCompileObservation.Unavailable(evidence.CompileObservation.Report);
+        var finalReadStage =
+            invocation.ImportStage == "not_started" ? "not_started" : evidence.FinalReadStage;
         var targetPresent = finalReadStage == "not_started" ? null : evidence.TargetPresent;
 
-        return BlockImportOutcomeProjection.Project(new BlockImportOutcomeInfo
-        {
-            ImportStage = invocation.ImportStage,
-            ImportResultState = invocation.ImportResultState,
-            TargetMutationCommitted = invocation.TargetMutationCommitted,
-            CompileStage = compile.Stage,
-            CompileReport = compile.Report,
-            CompileDetailsOmitted = compile.DetailsOmitted,
-            FinalReadStage = finalReadStage,
-            TargetPresent = targetPresent,
-            ContentRelation = "unknown",
-            TemporarySourceState = temporarySourceState
-        });
+        return BlockImportOutcomeProjection.Project(
+            new BlockImportOutcomeInfo
+            {
+                ImportStage = invocation.ImportStage,
+                ImportResultState = invocation.ImportResultState,
+                TargetMutationCommitted = invocation.TargetMutationCommitted,
+                CompileStage = compile.Stage,
+                CompileReport = compile.Report,
+                CompileDetailsOmitted = compile.DetailsOmitted,
+                FinalReadStage = finalReadStage,
+                TargetPresent = targetPresent,
+                ContentRelation = "unknown",
+                TemporarySourceState = temporarySourceState,
+            }
+        );
     }
 }

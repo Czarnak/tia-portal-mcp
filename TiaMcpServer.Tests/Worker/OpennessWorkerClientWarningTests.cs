@@ -15,9 +15,12 @@ public class OpennessWorkerClientWarningTests
     {
         var method = typeof(OpennessWorkerClient).GetMethod(
             "CapWarnings",
-            BindingFlags.NonPublic | BindingFlags.Static)!;
+            BindingFlags.NonPublic | BindingFlags.Static
+        )!;
 
-        var warnings = (IReadOnlyList<string>)method.Invoke(null, new object?[] { new[] { new string('w', 2_000) } })!;
+        var warnings =
+            (IReadOnlyList<string>)
+                method.Invoke(null, new object?[] { new[] { new string('w', 2_000) } })!;
 
         Assert.Single(warnings);
         Assert.True(warnings[0].Length <= 1_000);
@@ -30,7 +33,8 @@ public class OpennessWorkerClientWarningTests
     {
         var method = typeof(OpennessWorkerClient).GetMethod(
             "CapWarnings",
-            BindingFlags.NonPublic | BindingFlags.Static)!;
+            BindingFlags.NonPublic | BindingFlags.Static
+        )!;
         var input = Enumerable.Range(0, 25).Select(i => $"warning {i}").ToArray();
 
         var warnings = (IReadOnlyList<string>)method.Invoke(null, new object?[] { input })!;
@@ -48,15 +52,23 @@ public class OpennessWorkerClientWarningTests
     {
         var appendWarning = typeof(OpennessWorkerClient).GetMethod(
             "AppendWarning",
-            BindingFlags.NonPublic | BindingFlags.Static)!;
+            BindingFlags.NonPublic | BindingFlags.Static
+        )!;
 
         // A degraded read can already carry the full 20-line cap; appending the binding-divergence
         // warning on top must route back through CapWarnings so the surfaced list still honors the
         // 20-line cap rather than growing to 21 raw lines with no truncation marker.
         var existing = Enumerable.Range(0, 20).Select(i => $"worker warning {i}").ToArray();
-        var result = (IReadOnlyList<string>)appendWarning.Invoke(
-            null,
-            new object?[] { (IReadOnlyList<string>)existing, "session/worker project divergence" })!;
+        var result =
+            (IReadOnlyList<string>)
+                appendWarning.Invoke(
+                    null,
+                    new object?[]
+                    {
+                        (IReadOnlyList<string>)existing,
+                        "session/worker project divergence",
+                    }
+                )!;
 
         Assert.Equal(21, result.Count);
         Assert.Contains("more worker warnings truncated", result[^1]);
@@ -77,7 +89,10 @@ public class OpennessWorkerClientWarningTests
 
         Assert.False(result.Success);
         Assert.Equal(WorkerFailureCategories.BindingConflict, result.FailureCategory);
-        Assert.Equal(ProjectBindingSnapshot.ConfiguredUnverifiedState, binding.CaptureSnapshot().State);
+        Assert.Equal(
+            ProjectBindingSnapshot.ConfiguredUnverifiedState,
+            binding.CaptureSnapshot().State
+        );
         Assert.Equal("C:\\bound\\Session.ap21", binding.CaptureSnapshot().ProjectPath);
         Assert.Contains("C:\\bound\\Session.ap21", result.Error);
         Assert.Contains("C:\\actual\\Other.ap21", result.Error);
@@ -90,10 +105,12 @@ public class OpennessWorkerClientWarningTests
         const string divergent = @"C:\actual\Other.ap21";
         var binding = new ProjectSessionBinding(source);
         using var client = new OpennessWorkerClient(binding);
-        using var transport = new ScriptedStatusTransport(client,
+        using var transport = new ScriptedStatusTransport(
+            client,
             ScriptedStatusTransport.Success(source),
             ScriptedStatusTransport.Success(divergent, "worker diagnostic"),
-            ScriptedStatusTransport.Success(source));
+            ScriptedStatusTransport.Success(source)
+        );
         var initial = await client.GetProjectStatusAsync(null);
         Assert.True(initial.Success, initial.Error + transport.Diagnostics);
         Assert.True(binding.IsVerified);
@@ -113,7 +130,10 @@ public class OpennessWorkerClientWarningTests
         Assert.False(blocked.Success);
         Assert.Equal(WorkerFailureCategories.BindingConflict, blocked.FailureCategory);
         Assert.Equal(WorkerDispatchState.NotSent, blocked.DispatchState);
-        Assert.Equal(new[] { "hello", "get_project_status", "get_project_status" }, transport.Requests);
+        Assert.Equal(
+            new[] { "hello", "get_project_status", "get_project_status" },
+            transport.Requests
+        );
 
         Assert.True(binding.Bind(source, forceRebind: true, out var error), error);
         var recovered = await client.GetProjectStatusAsync(null);
@@ -121,6 +141,9 @@ public class OpennessWorkerClientWarningTests
         Assert.Empty(recovered.Warnings);
         Assert.True(binding.IsVerified);
         Assert.Equal(source, binding.CaptureSnapshot().ProjectPath);
-        Assert.Equal(new[] { "hello", "get_project_status", "get_project_status", "get_project_status" }, transport.Requests);
+        Assert.Equal(
+            new[] { "hello", "get_project_status", "get_project_status", "get_project_status" },
+            transport.Requests
+        );
     }
 }

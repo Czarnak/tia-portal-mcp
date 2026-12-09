@@ -17,7 +17,8 @@ internal static class BatchReadTool
         Func<IReadOnlyList<TItem>, McpAccessMode, IReadOnlyList<string>> validateAccessMode,
         Func<TItem, Task<StructuredOperationItem>> execute,
         Func<StructuredOperationItem, string> retryGuidance,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
         where TItem : IOperationBatchItem
     {
         var validation = validateRead(operations);
@@ -29,7 +30,12 @@ internal static class BatchReadTool
         var accessErrors = validateAccessMode(operations!, workerClient.AccessPolicy.Mode);
         if (accessErrors.Count != 0)
         {
-            return Error(toolName, contractVersion, WorkerFailureCategories.AccessDenied, string.Join("\n", accessErrors));
+            return Error(
+                toolName,
+                contractVersion,
+                WorkerFailureCategories.AccessDenied,
+                string.Join("\n", accessErrors)
+            );
         }
 
         var binding = await workerClient.RequireVerifiedBindingAsync().ConfigureAwait(false);
@@ -38,12 +44,16 @@ internal static class BatchReadTool
             return Error(toolName, contractVersion, binding.FailureCategory!, binding.Error!);
         }
 
-        var batch = await StructuredOperationBatchExecutionEngine.ExecuteReadsAsync(
-            operations!, execute, cancellationToken).ConfigureAwait(false);
+        var batch = await StructuredOperationBatchExecutionEngine
+            .ExecuteReadsAsync(operations!, execute, cancellationToken)
+            .ConfigureAwait(false);
         var bounded = ApplyBudget(batch, toolName, contractVersion, retryGuidance);
 
         // A batch that ran is a successful MCP call even when items failed: isError means "could not run".
-        return StructuredToolResult.Create(Compose(toolName, contractVersion, bounded), isError: false);
+        return StructuredToolResult.Create(
+            Compose(toolName, contractVersion, bounded),
+            isError: false
+        );
     }
 
     internal static StructuredOperationBatch ApplyBudget(
@@ -52,18 +62,46 @@ internal static class BatchReadTool
         string contractVersion,
         Func<StructuredOperationItem, string> retryGuidance,
         int? maxItemChars = null,
-        int? maxDocumentChars = null)
-        => StructuredOperationBatchPayloadBudget.Apply(
-            batch, value => Compose(toolName, contractVersion, value),
-            toolName, retryGuidance, maxItemChars, maxDocumentChars);
+        int? maxDocumentChars = null
+    ) =>
+        StructuredOperationBatchPayloadBudget.Apply(
+            batch,
+            value => Compose(toolName, contractVersion, value),
+            toolName,
+            retryGuidance,
+            maxItemChars,
+            maxDocumentChars
+        );
 
-    private static OperationBatchReadResponse Compose(string toolName, string contractVersion, StructuredOperationBatch batch)
-        => new(toolName, contractVersion, batch.IsFullySuccessful,
-            Error: null, Warnings: Array.Empty<string>(), Batch: batch);
+    private static OperationBatchReadResponse Compose(
+        string toolName,
+        string contractVersion,
+        StructuredOperationBatch batch
+    ) =>
+        new(
+            toolName,
+            contractVersion,
+            batch.IsFullySuccessful,
+            Error: null,
+            Warnings: Array.Empty<string>(),
+            Batch: batch
+        );
 
-    internal static CallToolResult Error(string toolName, string contractVersion, string category, string message)
-        => StructuredToolResult.Create(
-            new OperationBatchReadResponse(toolName, contractVersion, false,
-                new OperationBatchReadError(category, message), Warnings: Array.Empty<string>(), Batch: null),
-            isError: true);
+    internal static CallToolResult Error(
+        string toolName,
+        string contractVersion,
+        string category,
+        string message
+    ) =>
+        StructuredToolResult.Create(
+            new OperationBatchReadResponse(
+                toolName,
+                contractVersion,
+                false,
+                new OperationBatchReadError(category, message),
+                Warnings: Array.Empty<string>(),
+                Batch: null
+            ),
+            isError: true
+        );
 }

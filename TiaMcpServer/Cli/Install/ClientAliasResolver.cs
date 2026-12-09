@@ -11,8 +11,10 @@ public static class ClientAliasResolver
 
         var normalized = value.Trim();
 
-        if (string.Equals(normalized, "claude-code", StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(normalized, "claude", StringComparison.OrdinalIgnoreCase))
+        if (
+            string.Equals(normalized, "claude-code", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(normalized, "claude", StringComparison.OrdinalIgnoreCase)
+        )
         {
             return ClientKind.ClaudeCode;
         }
@@ -27,8 +29,10 @@ public static class ClientAliasResolver
             return ClientKind.OpenCode;
         }
 
-        if (string.Equals(normalized, "mimocode", StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(normalized, "mimo", StringComparison.OrdinalIgnoreCase))
+        if (
+            string.Equals(normalized, "mimocode", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(normalized, "mimo", StringComparison.OrdinalIgnoreCase)
+        )
         {
             return ClientKind.MiMoCode;
         }

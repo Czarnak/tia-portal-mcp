@@ -7,8 +7,7 @@ namespace TiaMcpServer.ProjectTree;
 /// </summary>
 internal static class ProjectTreeFlattener
 {
-    internal static IReadOnlyList<ProjectTreeFlatNode> Flatten(
-        IReadOnlyList<ProjectTreeNode> roots)
+    internal static IReadOnlyList<ProjectTreeFlatNode> Flatten(IReadOnlyList<ProjectTreeNode> roots)
     {
         var destination = new List<ProjectTreeFlatNode>();
         foreach (var root in roots)
@@ -22,17 +21,21 @@ internal static class ProjectTreeFlattener
     private static void Append(
         ProjectTreeNode source,
         string? parentNodeId,
-        List<ProjectTreeFlatNode> destination)
+        List<ProjectTreeFlatNode> destination
+    )
     {
         var sequence = destination.Count;
         var nodeId = $"n{sequence}";
-        destination.Add(new ProjectTreeFlatNode(
-            nodeId,
-            parentNodeId,
-            sequence,
-            source.Name,
-            source.NodeType,
-            new Dictionary<string, string>(source.Details ?? new Dictionary<string, string>())));
+        destination.Add(
+            new ProjectTreeFlatNode(
+                nodeId,
+                parentNodeId,
+                sequence,
+                source.Name,
+                source.NodeType,
+                new Dictionary<string, string>(source.Details ?? new Dictionary<string, string>())
+            )
+        );
 
         foreach (var child in source.Children ?? Enumerable.Empty<ProjectTreeNode>())
         {

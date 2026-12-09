@@ -1,9 +1,9 @@
 using System.Text.Json.Serialization;
-using TiaMcpServer.OperationBatches;
 using TiaMcpServer.Contracts.Block;
 using TiaMcpServer.Contracts.CrossReferences;
 using TiaMcpServer.Contracts.Multiuser;
 using TiaMcpServer.Contracts.Project;
+using TiaMcpServer.OperationBatches;
 
 namespace TiaMcpServer.Tools;
 
@@ -11,14 +11,17 @@ public sealed record StandaloneToolOutcome<TPayload>(
     string Status,
     TPayload? Value,
     StructuredOperationFailure? Failure,
-    StructuredOperationOmission? Omission) where TPayload : class;
+    StructuredOperationOmission? Omission
+)
+    where TPayload : class;
 
 public sealed record GetProjectStatusResponse(
     string ContractVersion,
     bool Success,
     StructuredOperationFailure? Error,
     IReadOnlyList<string> Warnings,
-    StandaloneToolOutcome<ProjectStatusInfo>? Result)
+    StandaloneToolOutcome<ProjectStatusInfo>? Result
+)
 {
     public string Tool => "get_project_status";
 }
@@ -28,7 +31,8 @@ public sealed record CompileCheckResponse(
     bool Success,
     StructuredOperationFailure? Error,
     IReadOnlyList<string> Warnings,
-    StandaloneToolOutcome<CompileCheckReport>? Result)
+    StandaloneToolOutcome<CompileCheckReport>? Result
+)
 {
     public string Tool => "compile_check";
 }
@@ -38,7 +42,8 @@ public sealed record ReadCrossReferencesResponse(
     bool Success,
     StructuredOperationFailure? Error,
     IReadOnlyList<string> Warnings,
-    StandaloneToolOutcome<CrossReferenceReport>? Result)
+    StandaloneToolOutcome<CrossReferenceReport>? Result
+)
 {
     public string Tool => "read_cross_references";
 }
@@ -48,7 +53,8 @@ public sealed record BindProjectResponse(
     bool Success,
     StructuredOperationFailure? Error,
     IReadOnlyList<string> Warnings,
-    StandaloneToolOutcome<ProjectBindingResult>? Result)
+    StandaloneToolOutcome<ProjectBindingResult>? Result
+)
 {
     public string Tool => "bind_project";
 }
@@ -59,7 +65,9 @@ public sealed record ProjectBindingResult(
     ProjectBindingInfo PreviousBinding,
     ProjectStatusInfo? Project,
     IReadOnlyList<PortalProcessInfo> Portals,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ProjectBindingInspectionInfo? Inspection = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        ProjectBindingInspectionInfo? Inspection = null
+);
 
 public sealed record ProjectBindingInspectionInfo(
     string Action,
@@ -68,12 +76,20 @@ public sealed record ProjectBindingInspectionInfo(
     MultiuserServerGroupsInfo? ServerGroups,
     MultiuserServerProjectsInfo? ServerProjects,
     MultiuserLocalSessionsInfo? LocalSessions,
-    MultiuserLockStateInfo? LockState);
+    MultiuserLockStateInfo? LockState
+);
 
 public sealed record ProjectBindingInfo(
     string State,
     string? ProjectPath,
     int? PortalProcessId,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ProjectContextInfo? Context = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        ProjectContextInfo? Context = null
+);
 
-public sealed record PortalProcessInfo(int ProcessId, string? ProjectPath, bool HasUserInterface, bool IsBound);
+public sealed record PortalProcessInfo(
+    int ProcessId,
+    string? ProjectPath,
+    bool HasUserInterface,
+    bool IsBound
+);

@@ -9,7 +9,8 @@ public static class NetworkModeledAttributeAdapters
     public static bool TryCreateReader(
         ResolvedNetworkObject resolved,
         string adapterKey,
-        out Func<object?>? reader)
+        out Func<object?>? reader
+    )
     {
         switch (adapterKey)
         {
@@ -31,10 +32,12 @@ public static class NetworkModeledAttributeAdapters
             case "deviceItem.TypeIdentifier" when resolved.Value is DeviceItem item:
                 reader = () => item.TypeIdentifier;
                 return true;
-            case "networkInterface.InterfaceOperatingMode" when resolved.Value is NetworkInterface networkInterface:
+            case "networkInterface.InterfaceOperatingMode"
+                when resolved.Value is NetworkInterface networkInterface:
                 reader = () => networkInterface.InterfaceOperatingMode;
                 return true;
-            case "networkInterface.InterfaceType" when resolved.Value is NetworkInterface networkInterface:
+            case "networkInterface.InterfaceType"
+                when resolved.Value is NetworkInterface networkInterface:
                 reader = () => networkInterface.InterfaceType;
                 return true;
             case "node.Name" when resolved.Value is Node node:

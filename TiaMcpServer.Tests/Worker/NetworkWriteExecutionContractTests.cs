@@ -13,7 +13,12 @@ public sealed class NetworkWriteExecutionContractTests
     [InlineData("Station", "raw#1", "PN", 3, "type")]
     [InlineData("station", "raw#1", "PN", 3, "type")]
     public void QualifiedConfiguration_MatchingIdentityPreservesCanonicalTargetAndNativeFailure(
-        string name, string id, string segment, int position, string type)
+        string name,
+        string id,
+        string segment,
+        int position,
+        string type
+    )
     {
         var original = FailureWithNode(name, id, segment, position, type);
         var normalized = NetworkWriteExecutionContract.Normalize(ConfigureOperation(), original);
@@ -30,7 +35,12 @@ public sealed class NetworkWriteExecutionContractTests
     [InlineData("Station", "raw#1", "PN", 3, "TYPE")]
     [InlineData("Station", "raw#1", "PN", 3, null)]
     public void QualifiedConfiguration_ContradictoryFailureTargetIsRejectedWithoutPublishingItsEvidence(
-        string name, string id, string segment, int position, string? type)
+        string name,
+        string id,
+        string segment,
+        int position,
+        string? type
+    )
     {
         var original = FailureWithNode(name, id, segment, position, type);
         var normalized = NetworkWriteExecutionContract.Normalize(ConfigureOperation(), original);
@@ -45,18 +55,30 @@ public sealed class NetworkWriteExecutionContractTests
     public void FailedSubnetMutation_RequiresTheOrdinalRequestedId()
     {
         var operation = new NetworkOperationRequest
-            { Operation = "delete_subnet", Target = new() { Kind = NetworkObjectKinds.Subnet, SubnetId = "sub#1" } };
-        var result = WorkerCallResult.Fail(WorkerFailureCategories.EngineeringRejected, "Native refusal") with
+        {
+            Operation = "delete_subnet",
+            Target = new() { Kind = NetworkObjectKinds.Subnet, SubnetId = "sub#1" },
+        };
+        var result = WorkerCallResult.Fail(
+            WorkerFailureCategories.EngineeringRejected,
+            "Native refusal"
+        ) with
         {
             DispatchState = WorkerDispatchState.Sent,
             NetworkWriteExecution = new()
             {
-                Target = new() { Kind = NetworkWriteExecutionTargetInfo.Subnet, SubnetId = "SUB#1" },
-                MutationState = NetworkWriteExecutionInfo.Possible
-            }
+                Target = new()
+                {
+                    Kind = NetworkWriteExecutionTargetInfo.Subnet,
+                    SubnetId = "SUB#1",
+                },
+                MutationState = NetworkWriteExecutionInfo.Possible,
+            },
         };
-        Assert.Equal(WorkerFailureCategories.ProtocolError,
-            NetworkWriteExecutionContract.Normalize(operation, result).FailureCategory);
+        Assert.Equal(
+            WorkerFailureCategories.ProtocolError,
+            NetworkWriteExecutionContract.Normalize(operation, result).FailureCategory
+        );
 
         result.NetworkWriteExecution!.Target!.SubnetId = "sub#1";
         Assert.Same(result, NetworkWriteExecutionContract.Normalize(operation, result));
@@ -71,7 +93,7 @@ public sealed class NetworkWriteExecutionContractTests
         var result = WorkerCallResult.Ok("{}") with
         {
             DispatchState = WorkerDispatchState.Sent,
-            NetworkWriteExecution = state is null ? null : new() { MutationState = state }
+            NetworkWriteExecution = state is null ? null : new() { MutationState = state },
         };
         var normalized = NetworkWriteExecutionContract.Normalize(ConfigureOperation(), result);
         Assert.False(normalized.Success);
@@ -86,20 +108,34 @@ public sealed class NetworkWriteExecutionContractTests
     [InlineData("different-name")]
     public void CreatedDeviceWithoutObservedName_RequiresTheEstablishedFallback(string scenario)
     {
-        var operation = new NetworkOperationRequest { Operation = "add_network_device", DeviceName = "Requested" };
-        var result = WorkerCallResult.Ok(WorkerJson.SerializePayload(new AddDeviceResultInfo
+        var operation = new NetworkOperationRequest
         {
-            DeviceName = scenario == "different-name" ? "Different" : "Requested",
-            RootItemName = "Module",
-            TypeIdentifier = "catalog",
-            Warnings = scenario == "no-warning" ? new() : new() { "Could not read the created device name." },
-        })) with
+            Operation = "add_network_device",
+            DeviceName = "Requested",
+        };
+        var result = WorkerCallResult.Ok(
+            WorkerJson.SerializePayload(
+                new AddDeviceResultInfo
+                {
+                    DeviceName = scenario == "different-name" ? "Different" : "Requested",
+                    RootItemName = "Module",
+                    TypeIdentifier = "catalog",
+                    Warnings =
+                        scenario == "no-warning"
+                            ? new()
+                            : new() { "Could not read the created device name." },
+                }
+            )
+        ) with
         {
             DispatchState = WorkerDispatchState.Sent,
             NetworkWriteExecution = new()
             {
-                MutationState = scenario == "none" ? NetworkWriteExecutionInfo.None : NetworkWriteExecutionInfo.Possible
-            }
+                MutationState =
+                    scenario == "none"
+                        ? NetworkWriteExecutionInfo.None
+                        : NetworkWriteExecutionInfo.Possible,
+            },
         };
         var normalized = NetworkWriteExecutionContract.Normalize(operation, result);
         Assert.Equal(scenario == "valid", normalized.Success);
@@ -113,15 +149,22 @@ public sealed class NetworkWriteExecutionContractTests
     public void CreatedSubnet_UsesTheReturnedId(string claimedId, bool success)
     {
         var operation = new NetworkOperationRequest { Operation = "create_subnet" };
-        var result = WorkerCallResult.Ok(WorkerJson.SerializePayload(new SubnetLifecycleResultInfo
-            { SubnetId = "S1", Name = "native" })) with
+        var result = WorkerCallResult.Ok(
+            WorkerJson.SerializePayload(
+                new SubnetLifecycleResultInfo { SubnetId = "S1", Name = "native" }
+            )
+        ) with
         {
             DispatchState = WorkerDispatchState.Sent,
             NetworkWriteExecution = new()
             {
                 MutationState = NetworkWriteExecutionInfo.Possible,
-                Target = new() { Kind = NetworkWriteExecutionTargetInfo.Subnet, SubnetId = claimedId }
-            }
+                Target = new()
+                {
+                    Kind = NetworkWriteExecutionTargetInfo.Subnet,
+                    SubnetId = claimedId,
+                },
+            },
         };
         Assert.Equal(success, NetworkWriteExecutionContract.Normalize(operation, result).Success);
     }
@@ -133,18 +176,34 @@ public sealed class NetworkWriteExecutionContractTests
     [InlineData("malformed", true)]
     [InlineData("partial-with-none", true)]
     [InlineData("post-operation", true)]
-    public void MutationProvenance_RequiresIndependentNotSentOrValidNoneEvidence(string scenario, bool mayHaveMutated)
+    public void MutationProvenance_RequiresIndependentNotSentOrValidNoneEvidence(
+        string scenario,
+        bool mayHaveMutated
+    )
     {
-        var result = WorkerCallResult.Fail(WorkerFailureCategories.WorkerOperationFailed, "Unknown") with
+        var result = WorkerCallResult.Fail(
+            WorkerFailureCategories.WorkerOperationFailed,
+            "Unknown"
+        ) with
         {
-            DispatchState = scenario == "not-sent" ? WorkerDispatchState.NotSent : WorkerDispatchState.Unknown,
+            DispatchState =
+                scenario == "not-sent" ? WorkerDispatchState.NotSent : WorkerDispatchState.Unknown,
             IsPostOperationFailure = scenario == "post-operation",
-            NetworkWriteExecution = scenario is "not-sent" or "missing" ? null : new()
-            {
-                MutationState = scenario == "malformed" ? "unknown" : NetworkWriteExecutionInfo.None
-            },
-            ConfigureNetworkDeviceOutcome = scenario != "partial-with-none" ? null
-                : new() { DeviceName = "Station", AppliedSettings = { ["Address"] = "10.0.0.1" } }
+            NetworkWriteExecution = scenario is "not-sent" or "missing"
+                ? null
+                : new()
+                {
+                    MutationState =
+                        scenario == "malformed" ? "unknown" : NetworkWriteExecutionInfo.None,
+                },
+            ConfigureNetworkDeviceOutcome =
+                scenario != "partial-with-none"
+                    ? null
+                    : new()
+                    {
+                        DeviceName = "Station",
+                        AppliedSettings = { ["Address"] = "10.0.0.1" },
+                    },
         };
         var normalized = NetworkWriteExecutionContract.Normalize(ConfigureOperation(), result);
         Assert.Equal(mayHaveMutated, NetworkWriteExecutionContract.MayHaveMutated(normalized));
@@ -152,19 +211,34 @@ public sealed class NetworkWriteExecutionContractTests
             Assert.Equal(WorkerFailureCategories.ProtocolError, normalized.FailureCategory);
     }
 
-    private static NetworkOperationRequest ConfigureOperation() => new()
-    {
-        Operation = "configure_network_device",
-        Target = new()
+    private static NetworkOperationRequest ConfigureOperation() =>
+        new()
         {
-            DeviceName = "STATION",
-            NodeId = "raw#1",
-            InterfacePath = [new() { Name = "PN", PositionNumber = 3, TypeIdentifier = "type" }],
-        },
-    };
+            Operation = "configure_network_device",
+            Target = new()
+            {
+                DeviceName = "STATION",
+                NodeId = "raw#1",
+                InterfacePath =
+                [
+                    new()
+                    {
+                        Name = "PN",
+                        PositionNumber = 3,
+                        TypeIdentifier = "type",
+                    },
+                ],
+            },
+        };
 
-    private static WorkerCallResult FailureWithNode(string name, string id, string segment, int position, string? type)
-        => WorkerCallResult.Fail(WorkerFailureCategories.EngineeringRejected, "PRIVATE_MARKER") with
+    private static WorkerCallResult FailureWithNode(
+        string name,
+        string id,
+        string segment,
+        int position,
+        string? type
+    ) =>
+        WorkerCallResult.Fail(WorkerFailureCategories.EngineeringRejected, "PRIVATE_MARKER") with
         {
             DispatchState = WorkerDispatchState.Sent,
             NetworkWriteExecution = new()
@@ -175,9 +249,21 @@ public sealed class NetworkWriteExecutionContractTests
                     Kind = NetworkWriteExecutionTargetInfo.Node,
                     DeviceName = name,
                     NodeId = id,
-                    InterfacePath = [new() { Name = segment, PositionNumber = position, TypeIdentifier = type }],
+                    InterfacePath =
+                    [
+                        new()
+                        {
+                            Name = segment,
+                            PositionNumber = position,
+                            TypeIdentifier = type,
+                        },
+                    ],
                 },
             },
-            ConfigureNetworkDeviceOutcome = new() { DeviceName = "STATION", AppliedSettings = { ["Address"] = "10.0.0.1" } }
+            ConfigureNetworkDeviceOutcome = new()
+            {
+                DeviceName = "STATION",
+                AppliedSettings = { ["Address"] = "10.0.0.1" },
+            },
         };
 }

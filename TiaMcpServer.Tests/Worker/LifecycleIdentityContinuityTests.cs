@@ -29,21 +29,26 @@ public sealed class LifecycleIdentityContinuityTests
     [InlineData("save-as", "portal")]
     public async Task RebindingLifecycle_DifferentWorkerOrPortalFailsWithoutAdoptingResponse(
         string operation,
-        string mismatch)
+        string mismatch
+    )
     {
         var responseIdentity = Identity(
             workerSessionId: mismatch == "worker" ? "worker-b" : "worker-a",
             generation: 6,
             portalProcessId: mismatch == "portal" ? 4343 : 4242,
-            projectPath: ProjectB);
+            projectPath: ProjectB
+        );
 
         var outcome = await InvokeLifecycleAsync(
             operation,
-            SuccessfulLifecycleResponse(responseIdentity, ProjectB));
+            SuccessfulLifecycleResponse(responseIdentity, ProjectB)
+        );
 
         Assert.False(outcome.Result.Success);
         Assert.NotEqual(ProjectBindingSnapshot.UnboundState, outcome.After.State);
-        Assert.False(string.Equals(ProjectB, outcome.After.ProjectPath, StringComparison.OrdinalIgnoreCase));
+        Assert.False(
+            string.Equals(ProjectB, outcome.After.ProjectPath, StringComparison.OrdinalIgnoreCase)
+        );
         Assert.NotEqual(responseIdentity.WorkerSessionId, outcome.After.WorkerSessionId);
         Assert.NotEqual(responseIdentity.PortalProcessId, outcome.After.PortalProcessId);
     }
@@ -55,7 +60,8 @@ public sealed class LifecycleIdentityContinuityTests
 
         var outcome = await InvokeLifecycleAsync(
             "open-same-path",
-            SuccessfulLifecycleResponse(responseIdentity, ProjectA));
+            SuccessfulLifecycleResponse(responseIdentity, ProjectA)
+        );
 
         Assert.False(outcome.Result.Success);
         Assert.NotEqual(ProjectBindingSnapshot.UnboundState, outcome.After.State);
@@ -70,11 +76,14 @@ public sealed class LifecycleIdentityContinuityTests
 
         var outcome = await InvokeLifecycleAsync(
             "open",
-            SuccessfulLifecycleResponse(responseIdentity, ProjectB));
+            SuccessfulLifecycleResponse(responseIdentity, ProjectB)
+        );
 
         Assert.False(outcome.Result.Success);
         Assert.NotEqual(ProjectBindingSnapshot.UnboundState, outcome.After.State);
-        Assert.False(string.Equals(ProjectB, outcome.After.ProjectPath, StringComparison.OrdinalIgnoreCase));
+        Assert.False(
+            string.Equals(ProjectB, outcome.After.ProjectPath, StringComparison.OrdinalIgnoreCase)
+        );
     }
 
     [Theory]
@@ -82,10 +91,15 @@ public sealed class LifecycleIdentityContinuityTests
     [InlineData("create", "create_project", @"C:\Projects\B-other\B.ap21")]
     [InlineData("save-as", "save_project_as", @"C:\Projects\B-other\B.ap21")]
     public async Task RebindingLifecycle_CoherentWrongDestinationFailsBeforeBindingPublication(
-        string operation, string method, string wrongPath)
+        string operation,
+        string method,
+        string wrongPath
+    )
     {
-        var outcome = await InvokeLifecycleAsync(operation, SuccessfulLifecycleResponse(
-            Identity("worker-a", 6, 4242, wrongPath), wrongPath, method));
+        var outcome = await InvokeLifecycleAsync(
+            operation,
+            SuccessfulLifecycleResponse(Identity("worker-a", 6, 4242, wrongPath), wrongPath, method)
+        );
 
         Assert.False(outcome.Result.Success);
         Assert.Equal(WorkerFailureCategories.ProtocolError, outcome.Result.FailureCategory);
@@ -100,10 +114,19 @@ public sealed class LifecycleIdentityContinuityTests
     [InlineData("create", "create_project", @"C:\Projects\B\B.ap21")]
     [InlineData("save-as", "save_project_as", @"C:\Projects\B\Source.ap21")]
     public async Task RebindingLifecycle_CoherentRequestedDestinationPublishesActualPath(
-        string operation, string method, string actualPath)
+        string operation,
+        string method,
+        string actualPath
+    )
     {
-        var outcome = await InvokeLifecycleAsync(operation, SuccessfulLifecycleResponse(
-            Identity("worker-a", 6, 4242, actualPath), actualPath, method));
+        var outcome = await InvokeLifecycleAsync(
+            operation,
+            SuccessfulLifecycleResponse(
+                Identity("worker-a", 6, 4242, actualPath),
+                actualPath,
+                method
+            )
+        );
 
         Assert.True(outcome.Result.Success, outcome.Result.Error);
         Assert.True(outcome.After.IsVerified);
@@ -115,30 +138,61 @@ public sealed class LifecycleIdentityContinuityTests
     [InlineData("open_project")]
     [InlineData("create_project")]
     [InlineData("save_project_as")]
-    public async Task WrongDestination_IsTypedAppliedFailureWithoutVerificationRead(string operation)
+    public async Task WrongDestination_IsTypedAppliedFailureWithoutVerificationRead(
+        string operation
+    )
     {
         using var fixture = new LifecycleProtocolFixture();
         using var audit = new TempAuditDirectory();
         var binding = new ProjectSessionBinding(null);
         if (operation == "save_project_as")
         {
-            Assert.True(binding.BindVerified(Identity("worker-a", 5, 4242, fixture.SourcePath),
-                forceRebind: false, out var bindError), bindError);
+            Assert.True(
+                binding.BindVerified(
+                    Identity("worker-a", 5, 4242, fixture.SourcePath),
+                    forceRebind: false,
+                    out var bindError
+                ),
+                bindError
+            );
         }
 
         var wrongPath = Path.Combine(fixture.Root, "Other", "Wrong.ap21");
         var identity = Identity("worker-a", 6, 4242, wrongPath);
-        using var client = new OpennessWorkerClient(binding, requestTimeout: TimeSpan.FromSeconds(5),
-            accessPolicy: new OperationAccessPolicy(McpAccessMode.Full));
-        InjectTransport(client, CreateTransport(fixture.Root, SuccessfulLifecycleResponse(identity, wrongPath, operation)));
+        using var client = new OpennessWorkerClient(
+            binding,
+            requestTimeout: TimeSpan.FromSeconds(5),
+            accessPolicy: new OperationAccessPolicy(McpAccessMode.Full)
+        );
+        InjectTransport(
+            client,
+            CreateTransport(
+                fixture.Root,
+                SuccessfulLifecycleResponse(identity, wrongPath, operation)
+            )
+        );
         var execution = LifecycleTestCalls.Execution(client, audit);
 
         var call = operation switch
         {
-            "open_project" => await ProjectWriteTools.OpenProject(client, execution, fixture.DestinationPath),
-            "create_project" => await ProjectWriteTools.CreateProject(client, execution, fixture.Root, "Created"),
-            "save_project_as" => await ProjectWriteTools.SaveProjectAs(client, execution, fixture.Root, "Copy"),
-            _ => throw new ArgumentOutOfRangeException(nameof(operation))
+            "open_project" => await ProjectWriteTools.OpenProject(
+                client,
+                execution,
+                fixture.DestinationPath
+            ),
+            "create_project" => await ProjectWriteTools.CreateProject(
+                client,
+                execution,
+                fixture.Root,
+                "Created"
+            ),
+            "save_project_as" => await ProjectWriteTools.SaveProjectAs(
+                client,
+                execution,
+                fixture.Root,
+                "Copy"
+            ),
+            _ => throw new ArgumentOutOfRangeException(nameof(operation)),
         };
 
         var document = CanonicalToolDocument.Read(call);
@@ -146,10 +200,19 @@ public sealed class LifecycleIdentityContinuityTests
         Assert.False(document.GetProperty("success").GetBoolean());
         LifecycleTestCalls.Phase(document, "applied");
         Assert.Equal(JsonValueKind.Null, document.GetProperty("error").ValueKind);
-        Assert.Equal(WorkerFailureCategories.ProtocolError,
-            document.GetProperty("result").GetProperty("failure").GetProperty("category").GetString());
+        Assert.Equal(
+            WorkerFailureCategories.ProtocolError,
+            document
+                .GetProperty("result")
+                .GetProperty("failure")
+                .GetProperty("category")
+                .GetString()
+        );
         Assert.Equal(JsonValueKind.Null, document.GetProperty("verification").ValueKind);
-        Assert.Equal(new[] { operation }, File.ReadAllLines(Path.Combine(fixture.Root, "methods.log")));
+        Assert.Equal(
+            new[] { operation },
+            File.ReadAllLines(Path.Combine(fixture.Root, "methods.log"))
+        );
         Assert.False(binding.IsVerified);
         Assert.NotEqual(wrongPath, binding.CaptureSnapshot().ProjectPath);
     }
@@ -166,8 +229,11 @@ public sealed class LifecycleIdentityContinuityTests
         var binding = new ProjectSessionBinding(null);
         Assert.True(binding.BindVerified(source, forceRebind: false, out var bindError), bindError);
         var response = SuccessfulLifecycleResponse(returned, changedOwner, "open_project");
-        using var client = new OpennessWorkerClient(binding, requestTimeout: TimeSpan.FromSeconds(5),
-            accessPolicy: new OperationAccessPolicy(McpAccessMode.Full));
+        using var client = new OpennessWorkerClient(
+            binding,
+            requestTimeout: TimeSpan.FromSeconds(5),
+            accessPolicy: new OperationAccessPolicy(McpAccessMode.Full)
+        );
         InjectTransport(client, CreateTransport(fixture.Root, response));
 
         var result = await client.OpenProjectAsync(container, forceRebind: false);
@@ -189,7 +255,9 @@ public sealed class LifecycleIdentityContinuityTests
                 SessionContainerPath = container,
                 OpenedByWorker = true,
                 SessionMode = MultiuserSessionModes.Unknown,
-                Capabilities = ProjectCapabilityCatalog.Describe(ProjectContainerKinds.LocalSession).ToList(),
+                Capabilities = ProjectCapabilityCatalog
+                    .Describe(ProjectContainerKinds.LocalSession)
+                    .ToList(),
             };
             return identity;
         }
@@ -210,17 +278,18 @@ public sealed class LifecycleIdentityContinuityTests
             "generation-not-increased" => Identity("worker-a", 5, 4242, projectPath: null),
             "project-still-present" => Identity("worker-a", 6, 4242, ProjectA),
             "resolved-path-still-present" => Identity("worker-a", 6, 4242, projectPath: null),
-            _ => throw new InvalidOperationException($"Unknown close case '{invalidCase}'.")
+            _ => throw new InvalidOperationException($"Unknown close case '{invalidCase}'."),
         };
         var resolvedPath = invalidCase switch
         {
             "project-still-present" or "resolved-path-still-present" => ProjectA,
-            _ => null
+            _ => null,
         };
 
         var outcome = await InvokeLifecycleAsync(
             "close",
-            SuccessfulLifecycleResponse(identity, resolvedPath));
+            SuccessfulLifecycleResponse(identity, resolvedPath)
+        );
 
         Assert.False(outcome.Result.Success);
         Assert.NotEqual(ProjectBindingSnapshot.UnboundState, outcome.After.State);
@@ -230,11 +299,17 @@ public sealed class LifecycleIdentityContinuityTests
     [Fact]
     public async Task Close_SameWorkerAndPortalWithIncreasedGenerationAndNoProjectClearsBinding()
     {
-        var closedIdentity = Identity("worker-a", generation: 6, portalProcessId: 4242, projectPath: null);
+        var closedIdentity = Identity(
+            "worker-a",
+            generation: 6,
+            portalProcessId: 4242,
+            projectPath: null
+        );
 
         var outcome = await InvokeLifecycleAsync(
             "close",
-            SuccessfulLifecycleResponse(closedIdentity, resolvedProjectPath: null));
+            SuccessfulLifecycleResponse(closedIdentity, resolvedProjectPath: null)
+        );
 
         Assert.True(outcome.Result.Success, outcome.Result.Error);
         Assert.Equal(ProjectBindingSnapshot.UnboundState, outcome.After.State);
@@ -244,25 +319,34 @@ public sealed class LifecycleIdentityContinuityTests
 
     private static async Task<LifecycleOutcome> InvokeLifecycleAsync(
         string operation,
-        WorkerResponse response)
+        WorkerResponse response
+    )
     {
         var tempDirectory = Path.Combine(
             Path.GetTempPath(),
-            "tia-lifecycle-identity-" + Guid.NewGuid().ToString("N"));
+            "tia-lifecycle-identity-" + Guid.NewGuid().ToString("N")
+        );
         Directory.CreateDirectory(tempDirectory);
         OpennessWorkerClient? client = null;
 
         try
         {
             var binding = new ProjectSessionBinding(null);
-            Assert.True(binding.BindVerified(
-                Identity("worker-a", generation: 5, portalProcessId: 4242, ProjectA),
-                forceRebind: false,
-                out var bindError), bindError);
+            Assert.True(
+                binding.BindVerified(
+                    Identity("worker-a", generation: 5, portalProcessId: 4242, ProjectA),
+                    forceRebind: false,
+                    out var bindError
+                ),
+                bindError
+            );
             var before = binding.CaptureSnapshot();
 
-            client = new OpennessWorkerClient(binding, requestTimeout: TimeSpan.FromSeconds(5),
-                accessPolicy: new OperationAccessPolicy(McpAccessMode.Full));
+            client = new OpennessWorkerClient(
+                binding,
+                requestTimeout: TimeSpan.FromSeconds(5),
+                accessPolicy: new OperationAccessPolicy(McpAccessMode.Full)
+            );
             InjectTransport(client, CreateTransport(tempDirectory, response));
 
             var result = operation switch
@@ -273,13 +357,17 @@ public sealed class LifecycleIdentityContinuityTests
                     projectDirectory: "C:\\Projects",
                     projectName: "B",
                     author: null,
-                    comment: null),
+                    comment: null
+                ),
                 "save-as" => await client.SaveProjectAsAsync(
                     targetDirectory: "C:\\Projects",
                     targetName: "B",
-                    rebind: true),
+                    rebind: true
+                ),
                 "close" => await client.CloseProjectAsync(saveBeforeClose: false),
-                _ => throw new InvalidOperationException($"Unknown lifecycle operation '{operation}'.")
+                _ => throw new InvalidOperationException(
+                    $"Unknown lifecycle operation '{operation}'."
+                ),
             };
 
             return new LifecycleOutcome(result, before, binding.CaptureSnapshot());
@@ -294,14 +382,12 @@ public sealed class LifecycleIdentityContinuityTests
         }
     }
 
-    private static PersistentWorkerTransport CreateTransport(
-        string root,
-        WorkerResponse response)
+    private static PersistentWorkerTransport CreateTransport(string root, WorkerResponse response)
     {
-        var responseJson = JsonSerializer.Serialize(response, new JsonSerializerOptions
-        {
-            PropertyNamingPolicy = JsonNamingPolicy.CamelCase
-        });
+        var responseJson = JsonSerializer.Serialize(
+            response,
+            new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase }
+        );
         File.WriteAllText(Path.Combine(root, "response"), responseJson, new UTF8Encoding(false));
         return ScriptedWorker.CreateTransport("lifecycle-identity", root, TimeSpan.FromSeconds(5));
     }
@@ -309,43 +395,54 @@ public sealed class LifecycleIdentityContinuityTests
     private static WorkerResponse SuccessfulLifecycleResponse(
         WorkerSessionIdentity identity,
         string? resolvedProjectPath,
-        string? method = null)
-        => new()
+        string? method = null
+    ) =>
+        new()
         {
             Success = true,
-            Payload = method is null ? "{}" : WorkerJson.SerializePayload(new ProjectLifecycleResultInfo
-            {
-                Operation = method,
-                ProjectPath = resolvedProjectPath,
-                Project = new ProjectStatusInfo
-                {
-                    IsOpen = true, Path = resolvedProjectPath, IsModified = false, Context = identity.Context
-                },
-            }),
+            Payload = method is null
+                ? "{}"
+                : WorkerJson.SerializePayload(
+                    new ProjectLifecycleResultInfo
+                    {
+                        Operation = method,
+                        ProjectPath = resolvedProjectPath,
+                        Project = new ProjectStatusInfo
+                        {
+                            IsOpen = true,
+                            Path = resolvedProjectPath,
+                            IsModified = false,
+                            Context = identity.Context,
+                        },
+                    }
+                ),
             ResolvedProjectPath = resolvedProjectPath,
-            SessionIdentity = identity
+            SessionIdentity = identity,
         };
 
     private static WorkerSessionIdentity Identity(
         string workerSessionId,
         long generation,
         int portalProcessId,
-        string? projectPath)
-        => new()
+        string? projectPath
+    ) =>
+        new()
         {
             WorkerSessionId = workerSessionId,
             SessionGeneration = generation,
             PortalProcessId = portalProcessId,
-            ProjectPath = projectPath
+            ProjectPath = projectPath,
         };
 
     private static void InjectTransport(
         OpennessWorkerClient client,
-        PersistentWorkerTransport transport)
+        PersistentWorkerTransport transport
+    )
     {
         var field = typeof(OpennessWorkerClient).GetField(
             "_transport",
-            BindingFlags.Instance | BindingFlags.NonPublic);
+            BindingFlags.Instance | BindingFlags.NonPublic
+        );
         Assert.NotNull(field);
         field!.SetValue(client, transport);
     }
@@ -353,5 +450,6 @@ public sealed class LifecycleIdentityContinuityTests
     private sealed record LifecycleOutcome(
         WorkerCallResult Result,
         ProjectBindingSnapshot Before,
-        ProjectBindingSnapshot After);
+        ProjectBindingSnapshot After
+    );
 }

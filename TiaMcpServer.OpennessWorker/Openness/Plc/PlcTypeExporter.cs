@@ -8,6 +8,7 @@ using TiaMcpServer.OpennessWorker.Openness.Infrastructure;
 using TiaMcpServer.OpennessWorker.Worker;
 
 namespace TiaMcpServer.OpennessWorker.Openness.Plc;
+
 /// <summary>
 /// Exports one PlcType as either Siemens external-source text (.udt) or Simatic ML.
 ///
@@ -23,7 +24,8 @@ internal static class PlcTypeExporter
         ProjectBase project,
         string typePath,
         string format,
-        bool withDependencies = false)
+        bool withDependencies = false
+    )
     {
         var address = PlcTypeAddress.Parse(typePath);
         var target = PlcTypeTargetResolver.ResolveForExport(project, address);
@@ -32,16 +34,23 @@ internal static class PlcTypeExporter
         {
             throw new WorkerOperationException(
                 WorkerFailureCategories.ValidationError,
-                $"No PLC data type was found at '{address.ToDisplayPath()}'.");
+                $"No PLC data type was found at '{address.ToDisplayPath()}'."
+            );
         }
 
         return Export(target, format, withDependencies);
     }
 
-    internal static string Export(ResolvedTypeTarget target, string format, bool withDependencies = false)
+    internal static string Export(
+        ResolvedTypeTarget target,
+        string format,
+        bool withDependencies = false
+    )
     {
         var tempDirectory = Path.Combine(
-            Path.GetTempPath(), "tia-mcp-type-export-" + Guid.NewGuid().ToString("N"));
+            Path.GetTempPath(),
+            "tia-mcp-type-export-" + Guid.NewGuid().ToString("N")
+        );
         Directory.CreateDirectory(tempDirectory);
 
         try
@@ -59,7 +68,8 @@ internal static class PlcTypeExporter
     private static string ExportSource(
         ResolvedTypeTarget target,
         string tempDirectory,
-        bool withDependencies)
+        bool withDependencies
+    )
     {
         var path = Path.Combine(tempDirectory, target.DocumentName + ".udt");
 
@@ -70,14 +80,16 @@ internal static class PlcTypeExporter
         target.ExternalSourceGroup.GenerateSource(
             new List<IGenerateSource> { target.Type! },
             new FileInfo(path),
-            withDependencies ? GenerateOptions.WithDependencies : GenerateOptions.None);
+            withDependencies ? GenerateOptions.WithDependencies : GenerateOptions.None
+        );
 
         if (!File.Exists(path))
         {
             throw new WorkerOperationException(
                 WorkerFailureCategories.WorkerOperationFailed,
                 $"TIA Portal reported no error but produced no source file for "
-                + $"'{target.DocumentName}'. Compile the type in TIA Portal and try again.");
+                    + $"'{target.DocumentName}'. Compile the type in TIA Portal and try again."
+            );
         }
 
         return SourceTextEncoding.ForTransport(File.ReadAllText(path));

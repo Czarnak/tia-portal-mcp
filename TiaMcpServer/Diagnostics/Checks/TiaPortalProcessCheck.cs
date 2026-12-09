@@ -9,7 +9,7 @@ public sealed class TiaPortalProcessCheck : IDiagnosticCheck
         "Siemens.Automation.Portal",
         "TIA.Portal",
         "Portal.V21",
-        "Siemens.Simulation.Portal"
+        "Siemens.Simulation.Portal",
     };
 
     private readonly IProcessEnumerationService _processes;
@@ -21,7 +21,8 @@ public sealed class TiaPortalProcessCheck : IDiagnosticCheck
         IProcessEnumerationService processes,
         IApplicationInfoService appInfo,
         McpAccessMode accessMode,
-        bool hasConfiguredProjectBinding)
+        bool hasConfiguredProjectBinding
+    )
     {
         _processes = processes;
         _appInfo = appInfo;
@@ -46,12 +47,17 @@ public sealed class TiaPortalProcessCheck : IDiagnosticCheck
                 DiagnosticStatus.Warning,
                 "Not running on Windows; TIA Portal process detection was skipped.",
                 "Start TIA Portal V21 before operations that attach to an open project.",
-                evidence);
+                evidence
+            );
         }
 
         var processes = _processes.ListProcesses();
         var matches = processes
-            .Where(p => TiaPortalProcessNameFragments.Any(f => p.Name.IndexOf(f, StringComparison.OrdinalIgnoreCase) >= 0))
+            .Where(p =>
+                TiaPortalProcessNameFragments.Any(f =>
+                    p.Name.IndexOf(f, StringComparison.OrdinalIgnoreCase) >= 0
+                )
+            )
             .ToList();
 
         if (matches.Count > 0)
@@ -70,11 +76,13 @@ public sealed class TiaPortalProcessCheck : IDiagnosticCheck
                     DiagnosticStatus.Passed,
                     "TIA Portal is running (1 process detected). Doctor did not attach or inspect its open project.",
                     null,
-                    evidence);
+                    evidence
+                );
             }
 
             var unboundWritable =
-                (_accessMode is McpAccessMode.ReadWrite or McpAccessMode.Full) && !_hasConfiguredProjectBinding;
+                (_accessMode is McpAccessMode.ReadWrite or McpAccessMode.Full)
+                && !_hasConfiguredProjectBinding;
             var message = unboundWritable
                 ? $"Multiple TIA Portal processes were detected: {matches.Count} processes while {McpAccessModeNames.ToName(_accessMode)} mode has no explicit project binding."
                 : $"Multiple TIA Portal processes were detected: {matches.Count} processes. Doctor cannot determine which process has the intended project open without attaching.";
@@ -87,7 +95,8 @@ public sealed class TiaPortalProcessCheck : IDiagnosticCheck
                 _hasConfiguredProjectBinding
                     ? "Call bind_project with the configured .ap21 project's path after confirming it is open in exactly one TIA Portal process."
                     : "Call bind_project with the intended already-open project's exact projectPath, or configure --project, before using project tools.",
-                evidence);
+                evidence
+            );
         }
 
         return new DiagnosticCheckResult(
@@ -96,6 +105,7 @@ public sealed class TiaPortalProcessCheck : IDiagnosticCheck
             DiagnosticStatus.Warning,
             "No running TIA Portal instance was detected.",
             "Start TIA Portal V21 before operations that attach to an open project. This is informational; the installation can still be valid.",
-            evidence);
+            evidence
+        );
     }
 }

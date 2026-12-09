@@ -1,8 +1,8 @@
 using System.Text;
 using System.Text.Json;
-using TiaMcpServer.Tests.TestSupport;
 using TiaMcpServer.Contracts.Safety;
 using TiaMcpServer.Safety.Pipeline;
+using TiaMcpServer.Tests.TestSupport;
 using Xunit;
 
 namespace TiaMcpServer.Tests.Safety.Pipeline;
@@ -11,8 +11,11 @@ public sealed class JsonlWriteAuditSinkTests
 {
     private static readonly DateTimeOffset Now = new(2026, 9, 29, 10, 0, 0, TimeSpan.Zero);
 
-    private static WriteAuditRecord Record(string tool = "network_write", DateTimeOffset? at = null)
-        => new(
+    private static WriteAuditRecord Record(
+        string tool = "network_write",
+        DateTimeOffset? at = null
+    ) =>
+        new(
             WriteAuditRecord.Kind,
             WriteAuditRecord.CurrentVersion,
             at ?? Now,
@@ -27,17 +30,21 @@ public sealed class JsonlWriteAuditSinkTests
             "{\"phase\":\"applied\"}",
             "sha256:abc",
             [new WriteAuditGuard("g1", "acknowledge", "a", "msg", true, GuardSatisfactions.Policy)],
-            [new WriteAuditItem(
-                "a",
-                "add_network",
-                "PLC_1/OB1",
-                [new CheckedPrecondition("contentHash", "xml:sha256:1", "xml:sha256:1", true)],
-                "succeeded",
-                null,
-                null,
-                ["w"],
-                12L)],
-            34L);
+            [
+                new WriteAuditItem(
+                    "a",
+                    "add_network",
+                    "PLC_1/OB1",
+                    [new CheckedPrecondition("contentHash", "xml:sha256:1", "xml:sha256:1", true)],
+                    "succeeded",
+                    null,
+                    null,
+                    ["w"],
+                    12L
+                ),
+            ],
+            34L
+        );
 
     [Fact]
     public void Append_TwoRecords_WritesTwoParseableLinesWithoutBom()
@@ -54,7 +61,9 @@ public sealed class JsonlWriteAuditSinkTests
         var path = Path.Combine(dir.Path, "writes-2026-09-29.jsonl");
         var bytes = File.ReadAllBytes(path);
         Assert.Equal((byte)'{', bytes[0]);
-        var lines = Encoding.UTF8.GetString(bytes).Split('\n', StringSplitOptions.RemoveEmptyEntries);
+        var lines = Encoding
+            .UTF8.GetString(bytes)
+            .Split('\n', StringSplitOptions.RemoveEmptyEntries);
         Assert.Equal(2, lines.Length);
         foreach (var line in lines)
         {
@@ -64,12 +73,24 @@ public sealed class JsonlWriteAuditSinkTests
         }
         using var first = JsonDocument.Parse(lines[0]);
         Assert.Equal("one", first.RootElement.GetProperty("tool").GetString());
-        Assert.Equal("policy", first.RootElement.GetProperty("confirmation").GetProperty("by").GetString());
-        Assert.Equal("not_requested", first.RootElement.GetProperty("confirmation").GetProperty("outcome").GetString());
+        Assert.Equal(
+            "policy",
+            first.RootElement.GetProperty("confirmation").GetProperty("by").GetString()
+        );
+        Assert.Equal(
+            "not_requested",
+            first.RootElement.GetProperty("confirmation").GetProperty("outcome").GetString()
+        );
         var item = first.RootElement.GetProperty("items")[0];
         Assert.Equal(12, item.GetProperty("durationMs").GetInt64());
-        Assert.Equal("policy", first.RootElement.GetProperty("guards")[0].GetProperty("satisfiedBy").GetString());
-        Assert.Equal("b1", first.RootElement.GetProperty("binding").GetProperty("bindingId").GetString());
+        Assert.Equal(
+            "policy",
+            first.RootElement.GetProperty("guards")[0].GetProperty("satisfiedBy").GetString()
+        );
+        Assert.Equal(
+            "b1",
+            first.RootElement.GetProperty("binding").GetProperty("bindingId").GetString()
+        );
         Assert.Equal(34, first.RootElement.GetProperty("durationMs").GetInt64());
         Assert.Equal("w", item.GetProperty("warnings")[0].GetString());
         Assert.False(item.TryGetProperty("resolvedOperation", out _));
@@ -81,21 +102,42 @@ public sealed class JsonlWriteAuditSinkTests
     {
         using var dir = new TempAuditDirectory();
         var content = "<Block>\r\n" + new string('x', 200_000) + "\r\n</Block>\n";
-        using var resolvedDocument = JsonDocument.Parse(JsonSerializer.Serialize(new
-        {
-            operationId = "a", operation = "update_block_logic", format = "xml", content
-        }));
+        using var resolvedDocument = JsonDocument.Parse(
+            JsonSerializer.Serialize(
+                new
+                {
+                    operationId = "a",
+                    operation = "update_block_logic",
+                    format = "xml",
+                    content,
+                }
+            )
+        );
         var record = Record() with
         {
-            Items = [Record().Items[0] with { ResolvedOperation = resolvedDocument.RootElement.Clone() }],
-            ResponseText = "{\"omission\":{\"reason\":\"value_budget\"}}"
+            Items =
+            [
+                Record().Items[0] with
+                {
+                    ResolvedOperation = resolvedDocument.RootElement.Clone(),
+                },
+            ],
+            ResponseText = "{\"omission\":{\"reason\":\"value_budget\"}}",
         };
 
         new JsonlWriteAuditSink(dir.Path).Append(record);
 
-        using var doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(dir.Path, "writes-2026-09-29.jsonl")));
+        using var doc = JsonDocument.Parse(
+            File.ReadAllText(Path.Combine(dir.Path, "writes-2026-09-29.jsonl"))
+        );
         var root = doc.RootElement;
-        Assert.Equal(content, root.GetProperty("items")[0].GetProperty("resolvedOperation").GetProperty("content").GetString());
+        Assert.Equal(
+            content,
+            root.GetProperty("items")[0]
+                .GetProperty("resolvedOperation")
+                .GetProperty("content")
+                .GetString()
+        );
         Assert.Equal(record.ResponseText, root.GetProperty("responseText").GetString());
         Assert.Equal(record.ResponseHash, root.GetProperty("responseHash").GetString());
         Assert.Equal(2, root.GetProperty("recordVersion").GetInt32());
@@ -106,13 +148,32 @@ public sealed class JsonlWriteAuditSinkTests
     {
         using var dir = new TempAuditDirectory();
         var sink = new JsonlWriteAuditSink(dir.Path);
-        var record = Record() with { Items = [new WriteAuditItem("a", "op", null, [], "skipped", "target_not_found", "gone", [], null)] };
+        var record = Record() with
+        {
+            Items =
+            [
+                new WriteAuditItem(
+                    "a",
+                    "op",
+                    null,
+                    [],
+                    "skipped",
+                    "target_not_found",
+                    "gone",
+                    [],
+                    null
+                ),
+            ],
+        };
 
         sink.Append(record);
 
         var line = File.ReadAllText(Path.Combine(dir.Path, "writes-2026-09-29.jsonl"));
         using var doc = JsonDocument.Parse(line);
-        Assert.Equal(JsonValueKind.Null, doc.RootElement.GetProperty("items")[0].GetProperty("durationMs").ValueKind);
+        Assert.Equal(
+            JsonValueKind.Null,
+            doc.RootElement.GetProperty("items")[0].GetProperty("durationMs").ValueKind
+        );
     }
 
     [Fact]
@@ -135,11 +196,20 @@ public sealed class JsonlWriteAuditSinkTests
             Console.SetError(captured);
 
             Exception? ex;
-            try { ex = Xunit.Record.Exception(() => sink.Append(Record())); }
-            finally { Console.SetError(original); }
+            try
+            {
+                ex = Xunit.Record.Exception(() => sink.Append(Record()));
+            }
+            finally
+            {
+                Console.SetError(original);
+            }
 
             Assert.Null(ex);
-            Assert.Contains("failed to write audit record for 'network_write'", captured.ToString());
+            Assert.Contains(
+                "failed to write audit record for 'network_write'",
+                captured.ToString()
+            );
         }
         finally
         {

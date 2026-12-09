@@ -49,14 +49,16 @@ public class ProjectBindingCheckTests
             env,
             new FakeFileSystemService(),
             null,
-            McpAccessMode.ReadOnly);
+            McpAccessMode.ReadOnly
+        );
 
         var result = check.Run();
 
         Assert.Equal(DiagnosticStatus.Warning, result.Status);
         Assert.Equal(
             "No project binding is configured. Project tools fail until bind_project binds an already-open project.",
-            result.Message);
+            result.Message
+        );
         Assert.NotNull(result.Remediation);
         Assert.Contains("bind_project", result.Remediation);
     }
@@ -67,11 +69,7 @@ public class ProjectBindingCheckTests
     public void Doctor_WritableWithoutProject_Warning(McpAccessMode mode, string label)
     {
         var env = new FakeEnvironmentVariableService();
-        var check = new ProjectBindingCheck(
-            env,
-            new FakeFileSystemService(),
-            null,
-            mode);
+        var check = new ProjectBindingCheck(env, new FakeFileSystemService(), null, mode);
 
         var result = check.Run();
 
@@ -79,8 +77,10 @@ public class ProjectBindingCheckTests
         Assert.Contains(label, result.Message);
         Assert.Contains("bind_project", result.Remediation);
         Assert.Contains("--project", result.Remediation);
-        Assert.True(result.Remediation!.IndexOf("bind_project", StringComparison.Ordinal)
-            < result.Remediation.IndexOf("--project", StringComparison.Ordinal));
+        Assert.True(
+            result.Remediation!.IndexOf("bind_project", StringComparison.Ordinal)
+                < result.Remediation.IndexOf("--project", StringComparison.Ordinal)
+        );
     }
 
     [Fact]
@@ -107,7 +107,8 @@ public class ProjectBindingCheckTests
             env,
             new FakeFileSystemService(),
             "   ",
-            McpAccessMode.ReadOnly);
+            McpAccessMode.ReadOnly
+        );
 
         var result = check.Run();
 
@@ -123,7 +124,8 @@ public class ProjectBindingCheckTests
             env,
             new FakeFileSystemService(),
             ProjectPath,
-            McpAccessMode.ReadOnly);
+            McpAccessMode.ReadOnly
+        );
 
         var result = check.Run();
 
@@ -139,7 +141,8 @@ public class ProjectBindingCheckTests
             env,
             new FakeFileSystemService(),
             @"Projects\Line.ap21",
-            McpAccessMode.ReadOnly);
+            McpAccessMode.ReadOnly
+        );
 
         var result = check.Run();
 
@@ -155,7 +158,8 @@ public class ProjectBindingCheckTests
             env,
             new FakeFileSystemService(),
             @"C:\Projects\Line.zap21",
-            McpAccessMode.ReadOnly);
+            McpAccessMode.ReadOnly
+        );
 
         var result = check.Run();
 

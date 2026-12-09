@@ -13,6 +13,8 @@ public sealed class CultureNameRulesTests
     [InlineData("en-us", "en-US")]
     [InlineData("en", "en")]
     [InlineData("zz-ZZ", "zz-ZZ")]
-    public void CanonicalName_RejectsBlankInvalidAndInvariantNames(string? culture, string? expected)
-        => Assert.Equal(expected, CultureNameRules.CanonicalName(culture));
+    public void CanonicalName_RejectsBlankInvalidAndInvariantNames(
+        string? culture,
+        string? expected
+    ) => Assert.Equal(expected, CultureNameRules.CanonicalName(culture));
 }

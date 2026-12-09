@@ -36,7 +36,7 @@ public class CatalogEntryInfoTests
             TypeIdentifier = "OrderNumber:6ES7 516-3AN00-0AB0/V1.0",
             TypeIdentifierNormalized = "OrderNumber:6ES7516-3AN00-0AB0/V1.0",
             CatalogPath = "Controllers/SIMATIC S7-1500/CPU",
-            Description = "SIMATIC S7-1500 CPU"
+            Description = "SIMATIC S7-1500 CPU",
         };
 
         var roundTripped = RoundTrip(entry);
@@ -61,7 +61,7 @@ public class CatalogEntryInfoTests
             Version = null,
             TypeIdentifierNormalized = null,
             CatalogPath = null,
-            Description = null
+            Description = null,
         };
 
         var json = JsonSerializer.Serialize(entry, JsonOptions);

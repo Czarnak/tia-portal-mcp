@@ -1,10 +1,10 @@
+using System.Text.Json;
 using Siemens.Engineering;
 using Siemens.Engineering.Compiler;
 using Siemens.Engineering.HW;
 using Siemens.Engineering.HW.Features;
 using Siemens.Engineering.SW;
 using Siemens.Engineering.SW.Blocks;
-using System.Text.Json;
 using TiaMcpServer.Contracts.Worker;
 using TiaMcpServer.Json;
 using TiaMcpServer.OpennessWorker.Openness.Block;
@@ -31,9 +31,9 @@ public class CompileCheckerTests
                     Description = "Undefined tag 'MissingTag'.",
                     Path = "PLC_DP/Blocks/Main",
                     State = CompilerResultState.Error,
-                    ErrorCount = 1
-                }
-            }
+                    ErrorCount = 1,
+                },
+            },
         };
 
         var report = CompileChecker.Compile(ProjectWithCompiler(result), "PLC_DP", null);
@@ -82,13 +82,13 @@ public class CompileCheckerTests
                                     Description = "Implicit conversion.",
                                     Path = "PLC_DP/Blocks/Helper",
                                     State = CompilerResultState.Warning,
-                                    WarningCount = 1
-                                }
-                            }
-                        }
-                    }
-                }
-            }
+                                    WarningCount = 1,
+                                },
+                            },
+                        },
+                    },
+                },
+            },
         };
 
         var report = CompileChecker.Compile(ProjectWithCompiler(result), "PLC_DP", null);
@@ -99,7 +99,8 @@ public class CompileCheckerTests
         Assert.Equal(7, report.TotalErrorCount);
         Assert.Equal(3, report.TotalWarningCount);
         Assert.Equal("Error", report.OverallState);
-        Assert.Collection(plc.Messages,
+        Assert.Collection(
+            plc.Messages,
             header =>
             {
                 Assert.Equal("", header.Description);
@@ -117,7 +118,8 @@ public class CompileCheckerTests
                 Assert.Equal("Implicit conversion.", warning.Description);
                 Assert.Equal("PLC_DP/Blocks/Helper", warning.Path);
                 Assert.Equal("Warning", warning.Severity);
-            });
+            }
+        );
     }
 
     [Fact]
@@ -134,9 +136,9 @@ public class CompileCheckerTests
                     Description = "Warning with a child error",
                     State = CompilerResultState.Warning,
                     ErrorCount = 1,
-                    WarningCount = 1
-                }
-            }
+                    WarningCount = 1,
+                },
+            },
         };
 
         var report = CompileChecker.Compile(ProjectWithCompiler(result), null, null);
@@ -150,15 +152,22 @@ public class CompileCheckerTests
     [InlineData("\u0001\"\\\r\n<>&\U0001F600")]
     public void Compile_BoundsWholeSerializedReportAcrossPlcs(string text)
     {
-        var result = new CompilerResult { State = CompilerResultState.Error, ErrorCount = 9, WarningCount = 4 };
+        var result = new CompilerResult
+        {
+            State = CompilerResultState.Error,
+            ErrorCount = 9,
+            WarningCount = 4,
+        };
         for (var i = 0; i < 210; i++)
-            result.Messages.Add(new CompilerResultMessage
-            {
-                Description = string.Concat(Enumerable.Repeat(text, 1100)),
-                Path = string.Concat(Enumerable.Repeat(text, 1100)),
-                State = CompilerResultState.Error,
-                ErrorCount = 1
-            });
+            result.Messages.Add(
+                new CompilerResultMessage
+                {
+                    Description = string.Concat(Enumerable.Repeat(text, 1100)),
+                    Path = string.Concat(Enumerable.Repeat(text, 1100)),
+                    State = CompilerResultState.Error,
+                    ErrorCount = 1,
+                }
+            );
         var project = ProjectWithCompiler(result);
         AddPlc(project, result, "PLC_2", "Station_2");
 
@@ -173,13 +182,20 @@ public class CompileCheckerTests
         Assert.Equal("Error", report.OverallState);
         Assert.NotEmpty(report.Plcs[0].Messages);
         Assert.InRange(report.Plcs.Sum(p => p.Messages.Count), 1, 200);
-        Assert.InRange(report.Plcs.SelectMany(p => p.Messages).Sum(m => m.Description.Length + m.Path.Length), 1, 32000);
+        Assert.InRange(
+            report.Plcs.SelectMany(p => p.Messages).Sum(m => m.Description.Length + m.Path.Length),
+            1,
+            32000
+        );
         Assert.All(report.Plcs, p => Assert.Single(p.DiagnosticNotes));
-        Assert.All(report.Plcs.SelectMany(p => p.Messages), m =>
-        {
-            Assert.InRange(m.Description.Length, 0, 1024);
-            Assert.InRange(m.Path.Length, 0, 1024);
-        });
+        Assert.All(
+            report.Plcs.SelectMany(p => p.Messages),
+            m =>
+            {
+                Assert.InRange(m.Description.Length, 0, 1024);
+                Assert.InRange(m.Path.Length, 0, 1024);
+            }
+        );
     }
 
     [Fact]
@@ -189,12 +205,14 @@ public class CompileCheckerTests
         // Only complete JSON sizing can detect this two-PLC payload overflow.
         var result = new CompilerResult { ErrorCount = 5, State = CompilerResultState.Error };
         for (var i = 0; i < 10; i++)
-            result.Messages.Add(new CompilerResultMessage
-            {
-                Description = new string('\u0001', 500),
-                Path = new string('\u0001', 500),
-                State = CompilerResultState.Error
-            });
+            result.Messages.Add(
+                new CompilerResultMessage
+                {
+                    Description = new string('\u0001', 500),
+                    Path = new string('\u0001', 500),
+                    State = CompilerResultState.Error,
+                }
+            );
         var project = ProjectWithCompiler(result);
         AddPlc(project, result, "PLC_2", "Station_2");
 
@@ -216,18 +234,32 @@ public class CompileCheckerTests
             State = CompilerResultState.Error,
             Messages =
             {
-                new UnreadablePathMessage { Description = "retained first", State = CompilerResultState.Error },
-                new UnreadablePathMessage { Description = "retained second", State = CompilerResultState.Error }
-            }
+                new UnreadablePathMessage
+                {
+                    Description = "retained first",
+                    State = CompilerResultState.Error,
+                },
+                new UnreadablePathMessage
+                {
+                    Description = "retained second",
+                    State = CompilerResultState.Error,
+                },
+            },
         };
 
         var report = CompileChecker.Compile(ProjectWithCompiler(result), null, null);
 
         var plc = Assert.Single(report.Plcs);
-        Assert.Equal(new[] { "retained first", "retained second" }, plc.Messages.Select(m => m.Description));
+        Assert.Equal(
+            new[] { "retained first", "retained second" },
+            plc.Messages.Select(m => m.Description)
+        );
         Assert.All(plc.Messages, m => Assert.Equal("", m.Path));
         Assert.Single(plc.DiagnosticNotes);
-        Assert.DoesNotContain("private-project-path", JsonSerializer.Serialize(report, TiaJson.Presentation));
+        Assert.DoesNotContain(
+            "private-project-path",
+            JsonSerializer.Serialize(report, TiaJson.Presentation)
+        );
         Assert.Equal(3, report.TotalErrorCount);
     }
 
@@ -237,33 +269,44 @@ public class CompileCheckerTests
         var project = new Siemens.Engineering.Project();
         AddPlc(project, new CompilerResult(), "PLC_DP", new string('x', 60000));
 
-        var error = Assert.Throws<InvalidOperationException>(() => CompileChecker.Compile(project, null, null));
+        var error = Assert.Throws<InvalidOperationException>(() =>
+            CompileChecker.Compile(project, null, null)
+        );
 
         Assert.Contains("response limit", error.Message);
         Assert.Contains("Compilation may have run", error.Message);
         Assert.Contains("inspect", error.Message, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("in-memory", error.Message);
-        Assert.DoesNotContain("select a single PLC", error.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(
+            "select a single PLC",
+            error.Message,
+            StringComparison.OrdinalIgnoreCase
+        );
         Assert.DoesNotContain(new string('x', 100), error.Message);
     }
 
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void Compile_BlockCompilerExceptionReturnsSanitizedIdentityReport(bool engineeringFailure)
+    public void Compile_BlockCompilerExceptionReturnsSanitizedIdentityReport(
+        bool engineeringFailure
+    )
     {
         // Catches block compilation escaping to Program's raw exception-message response.
-        const string privateDetail = "C:\\private-project-path\\fixture.ap21: sensitive compiler detail";
+        const string privateDetail =
+            "C:\\private-project-path\\fixture.ap21: sensitive compiler detail";
         Exception failure = engineeringFailure
             ? new EngineeringException(privateDetail)
             : new InvalidOperationException(privateDetail);
         var project = new Siemens.Engineering.Project();
         var software = AddPlc(project, new CompilerResult(), "PLC_DP", "Station_1");
-        software.BlockGroup.Blocks.Items.Add(new FC
-        {
-            Name = "Main",
-            CompilerService = new FixtureCompiler(new CompilerResult(), failure)
-        });
+        software.BlockGroup.Blocks.Items.Add(
+            new FC
+            {
+                Name = "Main",
+                CompilerService = new FixtureCompiler(new CompilerResult(), failure),
+            }
+        );
 
         var report = CompileChecker.Compile(project, null, "Station_1/Blocks/Main");
 
@@ -287,10 +330,16 @@ public class CompileCheckerTests
     [InlineData("PLC_DP/Blocks/Main", false, "Warning", 0, 7)]
     [InlineData("PLC_DP/Blocks/Main", true, "Error", 3, 7)]
     public void Compile_MessageCollectionGetterFailurePreservesKnownCompilerResult(
-        string? blockPath, bool engineeringFailure, string state, int errorCount, int warningCount)
+        string? blockPath,
+        bool engineeringFailure,
+        string state,
+        int errorCount,
+        int warningCount
+    )
     {
         // Catches a message getter failure incorrectly erasing the already-read compiler totals.
-        const string privateDetail = "C:\\private-project-path\\fixture.ap21: message collection unavailable";
+        const string privateDetail =
+            "C:\\private-project-path\\fixture.ap21: message collection unavailable";
         var result = new CompilerResult
         {
             State = Enum.Parse<CompilerResultState>(state),
@@ -298,15 +347,13 @@ public class CompileCheckerTests
             WarningCount = warningCount,
             MessagesFailure = engineeringFailure
                 ? new EngineeringException(privateDetail)
-                : new InvalidOperationException(privateDetail)
+                : new InvalidOperationException(privateDetail),
         };
         var project = new Siemens.Engineering.Project();
         var software = AddPlc(project, result, "PLC_DP", "Station_1");
-        software.BlockGroup.Blocks.Items.Add(new FC
-        {
-            Name = "Main",
-            CompilerService = new FixtureCompiler(result)
-        });
+        software.BlockGroup.Blocks.Items.Add(
+            new FC { Name = "Main", CompilerService = new FixtureCompiler(result) }
+        );
 
         var report = CompileChecker.Compile(project, null, blockPath);
 
@@ -375,7 +422,10 @@ public class CompileCheckerTests
     [InlineData("PLC_DP/Blocks/Main", true, "io")]
     [InlineData("PLC_DP/Blocks/Main", true, "cancel")]
     public void Compile_PropagatesInfrastructureAndInterruptionFailures(
-        string? blockPath, bool messageAccessFailure, string failureKind)
+        string? blockPath,
+        bool messageAccessFailure,
+        string failureKind
+    )
     {
         // A typed compiler report must not hide loss of the session, I/O failure, or cancellation.
         Exception failure = failureKind switch
@@ -383,13 +433,13 @@ public class CompileCheckerTests
             "session" => new NonRecoverableException("session lost"),
             "io" => new IOException("transport unavailable"),
             "cancel" => new OperationCanceledException("operation interrupted"),
-            _ => throw new ArgumentOutOfRangeException(nameof(failureKind))
+            _ => throw new ArgumentOutOfRangeException(nameof(failureKind)),
         };
         var result = new CompilerResult
         {
             State = CompilerResultState.Warning,
             WarningCount = 7,
-            MessagesFailure = messageAccessFailure ? failure : null
+            MessagesFailure = messageAccessFailure ? failure : null,
         };
         var compiler = new FixtureCompiler(result, messageAccessFailure ? null : failure);
         var project = new Siemens.Engineering.Project();
@@ -397,7 +447,9 @@ public class CompileCheckerTests
         software.CompilerService = compiler;
         software.BlockGroup.Blocks.Items.Add(new FC { Name = "Main", CompilerService = compiler });
 
-        var propagated = Assert.ThrowsAny<Exception>(() => CompileChecker.Compile(project, null, blockPath));
+        var propagated = Assert.ThrowsAny<Exception>(() =>
+            CompileChecker.Compile(project, null, blockPath)
+        );
 
         Assert.Same(failure, propagated);
     }
@@ -408,24 +460,38 @@ public class CompileCheckerTests
     [InlineData("PLC_DP", "Main")]
     [InlineData("Station_1", "Main")]
     [InlineData(null, "Main")]
-    public void Compile_BlockScopeUsesSelectedSoftwareForIdentityAndCompilation(string? selector, string blockPath)
+    public void Compile_BlockScopeUsesSelectedSoftwareForIdentityAndCompilation(
+        string? selector,
+        string blockPath
+    )
     {
         var project = new Siemens.Engineering.Project();
         if (blockPath != "Main" || selector != null)
         {
             var decoy = AddPlc(project, new CompilerResult(), "Other_PLC", "Other_Station");
-            decoy.BlockGroup.Blocks.Items.Add(new FC
+            decoy.BlockGroup.Blocks.Items.Add(
+                new FC
+                {
+                    Name = "Main",
+                    CompilerService = new FixtureCompiler(new CompilerResult { ErrorCount = 99 }),
+                }
+            );
+        }
+        var software = AddPlc(
+            project,
+            new CompilerResult { ErrorCount = 42 },
+            "PLC_DP",
+            "Station_1"
+        );
+        software.BlockGroup.Blocks.Items.Add(
+            new FC
             {
                 Name = "Main",
-                CompilerService = new FixtureCompiler(new CompilerResult { ErrorCount = 99 })
-            });
-        }
-        var software = AddPlc(project, new CompilerResult { ErrorCount = 42 }, "PLC_DP", "Station_1");
-        software.BlockGroup.Blocks.Items.Add(new FC
-        {
-            Name = "Main",
-            CompilerService = new FixtureCompiler(new CompilerResult { State = CompilerResultState.Error, ErrorCount = 7 })
-        });
+                CompilerService = new FixtureCompiler(
+                    new CompilerResult { State = CompilerResultState.Error, ErrorCount = 7 }
+                ),
+            }
+        );
 
         var report = CompileChecker.Compile(project, selector, blockPath);
 
@@ -441,7 +507,12 @@ public class CompileCheckerTests
     public void Compile_PlcScopeIncludesPlcsInDeviceGroups()
     {
         var project = ProjectWithCompiler(new CompilerResult { ErrorCount = 1 });
-        AddGroupedPlc(project, new CompilerResult { ErrorCount = 2 }, "Grouped_PLC", "Grouped_Station");
+        AddGroupedPlc(
+            project,
+            new CompilerResult { ErrorCount = 2 },
+            "Grouped_PLC",
+            "Grouped_Station"
+        );
 
         var report = CompileChecker.Compile(project, null, null);
 
@@ -455,7 +526,12 @@ public class CompileCheckerTests
     public void Compile_PlcScopeSelectsGroupedPlcByName(string selector)
     {
         var project = ProjectWithCompiler(new CompilerResult { ErrorCount = 1 });
-        AddGroupedPlc(project, new CompilerResult { ErrorCount = 2 }, "Grouped_PLC", "Grouped_Station");
+        AddGroupedPlc(
+            project,
+            new CompilerResult { ErrorCount = 2 },
+            "Grouped_PLC",
+            "Grouped_Station"
+        );
 
         var report = CompileChecker.Compile(project, selector, null);
 
@@ -472,10 +548,18 @@ public class CompileCheckerTests
         var project = new Siemens.Engineering.Project();
         AddPlc(project, new CompilerResult(), "PLC_DP", "Station_1").CompilerService = compiler;
         var bad = new Device { Name = "Station_2" };
-        bad.DeviceItems.Items.Add(new DeviceItem { Name = "CPU_2", ServiceFailure = new EngineeringException("item unreadable") });
+        bad.DeviceItems.Items.Add(
+            new DeviceItem
+            {
+                Name = "CPU_2",
+                ServiceFailure = new EngineeringException("item unreadable"),
+            }
+        );
         project.Devices.Items.Add(bad);
 
-        var error = Assert.Throws<WorkerOperationException>(() => CompileChecker.Compile(project, null, null));
+        var error = Assert.Throws<WorkerOperationException>(() =>
+            CompileChecker.Compile(project, null, null)
+        );
 
         Assert.Equal(WorkerFailureCategories.WorkerOperationFailed, error.FailureCategory);
         Assert.Equal(0, compiler.Calls);
@@ -486,11 +570,15 @@ public class CompileCheckerTests
     {
         var project = new Siemens.Engineering.Project();
         var software = AddGroupedPlc(project, new CompilerResult(), "PLC_DP", "Station_1");
-        software.BlockGroup.Blocks.Items.Add(new FC
-        {
-            Name = "Main",
-            CompilerService = new FixtureCompiler(new CompilerResult { State = CompilerResultState.Error, ErrorCount = 7 })
-        });
+        software.BlockGroup.Blocks.Items.Add(
+            new FC
+            {
+                Name = "Main",
+                CompilerService = new FixtureCompiler(
+                    new CompilerResult { State = CompilerResultState.Error, ErrorCount = 7 }
+                ),
+            }
+        );
 
         var report = CompileChecker.Compile(project, null, "Station_1/Blocks/Main");
 
@@ -502,16 +590,23 @@ public class CompileCheckerTests
     public void Compile_BlockScopeWithoutPlcQualifierRejectsSeveralPlcs()
     {
         var project = new Siemens.Engineering.Project();
-        foreach (var (plcName, deviceName) in new[] { ("PLC_DP", "Station_1"), ("PLC_2", "Station_2") })
+        foreach (
+            var (plcName, deviceName) in new[] { ("PLC_DP", "Station_1"), ("PLC_2", "Station_2") }
+        )
         {
-            AddPlc(project, new CompilerResult(), plcName, deviceName).BlockGroup.Blocks.Items.Add(new FC
-            {
-                Name = "Main",
-                CompilerService = new FixtureCompiler(new CompilerResult())
-            });
+            AddPlc(project, new CompilerResult(), plcName, deviceName)
+                .BlockGroup.Blocks.Items.Add(
+                    new FC
+                    {
+                        Name = "Main",
+                        CompilerService = new FixtureCompiler(new CompilerResult()),
+                    }
+                );
         }
 
-        var error = Assert.Throws<WorkerOperationException>(() => CompileChecker.Compile(project, null, "Main"));
+        var error = Assert.Throws<WorkerOperationException>(() =>
+            CompileChecker.Compile(project, null, "Main")
+        );
 
         Assert.Equal(WorkerFailureCategories.TargetAmbiguous, error.FailureCategory);
     }
@@ -519,20 +614,30 @@ public class CompileCheckerTests
     [Theory]
     [InlineData("Main")]
     [InlineData(null)]
-    public void CompileObserved_ReportsAmbiguousOrIncompleteSelectionAsUnavailableTarget(string? blockPath)
+    public void CompileObserved_ReportsAmbiguousOrIncompleteSelectionAsUnavailableTarget(
+        string? blockPath
+    )
     {
         // Block path: two PLCs make "Main" ambiguous. PLC scope: an unreadable device item.
         var project = new Siemens.Engineering.Project();
-        AddPlc(project, new CompilerResult(), "PLC_DP", "Station_1").BlockGroup.Blocks.Items.Add(new FC { Name = "Main" });
+        AddPlc(project, new CompilerResult(), "PLC_DP", "Station_1")
+            .BlockGroup.Blocks.Items.Add(new FC { Name = "Main" });
         if (blockPath is null)
         {
             var bad = new Device { Name = "Station_2" };
-            bad.DeviceItems.Items.Add(new DeviceItem { Name = "CPU_2", ServiceFailure = new EngineeringException("item unreadable") });
+            bad.DeviceItems.Items.Add(
+                new DeviceItem
+                {
+                    Name = "CPU_2",
+                    ServiceFailure = new EngineeringException("item unreadable"),
+                }
+            );
             project.Devices.Items.Add(bad);
         }
         else
         {
-            AddPlc(project, new CompilerResult(), "PLC_2", "Station_2").BlockGroup.Blocks.Items.Add(new FC { Name = "Main" });
+            AddPlc(project, new CompilerResult(), "PLC_2", "Station_2")
+                .BlockGroup.Blocks.Items.Add(new FC { Name = "Main" });
         }
 
         var observed = CompileChecker.CompileObserved(project, null, blockPath);
@@ -546,7 +651,12 @@ public class CompileCheckerTests
     public void Compile_BlockScopeReportsMissingPlcAsTargetNotFound()
     {
         var error = Assert.Throws<WorkerOperationException>(() =>
-            CompileChecker.Compile(ProjectWithCompiler(new CompilerResult()), null, "Missing_PLC/Blocks/Main"));
+            CompileChecker.Compile(
+                ProjectWithCompiler(new CompilerResult()),
+                null,
+                "Missing_PLC/Blocks/Main"
+            )
+        );
 
         Assert.Equal(WorkerFailureCategories.TargetNotFound, error.FailureCategory);
     }
@@ -557,9 +667,13 @@ public class CompileCheckerTests
     [InlineData(true, "Missing_PLC")]
     public void Compile_PlcScopeReportsMissingPlcAsTargetNotFound(bool hasPlc, string? plcName)
     {
-        var project = hasPlc ? ProjectWithCompiler(new CompilerResult()) : new Siemens.Engineering.Project();
+        var project = hasPlc
+            ? ProjectWithCompiler(new CompilerResult())
+            : new Siemens.Engineering.Project();
 
-        var error = Assert.Throws<WorkerOperationException>(() => CompileChecker.Compile(project, plcName, null));
+        var error = Assert.Throws<WorkerOperationException>(() =>
+            CompileChecker.Compile(project, plcName, null)
+        );
 
         Assert.Equal(WorkerFailureCategories.TargetNotFound, error.FailureCategory);
     }
@@ -569,8 +683,10 @@ public class CompileCheckerTests
     [InlineData("severity")]
     public void Compile_NestedReflectedExpectedFailureIsSanitized(string field)
     {
-        var result = ResultWithNestedReflectedFailure(field,
-            new InvalidOperationException("private-project-path-secret"));
+        var result = ResultWithNestedReflectedFailure(
+            field,
+            new InvalidOperationException("private-project-path-secret")
+        );
 
         var report = CompileChecker.Compile(ProjectWithCompiler(result), null, null);
 
@@ -579,7 +695,10 @@ public class CompileCheckerTests
         Assert.Equal("Error", plc.State);
         Assert.Equal(7, plc.ErrorCount);
         Assert.Equal(3, plc.WarningCount);
-        Assert.Equal(new[] { "parent", "child", "grandchild" }, plc.Messages.Select(m => m.Description));
+        Assert.Equal(
+            new[] { "parent", "child", "grandchild" },
+            plc.Messages.Select(m => m.Description)
+        );
         Assert.Equal(field == "path" ? "" : "child-path", plc.Messages[1].Path);
         Assert.Equal(field == "severity" ? "Information" : "Error", plc.Messages[1].Severity);
         Assert.Single(plc.DiagnosticNotes);
@@ -591,7 +710,9 @@ public class CompileCheckerTests
     public static IEnumerable<object[]> NestedReflectedInfrastructureFailures()
     {
         foreach (var field in new[] { "path", "severity" })
-        foreach (var kind in new[] { "session", "io", "cancel", "format", "derived-invalid-operation" })
+        foreach (
+            var kind in new[] { "session", "io", "cancel", "format", "derived-invalid-operation" }
+        )
             yield return new object[] { field, kind };
     }
 
@@ -606,12 +727,13 @@ public class CompileCheckerTests
             "cancel" => new OperationCanceledException("private-cancel-path"),
             "format" => new FormatException("private-format-path"),
             "derived-invalid-operation" => new UnexpectedInvalidOperationException(),
-            _ => throw new ArgumentOutOfRangeException(nameof(kind))
+            _ => throw new ArgumentOutOfRangeException(nameof(kind)),
         };
         var result = ResultWithNestedReflectedFailure(field, failure);
 
         var propagated = Assert.ThrowsAny<Exception>(() =>
-            CompileChecker.Compile(ProjectWithCompiler(result), null, null));
+            CompileChecker.Compile(ProjectWithCompiler(result), null, null)
+        );
 
         // Match CompileObject's existing reflection boundary: preserve the real exception.
         Assert.Same(failure, propagated);
@@ -619,16 +741,20 @@ public class CompileCheckerTests
 
     private static CompilerResult ResultWithNestedReflectedFailure(string field, Exception failure)
     {
-        CompilerResultMessage child = field == "path"
-            ? new FailingPathMessage(failure)
-            : new FailingStateMessage(failure);
+        CompilerResultMessage child =
+            field == "path" ? new FailingPathMessage(failure) : new FailingStateMessage(failure);
         child.Description = "child";
         child.Path = "child-path";
         child.State = CompilerResultState.Error;
         child.Messages.Add(new CompilerResultMessage { Description = "grandchild" });
         var parent = new CompilerResultMessage { Description = "parent" };
         parent.Messages.Add(child);
-        var result = new CompilerResult { State = CompilerResultState.Error, ErrorCount = 7, WarningCount = 3 };
+        var result = new CompilerResult
+        {
+            State = CompilerResultState.Error,
+            ErrorCount = 7,
+            WarningCount = 3,
+        };
         result.Messages.Add(parent);
         return result;
     }
@@ -660,14 +786,24 @@ public class CompileCheckerTests
         return project;
     }
 
-    private static PlcSoftware AddPlc(Siemens.Engineering.Project project, CompilerResult result, string softwareName, string deviceName)
+    private static PlcSoftware AddPlc(
+        Siemens.Engineering.Project project,
+        CompilerResult result,
+        string softwareName,
+        string deviceName
+    )
     {
         var (device, software) = NewPlcDevice(result, softwareName, deviceName);
         project.Devices.Items.Add(device);
         return software;
     }
 
-    private static PlcSoftware AddGroupedPlc(Siemens.Engineering.Project project, CompilerResult result, string softwareName, string deviceName)
+    private static PlcSoftware AddGroupedPlc(
+        Siemens.Engineering.Project project,
+        CompilerResult result,
+        string softwareName,
+        string deviceName
+    )
     {
         var (device, software) = NewPlcDevice(result, softwareName, deviceName);
         var group = new DeviceUserGroup { Name = "Line 1" };
@@ -676,23 +812,30 @@ public class CompileCheckerTests
         return software;
     }
 
-    private static (Device Device, PlcSoftware Software) NewPlcDevice(CompilerResult result, string softwareName, string deviceName)
+    private static (Device Device, PlcSoftware Software) NewPlcDevice(
+        CompilerResult result,
+        string softwareName,
+        string deviceName
+    )
     {
         var software = new PlcSoftware
         {
             Name = softwareName,
-            CompilerService = new FixtureCompiler(result)
+            CompilerService = new FixtureCompiler(result),
         };
         var device = new Device { Name = deviceName };
-        device.DeviceItems.Items.Add(new DeviceItem
-        {
-            Name = "CPU_1",
-            Container = new SoftwareContainer { Software = software }
-        });
+        device.DeviceItems.Items.Add(
+            new DeviceItem
+            {
+                Name = "CPU_1",
+                Container = new SoftwareContainer { Software = software },
+            }
+        );
         return (device, software);
     }
 
-    private sealed class FixtureCompiler(CompilerResult result, Exception? failure = null) : ICompilable
+    private sealed class FixtureCompiler(CompilerResult result, Exception? failure = null)
+        : ICompilable
     {
         public CompilerResult Compile() => failure is null ? result : throw failure;
     }

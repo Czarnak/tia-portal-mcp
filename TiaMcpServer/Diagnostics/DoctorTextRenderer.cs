@@ -5,20 +5,31 @@ namespace TiaMcpServer.Diagnostics;
 
 public static class DoctorTextRenderer
 {
-    public static void Render(DoctorReport report, bool verbose, TextWriter writer, McpAccessMode? accessMode = null, WorkerTimeoutParseResult? workerTimeout = null, AccessModeSource accessModeSource = AccessModeSource.Default)
+    public static void Render(
+        DoctorReport report,
+        bool verbose,
+        TextWriter writer,
+        McpAccessMode? accessMode = null,
+        WorkerTimeoutParseResult? workerTimeout = null,
+        AccessModeSource accessModeSource = AccessModeSource.Default
+    )
     {
         writer.WriteLine("TIA Portal MCP Environment Doctor");
         writer.WriteLine();
         if (accessMode.HasValue)
         {
             var modeLabel = McpAccessModeNames.ToName(accessMode.Value).ToUpperInvariant();
-            writer.WriteLine($"Access mode: {modeLabel} ({AccessModeParseResult.SourceName(accessModeSource)})");
+            writer.WriteLine(
+                $"Access mode: {modeLabel} ({AccessModeParseResult.SourceName(accessModeSource)})"
+            );
             writer.WriteLine();
         }
 
         if (workerTimeout is not null)
         {
-            writer.WriteLine($"Worker timeout: {workerTimeout.Minutes} minutes ({WorkerTimeoutParseResult.SourceName(workerTimeout.Source)})");
+            writer.WriteLine(
+                $"Worker timeout: {workerTimeout.Minutes} minutes ({WorkerTimeoutParseResult.SourceName(workerTimeout.Source)})"
+            );
             writer.WriteLine();
         }
 
@@ -27,12 +38,14 @@ public static class DoctorTextRenderer
             RenderCheck(writer, check, verbose);
         }
 
-        writer.WriteLine($"Summary: {report.Summary.Passed} passed, {Pluralize(report.Summary.Warnings, "warning")}, {Pluralize(report.Summary.Failed, "failure")}");
-        writer.WriteLine(report.Status == DiagnosticStatus.Failed
-            ? "Environment is not ready."
-            : report.Status == DiagnosticStatus.Warning
-                ? "Environment is ready with warnings."
-                : "Environment is ready.");
+        writer.WriteLine(
+            $"Summary: {report.Summary.Passed} passed, {Pluralize(report.Summary.Warnings, "warning")}, {Pluralize(report.Summary.Failed, "failure")}"
+        );
+        writer.WriteLine(
+            report.Status == DiagnosticStatus.Failed ? "Environment is not ready."
+            : report.Status == DiagnosticStatus.Warning ? "Environment is ready with warnings."
+            : "Environment is ready."
+        );
     }
 
     private static void RenderCheck(TextWriter writer, DiagnosticCheckResult check, bool verbose)
@@ -42,7 +55,7 @@ public static class DoctorTextRenderer
             DiagnosticStatus.Passed => "[PASS]",
             DiagnosticStatus.Warning => "[WARN]",
             DiagnosticStatus.Failed => "[FAIL]",
-            _ => "[????]"
+            _ => "[????]",
         };
 
         writer.WriteLine($"{tag} {check.Name}");
@@ -81,5 +94,6 @@ public static class DoctorTextRenderer
         }
     }
 
-    private static string Pluralize(int count, string singular) => count == 1 ? $"{count} {singular}" : $"{count} {singular}s";
+    private static string Pluralize(int count, string singular) =>
+        count == 1 ? $"{count} {singular}" : $"{count} {singular}s";
 }

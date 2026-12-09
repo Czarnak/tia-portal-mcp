@@ -27,8 +27,8 @@ internal sealed class PlcWriteExecutionScope : IDisposable
 
     internal static bool IsEnabled => _current?._enabled == true;
 
-    internal void EnableMethod(string? method)
-        => _enabled = PlcWriteExecutionMethods.Contains(method);
+    internal void EnableMethod(string? method) =>
+        _enabled = PlcWriteExecutionMethods.Contains(method);
 
     internal static void SetTarget(PlcWriteExecutionTargetInfo target)
     {
@@ -50,12 +50,16 @@ internal sealed class PlcWriteExecutionScope : IDisposable
             scope._possible = true;
     }
 
-    internal PlcWriteExecutionInfo? Snapshot()
-        => !_enabled ? null : new PlcWriteExecutionInfo
-        {
-            Target = _target is null ? null : Copy(_target),
-            MutationState = _possible ? PlcWriteMutationStates.Possible : PlcWriteMutationStates.None
-        };
+    internal PlcWriteExecutionInfo? Snapshot() =>
+        !_enabled
+            ? null
+            : new PlcWriteExecutionInfo
+            {
+                Target = _target is null ? null : Copy(_target),
+                MutationState = _possible
+                    ? PlcWriteMutationStates.Possible
+                    : PlcWriteMutationStates.None,
+            };
 
     internal WorkerResponse Complete(WorkerResponse response)
     {
@@ -66,13 +70,14 @@ internal sealed class PlcWriteExecutionScope : IDisposable
 
     public void Dispose()
     {
-        if (_disposed) return;
+        if (_disposed)
+            return;
         _disposed = true;
         _current = _previous;
     }
 
-    private static PlcWriteExecutionTargetInfo Copy(PlcWriteExecutionTargetInfo target)
-        => new()
+    private static PlcWriteExecutionTargetInfo Copy(PlcWriteExecutionTargetInfo target) =>
+        new()
         {
             Kind = target.Kind,
             DeviceName = target.DeviceName,
@@ -81,6 +86,6 @@ internal sealed class PlcWriteExecutionScope : IDisposable
             TableName = target.TableName,
             Name = target.Name,
             BlockPath = target.BlockPath,
-            TypePath = target.TypePath
+            TypePath = target.TypePath,
         };
 }

@@ -30,10 +30,12 @@ internal sealed class HmiWriteExecutionScope : IDisposable
         current = this;
     }
 
-    internal static HmiWriteExecutionScope Begin(Func<long>? portalDisposalRevision = null) => new(portalDisposalRevision);
+    internal static HmiWriteExecutionScope Begin(Func<long>? portalDisposalRevision = null) =>
+        new(portalDisposalRevision);
 
-    internal void EnableMethod(string? method)
-        => _enabled = method?.StartsWith("hmi_", StringComparison.Ordinal) == true
+    internal void EnableMethod(string? method) =>
+        _enabled =
+            method?.StartsWith("hmi_", StringComparison.Ordinal) == true
             && OperationPolicyCatalog.GetCapability(method) == OperationCapability.ProjectMutation;
 
     internal static void RecordOwner(DiscoveredHmiSoftware owner)
@@ -50,7 +52,12 @@ internal sealed class HmiWriteExecutionScope : IDisposable
         return outcome;
     }
 
-    internal static void RecordTarget(string kind, Func<string>? originalName, string? attemptedName, string? alarmKind = null)
+    internal static void RecordTarget(
+        string kind,
+        Func<string>? originalName,
+        string? attemptedName,
+        string? alarmKind = null
+    )
     {
         if (current is not { _enabled: true, _owner: { } owner } scope)
             return;
@@ -75,9 +82,13 @@ internal sealed class HmiWriteExecutionScope : IDisposable
         return target.ResultingName;
     }
 
-    internal static T? Observe<T>(Func<T?> observation) where T : class
+    internal static T? Observe<T>(Func<T?> observation)
+        where T : class
     {
-        try { return observation(); }
+        try
+        {
+            return observation();
+        }
         catch (EngineeringException exception) when (IsRecoverable(exception))
         {
             // Optional verification evidence cannot veto a native write.
@@ -85,20 +96,29 @@ internal sealed class HmiWriteExecutionScope : IDisposable
         }
     }
 
-    internal static bool IsRecoverable(Exception exception)
-        => OpennessExceptions.IsRecoverable(exception)
-            && (exception is not EngineeringException
-                || current is not { _enabled: true, _portalDisposalRevision: { } revision } scope
-                || revision() == scope._initialDisposalRevision);
+    internal static bool IsRecoverable(Exception exception) =>
+        OpennessExceptions.IsRecoverable(exception)
+        && (
+            exception is not EngineeringException
+            || current is not { _enabled: true, _portalDisposalRevision: { } revision } scope
+            || revision() == scope._initialDisposalRevision
+        );
 
-    internal static bool MatchesOwner(HmiWriteTagCandidateInfo candidate)
-        => current?._owner is { } owner
-            && string.Equals(owner.DeviceName, candidate.DeviceName, StringComparison.OrdinalIgnoreCase)
-            && string.Equals(owner.SoftwareName, candidate.SoftwareName, StringComparison.OrdinalIgnoreCase);
+    internal static bool MatchesOwner(HmiWriteTagCandidateInfo candidate) =>
+        current?._owner is { } owner
+        && string.Equals(owner.DeviceName, candidate.DeviceName, StringComparison.OrdinalIgnoreCase)
+        && string.Equals(
+            owner.SoftwareName,
+            candidate.SoftwareName,
+            StringComparison.OrdinalIgnoreCase
+        );
 
     internal static void RecordAffectedTag(string name)
     {
-        if (current is { _enabled: true } scope && !scope._affectedTags.Contains(name, StringComparer.OrdinalIgnoreCase))
+        if (
+            current is { _enabled: true } scope
+            && !scope._affectedTags.Contains(name, StringComparer.OrdinalIgnoreCase)
+        )
             scope._affectedTags.Add(name);
     }
 

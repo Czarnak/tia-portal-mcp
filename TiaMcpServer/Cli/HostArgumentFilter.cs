@@ -14,9 +14,11 @@ public static class HostArgumentFilter
         for (int i = 0; i < args.Length; i++)
         {
             var arg = args[i];
-            if (string.Equals(arg, "--read-only", StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(arg, "--read-write", StringComparison.OrdinalIgnoreCase) ||
-                arg.StartsWith("--access-mode=", StringComparison.OrdinalIgnoreCase))
+            if (
+                string.Equals(arg, "--read-only", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(arg, "--read-write", StringComparison.OrdinalIgnoreCase)
+                || arg.StartsWith("--access-mode=", StringComparison.OrdinalIgnoreCase)
+            )
             {
                 continue;
             }

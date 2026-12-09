@@ -11,16 +11,29 @@ public class HardwareDeviceSelectionTests
     [Fact]
     public void HardwareConfigReader_SelectDevices_ReadsNameOnceIntoEvidence()
     {
-        var source = RepositoryFiles.ReadSource(
-            "TiaMcpServer.OpennessWorker", "Openness", "Network", "HardwareConfigReader.cs");
+        var source = SourcePins.Read(
+            "TiaMcpServer.OpennessWorker",
+            "Openness",
+            "Network",
+            "HardwareConfigReader.cs"
+        );
 
         // Name evidence is read once in SelectDevices using ReadTypedIdentityString
-        Assert.Contains("var nameEvidence = ReadTypedIdentityString(() => device.Name, \"Device name\");", source, StringComparison.Ordinal);
-        Assert.Contains("candidates.Add((device, nameEvidence));", source, StringComparison.Ordinal);
+        SourcePins.Contains(
+            "var nameEvidence = ReadTypedIdentityString(() => device.Name, \"Device name\");",
+            source
+        );
+        SourcePins.Contains("candidates.Add((device, nameEvidence));", source);
 
         // ReadDevice accepts the evidence directly instead of re-reading device.Name
-        Assert.Contains("ReadDevice(\n        Device device,\n        NetworkObjectDiscoveryEvidenceValue<string> deviceName,", source, StringComparison.Ordinal);
-        Assert.DoesNotContain("ReadDevice(\n        Device device,\n        string deviceDescription,", source, StringComparison.Ordinal);
+        SourcePins.Contains(
+            "ReadDevice(\n        Device device,\n        NetworkObjectDiscoveryEvidenceValue<string> deviceName,",
+            source
+        );
+        SourcePins.DoesNotContain(
+            "ReadDevice(\n        Device device,\n        string deviceDescription,",
+            source
+        );
     }
 
     [Fact]
@@ -31,15 +44,27 @@ public class HardwareDeviceSelectionTests
             NetworkObjectDiscoveryEvidence.ReadString("Device_A", "Device name"),
             NetworkObjectDiscoveryEvidence.UnreadableString("Device name"),
         };
-        var selected = NetworkOpennessRead.FilterByDeviceName(candidates, null, candidate => candidate, out var failure);
+        var selected = NetworkOpennessRead.FilterByDeviceName(
+            candidates,
+            null,
+            candidate => candidate,
+            out var failure
+        );
         Assert.Same(candidates, selected);
         Assert.Null(failure);
 
         // ReadDevice preserves unreadable device with Name = null and emits degradation message
-        var source = RepositoryFiles.ReadSource(
-            "TiaMcpServer.OpennessWorker", "Openness", "Network", "HardwareConfigReader.cs");
-        Assert.Contains("Name = deviceName.IsUsable ? deviceName.Value : null,", source, StringComparison.Ordinal);
-        Assert.Contains("NetworkObjectDiscoveryEvidence.AddReadMessage(messages, deviceName);", source, StringComparison.Ordinal);
+        var source = SourcePins.Read(
+            "TiaMcpServer.OpennessWorker",
+            "Openness",
+            "Network",
+            "HardwareConfigReader.cs"
+        );
+        SourcePins.Contains("Name = deviceName.IsUsable ? deviceName.Value : null,", source);
+        SourcePins.Contains(
+            "NetworkObjectDiscoveryEvidence.AddReadMessage(messages, deviceName);",
+            source
+        );
     }
 
     [Fact]
@@ -52,7 +77,12 @@ public class HardwareDeviceSelectionTests
             NetworkObjectDiscoveryEvidence.ReadString("Device_B", "Device name"),
         };
 
-        var selected = NetworkOpennessRead.FilterByDeviceName(candidates, "device_a", candidate => candidate, out var failure);
+        var selected = NetworkOpennessRead.FilterByDeviceName(
+            candidates,
+            "device_a",
+            candidate => candidate,
+            out var failure
+        );
 
         Assert.Same(candidates[1], Assert.Single(selected));
         Assert.Null(failure);
@@ -60,8 +90,14 @@ public class HardwareDeviceSelectionTests
 
     [Theory]
     [InlineData("missing", "No device named 'missing' was found; no devices are reported.")]
-    [InlineData("Device_A", "More than one device matches 'Device_A'; no devices are reported because the device filter is ambiguous.")]
-    public void DeviceFilter_MissingOrAmbiguousNameReportsNoDevices(string name, string expectedFailure)
+    [InlineData(
+        "Device_A",
+        "More than one device matches 'Device_A'; no devices are reported because the device filter is ambiguous."
+    )]
+    public void DeviceFilter_MissingOrAmbiguousNameReportsNoDevices(
+        string name,
+        string expectedFailure
+    )
     {
         var candidates = new[]
         {
@@ -70,7 +106,12 @@ public class HardwareDeviceSelectionTests
             NetworkObjectDiscoveryEvidence.UnreadableString("Device name"),
         };
 
-        var selected = NetworkOpennessRead.FilterByDeviceName(candidates, name, candidate => candidate, out var failure);
+        var selected = NetworkOpennessRead.FilterByDeviceName(
+            candidates,
+            name,
+            candidate => candidate,
+            out var failure
+        );
 
         Assert.Empty(selected);
         Assert.Equal(expectedFailure, failure);
@@ -79,25 +120,43 @@ public class HardwareDeviceSelectionTests
     [Fact]
     public void HardwareConfigReader_DelegatesIoMapAndTagIndexToFocusedComponents()
     {
-        var source = RepositoryFiles.ReadSource(
-            "TiaMcpServer.OpennessWorker", "Openness", "Network", "HardwareConfigReader.cs");
+        var source = SourcePins.Read(
+            "TiaMcpServer.OpennessWorker",
+            "Openness",
+            "Network",
+            "HardwareConfigReader.cs"
+        );
 
-        Assert.Contains("HardwareIoMapReader.Read(item, itemDescription, messages, tagIndex)", source, StringComparison.Ordinal);
-        Assert.Contains("return HardwareTagIndexResolver.Resolve(project, plcName, messages);", source, StringComparison.Ordinal);
+        SourcePins.Contains(
+            "HardwareIoMapReader.Read(item, itemDescription, messages, tagIndex)",
+            source
+        );
+        SourcePins.Contains(
+            "return HardwareTagIndexResolver.Resolve(project, plcName, messages);",
+            source
+        );
 
         // HardwareConfigReader does not contain oversized internal TagIndex or ReadIoDetails
-        Assert.DoesNotContain("private static DeviceItemIoDetailsInfo ReadIoDetails", source, StringComparison.Ordinal);
-        Assert.DoesNotContain("private sealed class TagIndex", source, StringComparison.Ordinal);
-
+        SourcePins.DoesNotContain("private static DeviceItemIoDetailsInfo ReadIoDetails", source);
+        SourcePins.DoesNotContain("private sealed class TagIndex", source);
     }
 
     [Fact]
     public void HardwareIoMapReader_And_HardwareTagIndexResolver_RemainFocusedUnderSizeThresholds()
     {
+        // Raw text: these count lines.
         var ioMapSource = RepositoryFiles.ReadSource(
-            "TiaMcpServer.OpennessWorker", "Openness", "Network", "HardwareIoMapReader.cs");
+            "TiaMcpServer.OpennessWorker",
+            "Openness",
+            "Network",
+            "HardwareIoMapReader.cs"
+        );
         var tagIndexSource = RepositoryFiles.ReadSource(
-            "TiaMcpServer.OpennessWorker", "Openness", "Network", "HardwareTagIndexResolver.cs");
+            "TiaMcpServer.OpennessWorker",
+            "Openness",
+            "Network",
+            "HardwareTagIndexResolver.cs"
+        );
 
         var ioMapLines = ioMapSource.Split('\n').Length;
         var tagIndexLines = tagIndexSource.Split('\n').Length;
@@ -109,25 +168,42 @@ public class HardwareDeviceSelectionTests
     [Fact]
     public void HardwareConfigReader_TagIndexFailureIsNonFatalOptionalEnrichment()
     {
-        var source = RepositoryFiles.ReadSource(
-            "TiaMcpServer.OpennessWorker", "Openness", "Network", "HardwareConfigReader.cs");
+        var source = SourcePins.Read(
+            "TiaMcpServer.OpennessWorker",
+            "Openness",
+            "Network",
+            "HardwareConfigReader.cs"
+        );
 
-        Assert.Contains("private static IoTagIndex? ResolveTagIndex(", source, StringComparison.Ordinal);
-        Assert.Contains("catch (EngineeringException exception)", source, StringComparison.Ordinal);
-        Assert.Contains("no tag matches are reported", source, StringComparison.Ordinal);
-        Assert.Contains("tagIndex = ResolveTagIndex(project, plcName, result.Messages);", source, StringComparison.Ordinal);
+        SourcePins.Contains("private static IoTagIndex? ResolveTagIndex(", source);
+        SourcePins.Contains("catch (EngineeringException exception)", source);
+        SourcePins.Contains("no tag matches are reported", source);
+        SourcePins.Contains(
+            "tagIndex = ResolveTagIndex(project, plcName, result.Messages);",
+            source
+        );
     }
 
     [Fact]
     public void HardwareIoMapReader_EnumerationFailuresStayInsideOptionalIoDetails()
     {
-        var source = RepositoryFiles.ReadSource(
-            "TiaMcpServer.OpennessWorker", "Openness", "Network", "HardwareIoMapReader.cs");
+        var source = SourcePins.Read(
+            "TiaMcpServer.OpennessWorker",
+            "Openness",
+            "Network",
+            "HardwareIoMapReader.cs"
+        );
 
-        Assert.Contains("try\n        {\n            foreach (Address address in item.Addresses)", source, StringComparison.Ordinal);
-        Assert.Contains("Could not enumerate addresses while reading device item", source, StringComparison.Ordinal);
-        Assert.Contains("try\n        {\n            foreach (Channel channel in item.Channels)", source, StringComparison.Ordinal);
-        Assert.Contains("Could not enumerate channels while reading device item", source, StringComparison.Ordinal);
+        SourcePins.Contains(
+            "try\n        {\n            foreach (Address address in item.Addresses)",
+            source
+        );
+        SourcePins.Contains("Could not enumerate addresses while reading device item", source);
+        SourcePins.Contains(
+            "try\n        {\n            foreach (Channel channel in item.Channels)",
+            source
+        );
+        SourcePins.Contains("Could not enumerate channels while reading device item", source);
     }
 
     [Fact]
@@ -159,7 +235,7 @@ public class HardwareDeviceSelectionTests
 
         var json = CanonicalJson.Serialize(config);
 
-        Assert.DoesNotContain("ioDetails", json, StringComparison.Ordinal);
+        SourcePins.DoesNotContain("ioDetails", json);
     }
 
     [Fact]
@@ -184,7 +260,7 @@ public class HardwareDeviceSelectionTests
 
         var json = CanonicalJson.Serialize(config);
 
-        Assert.Contains("\"name\":null", json, StringComparison.Ordinal);
-        Assert.Contains("Could not read device name", json, StringComparison.Ordinal);
+        SourcePins.Contains("\"name\":null", json);
+        SourcePins.Contains("Could not read device name", json);
     }
 }

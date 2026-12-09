@@ -50,7 +50,8 @@ internal sealed class McpProtocolTestHarness : IAsyncDisposable
         Task serverLoop,
         CancellationTokenSource cancellation,
         McpClient client,
-        OpennessWorkerClient workerClient)
+        OpennessWorkerClient workerClient
+    )
     {
         _clientWrites = clientWrites;
         _serverReads = serverReads;
@@ -78,14 +79,16 @@ internal sealed class McpProtocolTestHarness : IAsyncDisposable
         string? auditDirectory = null,
         string? startupProjectPath = null,
         McpAccessMode accessMode = McpAccessMode.ReadWrite,
-        bool skipHardwarePreverification = false)
-        where TTools : class
-        => StartAsync(
+        bool skipHardwarePreverification = false
+    )
+        where TTools : class =>
+        StartAsync(
             accessMode,
             builder => RegisterToolType<TTools>(builder),
             auditDirectory,
             startupProjectPath,
-            skipHardwarePreverification);
+            skipHardwarePreverification
+        );
 
     /// <summary>
     /// Starts a server exposing BOTH <typeparamref name="TTools1"/> and <typeparamref name="TTools2"/>
@@ -96,41 +99,50 @@ internal sealed class McpProtocolTestHarness : IAsyncDisposable
     public static Task<McpProtocolTestHarness> StartAsync<TTools1, TTools2>(
         string? auditDirectory = null,
         string? startupProjectPath = null,
-        McpAccessMode accessMode = McpAccessMode.ReadWrite)
+        McpAccessMode accessMode = McpAccessMode.ReadWrite
+    )
         where TTools1 : class
-        where TTools2 : class
-        => StartAsync(
+        where TTools2 : class =>
+        StartAsync(
             accessMode,
             builder => RegisterToolType<TTools2>(RegisterToolType<TTools1>(builder)),
             auditDirectory,
-            startupProjectPath);
+            startupProjectPath
+        );
 
     public static Task<McpProtocolTestHarness> StartAsync(
         McpAccessMode accessMode,
         Action<IMcpServerBuilder> registerTools,
         string? auditDirectory = null,
         string? startupProjectPath = null,
-        bool skipHardwarePreverification = false)
-        => StartCoreAsync(accessMode, registerTools, auditDirectory, startupProjectPath,
-            skipHardwarePreverification: skipHardwarePreverification);
+        bool skipHardwarePreverification = false
+    ) =>
+        StartCoreAsync(
+            accessMode,
+            registerTools,
+            auditDirectory,
+            startupProjectPath,
+            skipHardwarePreverification: skipHardwarePreverification
+        );
 
     public static Task<McpProtocolTestHarness> StartProductionSurfaceAsync(
         McpAccessMode accessMode,
         string? auditDirectory = null,
         string? startupProjectPath = null,
         McpClientOptions? clientOptions = null,
-        TimeSpan? requestTimeout = null)
-        => StartCoreAsync(
+        TimeSpan? requestTimeout = null
+    ) =>
+        StartCoreAsync(
             accessMode,
             builder => builder.WithAccessModeTools(accessMode),
             auditDirectory,
             startupProjectPath,
             clientOptions,
-            requestTimeout: requestTimeout);
+            requestTimeout: requestTimeout
+        );
 
     private static IMcpServerBuilder RegisterToolType<TTools>(IMcpServerBuilder builder)
-        where TTools : class
-        => builder.WithProductionTools(typeof(TTools));
+        where TTools : class => builder.WithProductionTools(typeof(TTools));
 
     private static async Task<McpProtocolTestHarness> StartCoreAsync(
         McpAccessMode accessMode,
@@ -139,65 +151,106 @@ internal sealed class McpProtocolTestHarness : IAsyncDisposable
         string? startupProjectPath,
         McpClientOptions? clientOptions = null,
         bool skipHardwarePreverification = false,
-        TimeSpan? requestTimeout = null)
+        TimeSpan? requestTimeout = null
+    )
     {
-        var clientWrites = new AnonymousPipeServerStream(PipeDirection.Out, HandleInheritability.None);
+        var clientWrites = new AnonymousPipeServerStream(
+            PipeDirection.Out,
+            HandleInheritability.None
+        );
         var serverReads = new AnonymousPipeClientStream(
-            PipeDirection.In, clientWrites.ClientSafePipeHandle);
-        var serverWrites = new AnonymousPipeServerStream(PipeDirection.Out, HandleInheritability.None);
+            PipeDirection.In,
+            clientWrites.ClientSafePipeHandle
+        );
+        var serverWrites = new AnonymousPipeServerStream(
+            PipeDirection.Out,
+            HandleInheritability.None
+        );
         var clientReads = new AnonymousPipeClientStream(
-            PipeDirection.In, serverWrites.ClientSafePipeHandle);
+            PipeDirection.In,
+            serverWrites.ClientSafePipeHandle
+        );
 
-        var binding = new ProjectSessionBinding(skipHardwarePreverification ? startupProjectPath : null);
+        var binding = new ProjectSessionBinding(
+            skipHardwarePreverification ? startupProjectPath : null
+        );
         var accessPolicy = new OperationAccessPolicy(accessMode);
-        var workerClient = FakeWorkerClients.Create(accessPolicy.Mode, binding: binding, requestTimeout: requestTimeout);
+        var workerClient = FakeWorkerClients.Create(
+            accessPolicy.Mode,
+            binding: binding,
+            requestTimeout: requestTimeout
+        );
 
         var collection = new ServiceCollection();
         collection.AddLogging();
         collection.AddSingleton(binding);
         collection.AddSingleton(accessPolicy);
         collection.AddSingleton(workerClient);
-        collection.AddSingleton(new TiaMcpServer.Vci.VciBreadcrumbLocation(Path.Combine(Path.GetTempPath(), "vci-test-" + Guid.NewGuid().ToString("N") + ".json")));
+        collection.AddSingleton(
+            new TiaMcpServer.Vci.VciBreadcrumbLocation(
+                Path.Combine(
+                    Path.GetTempPath(),
+                    "vci-test-" + Guid.NewGuid().ToString("N") + ".json"
+                )
+            )
+        );
         collection.AddSingleton<IWriteAuditSink>(_ => new JsonlWriteAuditSink(auditDirectory));
         collection.AddSingleton(sp => new WriteExecution(
             new OpennessWriteBindingGate(sp.GetRequiredService<OpennessWorkerClient>()),
-            sp.GetRequiredService<IWriteAuditSink>(), WriteGuardRegistration.ProductionCatalog(), TimeProvider.System));
+            sp.GetRequiredService<IWriteAuditSink>(),
+            WriteGuardRegistration.ProductionCatalog(),
+            TimeProvider.System
+        ));
         collection.AddSingleton<IWritePreviewInvocation>(sp => new WritePreviewRequests(
-            sp.GetRequiredService<OpennessWorkerClient>(), new WritePreviewStore(TimeProvider.System),
-            sp.GetRequiredService<IWriteAuditSink>(), TimeProvider.System));
+            sp.GetRequiredService<OpennessWorkerClient>(),
+            new WritePreviewStore(TimeProvider.System),
+            sp.GetRequiredService<IWriteAuditSink>(),
+            TimeProvider.System
+        ));
         collection.AddSingleton(_ => AuthenticatedCursorProtector.CreateProcessScoped());
         collection.AddSingleton(sp => new HardwarePageCursorCodec(
-            sp.GetRequiredService<AuthenticatedCursorProtector>()));
+            sp.GetRequiredService<AuthenticatedCursorProtector>()
+        ));
         collection.AddSingleton(sp => new NetworkObjectPageCursorCodec(
-            sp.GetRequiredService<AuthenticatedCursorProtector>()));
+            sp.GetRequiredService<AuthenticatedCursorProtector>()
+        ));
         collection.AddSingleton(sp => new HardwarePageProjector(
-            sp.GetRequiredService<HardwarePageCursorCodec>()));
+            sp.GetRequiredService<HardwarePageCursorCodec>()
+        ));
         collection.AddSingleton(sp => new HardwarePaginationCoordinator(
             sp.GetRequiredService<OpennessWorkerClient>(),
             sp.GetRequiredService<HardwarePageCursorCodec>(),
-            sp.GetRequiredService<HardwarePageProjector>()));
+            sp.GetRequiredService<HardwarePageProjector>()
+        ));
         collection.AddSingleton(sp => new NetworkObjectPaginationCoordinator(
             sp.GetRequiredService<OpennessWorkerClient>(),
-            sp.GetRequiredService<NetworkObjectPageCursorCodec>()));
+            sp.GetRequiredService<NetworkObjectPageCursorCodec>()
+        ));
         collection.AddSingleton(sp => new NetworkReadOperationExecutor(
             sp.GetRequiredService<OpennessWorkerClient>(),
             sp.GetRequiredService<HardwarePaginationCoordinator>(),
-            sp.GetRequiredService<NetworkObjectPaginationCoordinator>()));
+            sp.GetRequiredService<NetworkObjectPaginationCoordinator>()
+        ));
         collection.AddSingleton(sp => new ProjectTreeCursorCodec(
-            sp.GetRequiredService<AuthenticatedCursorProtector>()));
+            sp.GetRequiredService<AuthenticatedCursorProtector>()
+        ));
         collection.AddSingleton(sp => new TiaMcpServer.Hmi.HmiPageCursorCodec(
-            sp.GetRequiredService<AuthenticatedCursorProtector>()));
+            sp.GetRequiredService<AuthenticatedCursorProtector>()
+        ));
         collection.AddSingleton(sp => new TiaMcpServer.Library.LibraryPageCursorCodec(
-            sp.GetRequiredService<AuthenticatedCursorProtector>()));
+            sp.GetRequiredService<AuthenticatedCursorProtector>()
+        ));
         collection.AddSingleton(sp => new ProjectTreeSnapshotStore(TimeProvider.System));
         collection.AddSingleton(sp => new ProjectTreePageProjector(
-            sp.GetRequiredService<ProjectTreeCursorCodec>()));
+            sp.GetRequiredService<ProjectTreeCursorCodec>()
+        ));
         collection.AddSingleton(sp => new ProjectTreeBrowseCoordinator(
             sp.GetRequiredService<OpennessWorkerClient>(),
             sp.GetRequiredService<ProjectTreeCursorCodec>(),
             sp.GetRequiredService<ProjectTreeSnapshotStore>(),
             sp.GetRequiredService<ProjectTreePageProjector>(),
-            TimeProvider.System));
+            TimeProvider.System
+        ));
         registerTools(collection.AddMcpServer());
         var services = collection.BuildServiceProvider();
 
@@ -205,17 +258,21 @@ internal sealed class McpProtocolTestHarness : IAsyncDisposable
             new StreamServerTransport(serverReads, serverWrites),
             services.GetRequiredService<IOptions<McpServerOptions>>().Value,
             loggerFactory: null,
-            serviceProvider: services);
+            serviceProvider: services
+        );
 
         var cancellation = new CancellationTokenSource();
         var serverLoop = server.RunAsync(cancellation.Token);
 
         var client = await McpClient.CreateAsync(
-            new StreamClientTransport(serverInput: clientWrites, serverOutput: clientReads), clientOptions);
+            new StreamClientTransport(serverInput: clientWrites, serverOutput: clientReads),
+            clientOptions
+        );
 
         if (!skipHardwarePreverification && !string.IsNullOrWhiteSpace(startupProjectPath))
         {
-            await NetworkVerifiedWriteFixture.VerifyAsync(workerClient, binding, startupProjectPath)
+            await NetworkVerifiedWriteFixture
+                .VerifyAsync(workerClient, binding, startupProjectPath)
                 .ConfigureAwait(false);
         }
 
@@ -229,10 +286,12 @@ internal sealed class McpProtocolTestHarness : IAsyncDisposable
             serverLoop,
             cancellation,
             client,
-            workerClient);
+            workerClient
+        );
     }
 
-    internal TiaMcpServer.Vci.VciBreadcrumbLocation BreadcrumbLocation => _services.GetRequiredService<TiaMcpServer.Vci.VciBreadcrumbLocation>();
+    internal TiaMcpServer.Vci.VciBreadcrumbLocation BreadcrumbLocation =>
+        _services.GetRequiredService<TiaMcpServer.Vci.VciBreadcrumbLocation>();
 
     public async ValueTask DisposeAsync()
     {
@@ -243,9 +302,7 @@ internal sealed class McpProtocolTestHarness : IAsyncDisposable
         {
             await _serverLoop;
         }
-        catch (OperationCanceledException)
-        {
-        }
+        catch (OperationCanceledException) { }
 
         WorkerClient.Dispose();
         TiaMcpServer.Contracts.Vci.VciBreadcrumbFile.TryDelete(BreadcrumbLocation.Path);

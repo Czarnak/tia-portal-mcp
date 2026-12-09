@@ -10,9 +10,17 @@ public class VciScopeTests
     [Fact]
     public void NodeTypes_ReusePlcVocabularyAndAddVciKinds()
     {
-        var expected = ProjectTreeNodeTypes.All
-            .Except(new[] { "SoftwareUnit", "SystemBlockFolder" })
-            .Concat(new[] { "TechnologyObjectFolder", "TechnologyObject", "HmiSoftware", "ScriptModule" });
+        var expected = ProjectTreeNodeTypes
+            .All.Except(new[] { "SoftwareUnit", "SystemBlockFolder" })
+            .Concat(
+                new[]
+                {
+                    "TechnologyObjectFolder",
+                    "TechnologyObject",
+                    "HmiSoftware",
+                    "ScriptModule",
+                }
+            );
         Assert.Equal(expected.OrderBy(x => x), VciScope.NodeTypes.OrderBy(x => x));
     }
 
@@ -29,13 +37,20 @@ public class VciScopeTests
     [InlineData("Device", "PlcSoftware", "BlockFolder", "Block")]
     [InlineData("Device", "PlcSoftware", "TagTableFolder", "TagTableFolder", "TagTable")]
     [InlineData("Device", "PlcSoftware", "TypeFolder", "TypeFolder", "Type")]
-    [InlineData("Device", "PlcSoftware", "TechnologyObjectFolder", "TechnologyObjectFolder", "TechnologyObject")]
+    [InlineData(
+        "Device",
+        "PlcSoftware",
+        "TechnologyObjectFolder",
+        "TechnologyObjectFolder",
+        "TechnologyObject"
+    )]
     [InlineData("Device", "HmiSoftware", "ScriptModule")]
     [InlineData("Device", "PlcSoftware", "BlockFolder")]
     [InlineData("Device", "PlcSoftware", "TagTableFolder")]
     [InlineData("Device", "PlcSoftware", "TypeFolder")]
     [InlineData("Device", "PlcSoftware", "TechnologyObjectFolder")]
-    public void ValidTransitions_AreAccepted(params string[] types) => VciScope.Validate(Scope(types));
+    public void ValidTransitions_AreAccepted(params string[] types) =>
+        VciScope.Validate(Scope(types));
 
     [Theory]
     [InlineData("PlcSoftware")]
@@ -50,8 +65,8 @@ public class VciScopeTests
     [InlineData("Device", "PlcSoftware", "BlockFolder", "FB", "BlockFolder")]
     [InlineData("device")]
     [InlineData("Unknown")]
-    public void ImpossibleTransitions_AreInvalidSelectors(params string[] types)
-        => AssertInvalid(Scope(types));
+    public void ImpossibleTransitions_AreInvalidSelectors(params string[] types) =>
+        AssertInvalid(Scope(types));
 
     [Theory]
     [InlineData("SoftwareUnit")]
@@ -59,7 +74,8 @@ public class VciScopeTests
     public void UnitOrSystemFolderScope_IsKindUnsupported(string type)
     {
         var error = Assert.Throws<ProjectTreeSelectionException>(() =>
-            VciScope.Validate(Scope("Device", "PlcSoftware", type)));
+            VciScope.Validate(Scope("Device", "PlcSoftware", type))
+        );
         Assert.Equal(WorkerFailureCategories.TargetKindUnsupported, error.Category);
         Assert.Contains("scope", error.Message);
     }
@@ -75,11 +91,17 @@ public class VciScopeTests
     [InlineData("")]
     [InlineData(" ")]
     [InlineData("\t")]
-    public void BlankName_IsInvalid(string name)
-        => AssertInvalid(new[] { new ProjectTreeSelectorSegment { NodeType = "Device", Name = name } });
+    public void BlankName_IsInvalid(string name) =>
+        AssertInvalid(
+            new[]
+            {
+                new ProjectTreeSelectorSegment { NodeType = "Device", Name = name },
+            }
+        );
 
     [Fact]
-    public void NullSegment_IsInvalid() => AssertInvalid(new ProjectTreeSelectorSegment[] { null! });
+    public void NullSegment_IsInvalid() =>
+        AssertInvalid(new ProjectTreeSelectorSegment[] { null! });
 
     [Theory]
     [InlineData("OB", true)]
@@ -103,8 +125,8 @@ public class VciScopeTests
     [InlineData("SoftwareUnit", false)]
     [InlineData("SystemBlockFolder", false)]
     [InlineData("Unknown", false)]
-    public void IsLeaf_RecognizesOnlySupportedLeaves(string type, bool expected)
-        => Assert.Equal(expected, VciScope.IsLeaf(type));
+    public void IsLeaf_RecognizesOnlySupportedLeaves(string type, bool expected) =>
+        Assert.Equal(expected, VciScope.IsLeaf(type));
 
     [Theory]
     [InlineData("BlockFolder", "Program blocks")]
@@ -112,11 +134,13 @@ public class VciScopeTests
     [InlineData("TypeFolder", "PLC data types")]
     [InlineData("TechnologyObjectFolder", "Technology objects")]
     [InlineData("HmiSoftware", "Scripts")]
-    public void CategoryFor_UsesMirroredLayoutNames(string type, string expected)
-        => Assert.Equal(expected, VciScope.CategoryFor(type));
+    public void CategoryFor_UsesMirroredLayoutNames(string type, string expected) =>
+        Assert.Equal(expected, VciScope.CategoryFor(type));
 
-    private static ProjectTreeSelectorSegment[] Scope(params string[] types)
-        => types.Select(type => new ProjectTreeSelectorSegment { NodeType = type, Name = "Fixture" }).ToArray();
+    private static ProjectTreeSelectorSegment[] Scope(params string[] types) =>
+        types
+            .Select(type => new ProjectTreeSelectorSegment { NodeType = type, Name = "Fixture" })
+            .ToArray();
 
     private static void AssertInvalid(IReadOnlyList<ProjectTreeSelectorSegment> scope)
     {

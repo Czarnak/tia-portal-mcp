@@ -11,81 +11,207 @@ public class PlcWorkingStateTests
     private const string Device = "Station_1";
     private const string Plc = "PLC_1";
 
-    private static PlcTagInventoryPlcInfo Inventory() => new()
-    {
-        PlcName = Plc,
-        DeviceName = Device,
-        Tables =
+    private static PlcTagInventoryPlcInfo Inventory() =>
+        new()
         {
-            new TagTableInfo
+            PlcName = Plc,
+            DeviceName = Device,
+            Tables =
             {
-                Name = "Default tag table", FolderPath = "/", IsDefault = true,
-                Tags = { new TagInfo { Name = "Start", DataType = "Bool", LogicalAddress = "%I0.0", ExternalAccessible = true, ExternalVisible = true, ExternalWritable = true } },
-                UserConstants = { new UserConstantInfo { Name = "MaxSpeed", DataType = "Int", Value = "100" } },
+                new TagTableInfo
+                {
+                    Name = "Default tag table",
+                    FolderPath = "/",
+                    IsDefault = true,
+                    Tags =
+                    {
+                        new TagInfo
+                        {
+                            Name = "Start",
+                            DataType = "Bool",
+                            LogicalAddress = "%I0.0",
+                            ExternalAccessible = true,
+                            ExternalVisible = true,
+                            ExternalWritable = true,
+                        },
+                    },
+                    UserConstants =
+                    {
+                        new UserConstantInfo
+                        {
+                            Name = "MaxSpeed",
+                            DataType = "Int",
+                            Value = "100",
+                        },
+                    },
+                },
+                new TagTableInfo
+                {
+                    Name = "Motors",
+                    FolderPath = "/Line",
+                    Tags =
+                    {
+                        new TagInfo
+                        {
+                            Name = "Motor1",
+                            DataType = "Bool",
+                            LogicalAddress = "%Q0.0",
+                        },
+                    },
+                    UserConstants =
+                    {
+                        new UserConstantInfo
+                        {
+                            Name = "Unreadable",
+                            DataType = "Int",
+                            Value = null,
+                        },
+                    },
+                },
             },
-            new TagTableInfo
-            {
-                Name = "Motors", FolderPath = "/Line",
-                Tags = { new TagInfo { Name = "Motor1", DataType = "Bool", LogicalAddress = "%Q0.0" } },
-                UserConstants = { new UserConstantInfo { Name = "Unreadable", DataType = "Int", Value = null } },
-            },
-        },
-    };
+        };
 
-    private static ProjectTreeNode Node(string type, string name, params ProjectTreeNode[] children)
-        => new() { NodeType = type, Name = name, Children = children.ToList() };
-
-    private static ProjectTreeNode Block(string type, string name, string language, int number = 1, bool system = false) => new()
-    {
-        NodeType = type, Name = name, Children = new(),
-        Details = system
-            ? new() { ["Number"] = number.ToString(), ["ProgrammingLanguage"] = language, ["IsSystemBlock"] = "true" }
-            : new() { ["Number"] = number.ToString(), ["ProgrammingLanguage"] = language },
-    };
-
-    private static ProjectTreeObservation Tree(params ProjectTreeSkippedNodeInfo[] skipped) => new(
-        @"C:\Projects\Fake.ap21",
-        new[] { Seg(ProjectTreeNodeTypes.Device, Device), Seg(ProjectTreeNodeTypes.PlcSoftware, Plc) },
-        null,
-        new[]
+    private static ProjectTreeNode Node(
+        string type,
+        string name,
+        params ProjectTreeNode[] children
+    ) =>
+        new()
         {
-            Node(ProjectTreeNodeTypes.PlcSoftware, Plc,
-                Node(ProjectTreeNodeTypes.BlockFolder, "Program blocks",
-                    Block(ProjectTreeNodeTypes.Ob, "Main", "LAD"),
-                    Block(ProjectTreeNodeTypes.Ob, "OB_ProgErr", "SCL", 121),
-                    Node(ProjectTreeNodeTypes.BlockFolder, "Motors",
-                        Block(ProjectTreeNodeTypes.Fb, "FB_Motor", "SCL"),
-                        Node(ProjectTreeNodeTypes.BlockFolder, "Legacy", Block(ProjectTreeNodeTypes.Fc, "FC_Old", "LAD"))),
-                    Node(ProjectTreeNodeTypes.SystemBlockFolder, "System blocks",
-                        Block(ProjectTreeNodeTypes.Fb, "TCON", "STL", 65, system: true),
-                        Block(ProjectTreeNodeTypes.Ob, "SysTimeErr", "SCL", 80, system: true))),
-                Node(ProjectTreeNodeTypes.SoftwareUnit, "Unit_A",
-                    Node(ProjectTreeNodeTypes.BlockFolder, "Program blocks", Block(ProjectTreeNodeTypes.Ob, "UnitDiag", "SCL", 82))),
-                Node(ProjectTreeNodeTypes.TagTableFolder, "PLC tags",
-                    Node(ProjectTreeNodeTypes.TagTableFolder, "Line", Node(ProjectTreeNodeTypes.TagTable, "Motors")),
-                    Node(ProjectTreeNodeTypes.TagTable, "Default tag table")),
-                Node(ProjectTreeNodeTypes.TypeFolder, "PLC data types")),
-        },
-        skipped,
-        Array.Empty<string>());
+            NodeType = type,
+            Name = name,
+            Children = children.ToList(),
+        };
 
-    private static ProjectTreeSelectorSegment Seg(string type, string name) => new() { NodeType = type, Name = name };
+    private static ProjectTreeNode Block(
+        string type,
+        string name,
+        string language,
+        int number = 1,
+        bool system = false
+    ) =>
+        new()
+        {
+            NodeType = type,
+            Name = name,
+            Children = new(),
+            Details = system
+                ? new()
+                {
+                    ["Number"] = number.ToString(),
+                    ["ProgrammingLanguage"] = language,
+                    ["IsSystemBlock"] = "true",
+                }
+                : new() { ["Number"] = number.ToString(), ["ProgrammingLanguage"] = language },
+        };
 
-    private static PlcWorkingState State(bool complete = true, params ProjectTreeSkippedNodeInfo[] skipped)
-        => PlcWorkingState.Create(Inventory(), complete, Tree(skipped));
+    private static ProjectTreeObservation Tree(params ProjectTreeSkippedNodeInfo[] skipped) =>
+        new(
+            @"C:\Projects\Fake.ap21",
+            new[]
+            {
+                Seg(ProjectTreeNodeTypes.Device, Device),
+                Seg(ProjectTreeNodeTypes.PlcSoftware, Plc),
+            },
+            null,
+            new[]
+            {
+                Node(
+                    ProjectTreeNodeTypes.PlcSoftware,
+                    Plc,
+                    Node(
+                        ProjectTreeNodeTypes.BlockFolder,
+                        "Program blocks",
+                        Block(ProjectTreeNodeTypes.Ob, "Main", "LAD"),
+                        Block(ProjectTreeNodeTypes.Ob, "OB_ProgErr", "SCL", 121),
+                        Node(
+                            ProjectTreeNodeTypes.BlockFolder,
+                            "Motors",
+                            Block(ProjectTreeNodeTypes.Fb, "FB_Motor", "SCL"),
+                            Node(
+                                ProjectTreeNodeTypes.BlockFolder,
+                                "Legacy",
+                                Block(ProjectTreeNodeTypes.Fc, "FC_Old", "LAD")
+                            )
+                        ),
+                        Node(
+                            ProjectTreeNodeTypes.SystemBlockFolder,
+                            "System blocks",
+                            Block(ProjectTreeNodeTypes.Fb, "TCON", "STL", 65, system: true),
+                            Block(ProjectTreeNodeTypes.Ob, "SysTimeErr", "SCL", 80, system: true)
+                        )
+                    ),
+                    Node(
+                        ProjectTreeNodeTypes.SoftwareUnit,
+                        "Unit_A",
+                        Node(
+                            ProjectTreeNodeTypes.BlockFolder,
+                            "Program blocks",
+                            Block(ProjectTreeNodeTypes.Ob, "UnitDiag", "SCL", 82)
+                        )
+                    ),
+                    Node(
+                        ProjectTreeNodeTypes.TagTableFolder,
+                        "PLC tags",
+                        Node(
+                            ProjectTreeNodeTypes.TagTableFolder,
+                            "Line",
+                            Node(ProjectTreeNodeTypes.TagTable, "Motors")
+                        ),
+                        Node(ProjectTreeNodeTypes.TagTable, "Default tag table")
+                    ),
+                    Node(ProjectTreeNodeTypes.TypeFolder, "PLC data types")
+                ),
+            },
+            skipped,
+            Array.Empty<string>()
+        );
 
-    private static PlcOperationRequest Tag(string id, string operation, string name, string table = "Default tag table", string? folder = null) => new()
-    {
-        OperationId = id, Operation = operation, Name = name, TableName = table, FolderPath = folder,
-        DataType = operation is "create_tag" or "create_user_constant" ? "Bool" : null,
-        Value = operation == "create_user_constant" ? "1" : null,
-    };
+    private static ProjectTreeSelectorSegment Seg(string type, string name) =>
+        new() { NodeType = type, Name = name };
 
-    private static PlcOperationRequest Blocks(string id, string operation, string path, string? blockType = null)
-        => new() { OperationId = id, Operation = operation, BlockPath = path, BlockType = blockType };
+    private static PlcWorkingState State(
+        bool complete = true,
+        params ProjectTreeSkippedNodeInfo[] skipped
+    ) => PlcWorkingState.Create(Inventory(), complete, Tree(skipped));
+
+    private static PlcOperationRequest Tag(
+        string id,
+        string operation,
+        string name,
+        string table = "Default tag table",
+        string? folder = null
+    ) =>
+        new()
+        {
+            OperationId = id,
+            Operation = operation,
+            Name = name,
+            TableName = table,
+            FolderPath = folder,
+            DataType = operation is "create_tag" or "create_user_constant" ? "Bool" : null,
+            Value = operation == "create_user_constant" ? "1" : null,
+        };
+
+    private static PlcOperationRequest Blocks(
+        string id,
+        string operation,
+        string path,
+        string? blockType = null
+    ) =>
+        new()
+        {
+            OperationId = id,
+            Operation = operation,
+            BlockPath = path,
+            BlockType = blockType,
+        };
 
     /// <summary>Runs the planner's overlay loop: resolve, record the dependency, apply.</summary>
-    private static List<(PlcResolution Resolution, string? DependsOn)> Run(PlcWorkingState state, params PlcOperationRequest[] items)
+    private static List<(PlcResolution Resolution, string? DependsOn)> Run(
+        PlcWorkingState state,
+        params PlcOperationRequest[] items
+    )
     {
         var results = new List<(PlcResolution, string?)>();
         foreach (var item in items)
@@ -99,13 +225,26 @@ public class PlcWorkingStateTests
         return results;
     }
 
-    private static IEnumerable<string> GuardIds(PlcResolution resolution) => resolution.Guards.Select(guard => guard.Id);
+    private static IEnumerable<string> GuardIds(PlcResolution resolution) =>
+        resolution.Guards.Select(guard => guard.Id);
 
-    private static PlcOperationRequest Ob(string id, string path, string? obEventClass = null, string blockType = "OB")
-        => new() { OperationId = id, Operation = "create_block", BlockPath = path, BlockType = blockType, ObEventClass = obEventClass };
+    private static PlcOperationRequest Ob(
+        string id,
+        string path,
+        string? obEventClass = null,
+        string blockType = "OB"
+    ) =>
+        new()
+        {
+            OperationId = id,
+            Operation = "create_block",
+            BlockPath = path,
+            BlockType = blockType,
+            ObEventClass = obEventClass,
+        };
 
-    private static string? Planned(PlcResolution resolution, string field)
-        => resolution.Effect!.Changes.SingleOrDefault(change => change.Field == field)?.Requested;
+    private static string? Planned(PlcResolution resolution, string field) =>
+        resolution.Effect!.Changes.SingleOrDefault(change => change.Field == field)?.Requested;
 
     [Fact]
     public void ObCreatePlansNumberInEffect()
@@ -120,8 +259,14 @@ public class PlcWorkingStateTests
     [Fact]
     public void ObCreateDefaultsObEventClassInEffect()
     {
-        Assert.Equal("ProgramCycle", Planned(State().Resolve(Ob("ob", "PLC_1/Cycle2")), "obEventClass"));
-        Assert.Equal("Startup", Planned(State().Resolve(Ob("ob", "PLC_1/Boot", "Startup")), "obEventClass"));
+        Assert.Equal(
+            "ProgramCycle",
+            Planned(State().Resolve(Ob("ob", "PLC_1/Cycle2")), "obEventClass")
+        );
+        Assert.Equal(
+            "Startup",
+            Planned(State().Resolve(Ob("ob", "PLC_1/Boot", "Startup")), "obEventClass")
+        );
     }
 
     [Fact]
@@ -142,7 +287,11 @@ public class PlcWorkingStateTests
     [Fact]
     public void TwoSingletonsInOnePreviewUseTheNativeBaseNumber()
     {
-        var results = Run(State(), Ob("first", "PLC_1/RackErr1", "RackOrStationFailure"), Ob("second", "PLC_1/RackErr2", "RackOrStationFailure"));
+        var results = Run(
+            State(),
+            Ob("first", "PLC_1/RackErr1", "RackOrStationFailure"),
+            Ob("second", "PLC_1/RackErr2", "RackOrStationFailure")
+        );
 
         Assert.Empty(results[0].Resolution.Guards);
         Assert.Equal("86", Planned(results[0].Resolution, "number"));
@@ -166,7 +315,11 @@ public class PlcWorkingStateTests
     [Fact]
     public void TwoCyclicCreatesGetDistinctNumbers()
     {
-        var results = Run(State(), Ob("a", "PLC_1/Cyc1", "CyclicInterrupt"), Ob("b", "PLC_1/Cyc2", "CyclicInterrupt"));
+        var results = Run(
+            State(),
+            Ob("a", "PLC_1/Cyc1", "CyclicInterrupt"),
+            Ob("b", "PLC_1/Cyc2", "CyclicInterrupt")
+        );
 
         Assert.Equal("30", Planned(results[0].Resolution, "number"));
         Assert.Equal("123", Planned(results[1].Resolution, "number"));
@@ -188,9 +341,15 @@ public class PlcWorkingStateTests
         var state = State();
 
         // Lower-case type is still an OB: the occupied singleton is described, never vetoed.
-        Assert.Equal(new[] { PlcGuardDefinitions.ObSingletonNumberHeld },
-            GuardIds(state.Resolve(Ob("a", "PLC_1/ProgErr2", "ProgrammingError", "ob"))));
-        var results = Run(state, Ob("b", "PLC_1/Cycle2", blockType: "ob"), Ob("c", "PLC_1/Cycle3", blockType: "Ob"));
+        Assert.Equal(
+            new[] { PlcGuardDefinitions.ObSingletonNumberHeld },
+            GuardIds(state.Resolve(Ob("a", "PLC_1/ProgErr2", "ProgrammingError", "ob")))
+        );
+        var results = Run(
+            state,
+            Ob("b", "PLC_1/Cycle2", blockType: "ob"),
+            Ob("c", "PLC_1/Cycle3", blockType: "Ob")
+        );
         Assert.Equal("123", Planned(results[0].Resolution, "number"));
         Assert.Equal("124", Planned(results[1].Resolution, "number"));
     }
@@ -198,7 +357,11 @@ public class PlcWorkingStateTests
     [Fact]
     public void DeletedObFreesItsNumberForLaterItems()
     {
-        var results = Run(State(), Blocks("d", "delete_block", "PLC_1/OB_ProgErr"), Ob("c", "PLC_1/ProgErr2", "ProgrammingError"));
+        var results = Run(
+            State(),
+            Blocks("d", "delete_block", "PLC_1/OB_ProgErr"),
+            Ob("c", "PLC_1/ProgErr2", "ProgrammingError")
+        );
 
         Assert.Empty(GuardIds(results[1].Resolution));
         Assert.Equal("121", Planned(results[1].Resolution, "number"));
@@ -215,9 +378,16 @@ public class PlcWorkingStateTests
     [Fact]
     public void CreateTableThenTagDependsOnTable()
     {
-        var results = Run(State(),
-            new PlcOperationRequest { OperationId = "t1", Operation = "create_tag_table", TableName = "New" },
-            Tag("t2", "create_tag", "Fresh", "New"));
+        var results = Run(
+            State(),
+            new PlcOperationRequest
+            {
+                OperationId = "t1",
+                Operation = "create_tag_table",
+                TableName = "New",
+            },
+            Tag("t2", "create_tag", "Fresh", "New")
+        );
 
         Assert.Null(results[0].DependsOn);
         Assert.Equal("t1", results[1].DependsOn);
@@ -232,7 +402,10 @@ public class PlcWorkingStateTests
         var results = Run(State(), Tag("c", "create_tag", "Fresh"), update);
 
         Assert.Equal("c", results[1].DependsOn);
-        Assert.Contains(results[1].Resolution.Effect!.Changes, change => change is { Field: "dataType", Current: "Bool", Requested: "Int" });
+        Assert.Contains(
+            results[1].Resolution.Effect!.Changes,
+            change => change is { Field: "dataType", Current: "Bool", Requested: "Int" }
+        );
     }
 
     [Fact]
@@ -248,13 +421,20 @@ public class PlcWorkingStateTests
         var results = Run(state, rename, use);
 
         Assert.Equal("r1", results[1].DependsOn);
-        Assert.Contains(results[0].Resolution.Effect!.Changes, change => change is { Field: "name", Current: "Start", Requested: "Go" });
+        Assert.Contains(
+            results[0].Resolution.Effect!.Changes,
+            change => change is { Field: "name", Current: "Start", Requested: "Go" }
+        );
     }
 
     [Fact]
     public void DeleteThenRecreateDependsOnDelete()
     {
-        var results = Run(State(), Tag("d", "delete_tag", "Start"), Tag("c", "create_tag", "Start"));
+        var results = Run(
+            State(),
+            Tag("d", "delete_tag", "Start"),
+            Tag("c", "create_tag", "Start")
+        );
 
         Assert.Equal("d", results[1].DependsOn);
         Assert.Empty(results[1].Resolution.Guards);
@@ -263,7 +443,11 @@ public class PlcWorkingStateTests
     [Fact]
     public void TwoCreatesOfSameNameBothResolveWithoutGuards()
     {
-        var results = Run(State(), Tag("a", "create_tag", "Twin"), Tag("b", "create_user_constant", "twin", "Motors", "/Line"));
+        var results = Run(
+            State(),
+            Tag("a", "create_tag", "Twin"),
+            Tag("b", "create_user_constant", "twin", "Motors", "/Line")
+        );
 
         Assert.Empty(results[0].Resolution.Guards);
         Assert.Empty(results[1].Resolution.Guards);
@@ -276,19 +460,26 @@ public class PlcWorkingStateTests
         var rename = Tag("r", "update_tag", "Start");
         rename.NewName = "FB_MOTOR";
 
-        foreach (var item in new[]
-                 {
-                     Tag("tag-vs-block", "create_tag", "main"),
-                     Tag("tag-vs-system-block", "create_tag", "tcon"),
-                     Tag("constant-vs-tag", "create_user_constant", "start"),
-                     rename,
-                     new PlcOperationRequest { OperationId = "table", Operation = "create_tag_table", TableName = "motors" },
-                     Blocks("block-vs-tag", "create_block", "PLC_1/start", "FC"),
-                     Blocks("block-vs-constant", "create_block", "PLC_1/Blocks/Motors/MAXSPEED", "FC"),
-                     Blocks("block-exists", "create_block", "PLC_1/Blocks/Main", "OB"),
-                     Blocks("group-vs-group", "create_block_group", "PLC_1/Blocks/motors"),
-                     Blocks("group-vs-block", "create_block_group", "PLC_1/Main"),
-                 })
+        foreach (
+            var item in new[]
+            {
+                Tag("tag-vs-block", "create_tag", "main"),
+                Tag("tag-vs-system-block", "create_tag", "tcon"),
+                Tag("constant-vs-tag", "create_user_constant", "start"),
+                rename,
+                new PlcOperationRequest
+                {
+                    OperationId = "table",
+                    Operation = "create_tag_table",
+                    TableName = "motors",
+                },
+                Blocks("block-vs-tag", "create_block", "PLC_1/start", "FC"),
+                Blocks("block-vs-constant", "create_block", "PLC_1/Blocks/Motors/MAXSPEED", "FC"),
+                Blocks("block-exists", "create_block", "PLC_1/Blocks/Main", "OB"),
+                Blocks("group-vs-group", "create_block_group", "PLC_1/Blocks/motors"),
+                Blocks("group-vs-block", "create_block_group", "PLC_1/Main"),
+            }
+        )
         {
             var resolution = state.Resolve(item);
             Assert.Null(resolution.Error);
@@ -316,13 +507,24 @@ public class PlcWorkingStateTests
         Assert.Contains("FB", guard.Message);
         Assert.Contains("SCL", guard.Message);
         Assert.Equal("PLC_1/Blocks/Motors/FB_Motor", resolution.Effect!.Target.BlockPath);
-        Assert.Equal(("FB", "SCL"), (resolution.Effect.Removes!.BlockType, resolution.Effect.Removes.Language));
+        Assert.Equal(
+            ("FB", "SCL"),
+            (resolution.Effect.Removes!.BlockType, resolution.Effect.Removes.Language)
+        );
     }
 
     [Fact]
     public void DeleteDefaultTableOnlyInformsAboutContents()
     {
-        var resolution = State().Resolve(new PlcOperationRequest { OperationId = "d", Operation = "delete_tag_table", TableName = "Default tag table" });
+        var resolution = State()
+            .Resolve(
+                new PlcOperationRequest
+                {
+                    OperationId = "d",
+                    Operation = "delete_tag_table",
+                    TableName = "Default tag table",
+                }
+            );
 
         Assert.Equal(new[] { PlcGuardDefinitions.DeletesTableContents }, GuardIds(resolution));
     }
@@ -344,7 +546,10 @@ public class PlcWorkingStateTests
 
         var guard = Assert.Single(State().Resolve(item).Guards);
         Assert.Equal(PlcGuardDefinitions.AddressOverlap, guard.Id);
-        Assert.Equal("info", PlcGuardDefinitions.Definitions.Single(d => d.Id == guard.Id).Severity);
+        Assert.Equal(
+            "info",
+            PlcGuardDefinitions.Definitions.Single(d => d.Id == guard.Id).Severity
+        );
     }
 
     [Fact]
@@ -353,11 +558,16 @@ public class PlcWorkingStateTests
         var resolution = State().Resolve(Blocks("d", "delete_block_group", "PLC_1/Blocks/Motors"));
 
         var removes = resolution.Effect!.Removes!;
-        Assert.Equal(new[] { "PLC_1/Blocks/Motors/FB_Motor", "PLC_1/Blocks/Motors/Legacy/FC_Old" }, removes.Blocks);
+        Assert.Equal(
+            new[] { "PLC_1/Blocks/Motors/FB_Motor", "PLC_1/Blocks/Motors/Legacy/FC_Old" },
+            removes.Blocks
+        );
         Assert.Equal(new[] { "PLC_1/Blocks/Motors/Legacy" }, removes.Groups);
         Assert.Contains(PlcGuardDefinitions.DeletesGroupContents, GuardIds(resolution));
         // The full list is in effect.removes; the guard message carries counts only.
-        var message = resolution.Guards.Single(g => g.Id == PlcGuardDefinitions.DeletesGroupContents).Message;
+        var message = resolution
+            .Guards.Single(g => g.Id == PlcGuardDefinitions.DeletesGroupContents)
+            .Message;
         Assert.Contains("removes 2 blocks and 1 groups", message);
         Assert.DoesNotContain("FB_Motor", message);
     }
@@ -365,9 +575,21 @@ public class PlcWorkingStateTests
     [Fact]
     public void DeleteTableCountsMembers()
     {
-        var resolution = State().Resolve(new PlcOperationRequest { OperationId = "d", Operation = "delete_tag_table", TableName = "Motors", FolderPath = "/Line" });
+        var resolution = State()
+            .Resolve(
+                new PlcOperationRequest
+                {
+                    OperationId = "d",
+                    Operation = "delete_tag_table",
+                    TableName = "Motors",
+                    FolderPath = "/Line",
+                }
+            );
 
-        Assert.Equal((1, 1), (resolution.Effect!.Removes!.TagCount, resolution.Effect.Removes.UserConstantCount));
+        Assert.Equal(
+            (1, 1),
+            (resolution.Effect!.Removes!.TagCount, resolution.Effect.Removes.UserConstantCount)
+        );
         var guard = Assert.Single(resolution.Guards);
         Assert.Equal(PlcGuardDefinitions.DeletesTableContents, guard.Id);
     }
@@ -388,8 +610,10 @@ public class PlcWorkingStateTests
         {
             ParentPath = new()
             {
-                Seg(ProjectTreeNodeTypes.Device, Device), Seg(ProjectTreeNodeTypes.PlcSoftware, Plc),
-                Seg(ProjectTreeNodeTypes.BlockFolder, "Program blocks"), Seg(ProjectTreeNodeTypes.BlockFolder, "Motors"),
+                Seg(ProjectTreeNodeTypes.Device, Device),
+                Seg(ProjectTreeNodeTypes.PlcSoftware, Plc),
+                Seg(ProjectTreeNodeTypes.BlockFolder, "Program blocks"),
+                Seg(ProjectTreeNodeTypes.BlockFolder, "Motors"),
             },
             NodeType = ProjectTreeNodeTypes.Block,
             Reason = "access denied",
@@ -400,8 +624,10 @@ public class PlcWorkingStateTests
 
         Assert.Null(resolution.Error);
         Assert.Contains(PlcGuardDefinitions.StateUnverifiable, GuardIds(resolution));
-        Assert.DoesNotContain(PlcGuardDefinitions.StateUnverifiable,
-            GuardIds(state.Resolve(Blocks("g", "create_block_group", "PLC_1/Blocks/Other"))));
+        Assert.DoesNotContain(
+            PlcGuardDefinitions.StateUnverifiable,
+            GuardIds(state.Resolve(Blocks("g", "create_block_group", "PLC_1/Blocks/Other")))
+        );
     }
 
     [Fact]
@@ -414,10 +640,28 @@ public class PlcWorkingStateTests
 
         Assert.Null(resolution.Error);
         Assert.Contains(PlcGuardDefinitions.StateUnverifiable, GuardIds(resolution));
-        Assert.Equal(("Tag", "/Line", "Hidden", "Fresh"),
-            (resolution.Effect!.Target.Kind, resolution.Effect.Target.FolderPath, resolution.Effect.Target.TableName, resolution.Effect.Target.Name));
+        Assert.Equal(
+            ("Tag", "/Line", "Hidden", "Fresh"),
+            (
+                resolution.Effect!.Target.Kind,
+                resolution.Effect.Target.FolderPath,
+                resolution.Effect.Target.TableName,
+                resolution.Effect.Target.Name
+            )
+        );
         state.Apply(item);
-        Assert.Null(state.Resolve(new PlcOperationRequest { OperationId = "t", Operation = "delete_tag_table", TableName = "Gone" }).Error);
+        Assert.Null(
+            state
+                .Resolve(
+                    new PlcOperationRequest
+                    {
+                        OperationId = "t",
+                        Operation = "delete_tag_table",
+                        TableName = "Gone",
+                    }
+                )
+                .Error
+        );
     }
 
     [Fact]
@@ -425,19 +669,26 @@ public class PlcWorkingStateTests
     {
         var skipped = new ProjectTreeSkippedNodeInfo
         {
-            ParentPath = new() { Seg(ProjectTreeNodeTypes.Device, Device), Seg(ProjectTreeNodeTypes.PlcSoftware, Plc), Seg(ProjectTreeNodeTypes.BlockFolder, "Program blocks") },
+            ParentPath = new()
+            {
+                Seg(ProjectTreeNodeTypes.Device, Device),
+                Seg(ProjectTreeNodeTypes.PlcSoftware, Plc),
+                Seg(ProjectTreeNodeTypes.BlockFolder, "Program blocks"),
+            },
             NodeType = ProjectTreeNodeTypes.BlockFolder,
             Reason = "access denied",
         };
         var state = State(true, skipped);
 
-        foreach (var item in new[]
-                 {
-                     Blocks("hidden-group", "delete_block", "PLC_1/Blocks/Hidden/X"),
-                     Blocks("hidden-block", "delete_block", "PLC_1/Blocks/Motors/Nope"),
-                     Blocks("unique", "delete_block", "PLC_1/Nope"),
-                     Blocks("group", "delete_block_group", "PLC_1/Blocks/Hidden"),
-                 })
+        foreach (
+            var item in new[]
+            {
+                Blocks("hidden-group", "delete_block", "PLC_1/Blocks/Hidden/X"),
+                Blocks("hidden-block", "delete_block", "PLC_1/Blocks/Motors/Nope"),
+                Blocks("unique", "delete_block", "PLC_1/Nope"),
+                Blocks("group", "delete_block_group", "PLC_1/Blocks/Hidden"),
+            }
+        )
         {
             var resolution = state.Resolve(item);
             Assert.Null(resolution.Error);
@@ -452,10 +703,22 @@ public class PlcWorkingStateTests
     {
         var state = State();
 
-        Assert.Equal("target_not_found", state.Resolve(Tag("t", "delete_tag", "Nope")).Error?.Category);
-        Assert.Equal("target_not_found", state.Resolve(Tag("c", "create_tag", "Fresh", "Hidden")).Error?.Category);
-        Assert.Equal("target_not_found", state.Resolve(Blocks("b", "delete_block", "PLC_1/Blocks/Hidden/X")).Error?.Category);
-        Assert.Equal("target_not_found", state.Resolve(Blocks("u", "delete_block", "PLC_1/Nope")).Error?.Category);
+        Assert.Equal(
+            "target_not_found",
+            state.Resolve(Tag("t", "delete_tag", "Nope")).Error?.Category
+        );
+        Assert.Equal(
+            "target_not_found",
+            state.Resolve(Tag("c", "create_tag", "Fresh", "Hidden")).Error?.Category
+        );
+        Assert.Equal(
+            "target_not_found",
+            state.Resolve(Blocks("b", "delete_block", "PLC_1/Blocks/Hidden/X")).Error?.Category
+        );
+        Assert.Equal(
+            "target_not_found",
+            state.Resolve(Blocks("u", "delete_block", "PLC_1/Nope")).Error?.Category
+        );
     }
 
     [Fact]
@@ -464,18 +727,30 @@ public class PlcWorkingStateTests
         var state = PlcWorkingState.Create(Inventory(), true, tree: null);
         var update = Blocks("u", "update_block_logic", "PLC_1/Blocks/Motors/FB_Motor");
 
-        var results = Run(state,
+        var results = Run(
+            state,
             Blocks("fc", "create_block", "PLC_1/Units/Unit_A/Blocks/Sub/FC_New", "FC"),
             Blocks("group", "create_block_group", "PLC_1/Blocks/Motors/New"),
             Blocks("in-group", "create_block", "PLC_1/Blocks/Motors/New/FC_In", "FC"),
-            update);
+            update
+        );
 
-        Assert.Equal(("PLC_1/Units/Unit_A/Blocks/Sub/FC_New", "PLC_1/Units/Unit_A/Blocks/Sub"),
-            (results[0].Resolution.Effect!.Target.BlockPath, results[0].Resolution.Effect!.Placement));
+        Assert.Equal(
+            ("PLC_1/Units/Unit_A/Blocks/Sub/FC_New", "PLC_1/Units/Unit_A/Blocks/Sub"),
+            (
+                results[0].Resolution.Effect!.Target.BlockPath,
+                results[0].Resolution.Effect!.Placement
+            )
+        );
         Assert.Equal("PLC_1/Blocks/Motors", results[1].Resolution.Effect!.Placement);
         Assert.Equal("group", results[2].DependsOn);
-        Assert.Equal("PLC_1/Blocks/Motors/FB_Motor", results[3].Resolution.Effect!.Target.BlockPath);
-        Assert.Throws<InvalidOperationException>(() => state.Resolve(Blocks("d", "delete_block", "PLC_1/Main")));
+        Assert.Equal(
+            "PLC_1/Blocks/Motors/FB_Motor",
+            results[3].Resolution.Effect!.Target.BlockPath
+        );
+        Assert.Throws<InvalidOperationException>(() =>
+            state.Resolve(Blocks("d", "delete_block", "PLC_1/Main"))
+        );
     }
 
     [Fact]
@@ -488,8 +763,12 @@ public class PlcWorkingStateTests
 
         Assert.Contains(PlcGuardDefinitions.StateUnverifiable, GuardIds(resolution));
         // A delete needs no value: only the update's effect reports the value it replaces.
-        Assert.DoesNotContain(PlcGuardDefinitions.StateUnverifiable,
-            GuardIds(State().Resolve(Tag("d", "delete_user_constant", "Unreadable", "Motors", "/Line"))));
+        Assert.DoesNotContain(
+            PlcGuardDefinitions.StateUnverifiable,
+            GuardIds(
+                State().Resolve(Tag("d", "delete_user_constant", "Unreadable", "Motors", "/Line"))
+            )
+        );
     }
 
     [Fact]
@@ -502,13 +781,25 @@ public class PlcWorkingStateTests
         var effect = State().Resolve(update).Effect!;
 
         Assert.Equal("update_tag", effect.Operation);
-        Assert.Equal(("Tag", "PLC_1", "Station_1", "/", "Default tag table", "Start"),
-            (effect.Target.Kind, effect.Target.PlcName, effect.Target.DeviceName, effect.Target.FolderPath, effect.Target.TableName, effect.Target.Name));
-        Assert.Equal(new[]
-        {
-            new PlcFieldChange("dataType", "Bool", "Int"),
-            new PlcFieldChange("logicalAddress", "%I0.0", "%I1.0"),
-        }, effect.Changes);
+        Assert.Equal(
+            ("Tag", "PLC_1", "Station_1", "/", "Default tag table", "Start"),
+            (
+                effect.Target.Kind,
+                effect.Target.PlcName,
+                effect.Target.DeviceName,
+                effect.Target.FolderPath,
+                effect.Target.TableName,
+                effect.Target.Name
+            )
+        );
+        Assert.Equal(
+            new[]
+            {
+                new PlcFieldChange("dataType", "Bool", "Int"),
+                new PlcFieldChange("logicalAddress", "%I0.0", "%I1.0"),
+            },
+            effect.Changes
+        );
         Assert.Null(effect.DependsOn);
     }
 }

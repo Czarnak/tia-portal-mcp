@@ -20,11 +20,14 @@ public class ProjectLifecycleToolTests
     [InlineData("SaveProjectAs", "save_project_as", true)]
     [InlineData("ArchiveProject", "archive_project", true)]
     [InlineData("CloseProject", "close_project", true)]
-    public void ProjectLifecycleToolsHaveMcpMetadata(string methodName, string expectedToolName, bool isWrite)
+    public void ProjectLifecycleToolsHaveMcpMetadata(
+        string methodName,
+        string expectedToolName,
+        bool isWrite
+    )
     {
-        var type = methodName == "GetProjectStatus"
-            ? typeof(ProjectReadTools)
-            : typeof(ProjectWriteTools);
+        var type =
+            methodName == "GetProjectStatus" ? typeof(ProjectReadTools) : typeof(ProjectWriteTools);
 
         Assert.NotNull(type.GetCustomAttribute<McpServerToolTypeAttribute>());
 
@@ -35,7 +38,8 @@ public class ProjectLifecycleToolTests
         Assert.NotNull(toolAttribute);
         Assert.Equal(expectedToolName, toolAttribute.Name);
 
-        var description = method.GetCustomAttribute<DescriptionAttribute>()?.Description ?? string.Empty;
+        var description =
+            method.GetCustomAttribute<DescriptionAttribute>()?.Description ?? string.Empty;
         if (isWrite)
         {
             Assert.Contains("dryRun", description, StringComparison.OrdinalIgnoreCase);
@@ -52,9 +56,13 @@ public class ProjectLifecycleToolTests
     [InlineData(nameof(ProjectWriteTools.CloseProject), "close_project")]
     public void ProjectWriteTools_RegisteredMethodsExposeExplicitMutatingAnnotations(
         string methodName,
-        string expectedToolName)
+        string expectedToolName
+    )
     {
-        var method = typeof(ProjectWriteTools).GetMethod(methodName, BindingFlags.Public | BindingFlags.Static);
+        var method = typeof(ProjectWriteTools).GetMethod(
+            methodName,
+            BindingFlags.Public | BindingFlags.Static
+        );
 
         Assert.NotNull(method);
         var toolAttribute = method!.GetCustomAttribute<McpServerToolAttribute>();
@@ -75,7 +83,9 @@ public class ProjectLifecycleToolTests
 
         var document = CanonicalToolDocument.Read(result);
         Assert.True(document.GetProperty("success").GetBoolean());
-        Assert.False(document.GetProperty("result").GetProperty("value").GetProperty("isOpen").GetBoolean());
+        Assert.False(
+            document.GetProperty("result").GetProperty("value").GetProperty("isOpen").GetBoolean()
+        );
     }
 
     /// <summary>
@@ -89,11 +99,11 @@ public class ProjectLifecycleToolTests
         "SaveProjectAsync",
         "SaveProjectAsAsync",
         "ArchiveProjectAsync",
-        "CloseProjectAsync"
+        "CloseProjectAsync",
     };
 
-    public static IEnumerable<object[]> ProjectLifecycleMethodNameData()
-        => ProjectLifecycleMethodNames.Select(name => new object[] { name });
+    public static IEnumerable<object[]> ProjectLifecycleMethodNameData() =>
+        ProjectLifecycleMethodNames.Select(name => new object[] { name });
 
     [Theory]
     [MemberData(nameof(ProjectLifecycleMethodNameData))]
@@ -113,8 +123,9 @@ public class ProjectLifecycleToolTests
         // Enumerates every public instance method whose name mentions ProjectStatus - proves
         // GetProjectStatusAsync is the ONLY public status-shaped entry point, i.e. the internal
         // lifecycle probe never leaks out as a second public status method.
-        var publicProjectStatusMethods = type
-            .GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
+        var publicProjectStatusMethods = type.GetMethods(
+                BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly
+            )
             .Where(m => m.Name.Contains("ProjectStatus", StringComparison.Ordinal))
             .Select(m => m.Name)
             .ToArray();
@@ -123,7 +134,8 @@ public class ProjectLifecycleToolTests
 
         var probeMethod = type.GetMethod(
             "ProbeProjectStatusForLifecycleAsync",
-            BindingFlags.NonPublic | BindingFlags.Instance);
+            BindingFlags.NonPublic | BindingFlags.Instance
+        );
 
         Assert.NotNull(probeMethod);
         Assert.False(probeMethod!.IsPublic);
@@ -131,11 +143,11 @@ public class ProjectLifecycleToolTests
 
         var basicStatusMethod = type.GetMethod(
             "GetBasicProjectStatusAsync",
-            BindingFlags.NonPublic | BindingFlags.Instance);
+            BindingFlags.NonPublic | BindingFlags.Instance
+        );
 
         Assert.NotNull(basicStatusMethod);
         Assert.False(basicStatusMethod!.IsPublic);
         Assert.Equal(typeof(Task<WorkerCallResult>), basicStatusMethod.ReturnType);
     }
-
 }

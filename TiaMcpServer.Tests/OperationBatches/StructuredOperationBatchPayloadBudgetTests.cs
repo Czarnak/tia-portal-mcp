@@ -25,8 +25,8 @@ public class StructuredOperationBatchPayloadBudgetTests
 
     private static TestResponse Compose(StructuredOperationBatch batch) => new("test_read", batch);
 
-    private static int DocumentChars(StructuredOperationBatch batch)
-        => CanonicalJson.Serialize(Compose(batch)).Length;
+    private static int DocumentChars(StructuredOperationBatch batch) =>
+        CanonicalJson.Serialize(Compose(batch)).Length;
 
     /// <summary>A canonical result object whose serialized length is exactly <paramref name="chars"/>.</summary>
     private static JsonElement Result(int chars)
@@ -41,8 +41,9 @@ public class StructuredOperationBatchPayloadBudgetTests
         string operationId,
         JsonElement result,
         string operation = "read_hardware_config",
-        IReadOnlyList<string>? warnings = null)
-        => new(
+        IReadOnlyList<string>? warnings = null
+    ) =>
+        new(
             operationId,
             operation,
             OperationBatchStatus.Succeeded,
@@ -50,14 +51,16 @@ public class StructuredOperationBatchPayloadBudgetTests
             Failure: null,
             Omission: null,
             SkipReason: null,
-            warnings ?? Array.Empty<string>());
+            warnings ?? Array.Empty<string>()
+        );
 
     private static StructuredOperationItem Failed(
         string operationId,
         string message,
         string category = WorkerFailureCategories.WorkerOperationFailed,
-        IReadOnlyList<string>? warnings = null)
-        => new(
+        IReadOnlyList<string>? warnings = null
+    ) =>
+        new(
             operationId,
             "read_hardware_config",
             OperationBatchStatus.Failed,
@@ -65,40 +68,62 @@ public class StructuredOperationBatchPayloadBudgetTests
             new StructuredOperationFailure(category, message),
             Omission: null,
             SkipReason: null,
-            warnings ?? Array.Empty<string>());
+            warnings ?? Array.Empty<string>()
+        );
 
-    private static StructuredOperationBatch Batch(params StructuredOperationItem[] items)
-        => StructuredOperationBatch.FromItems(items);
+    private static StructuredOperationBatch Batch(params StructuredOperationItem[] items) =>
+        StructuredOperationBatch.FromItems(items);
 
     private static StructuredOperationBatch Apply(
         StructuredOperationBatch batch,
         int maxItemChars = StructuredOperationBatchPayloadBudget.DefaultItemChars,
-        int maxDocumentChars = StructuredOperationBatchPayloadBudget.DefaultDocumentChars)
-        => StructuredOperationBatchPayloadBudget.Apply(
+        int maxDocumentChars = StructuredOperationBatchPayloadBudget.DefaultDocumentChars
+    ) =>
+        StructuredOperationBatchPayloadBudget.Apply(
             batch,
             Compose,
             RetryTool,
             _ => Guidance,
             maxItemChars,
-            maxDocumentChars);
+            maxDocumentChars
+        );
 
     [Fact]
     public async Task ExecuteReadsAsync_DirectItemsPreservesOrderAndContinuesAfterAFailedItem()
     {
         var operations = new[]
         {
-            new NetworkOperationRequest { OperationId = "first", Operation = "read_hardware_config" },
-            new NetworkOperationRequest { OperationId = "failed", Operation = "read_hardware_config" },
-            new NetworkOperationRequest { OperationId = "last", Operation = "read_hardware_config" },
+            new NetworkOperationRequest
+            {
+                OperationId = "first",
+                Operation = "read_hardware_config",
+            },
+            new NetworkOperationRequest
+            {
+                OperationId = "failed",
+                Operation = "read_hardware_config",
+            },
+            new NetworkOperationRequest
+            {
+                OperationId = "last",
+                Operation = "read_hardware_config",
+            },
         };
 
         var batch = await StructuredOperationBatchExecutionEngine.ExecuteReadsAsync(
             operations,
-            operation => Task.FromResult(operation.OperationId == "failed"
-                ? Failed(operation.OperationId, "safe failure")
-                : Succeeded(operation.OperationId, Result(100))));
+            operation =>
+                Task.FromResult(
+                    operation.OperationId == "failed"
+                        ? Failed(operation.OperationId, "safe failure")
+                        : Succeeded(operation.OperationId, Result(100))
+                )
+        );
 
-        Assert.Equal(new[] { "first", "failed", "last" }, batch.Operations.Select(item => item.OperationId));
+        Assert.Equal(
+            new[] { "first", "failed", "last" },
+            batch.Operations.Select(item => item.OperationId)
+        );
         Assert.Equal(new StructuredOperationCounts(2, 1, 0, 0), batch.Counts);
     }
 
@@ -109,13 +134,23 @@ public class StructuredOperationBatchPayloadBudgetTests
             Succeeded("page-1", Result(50_000)),
             Succeeded("page-2", Result(50_000)),
             Succeeded("page-3", Result(50_000)),
-            Succeeded("page-4", Result(50_000)));
+            Succeeded("page-4", Result(50_000))
+        );
 
         var bounded = NetworkReadTools.ApplyBudget(projectedPages);
 
-        var networkDocumentChars = CanonicalJson.Serialize(
-            new OperationBatchReadResponse("network_read", NetworkContractVersion.Current, bounded.IsFullySuccessful,
-                Error: null, Warnings: Array.Empty<string>(), Batch: bounded)).Length;
+        var networkDocumentChars = CanonicalJson
+            .Serialize(
+                new OperationBatchReadResponse(
+                    "network_read",
+                    NetworkContractVersion.Current,
+                    bounded.IsFullySuccessful,
+                    Error: null,
+                    Warnings: Array.Empty<string>(),
+                    Batch: bounded
+                )
+            )
+            .Length;
         Assert.True(networkDocumentChars <= StructuredOperationBatchPayloadBudget.MaxDocumentChars);
         Assert.True(bounded.Counts.Omitted > 0);
         Assert.NotNull(bounded.Truncation);
@@ -135,29 +170,46 @@ public class StructuredOperationBatchPayloadBudgetTests
                 TotalSubnets: 0,
                 ReturnedDevices: 1,
                 ReturnedSubnets: 0,
-                NextCursor: "opaque-cursor"),
+                NextCursor: "opaque-cursor"
+            ),
         };
 
         var bounded = NetworkReadTools.ApplyBudget(
             Batch(Succeeded("page", CanonicalJson.ToElement(page))),
             maxItemChars: StructuredOperationBatchPayloadBudget.MaxItemChars,
-            maxDocumentChars: DocumentLimit);
+            maxDocumentChars: DocumentLimit
+        );
 
         var item = Assert.Single(bounded.Operations);
         Assert.Equal(OperationBatchStatus.Omitted, item.Status);
-        Assert.Equal(StructuredOperationBatchPayloadBudget.DocumentLimitReason, item.Omission!.Reason);
+        Assert.Equal(
+            StructuredOperationBatchPayloadBudget.DocumentLimitReason,
+            item.Omission!.Reason
+        );
         Assert.Equal(HardwarePageProjector.RetryGuidance, item.Omission.Guidance);
         Assert.True(
-            CanonicalJson.Serialize(
-                new OperationBatchReadResponse("network_read", NetworkContractVersion.Current, bounded.IsFullySuccessful,
-                    Error: null, Warnings: Array.Empty<string>(), Batch: bounded)).Length
-                <= DocumentLimit);
+            CanonicalJson
+                .Serialize(
+                    new OperationBatchReadResponse(
+                        "network_read",
+                        NetworkContractVersion.Current,
+                        bounded.IsFullySuccessful,
+                        Error: null,
+                        Warnings: Array.Empty<string>(),
+                        Batch: bounded
+                    )
+                )
+                .Length <= DocumentLimit
+        );
     }
 
     [Fact]
     public void Apply_LeavesABatchThatAlreadyFitsCompletelyUntouched()
     {
-        var batch = Batch(Succeeded("a", Result(100)), Failed("b", "boom", warnings: new[] { "note" }));
+        var batch = Batch(
+            Succeeded("a", Result(100)),
+            Failed("b", "boom", warnings: new[] { "note" })
+        );
 
         var bounded = Apply(batch);
 
@@ -196,8 +248,10 @@ public class StructuredOperationBatchPayloadBudgetTests
                 StructuredOperationBatchPayloadBudget.MaxItemChars,
                 Original,
                 RetryTool,
-                Guidance),
-            item.Omission);
+                Guidance
+            ),
+            item.Omission
+        );
         Assert.Equal(new StructuredOperationCounts(0, 0, 1, 0), bounded.Counts);
         Assert.Equal(1, bounded.Truncation!.OmittedResultCount);
         Assert.Equal(new[] { "a" }, bounded.Truncation.AffectedOperationIds);
@@ -211,10 +265,14 @@ public class StructuredOperationBatchPayloadBudgetTests
         const int Count = 4;
         const int Probe = 1_000;
 
-        static StructuredOperationBatch Build(IReadOnlyList<int> resultChars)
-            => Batch(resultChars
-                .Select((chars, index) => Succeeded(((char)('a' + index)).ToString(), Result(chars)))
-                .ToArray());
+        static StructuredOperationBatch Build(IReadOnlyList<int> resultChars) =>
+            Batch(
+                resultChars
+                    .Select(
+                        (chars, index) => Succeeded(((char)('a' + index)).ToString(), Result(chars))
+                    )
+                    .ToArray()
+            );
 
         var sizes = Enumerable.Repeat(Probe, Count).ToArray();
         var delta = target - DocumentChars(Build(sizes));
@@ -242,24 +300,30 @@ public class StructuredOperationBatchPayloadBudgetTests
         Assert.Equal(4, bounded.Counts.Succeeded);
         Assert.Equal(
             StructuredOperationBatchPayloadBudget.MaxDocumentChars,
-            DocumentChars(bounded));
+            DocumentChars(bounded)
+        );
     }
 
     [Fact]
     public void Apply_OmitsSuccessfulResultsWhenTheDocumentIsOverTheCharacterLimit()
     {
-        var batch = BatchWithDocumentChars(StructuredOperationBatchPayloadBudget.MaxDocumentChars + 2);
+        var batch = BatchWithDocumentChars(
+            StructuredOperationBatchPayloadBudget.MaxDocumentChars + 2
+        );
 
         var bounded = Apply(batch);
 
         Assert.True(
             DocumentChars(bounded) <= StructuredOperationBatchPayloadBudget.MaxDocumentChars,
-            $"The bounded document was {DocumentChars(bounded)} characters.");
+            $"The bounded document was {DocumentChars(bounded)} characters."
+        );
         Assert.Equal(1, bounded.Counts.Omitted);
         Assert.Equal(
             StructuredOperationBatchPayloadBudget.DocumentLimitReason,
-            bounded.Operations.Single(item => item.Status == OperationBatchStatus.Omitted)
-                .Omission!.Reason);
+            bounded
+                .Operations.Single(item => item.Status == OperationBatchStatus.Omitted)
+                .Omission!.Reason
+        );
     }
 
     [Fact]
@@ -268,14 +332,16 @@ public class StructuredOperationBatchPayloadBudgetTests
         var batch = Batch(
             Succeeded("small", Result(100)),
             Succeeded("largest", Result(4_000)),
-            Succeeded("medium", Result(1_000)));
+            Succeeded("medium", Result(1_000))
+        );
 
         var bounded = Apply(batch, maxItemChars: 60_000, maxDocumentChars: 1_600);
 
         // Order out is order in; only the omission ORDER is size-driven.
         Assert.Equal(
             new[] { "small", "largest", "medium" },
-            bounded.Operations.Select(item => item.OperationId).ToArray());
+            bounded.Operations.Select(item => item.OperationId).ToArray()
+        );
         Assert.Equal(OperationBatchStatus.Succeeded, bounded.Operations[0].Status);
         Assert.Equal(OperationBatchStatus.Omitted, bounded.Operations[1].Status);
         Assert.Equal(OperationBatchStatus.Omitted, bounded.Operations[2].Status);
@@ -290,7 +356,8 @@ public class StructuredOperationBatchPayloadBudgetTests
         var batch = Batch(
             Succeeded("a", Result(1_000)),
             Succeeded("b", Result(1_000)),
-            Succeeded("c", Result(1_000)));
+            Succeeded("c", Result(1_000))
+        );
 
         var first = Apply(batch, maxItemChars: 60_000, maxDocumentChars: 1_600);
         var second = Apply(batch, maxItemChars: 60_000, maxDocumentChars: 1_600);
@@ -299,11 +366,12 @@ public class StructuredOperationBatchPayloadBudgetTests
         Assert.Equal(CanonicalJson.Serialize(first), CanonicalJson.Serialize(second));
         Assert.NotEmpty(first.Truncation!.AffectedOperationIds);
         Assert.Equal(
-            first.Operations
-                .Where(item => item.Status == OperationBatchStatus.Omitted)
+            first
+                .Operations.Where(item => item.Status == OperationBatchStatus.Omitted)
                 .Select(item => item.OperationId)
                 .ToArray(),
-            first.Truncation.AffectedOperationIds);
+            first.Truncation.AffectedOperationIds
+        );
     }
 
     [Fact]
@@ -313,7 +381,8 @@ public class StructuredOperationBatchPayloadBudgetTests
             Succeeded("big", Result(3_000)),
             Failed("timeout", "the worker did not respond", WorkerFailureCategories.WorkerTimeout),
             Succeeded("also-big", Result(3_000)),
-            Failed("protocol", "the payload was rejected", WorkerFailureCategories.ProtocolError));
+            Failed("protocol", "the payload was rejected", WorkerFailureCategories.ProtocolError)
+        );
 
         var bounded = Apply(batch, maxItemChars: 60_000, maxDocumentChars: 1_500);
 
@@ -321,9 +390,11 @@ public class StructuredOperationBatchPayloadBudgetTests
         Assert.Equal(2, bounded.Counts.Omitted);
         Assert.Equal(
             new[] { WorkerFailureCategories.WorkerTimeout, WorkerFailureCategories.ProtocolError },
-            bounded.Operations.Where(item => item.Failure is not null)
+            bounded
+                .Operations.Where(item => item.Failure is not null)
                 .Select(item => item.Failure!.Category)
-                .ToArray());
+                .ToArray()
+        );
     }
 
     [Fact]
@@ -332,7 +403,8 @@ public class StructuredOperationBatchPayloadBudgetTests
         var message = new string('m', 400);
         var batch = Batch(
             Failed("a", message, warnings: new[] { new string('w', 300), new string('x', 300) }),
-            Failed("b", message));
+            Failed("b", message)
+        );
 
         // A budget that the same batch fits once — and only once — its warnings are gone, with
         // room for the truncation record. Shortening a message here would be needless damage.
@@ -359,15 +431,19 @@ public class StructuredOperationBatchPayloadBudgetTests
 
         Assert.True(
             DocumentChars(bounded) <= 900,
-            $"The bounded document was {DocumentChars(bounded)} characters.");
+            $"The bounded document was {DocumentChars(bounded)} characters."
+        );
         Assert.All(
             bounded.Operations,
-            item => Assert.True(item.Failure!.Message.Length < message.Length));
+            item => Assert.True(item.Failure!.Message.Length < message.Length)
+        );
 
         // Categories survive shortening: the reason a call failed is never the part that is cut.
         Assert.All(
             bounded.Operations,
-            item => Assert.Equal(WorkerFailureCategories.WorkerOperationFailed, item.Failure!.Category));
+            item =>
+                Assert.Equal(WorkerFailureCategories.WorkerOperationFailed, item.Failure!.Category)
+        );
 
         var truncation = bounded.Truncation!;
         Assert.True(truncation.Truncated);
@@ -378,12 +454,14 @@ public class StructuredOperationBatchPayloadBudgetTests
     }
 
     [Fact]
-    public void Apply_ThrowsWhenTheBudgetCannotEvenHoldEveryFailureStatus()
-        => Assert.Throws<InvalidOperationException>(
-            () => Apply(
+    public void Apply_ThrowsWhenTheBudgetCannotEvenHoldEveryFailureStatus() =>
+        Assert.Throws<InvalidOperationException>(() =>
+            Apply(
                 Batch(Failed("a", "boom"), Failed("b", "boom")),
                 maxItemChars: 60_000,
-                maxDocumentChars: 50));
+                maxDocumentChars: 50
+            )
+        );
 
     [Fact]
     public void Apply_NeverEmitsAPartialJsonValueAndKeepsTextAndStructuredContentIdentical()
@@ -392,7 +470,8 @@ public class StructuredOperationBatchPayloadBudgetTests
         var batch = Batch(
             Succeeded("kept", kept),
             Succeeded("dropped", Result(9_000)),
-            Failed("failed", "boom"));
+            Failed("failed", "boom")
+        );
 
         var bounded = Apply(batch, maxItemChars: 60_000, maxDocumentChars: 1_200);
         var result = StructuredToolResult.Create(Compose(bounded), isError: false);
@@ -400,7 +479,11 @@ public class StructuredOperationBatchPayloadBudgetTests
         var text = Assert.IsType<TextContentBlock>(Assert.Single(result.Content)).Text;
         using var parsed = JsonDocument.Parse(text);
         Assert.True(
-            JsonElement.DeepEquals(parsed.RootElement, Assert.IsType<JsonElement>(result.StructuredContent)));
+            JsonElement.DeepEquals(
+                parsed.RootElement,
+                Assert.IsType<JsonElement>(result.StructuredContent)
+            )
+        );
 
         // A retained result is byte-identical to the original: budgeting drops whole values and
         // never leaves a half-written object behind.
@@ -412,13 +495,19 @@ public class StructuredOperationBatchPayloadBudgetTests
     [Fact]
     public void NetworkReadBudget_OmissionInstructsRetryThroughNetworkRead()
     {
-        var batch = StructuredOperationBatch.FromItems(new[]
-        {
-            Succeeded("hardware", Result(5_000), "read_hardware_config"),
-            Succeeded("catalog", Result(5_000), "search_equipment_catalog"),
-        });
+        var batch = StructuredOperationBatch.FromItems(
+            new[]
+            {
+                Succeeded("hardware", Result(5_000), "read_hardware_config"),
+                Succeeded("catalog", Result(5_000), "search_equipment_catalog"),
+            }
+        );
 
-        var bounded = NetworkReadTools.ApplyBudget(batch, maxItemChars: 60_000, maxDocumentChars: 1_400);
+        var bounded = NetworkReadTools.ApplyBudget(
+            batch,
+            maxItemChars: 60_000,
+            maxDocumentChars: 1_400
+        );
 
         Assert.All(
             bounded.Operations,
@@ -426,7 +515,8 @@ public class StructuredOperationBatchPayloadBudgetTests
             {
                 Assert.Equal(OperationBatchStatus.Omitted, item.Status);
                 Assert.Equal("network_read", item.Omission!.RetryTool);
-            });
+            }
+        );
 
         var hardware = bounded.Operations[0].Omission!.Guidance;
         var catalog = bounded.Operations[1].Omission!.Guidance;
@@ -444,10 +534,7 @@ public class StructuredOperationBatchPayloadBudgetTests
     public void NetworkReadBudget_OversizedInspectionDropsTheWholeValueAndSuggestsFewerAttributes()
     {
         const int OriginalChars = StructuredOperationBatchPayloadBudget.DefaultItemChars + 1;
-        var batch = Batch(Succeeded(
-            "inspection",
-            Result(OriginalChars),
-            "inspect_network_object"));
+        var batch = Batch(Succeeded("inspection", Result(OriginalChars), "inspect_network_object"));
 
         var bounded = NetworkReadTools.ApplyBudget(batch);
 
@@ -458,30 +545,53 @@ public class StructuredOperationBatchPayloadBudgetTests
         Assert.Contains("fewer attributeNames", item.Omission.Guidance, StringComparison.Ordinal);
 
         var toolResult = StructuredToolResult.Create(
-            new OperationBatchReadResponse("network_read", NetworkContractVersion.Current, bounded.IsFullySuccessful,
-                Error: null, Warnings: Array.Empty<string>(), Batch: bounded),
-            isError: false);
+            new OperationBatchReadResponse(
+                "network_read",
+                NetworkContractVersion.Current,
+                bounded.IsFullySuccessful,
+                Error: null,
+                Warnings: Array.Empty<string>(),
+                Batch: bounded
+            ),
+            isError: false
+        );
         var text = Assert.IsType<TextContentBlock>(Assert.Single(toolResult.Content)).Text;
         using var parsed = JsonDocument.Parse(text);
-        Assert.True(JsonElement.DeepEquals(
-            parsed.RootElement,
-            Assert.IsType<JsonElement>(toolResult.StructuredContent)));
+        Assert.True(
+            JsonElement.DeepEquals(
+                parsed.RootElement,
+                Assert.IsType<JsonElement>(toolResult.StructuredContent)
+            )
+        );
     }
 
     [Fact]
     public void NetworkReadBudget_AggregateLimitRemainsOneHundredEightyThousandCharacters()
     {
         var batch = NetworkReadBatchWithDocumentChars(
-            StructuredOperationBatchPayloadBudget.MaxDocumentChars + 1);
+            StructuredOperationBatchPayloadBudget.MaxDocumentChars + 1
+        );
 
         var bounded = NetworkReadTools.ApplyBudget(batch);
         var presented = CanonicalJson.Serialize(
-            new OperationBatchReadResponse("network_read", NetworkContractVersion.Current, bounded.IsFullySuccessful,
-                Error: null, Warnings: Array.Empty<string>(), Batch: bounded));
+            new OperationBatchReadResponse(
+                "network_read",
+                NetworkContractVersion.Current,
+                bounded.IsFullySuccessful,
+                Error: null,
+                Warnings: Array.Empty<string>(),
+                Batch: bounded
+            )
+        );
 
         Assert.Equal(180_000, StructuredOperationBatchPayloadBudget.MaxDocumentChars);
-        Assert.True(presented.Length <= 180_000, $"The bounded document was {presented.Length} characters.");
-        var omission = Assert.Single(bounded.Operations, item => item.Status == OperationBatchStatus.Omitted).Omission!;
+        Assert.True(
+            presented.Length <= 180_000,
+            $"The bounded document was {presented.Length} characters."
+        );
+        var omission = Assert
+            .Single(bounded.Operations, item => item.Status == OperationBatchStatus.Omitted)
+            .Omission!;
         Assert.Equal(StructuredOperationBatchPayloadBudget.DocumentLimitReason, omission.Reason);
         Assert.Equal("network_read", omission.RetryTool);
         Assert.Contains("deviceName", omission.Guidance, StringComparison.Ordinal);
@@ -492,18 +602,29 @@ public class StructuredOperationBatchPayloadBudgetTests
         const int Count = 4;
         const int Probe = 1_000;
 
-        static StructuredOperationBatch Build(IReadOnlyList<int> resultChars)
-            => Batch(resultChars
-                .Select((chars, index) => Succeeded(
-                    $"hardware-{index}",
-                    Result(chars),
-                    "read_hardware_config"))
-                .ToArray());
+        static StructuredOperationBatch Build(IReadOnlyList<int> resultChars) =>
+            Batch(
+                resultChars
+                    .Select(
+                        (chars, index) =>
+                            Succeeded($"hardware-{index}", Result(chars), "read_hardware_config")
+                    )
+                    .ToArray()
+            );
 
-        static int Chars(StructuredOperationBatch value)
-            => CanonicalJson.Serialize(
-                new OperationBatchReadResponse("network_read", NetworkContractVersion.Current, value.IsFullySuccessful,
-                    Error: null, Warnings: Array.Empty<string>(), Batch: value)).Length;
+        static int Chars(StructuredOperationBatch value) =>
+            CanonicalJson
+                .Serialize(
+                    new OperationBatchReadResponse(
+                        "network_read",
+                        NetworkContractVersion.Current,
+                        value.IsFullySuccessful,
+                        Error: null,
+                        Warnings: Array.Empty<string>(),
+                        Batch: value
+                    )
+                )
+                .Length;
 
         var sizes = Enumerable.Repeat(Probe, Count).ToArray();
         var delta = target - Chars(Build(sizes));
@@ -520,9 +641,15 @@ public class StructuredOperationBatchPayloadBudgetTests
     [Fact]
     public void NetworkReadBudget_MeasuresTheExactNetworkReadResponseDocument()
     {
-        var batch = StructuredOperationBatch.FromItems(new[] { Succeeded("hardware", Result(5_000)) });
+        var batch = StructuredOperationBatch.FromItems(
+            new[] { Succeeded("hardware", Result(5_000)) }
+        );
 
-        var bounded = NetworkReadTools.ApplyBudget(batch, maxItemChars: 60_000, maxDocumentChars: 5_100);
+        var bounded = NetworkReadTools.ApplyBudget(
+            batch,
+            maxItemChars: 60_000,
+            maxDocumentChars: 5_100
+        );
 
         // 5,000 characters of result fit the item budget but not the envelope-inclusive document
         // budget, which is exactly the difference between budgeting a value and budgeting the
@@ -531,14 +658,28 @@ public class StructuredOperationBatchPayloadBudgetTests
         Assert.Equal(OperationBatchStatus.Omitted, item.Status);
         Assert.Equal(
             StructuredOperationBatchPayloadBudget.DocumentLimitReason,
-            item.Omission!.Reason);
+            item.Omission!.Reason
+        );
     }
 
-    private static StructuredOperationBatch ApplyNetworkBudget(StructuredOperationBatch batch)
-        => StructuredOperationBatchPayloadBudget.Apply(batch,
-            value => new NetworkGuardedWriteResponse("network_write", "1.0", "applied", value.IsFullySuccessful,
-                null, [], [], [], value, null), "network_read",
-            _ => "Read current hardware with network_read; do not replay the write.");
+    private static StructuredOperationBatch ApplyNetworkBudget(StructuredOperationBatch batch) =>
+        StructuredOperationBatchPayloadBudget.Apply(
+            batch,
+            value => new NetworkGuardedWriteResponse(
+                "network_write",
+                "1.0",
+                "applied",
+                value.IsFullySuccessful,
+                null,
+                [],
+                [],
+                [],
+                value,
+                null
+            ),
+            "network_read",
+            _ => "Read current hardware with network_read; do not replay the write."
+        );
 
     // ------------------------------------------------------------------------------------------
     // Phase 4 subnet lifecycle: network_write budget behavior with the minimal
@@ -549,13 +690,20 @@ public class StructuredOperationBatchPayloadBudgetTests
     [InlineData("create_subnet")]
     [InlineData("update_subnet")]
     [InlineData("delete_subnet")]
-    public void NetworkWriteBudget_MinimalSubnetLifecycleResultSurvivesNormalLimits(string operation)
+    public void NetworkWriteBudget_MinimalSubnetLifecycleResultSurvivesNormalLimits(
+        string operation
+    )
     {
-        var validPayload =
-            """{"subnetId":"subnet-1","name":"PN/IE_1"}""";
+        var validPayload = """{"subnetId":"subnet-1","name":"PN/IE_1"}""";
         var item = NetworkPayloadContract.Project(
-            new NetworkOperationRequest { OperationId = "op-1", Operation = operation, Target = new() { SubnetId = "subnet-1" } },
-            WorkerCallResult.Ok(validPayload));
+            new NetworkOperationRequest
+            {
+                OperationId = "op-1",
+                Operation = operation,
+                Target = new() { SubnetId = "subnet-1" },
+            },
+            WorkerCallResult.Ok(validPayload)
+        );
         Assert.Equal(OperationBatchStatus.Succeeded, item.Status);
 
         var batch = StructuredOperationBatch.FromItems(new[] { item });
@@ -582,23 +730,35 @@ public class StructuredOperationBatchPayloadBudgetTests
     [InlineData("update_subnet")]
     [InlineData("delete_subnet")]
     public void NetworkWriteBudget_OversizedUnexpectedPayload_IsRejectedByTheTypedContractBeforeBudgeting(
-        string operation)
+        string operation
+    )
     {
         // Deliberately far over MaxItemChars via one unmapped member: if the contract did not
         // reject this outright, the budget would have to omit it as an oversized VALUE. Instead
         // it must never even see a "value" - the contract fails the item first.
-        var oversizedUnexpectedMember = new string('x', StructuredOperationBatchPayloadBudget.MaxItemChars + 1);
+        var oversizedUnexpectedMember = new string(
+            'x',
+            StructuredOperationBatchPayloadBudget.MaxItemChars + 1
+        );
         var malformedPayload =
             $$"""{"subnetId":"subnet-1","name":"PN/IE_1","relationshipSummary":"{{oversizedUnexpectedMember}}"}""";
 
         var item = NetworkPayloadContract.Project(
-            new NetworkOperationRequest { OperationId = "op-1", Operation = operation, Target = new() { SubnetId = "subnet-1" } },
-            WorkerCallResult.Ok(malformedPayload));
+            new NetworkOperationRequest
+            {
+                OperationId = "op-1",
+                Operation = operation,
+                Target = new() { SubnetId = "subnet-1" },
+            },
+            WorkerCallResult.Ok(malformedPayload)
+        );
 
         Assert.Equal(OperationBatchStatus.Failed, item.Status);
         Assert.Equal(WorkerFailureCategories.ProtocolError, item.Failure!.Category);
         Assert.DoesNotContain(oversizedUnexpectedMember, item.Failure.Message);
-        Assert.True(item.Failure.Message.Length < StructuredOperationBatchPayloadBudget.MaxItemChars);
+        Assert.True(
+            item.Failure.Message.Length < StructuredOperationBatchPayloadBudget.MaxItemChars
+        );
 
         var batch = StructuredOperationBatch.FromItems(new[] { item });
         var bounded = ApplyNetworkBudget(batch);

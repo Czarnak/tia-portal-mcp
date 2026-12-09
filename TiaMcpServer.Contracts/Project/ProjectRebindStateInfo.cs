@@ -1,5 +1,5 @@
-using TiaMcpServer.Contracts.Paths;
 using System.Text.Json.Serialization;
+using TiaMcpServer.Contracts.Paths;
 
 namespace TiaMcpServer.Contracts.Project;
 
@@ -30,33 +30,68 @@ public sealed class ProjectRebindStateInfo
         string destinationProjectPath,
         bool? sourceIsModified,
         bool sourceOpenedByWorker,
-        ProjectContextInfo? sourceContext = null)
+        ProjectContextInfo? sourceContext = null
+    )
     {
-        var destination = ProjectPathNormalization.Canonicalize(destinationProjectPath)
-            ?? throw new ArgumentException("A destination project path is required.", nameof(destinationProjectPath));
+        var destination =
+            ProjectPathNormalization.Canonicalize(destinationProjectPath)
+            ?? throw new ArgumentException(
+                "A destination project path is required.",
+                nameof(destinationProjectPath)
+            );
         var source = ProjectPathNormalization.Canonicalize(sourceProjectPath);
         if (source is not null && sourceIsModified is null)
         {
             throw new ArgumentException(
                 "Modified state is required when a source project is open.",
-                nameof(sourceIsModified));
+                nameof(sourceIsModified)
+            );
         }
 
         if (source is null && (sourceIsModified is not null || sourceOpenedByWorker))
         {
-            throw new ArgumentException("An absent source cannot have modified state or worker ownership.");
+            throw new ArgumentException(
+                "An absent source cannot have modified state or worker ownership."
+            );
         }
 
         if (source is null && sourceContext is not null)
-            throw new ArgumentException("An absent source cannot have project context.", nameof(sourceContext));
-        if (source is not null
-            && string.Equals(WindowsPath.GetExtension(source), ".amc21", StringComparison.OrdinalIgnoreCase)
-            && sourceContext is null)
-            throw new ArgumentException("A local-session source requires typed source context.", nameof(sourceContext));
-        if (sourceContext is not null &&
-            (!string.Equals(sourceContext.ContainerKind, ProjectContainerKinds.LocalSession, StringComparison.Ordinal)
-             || !string.Equals(ProjectPathNormalization.Canonicalize(sourceContext.EngineeringProjectPath), source, StringComparison.OrdinalIgnoreCase)))
-            throw new ArgumentException("The source context must identify the exact local-session engineering path.", nameof(sourceContext));
+            throw new ArgumentException(
+                "An absent source cannot have project context.",
+                nameof(sourceContext)
+            );
+        if (
+            source is not null
+            && string.Equals(
+                WindowsPath.GetExtension(source),
+                ".amc21",
+                StringComparison.OrdinalIgnoreCase
+            )
+            && sourceContext is null
+        )
+            throw new ArgumentException(
+                "A local-session source requires typed source context.",
+                nameof(sourceContext)
+            );
+        if (
+            sourceContext is not null
+            && (
+                !string.Equals(
+                    sourceContext.ContainerKind,
+                    ProjectContainerKinds.LocalSession,
+                    StringComparison.Ordinal
+                )
+                || !string.Equals(
+                    ProjectPathNormalization.Canonicalize(sourceContext.EngineeringProjectPath),
+                    source,
+                    StringComparison.OrdinalIgnoreCase
+                )
+            )
+        )
+            throw new ArgumentException(
+                "The source context must identify the exact local-session engineering path.",
+                nameof(sourceContext)
+            );
 
         return new ProjectRebindStateInfo
         {
@@ -65,11 +100,16 @@ public sealed class ProjectRebindStateInfo
             SourceIsModified = sourceIsModified,
             SourceOpenedByWorker = sourceOpenedByWorker,
             SourceContext = sourceContext?.DeepCopy(),
-            WillCloseSource = source is not null
+            WillCloseSource =
+                source is not null
                 && sourceOpenedByWorker
                 && sourceContext is null
-                && string.Equals(WindowsPath.GetExtension(source), ".ap21", StringComparison.OrdinalIgnoreCase)
-                && !string.Equals(source, destination, StringComparison.OrdinalIgnoreCase)
+                && string.Equals(
+                    WindowsPath.GetExtension(source),
+                    ".ap21",
+                    StringComparison.OrdinalIgnoreCase
+                )
+                && !string.Equals(source, destination, StringComparison.OrdinalIgnoreCase),
         };
     }
 }

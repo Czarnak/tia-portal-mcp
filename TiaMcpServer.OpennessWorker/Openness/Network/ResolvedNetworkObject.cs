@@ -11,7 +11,8 @@ public sealed class ResolvedNetworkObject
         NetworkObjectSelectorInfo target,
         NetworkObjectEvidenceInfo evidence,
         IReadOnlyList<string>? messages = null,
-        Siemens.Engineering.HW.Features.NetworkInterface? owningInterface = null)
+        Siemens.Engineering.HW.Features.NetworkInterface? owningInterface = null
+    )
     {
         Kind = kind;
         Value = value;
@@ -36,7 +37,8 @@ public sealed class NetworkObjectSelectionResult
     private NetworkObjectSelectionResult(
         ResolvedNetworkObject? resolved,
         string? failureCategory,
-        string? error)
+        string? error
+    )
     {
         Resolved = resolved;
         FailureCategory = failureCategory;
@@ -48,9 +50,9 @@ public sealed class NetworkObjectSelectionResult
     public string? FailureCategory { get; }
     public string? Error { get; }
 
-    public static NetworkObjectSelectionResult Ok(ResolvedNetworkObject resolved)
-        => new(resolved, null, null);
+    public static NetworkObjectSelectionResult Ok(ResolvedNetworkObject resolved) =>
+        new(resolved, null, null);
 
-    public static NetworkObjectSelectionResult Fail(string failureCategory, string error)
-        => new(null, failureCategory, error);
+    public static NetworkObjectSelectionResult Fail(string failureCategory, string error) =>
+        new(null, failureCategory, error);
 }

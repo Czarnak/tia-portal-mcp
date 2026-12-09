@@ -13,15 +13,21 @@ namespace Siemens.Engineering
             get => ParentFailure is null ? parent : throw ParentFailure;
             set => parent = value;
         }
-        public virtual object GetAttribute(string attributeName) => attributeName == "Name"
-            ? Name
-            : throw new EngineeringException($"Attribute '{attributeName}' is not modeled.");
-        public virtual void SetAttribute(string attributeName, object value)
-            => throw new EngineeringException($"Attribute '{attributeName}' is not modeled.");
+
+        public virtual object GetAttribute(string attributeName) =>
+            attributeName == "Name"
+                ? Name
+                : throw new EngineeringException($"Attribute '{attributeName}' is not modeled.");
+
+        public virtual void SetAttribute(string attributeName, object value) =>
+            throw new EngineeringException($"Attribute '{attributeName}' is not modeled.");
+
         private string name = string.Empty;
         public Exception? NameFailure { get; set; }
+
         /// <summary>Models Portal silently keeping the old name (a colliding rename does not throw).</summary>
         public bool IgnoreNameWrites { get; set; }
+
         /// <summary>Models an interruption after a name setter has already had its effect.</summary>
         public Action? AfterNameWrite { get; set; }
         public string Name
@@ -29,7 +35,8 @@ namespace Siemens.Engineering
             get => NameFailure is null ? name : throw NameFailure;
             set
             {
-                if (!IgnoreNameWrites) name = value;
+                if (!IgnoreNameWrites)
+                    name = value;
                 AfterNameWrite?.Invoke();
             }
         }
@@ -40,41 +47,57 @@ namespace Siemens.Engineering
         public int LibraryTypeInstanceInfoRequests { get; private set; }
         public Exception? CrossReferenceServiceFailure { get; set; }
         public int CrossReferenceServiceRequests { get; private set; }
-        public virtual T? GetService<T>() where T : class
+
+        public virtual T? GetService<T>()
+            where T : class
         {
             if (typeof(T) == typeof(Library.Types.LibraryTypeInstanceInfo))
             {
                 LibraryTypeInstanceInfoRequests++;
-                if (LibraryTypeInstanceInfoFailure is not null) throw LibraryTypeInstanceInfoFailure;
-                return (ReadLibraryTypeInstanceInfo is null ? LibraryTypeInstanceInfo : ReadLibraryTypeInstanceInfo()) as T;
+                if (LibraryTypeInstanceInfoFailure is not null)
+                    throw LibraryTypeInstanceInfoFailure;
+                return (
+                        ReadLibraryTypeInstanceInfo is null
+                            ? LibraryTypeInstanceInfo
+                            : ReadLibraryTypeInstanceInfo()
+                    ) as T;
             }
-            if (typeof(T) != typeof(CrossReference.CrossReferenceService)) return null;
+            if (typeof(T) != typeof(CrossReference.CrossReferenceService))
+                return null;
             CrossReferenceServiceRequests++;
-            if (CrossReferenceServiceFailure is not null) throw CrossReferenceServiceFailure;
+            if (CrossReferenceServiceFailure is not null)
+                throw CrossReferenceServiceFailure;
             return CrossReferenceService as T;
         }
     }
 
-    public class Composition<T> : IEnumerable<T> where T : NamedObject
+    public class Composition<T> : IEnumerable<T>
+        where T : NamedObject
     {
         public IEngineeringObject? Parent { get; set; }
         public List<T> Items { get; } = new();
         public Exception? EnumerationFailure { get; set; }
         public int YieldedItemCount { get; private set; }
         public int Count => Items.Count;
-        public T? Find(string name) => this.FirstOrDefault(x =>
-            string.Equals(x.Name, name, StringComparison.OrdinalIgnoreCase));
+
+        public T? Find(string name) =>
+            this.FirstOrDefault(x =>
+                string.Equals(x.Name, name, StringComparison.OrdinalIgnoreCase)
+            );
+
         public IEnumerator<T> GetEnumerator()
         {
             foreach (var item in Items)
             {
-                if (Parent is not null && item.Parent is null) item.Parent = Parent;
+                if (Parent is not null && item.Parent is null)
+                    item.Parent = Parent;
                 YieldedItemCount++;
                 yield return item;
             }
             if (EnumerationFailure is not null)
                 throw EnumerationFailure;
         }
+
         IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
     }
 
@@ -90,36 +113,59 @@ namespace Siemens.Engineering
         public Exception? UngroupedDevicesGroupFailure { get; set; }
         public HW.DeviceSystemGroup UngroupedDevicesGroup
         {
-            get => UngroupedDevicesGroupFailure is null ? ungroupedDevicesGroup : throw UngroupedDevicesGroupFailure;
+            get =>
+                UngroupedDevicesGroupFailure is null
+                    ? ungroupedDevicesGroup
+                    : throw UngroupedDevicesGroupFailure;
             set => ungroupedDevicesGroup = value;
         }
     }
 
-    public enum ExportOptions { None }
-    public enum ImportOptions { None = 0, Override = 1 }
-    public enum DocumentInfoOptions { None }
+    public enum ExportOptions
+    {
+        None,
+    }
+
+    public enum ImportOptions
+    {
+        None = 0,
+        Override = 1,
+    }
+
+    public enum DocumentInfoOptions
+    {
+        None,
+    }
+
     public class EngineeringException : Exception
     {
         public EngineeringException() { }
-        public EngineeringException(string message) : base(message) { }
-        public EngineeringException(string message, Exception inner) : base(message, inner) { }
+
+        public EngineeringException(string message)
+            : base(message) { }
+
+        public EngineeringException(string message, Exception inner)
+            : base(message, inner) { }
     }
 
     // Match the Openness hierarchy: Portal loss is not an ordinary EngineeringException.
     public sealed class NonRecoverableException : Exception
     {
-        public NonRecoverableException(string message) : base(message) { }
+        public NonRecoverableException(string message)
+            : base(message) { }
     }
 
     // Openness throws this (not System.NotSupportedException) for an attribute the object does not have.
     public sealed class EngineeringNotSupportedException : EngineeringException
     {
-        public EngineeringNotSupportedException(string message) : base(message) { }
+        public EngineeringNotSupportedException(string message)
+            : base(message) { }
     }
 
     public interface IEngineeringServiceProvider
     {
-        T? GetService<T>() where T : class;
+        T? GetService<T>()
+            where T : class;
     }
 
     public interface IEngineeringObject
@@ -132,23 +178,34 @@ namespace Siemens.Engineering
 
 namespace Siemens.Engineering.CrossReference
 {
-    public enum CrossReferenceFilter { AllObjects, ObjectsWithReferences, ObjectsWithoutReferences, UnusedObjects }
+    public enum CrossReferenceFilter
+    {
+        AllObjects,
+        ObjectsWithReferences,
+        ObjectsWithoutReferences,
+        UnusedObjects,
+    }
+
     public sealed class CrossReferenceService
     {
         public CrossReferenceResult Result { get; set; } = new();
         public Exception? Failure { get; set; }
         public List<CrossReferenceFilter> Queries { get; } = new();
+
         public CrossReferenceResult GetCrossReferences(CrossReferenceFilter filter)
         {
             Queries.Add(filter);
-            if (Failure is not null) throw Failure;
+            if (Failure is not null)
+                throw Failure;
             return Result;
         }
     }
+
     public sealed class CrossReferenceResult
     {
         public Composition<SourceObject> Sources { get; } = new();
     }
+
     public class CrossReferenceObject : NamedObject
     {
         private string typeName = string.Empty;
@@ -162,15 +219,18 @@ namespace Siemens.Engineering.CrossReference
         public string Device { get; set; } = string.Empty;
         public string Address { get; set; } = string.Empty;
     }
+
     public sealed class SourceObject : CrossReferenceObject
     {
         public Composition<ReferenceObject> References { get; } = new();
         public Composition<SourceObject> Children { get; } = new();
     }
+
     public sealed class ReferenceObject : CrossReferenceObject
     {
         public Composition<Location> Locations { get; } = new();
     }
+
     public sealed class Location : CrossReferenceObject
     {
         public Access Access { get; set; }
@@ -183,17 +243,60 @@ namespace Siemens.Engineering.CrossReference
     // Members and values match the V21 metadata and the reference stub.
     public enum Access
     {
-        Undefined, Read, Write, RW, Unknown, Definition, Declaration, Interface, Jump, Monitor, Modify, Force,
-        Call, UC, CC, Multiinstance, InstanceDB, Open, Interlock, Supervision, Actions, Transition, ReadAndSymbol,
-        WriteAndSymbol, ReadWriteAndSymbol, InstanceAndSymbol, MultiinstanceAndSymbol, ProDiagSupervision,
-        DefaultValue, ArrayBoundary, StringLength, TypeAlarm, InstanceAlarm, Parameterinstance,
-        ParameterinstanceAndSymbol, CreateReference, CreateReferenceAndSymbol
+        Undefined,
+        Read,
+        Write,
+        RW,
+        Unknown,
+        Definition,
+        Declaration,
+        Interface,
+        Jump,
+        Monitor,
+        Modify,
+        Force,
+        Call,
+        UC,
+        CC,
+        Multiinstance,
+        InstanceDB,
+        Open,
+        Interlock,
+        Supervision,
+        Actions,
+        Transition,
+        ReadAndSymbol,
+        WriteAndSymbol,
+        ReadWriteAndSymbol,
+        InstanceAndSymbol,
+        MultiinstanceAndSymbol,
+        ProDiagSupervision,
+        DefaultValue,
+        ArrayBoundary,
+        StringLength,
+        TypeAlarm,
+        InstanceAlarm,
+        Parameterinstance,
+        ParameterinstanceAndSymbol,
+        CreateReference,
+        CreateReferenceAndSymbol,
     }
 
     public enum ReferenceType
     {
-        Uses, UsedBy, Undefined, TypeInstance, InstanceType, Assigns, MemberGroup, GroupMember, Defines,
-        DefinedBy, OverlapsWith, Scope, Unknown
+        Uses,
+        UsedBy,
+        Undefined,
+        TypeInstance,
+        InstanceType,
+        Assigns,
+        MemberGroup,
+        GroupMember,
+        Defines,
+        DefinedBy,
+        OverlapsWith,
+        Scope,
+        Unknown,
     }
 }
 
@@ -204,7 +307,12 @@ namespace Siemens.Engineering.Compiler
         CompilerResult Compile();
     }
 
-    public enum CompilerResultState { Success, Warning, Error }
+    public enum CompilerResultState
+    {
+        Success,
+        Warning,
+        Error,
+    }
 
     public sealed class CompilerResult
     {
@@ -213,7 +321,8 @@ namespace Siemens.Engineering.Compiler
         public int ErrorCount { get; set; }
         public int WarningCount { get; set; }
         public Exception? MessagesFailure { get; set; }
-        public List<CompilerResultMessage> Messages => MessagesFailure is null ? messages : throw MessagesFailure;
+        public List<CompilerResultMessage> Messages =>
+            MessagesFailure is null ? messages : throw MessagesFailure;
     }
 
     public class CompilerResultMessage
@@ -232,6 +341,7 @@ namespace Siemens.Engineering.HW
     public sealed class Device : NamedObject
     {
         public Device() => DeviceItems.Parent = this;
+
         public DeviceItemComposition DeviceItems { get; } = new();
         public Exception? TypeIdentifierFailure { get; set; }
         private string? typeIdentifier;
@@ -241,11 +351,13 @@ namespace Siemens.Engineering.HW
             set => typeIdentifier = value;
         }
     }
+
     public sealed class DeviceUserGroup : NamedObject
     {
         public Composition<Device> Devices { get; } = new();
         public Composition<DeviceUserGroup> Groups { get; } = new();
     }
+
     public sealed class DeviceSystemGroup : NamedObject
     {
         private Composition<Device> devices = new();
@@ -256,10 +368,13 @@ namespace Siemens.Engineering.HW
             set => devices = value;
         }
     }
+
     public sealed class DeviceItemComposition : Composition<DeviceItem> { }
+
     public sealed class DeviceItem : NamedObject
     {
         public DeviceItem() => DeviceItems.Parent = this;
+
         public int PositionNumber { get; set; }
         public DeviceItemComposition DeviceItems { get; } = new();
         public Features.SoftwareContainer? Container { get; set; }
@@ -272,7 +387,9 @@ namespace Siemens.Engineering.HW
             get => TypeIdentifierFailure is null ? typeIdentifier : throw TypeIdentifierFailure;
             set => typeIdentifier = value;
         }
-        public override T? GetService<T>() where T : class
+
+        public override T? GetService<T>()
+            where T : class
         {
             if (ServiceFailure is not null)
                 throw ServiceFailure;
@@ -291,7 +408,10 @@ namespace Siemens.Engineering.HW.Features
 
 namespace Siemens.Engineering.SW
 {
-    public sealed partial class PlcSoftware : NamedObject, IEngineeringServiceProvider, Library.Types.IInstanceSearchScope
+    public sealed partial class PlcSoftware
+        : NamedObject,
+            IEngineeringServiceProvider,
+            Library.Types.IInstanceSearchScope
     {
         public PlcSoftware()
         {
@@ -300,17 +420,22 @@ namespace Siemens.Engineering.SW
             TypeGroup.Parent = this;
             TechnologicalObjectGroup.Parent = this;
         }
+
         private readonly Blocks.PlcBlockSystemGroup blockGroup = new();
         private readonly Tags.PlcTagTableGroup tagTableGroup = new();
         public Exception? TagTableGroupFailure { get; set; }
-        public Tags.PlcTagTableGroup TagTableGroup => TagTableGroupFailure is null ? tagTableGroup : throw TagTableGroupFailure;
+        public Tags.PlcTagTableGroup TagTableGroup =>
+            TagTableGroupFailure is null ? tagTableGroup : throw TagTableGroupFailure;
         public Exception? BlockGroupFailure { get; set; }
-        public Blocks.PlcBlockSystemGroup BlockGroup => BlockGroupFailure is null ? blockGroup : throw BlockGroupFailure;
+        public Blocks.PlcBlockSystemGroup BlockGroup =>
+            BlockGroupFailure is null ? blockGroup : throw BlockGroupFailure;
         public Types.PlcTypeGroup TypeGroup { get; } = new();
         public Units.PlcUnitProvider? UnitProvider { get; set; }
         public ExternalSources.PlcExternalSourceSystemGroup ExternalSourceGroup { get; } = new();
         public Compiler.ICompilable? CompilerService { get; set; }
-        public override T? GetService<T>() where T : class => UnitProvider as T ?? CompilerService as T ?? base.GetService<T>();
+
+        public override T? GetService<T>()
+            where T : class => UnitProvider as T ?? CompilerService as T ?? base.GetService<T>();
     }
 }
 
@@ -318,15 +443,33 @@ namespace Siemens.Engineering.SW.Tags
 {
     public sealed class PlcTagTableGroup : NamedObject
     {
-        public PlcTagTableGroup() { TagTables.Parent = this; Groups.Parent = this; }
+        public PlcTagTableGroup()
+        {
+            TagTables.Parent = this;
+            Groups.Parent = this;
+        }
+
         public PlcTagTableComposition TagTables { get; } = new();
         public Composition<PlcTagTableGroup> Groups { get; } = new();
     }
+
     public sealed class PlcTagTableComposition : Composition<PlcTagTable>
     {
-        public Func<Library.MasterCopies.MasterCopy, Library.MasterCopies.MasterCopyMode, PlcTagTable>? CreateFromAction { get; set; }
-        public PlcTagTable CreateFrom(Library.MasterCopies.MasterCopy copy, Library.MasterCopies.MasterCopyMode mode)
-            => (CreateFromAction ?? throw new InvalidOperationException("Unconfigured tag-table CreateFrom."))(copy, mode);
+        public Func<
+            Library.MasterCopies.MasterCopy,
+            Library.MasterCopies.MasterCopyMode,
+            PlcTagTable
+        >? CreateFromAction { get; set; }
+
+        public PlcTagTable CreateFrom(
+            Library.MasterCopies.MasterCopy copy,
+            Library.MasterCopies.MasterCopyMode mode
+        ) =>
+            (
+                CreateFromAction
+                ?? throw new InvalidOperationException("Unconfigured tag-table CreateFrom.")
+            )(copy, mode);
+
         public PlcTagTable Create(string name)
         {
             var table = new PlcTagTable { Name = name, Owner = this };
@@ -334,15 +477,23 @@ namespace Siemens.Engineering.SW.Tags
             return table;
         }
     }
+
     public sealed class PlcTagComposition : Composition<PlcTag>
     {
         public PlcTag Create(string name, string dataTypeName, string logicalAddress)
         {
-            var tag = new PlcTag { Name = name, DataTypeName = dataTypeName, LogicalAddress = logicalAddress, Owner = this };
+            var tag = new PlcTag
+            {
+                Name = name,
+                DataTypeName = dataTypeName,
+                LogicalAddress = logicalAddress,
+                Owner = this,
+            };
             Items.Add(tag);
             return tag;
         }
     }
+
     public sealed class PlcUserConstantComposition : Composition<PlcUserConstant>
     {
         public PlcUserConstant Create(string name)
@@ -352,30 +503,45 @@ namespace Siemens.Engineering.SW.Tags
             return constant;
         }
     }
+
     public sealed class PlcTagTable : NamedObject, Library.MasterCopies.IMasterCopySource
     {
         public PlcTagComposition Tags { get; } = new();
         public PlcUserConstantComposition UserConstants { get; } = new();
         internal PlcTagTableComposition? Owner { get; set; }
+
         public void Delete() => Owner?.Items.Remove(this);
+
         public Composition<PlcSystemConstant> SystemConstants { get; } = new();
         public bool IsDefault { get; set; }
-        public void Export(FileInfo path, ExportOptions options, DocumentInfoOptions documentInfo)
-            => throw new NotSupportedException("Export is outside this offline collision fixture.");
+
+        public void Export(
+            FileInfo path,
+            ExportOptions options,
+            DocumentInfoOptions documentInfo
+        ) => throw new NotSupportedException("Export is outside this offline collision fixture.");
     }
+
     public sealed class PlcTag : NamedObject
     {
         internal PlcTagComposition? Owner { get; set; }
+
         public void Delete() => Owner?.Items.Remove(this);
+
         public string DataTypeName { get; set; } = "Bool";
         public string LogicalAddress { get; set; } = "%I0.0";
-        private bool externalAccessible, externalVisible, externalWritable;
+        private bool externalAccessible,
+            externalVisible,
+            externalWritable;
         public Exception? ExternalAccessibleFailure { get; set; }
         public Exception? ExternalVisibleFailure { get; set; }
         public Exception? ExternalWritableFailure { get; set; }
         public bool ExternalAccessible
         {
-            get => ExternalAccessibleFailure is null ? externalAccessible : throw ExternalAccessibleFailure;
+            get =>
+                ExternalAccessibleFailure is null
+                    ? externalAccessible
+                    : throw ExternalAccessibleFailure;
             set => externalAccessible = value;
         }
         public bool ExternalVisible
@@ -385,15 +551,20 @@ namespace Siemens.Engineering.SW.Tags
         }
         public bool ExternalWritable
         {
-            get => ExternalWritableFailure is null ? externalWritable : throw ExternalWritableFailure;
+            get =>
+                ExternalWritableFailure is null ? externalWritable : throw ExternalWritableFailure;
             set => externalWritable = value;
         }
     }
+
     public sealed class PlcSystemConstant : NamedObject { }
+
     public sealed class PlcUserConstant : NamedObject
     {
         internal PlcUserConstantComposition? Owner { get; set; }
+
         public void Delete() => Owner?.Items.Remove(this);
+
         public string DataTypeName { get; set; } = "Int";
         private object value = "25";
         public Exception? ValueFailure { get; set; }
@@ -407,78 +578,161 @@ namespace Siemens.Engineering.SW.Tags
 
 namespace Siemens.Engineering.SW.Blocks
 {
-    public class PlcBlock : NamedObject, IEngineeringServiceProvider, ExternalSources.IGenerateSource
+    public class PlcBlock
+        : NamedObject,
+            IEngineeringServiceProvider,
+            ExternalSources.IGenerateSource
     {
         public Compiler.ICompilable? CompilerService { get; set; }
-        public override T? GetService<T>() where T : class => CompilerService as T ?? base.GetService<T>();
+
+        public override T? GetService<T>()
+            where T : class => CompilerService as T ?? base.GetService<T>();
+
         public int Number { get; set; }
         public bool Deleted { get; private set; }
         public Action? DeleteAction { get; set; }
+
         public void Delete()
         {
-            if (DeleteAction is not null) { DeleteAction(); return; }
+            if (DeleteAction is not null)
+            {
+                DeleteAction();
+                return;
+            }
             Deleted = true;
-            if (Parent is PlcBlockGroup group) group.Blocks.Items.Remove(this);
+            if (Parent is PlcBlockGroup group)
+                group.Blocks.Items.Remove(this);
         }
+
         public Action<FileInfo, ExportOptions>? ExportAction { get; set; }
-        public Func<DirectoryInfo, string, DocumentExportResult>? ExportAsDocumentsAction { get; set; }
-        public DocumentExportResult ExportAsDocuments(DirectoryInfo directory, string name)
-            => (ExportAsDocumentsAction ?? throw new InvalidOperationException("Unconfigured block ExportAsDocuments."))(directory, name);
-        public void Export(FileInfo path, ExportOptions options)
-            => (ExportAction ?? throw new InvalidOperationException("Unconfigured block Export."))(path, options);
+        public Func<
+            DirectoryInfo,
+            string,
+            DocumentExportResult
+        >? ExportAsDocumentsAction { get; set; }
+
+        public DocumentExportResult ExportAsDocuments(DirectoryInfo directory, string name) =>
+            (
+                ExportAsDocumentsAction
+                ?? throw new InvalidOperationException("Unconfigured block ExportAsDocuments.")
+            )(directory, name);
+
+        public void Export(FileInfo path, ExportOptions options) =>
+            (ExportAction ?? throw new InvalidOperationException("Unconfigured block Export."))(
+                path,
+                options
+            );
+
         public string ProgrammingLanguage { get; set; } = "SCL";
         public string? HeaderAuthor { get; set; }
         public string? HeaderFamily { get; set; }
         public string? HeaderName { get; set; }
         public System.Version? HeaderVersion { get; set; }
     }
+
     public class CodeBlock : PlcBlock, Library.MasterCopies.IMasterCopySource { }
+
     public sealed class CodeBlockLibraryTypeVersion : Library.Types.LibraryTypeVersion { }
+
     public class DataBlock : PlcBlock, Library.MasterCopies.IMasterCopySource { }
+
     public sealed class OB : CodeBlock
     {
         public string? SecondaryType { get; set; }
     }
+
     public sealed class FB : CodeBlock { }
+
     public sealed class FC : CodeBlock { }
+
     public sealed class GlobalDB : DataBlock { }
+
     public class InstanceDB : DataBlock { }
+
     public sealed class ArrayDB : DataBlock { }
+
     public sealed class PlcBlockComposition : Composition<PlcBlock>
     {
-        public List<(CodeBlockLibraryTypeVersion Version, Library.Types.UpdatePathsMode Mode)> CreateFromVersionCalls { get; } = new();
-        public Func<CodeBlockLibraryTypeVersion, Library.Types.UpdatePathsMode, PlcBlock>? CreateFromVersionAction { get; set; }
-        public PlcBlock CreateFrom(CodeBlockLibraryTypeVersion version, Library.Types.UpdatePathsMode mode)
+        public List<(
+            CodeBlockLibraryTypeVersion Version,
+            Library.Types.UpdatePathsMode Mode
+        )> CreateFromVersionCalls { get; } = new();
+        public Func<
+            CodeBlockLibraryTypeVersion,
+            Library.Types.UpdatePathsMode,
+            PlcBlock
+        >? CreateFromVersionAction { get; set; }
+
+        public PlcBlock CreateFrom(
+            CodeBlockLibraryTypeVersion version,
+            Library.Types.UpdatePathsMode mode
+        )
         {
             CreateFromVersionCalls.Add((version, mode));
-            return (CreateFromVersionAction ?? throw new InvalidOperationException("Unconfigured block version CreateFrom."))(version, mode);
+            return (
+                CreateFromVersionAction
+                ?? throw new InvalidOperationException("Unconfigured block version CreateFrom.")
+            )(version, mode);
         }
-        public Func<Library.MasterCopies.MasterCopy, Library.MasterCopies.MasterCopyMode, PlcBlock>? CreateFromAction { get; set; }
-        public PlcBlock CreateFrom(Library.MasterCopies.MasterCopy copy, Library.MasterCopies.MasterCopyMode mode)
-            => (CreateFromAction ?? throw new InvalidOperationException("Unconfigured block CreateFrom."))(copy, mode);
+
+        public Func<
+            Library.MasterCopies.MasterCopy,
+            Library.MasterCopies.MasterCopyMode,
+            PlcBlock
+        >? CreateFromAction { get; set; }
+
+        public PlcBlock CreateFrom(
+            Library.MasterCopies.MasterCopy copy,
+            Library.MasterCopies.MasterCopyMode mode
+        ) =>
+            (
+                CreateFromAction
+                ?? throw new InvalidOperationException("Unconfigured block CreateFrom.")
+            )(copy, mode);
+
         public List<ImportOptions> ImportCalls { get; } = new();
-        public List<(DirectoryInfo Directory, string Name, SW.ImportDocumentOptions Options)> ImportFromDocumentsCalls { get; } = new();
-        public Func<DirectoryInfo, string, SW.ImportDocumentOptions, SW.DocumentImportResultForBlocks>? ImportFromDocumentsAction { get; set; }
-        public SW.DocumentImportResultForBlocks ImportFromDocuments(DirectoryInfo directory, string name, SW.ImportDocumentOptions options)
+        public List<(
+            DirectoryInfo Directory,
+            string Name,
+            SW.ImportDocumentOptions Options
+        )> ImportFromDocumentsCalls { get; } = new();
+        public Func<
+            DirectoryInfo,
+            string,
+            SW.ImportDocumentOptions,
+            SW.DocumentImportResultForBlocks
+        >? ImportFromDocumentsAction { get; set; }
+
+        public SW.DocumentImportResultForBlocks ImportFromDocuments(
+            DirectoryInfo directory,
+            string name,
+            SW.ImportDocumentOptions options
+        )
         {
             ImportFromDocumentsCalls.Add((directory, name, options));
-            return ImportFromDocumentsAction is null ? new() { State = SW.DocumentResultState.Success }
+            return ImportFromDocumentsAction is null
+                ? new() { State = SW.DocumentResultState.Success }
                 : ImportFromDocumentsAction(directory, name, options);
         }
+
         public List<string> ImportedDocuments { get; } = new();
+
         // Blocks the next import yields; they are also added to this composition, as TIA would.
         public List<PlcBlock> ImportResult { get; } = new();
         public Func<FileInfo, ImportOptions, IList<PlcBlock>>? ImportAction { get; set; }
+
         public IList<PlcBlock> Import(FileInfo path, ImportOptions importOptions)
         {
             ImportCalls.Add(importOptions);
             if (path.Exists)
                 ImportedDocuments.Add(File.ReadAllText(path.FullName));
-            if (ImportAction is not null) return ImportAction(path, importOptions);
+            if (ImportAction is not null)
+                return ImportAction(path, importOptions);
             Items.AddRange(ImportResult);
             return ImportResult.ToList();
         }
     }
+
     public sealed class PlcBlockUserGroupComposition : Composition<PlcBlockGroup>
     {
         public PlcBlockUserGroup Create(string name)
@@ -488,21 +742,30 @@ namespace Siemens.Engineering.SW.Blocks
             return group;
         }
     }
+
     public class PlcBlockGroup : NamedObject
     {
-        public PlcBlockGroup() { Blocks.Parent = this; Groups.Parent = this; }
+        public PlcBlockGroup()
+        {
+            Blocks.Parent = this;
+            Groups.Parent = this;
+        }
+
         public PlcBlockComposition Blocks { get; } = new();
         public PlcBlockUserGroupComposition Groups { get; } = new();
     }
+
     public sealed class PlcBlockSystemGroup : PlcBlockGroup
     {
         public Composition<PlcSystemBlockGroup> SystemBlockGroups { get; } = new();
     }
+
     public sealed class PlcBlockUserGroup : PlcBlockGroup
     {
         public bool Deleted { get; private set; }
         public int DeleteCalls { get; private set; }
         public Action? DeleteAction { get; set; }
+
         public void Delete()
         {
             DeleteCalls++;
@@ -510,9 +773,15 @@ namespace Siemens.Engineering.SW.Blocks
             Deleted = true;
         }
     }
+
     public sealed class PlcSystemBlockGroup : NamedObject
     {
-        public PlcSystemBlockGroup() { Blocks.Parent = this; Groups.Parent = this; }
+        public PlcSystemBlockGroup()
+        {
+            Blocks.Parent = this;
+            Groups.Parent = this;
+        }
+
         public Composition<PlcBlock> Blocks { get; } = new();
         public Composition<PlcSystemBlockGroup> Groups { get; } = new();
     }
@@ -521,96 +790,203 @@ namespace Siemens.Engineering.SW.Blocks
 namespace Siemens.Engineering.SW.Types
 {
     public sealed class PlcTypeLibraryTypeVersion : Library.Types.LibraryTypeVersion { }
-    public sealed class PlcType : NamedObject, Library.MasterCopies.IMasterCopySource, ExternalSources.IGenerateSource
+
+    public sealed class PlcType
+        : NamedObject,
+            Library.MasterCopies.IMasterCopySource,
+            ExternalSources.IGenerateSource
     {
         public bool Deleted { get; private set; }
         public Action? DeleteAction { get; set; }
+
         public void Delete()
         {
-            if (DeleteAction is not null) { DeleteAction(); return; }
+            if (DeleteAction is not null)
+            {
+                DeleteAction();
+                return;
+            }
             Deleted = true;
-            if (Parent is PlcTypeGroup group) group.Types.Items.Remove(this);
+            if (Parent is PlcTypeGroup group)
+                group.Types.Items.Remove(this);
         }
+
         public Action<FileInfo, ExportOptions>? ExportAction { get; set; }
-        public void Export(FileInfo path, ExportOptions options)
-            => (ExportAction ?? throw new InvalidOperationException("Unconfigured type Export."))(path, options);
+
+        public void Export(FileInfo path, ExportOptions options) =>
+            (ExportAction ?? throw new InvalidOperationException("Unconfigured type Export."))(
+                path,
+                options
+            );
     }
+
     public sealed class PlcTypeComposition : Composition<PlcType>
     {
         public List<ImportOptions> ImportCalls { get; } = new();
         public Func<FileInfo, ImportOptions, IList<PlcType>>? ImportAction { get; set; }
+
         public IList<PlcType> Import(FileInfo path, ImportOptions importOptions)
         {
             ImportCalls.Add(importOptions);
-            if (ImportAction is not null) return ImportAction(path, importOptions);
+            if (ImportAction is not null)
+                return ImportAction(path, importOptions);
             return Items.ToList();
         }
-        public List<(PlcTypeLibraryTypeVersion Version, Library.Types.UpdatePathsMode Mode)> CreateFromVersionCalls { get; } = new();
-        public Func<PlcTypeLibraryTypeVersion, Library.Types.UpdatePathsMode, PlcType>? CreateFromVersionAction { get; set; }
-        public PlcType CreateFrom(PlcTypeLibraryTypeVersion version, Library.Types.UpdatePathsMode mode)
+
+        public List<(
+            PlcTypeLibraryTypeVersion Version,
+            Library.Types.UpdatePathsMode Mode
+        )> CreateFromVersionCalls { get; } = new();
+        public Func<
+            PlcTypeLibraryTypeVersion,
+            Library.Types.UpdatePathsMode,
+            PlcType
+        >? CreateFromVersionAction { get; set; }
+
+        public PlcType CreateFrom(
+            PlcTypeLibraryTypeVersion version,
+            Library.Types.UpdatePathsMode mode
+        )
         {
             CreateFromVersionCalls.Add((version, mode));
-            return (CreateFromVersionAction ?? throw new InvalidOperationException("Unconfigured type version CreateFrom."))(version, mode);
+            return (
+                CreateFromVersionAction
+                ?? throw new InvalidOperationException("Unconfigured type version CreateFrom.")
+            )(version, mode);
         }
-        public Func<Library.MasterCopies.MasterCopy, Library.MasterCopies.MasterCopyMode, PlcType>? CreateFromAction { get; set; }
-        public PlcType CreateFrom(Library.MasterCopies.MasterCopy copy, Library.MasterCopies.MasterCopyMode mode)
-            => (CreateFromAction ?? throw new InvalidOperationException("Unconfigured type CreateFrom."))(copy, mode);
+
+        public Func<
+            Library.MasterCopies.MasterCopy,
+            Library.MasterCopies.MasterCopyMode,
+            PlcType
+        >? CreateFromAction { get; set; }
+
+        public PlcType CreateFrom(
+            Library.MasterCopies.MasterCopy copy,
+            Library.MasterCopies.MasterCopyMode mode
+        ) =>
+            (
+                CreateFromAction
+                ?? throw new InvalidOperationException("Unconfigured type CreateFrom.")
+            )(copy, mode);
     }
+
     public class PlcTypeGroup : NamedObject
     {
-        public PlcTypeGroup() { Types.Parent = this; Groups.Parent = this; }
+        public PlcTypeGroup()
+        {
+            Types.Parent = this;
+            Groups.Parent = this;
+        }
+
         public PlcTypeComposition Types { get; } = new();
         public Composition<PlcTypeGroup> Groups { get; } = new();
     }
+
     public sealed class PlcTypeUserGroup : PlcTypeGroup { }
 }
 
 namespace Siemens.Engineering.SW.ExternalSources
 {
     public interface IGenerateSource { }
-    public enum GenerateOptions { None = 0, WithDependencies = 1 }
-    public enum GenerateBlockOption { None = 0 }
+
+    public enum GenerateOptions
+    {
+        None = 0,
+        WithDependencies = 1,
+    }
+
+    public enum GenerateBlockOption
+    {
+        None = 0,
+    }
+
     public sealed class PlcExternalSource : NamedObject
     {
         public int GenerateCalls { get; private set; }
         public int DeleteCalls { get; private set; }
         public Action? DeleteAction { get; set; }
-        public Func<IEngineeringObject?, GenerateBlockOption, IList<IEngineeringObject>>? GenerateAction { get; set; }
-        public IList<IEngineeringObject> GenerateBlocksFromSource(GenerateBlockOption option) => Generate(null, option);
-        public IList<IEngineeringObject> GenerateBlocksFromSource(Blocks.PlcBlockUserGroup group, GenerateBlockOption option) => Generate(group, option);
-        public IList<IEngineeringObject> GenerateBlocksFromSource(Types.PlcTypeUserGroup group, GenerateBlockOption option) => Generate(group, option);
-        private IList<IEngineeringObject> Generate(IEngineeringObject? group, GenerateBlockOption option)
+        public Func<
+            IEngineeringObject?,
+            GenerateBlockOption,
+            IList<IEngineeringObject>
+        >? GenerateAction { get; set; }
+
+        public IList<IEngineeringObject> GenerateBlocksFromSource(GenerateBlockOption option) =>
+            Generate(null, option);
+
+        public IList<IEngineeringObject> GenerateBlocksFromSource(
+            Blocks.PlcBlockUserGroup group,
+            GenerateBlockOption option
+        ) => Generate(group, option);
+
+        public IList<IEngineeringObject> GenerateBlocksFromSource(
+            Types.PlcTypeUserGroup group,
+            GenerateBlockOption option
+        ) => Generate(group, option);
+
+        private IList<IEngineeringObject> Generate(
+            IEngineeringObject? group,
+            GenerateBlockOption option
+        )
         {
             GenerateCalls++;
-            return (GenerateAction ?? throw new InvalidOperationException("Unconfigured GenerateBlocksFromSource."))(group, option);
+            return (
+                GenerateAction
+                ?? throw new InvalidOperationException("Unconfigured GenerateBlocksFromSource.")
+            )(group, option);
         }
+
         public void Delete()
         {
             DeleteCalls++;
-            if (DeleteAction is not null) { DeleteAction(); return; }
-            if (Parent is PlcExternalSourceComposition owner) owner.Items.Remove(this);
+            if (DeleteAction is not null)
+            {
+                DeleteAction();
+                return;
+            }
+            if (Parent is PlcExternalSourceComposition owner)
+                owner.Items.Remove(this);
         }
     }
+
     public sealed class PlcExternalSourceComposition : NamedObject
     {
         public List<PlcExternalSource> Items { get; } = new();
         public List<(string Name, string Path)> CreateFromFileCalls { get; } = new();
         public Func<string, string, PlcExternalSource>? CreateFromFileAction { get; set; }
+
         public PlcExternalSource CreateFromFile(string name, string path)
         {
             CreateFromFileCalls.Add((name, path));
-            var source = (CreateFromFileAction ?? throw new InvalidOperationException("Unconfigured source CreateFromFile."))(name, path);
+            var source = (
+                CreateFromFileAction
+                ?? throw new InvalidOperationException("Unconfigured source CreateFromFile.")
+            )(name, path);
             source.Parent = this;
             Items.Add(source);
             return source;
         }
     }
+
     public sealed class PlcExternalSourceSystemGroup
     {
         public PlcExternalSourceComposition ExternalSources { get; } = new();
-        public Action<IEnumerable<IGenerateSource>, FileInfo, GenerateOptions>? GenerateSourceAction { get; set; }
-        public void GenerateSource(IEnumerable<IGenerateSource> sources, FileInfo file, GenerateOptions options)
-            => (GenerateSourceAction ?? throw new InvalidOperationException("Unconfigured GenerateSource."))(sources, file, options);
+        public Action<
+            IEnumerable<IGenerateSource>,
+            FileInfo,
+            GenerateOptions
+        >? GenerateSourceAction { get; set; }
+
+        public void GenerateSource(
+            IEnumerable<IGenerateSource> sources,
+            FileInfo file,
+            GenerateOptions options
+        ) =>
+            (
+                GenerateSourceAction
+                ?? throw new InvalidOperationException("Unconfigured GenerateSource.")
+            )(sources, file, options);
     }
 }
 
@@ -620,10 +996,12 @@ namespace Siemens.Engineering.SW.Units
     {
         public PlcUnitGroup UnitGroup { get; } = new();
     }
+
     public sealed class PlcUnitGroup
     {
         public Composition<PlcUnit> Units { get; } = new();
     }
+
     public sealed class PlcUnit : NamedObject
     {
         public Blocks.PlcBlockSystemGroup BlockGroup { get; } = new();

@@ -16,7 +16,8 @@ public class BlockDocumentPackagePolicyTests
         var outcome = BlockDocumentPackagePolicy.Decide(
             hasPrimaryXmlDocument: true,
             displayPath: "PLC_1/Blocks/10_Alarms/FC - Alarms",
-            failureDetail: S7300Detail);
+            failureDetail: S7300Detail
+        );
 
         Assert.False(outcome.IsFatal);
         Assert.Contains("PLC_1/Blocks/10_Alarms/FC - Alarms", outcome.Message);
@@ -28,7 +29,8 @@ public class BlockDocumentPackagePolicyTests
         var outcome = BlockDocumentPackagePolicy.Decide(
             hasPrimaryXmlDocument: true,
             displayPath: "PLC_1/Blocks/Main",
-            failureDetail: S7300Detail);
+            failureDetail: S7300Detail
+        );
 
         Assert.Contains("update_block_logic", outcome.Message);
     }
@@ -39,7 +41,8 @@ public class BlockDocumentPackagePolicyTests
         var outcome = BlockDocumentPackagePolicy.Decide(
             hasPrimaryXmlDocument: false,
             displayPath: "PLC_1/Blocks/Main",
-            failureDetail: S7300Detail);
+            failureDetail: S7300Detail
+        );
 
         Assert.True(outcome.IsFatal);
         Assert.Contains("PLC_1/Blocks/Main", outcome.Message);
@@ -51,7 +54,8 @@ public class BlockDocumentPackagePolicyTests
         var outcome = BlockDocumentPackagePolicy.Decide(
             hasPrimaryXmlDocument: false,
             displayPath: "PLC_1/Blocks/Main",
-            failureDetail: "boom");
+            failureDetail: "boom"
+        );
 
         Assert.Contains("Simatic ML XML", outcome.Message);
         Assert.Contains("s7dcl", outcome.Message);
@@ -65,7 +69,8 @@ public class BlockDocumentPackagePolicyTests
         var outcome = BlockDocumentPackagePolicy.Decide(
             hasPrimaryXmlDocument: true,
             displayPath: "PLC_1/Blocks/Main",
-            failureDetail: S7300Detail);
+            failureDetail: S7300Detail
+        );
 
         Assert.DoesNotContain("\n", outcome.Message);
         Assert.DoesNotContain("\r", outcome.Message);
@@ -77,7 +82,8 @@ public class BlockDocumentPackagePolicyTests
         var outcome = BlockDocumentPackagePolicy.Decide(
             hasPrimaryXmlDocument: true,
             displayPath: "PLC_1/Blocks/Main",
-            failureDetail: new string('x', 4000));
+            failureDetail: new string('x', 4000)
+        );
 
         Assert.True(outcome.Message.Length < 1024);
         Assert.Contains("…", outcome.Message);
@@ -92,7 +98,8 @@ public class BlockDocumentPackagePolicyTests
         var outcome = BlockDocumentPackagePolicy.Decide(
             hasPrimaryXmlDocument: true,
             displayPath: "PLC_1/Blocks/Main",
-            failureDetail: detail!);
+            failureDetail: detail!
+        );
 
         Assert.False(outcome.IsFatal);
         Assert.Contains("no detail", outcome.Message);

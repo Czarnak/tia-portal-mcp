@@ -15,9 +15,7 @@ namespace TiaMcpServer.Tests.Network;
 /// </summary>
 internal sealed class NetworkVerifiedWriteFixture : IDisposable
 {
-    private NetworkVerifiedWriteFixture(
-        OpennessWorkerClient client,
-        ProjectSessionBinding binding)
+    private NetworkVerifiedWriteFixture(OpennessWorkerClient client, ProjectSessionBinding binding)
     {
         Client = client;
         Binding = binding;
@@ -30,7 +28,8 @@ internal sealed class NetworkVerifiedWriteFixture : IDisposable
     public static async Task<NetworkVerifiedWriteFixture> CreateAsync(
         TempAuditDirectory audit,
         string projectPath,
-        McpAccessMode mode = McpAccessMode.ReadWrite)
+        McpAccessMode mode = McpAccessMode.ReadWrite
+    )
     {
         var binding = new ProjectSessionBinding(null);
         var client = FakeWorkerClients.Create(mode, binding: binding);
@@ -50,18 +49,22 @@ internal sealed class NetworkVerifiedWriteFixture : IDisposable
     internal static async Task VerifyAsync(
         OpennessWorkerClient client,
         ProjectSessionBinding binding,
-        string projectPath)
+        string projectPath
+    )
     {
         var requestedPath = ProjectPathNormalization.Canonicalize(projectPath);
         if (requestedPath is null)
         {
             throw new InvalidOperationException(
-                "The FakeWorker target-project read requires a canonical project path.");
+                "The FakeWorker target-project read requires a canonical project path."
+            );
         }
 
         // Write fixtures require an already-open target; the helper declares it before the first
         // worker launch and binds from the identity-bearing project status.
-        await FakeWorkerBinding.BindVerifiedAsync(client, binding, requestedPath).ConfigureAwait(false);
+        await FakeWorkerBinding
+            .BindVerifiedAsync(client, binding, requestedPath)
+            .ConfigureAwait(false);
     }
 
     public void Dispose() => Client.Dispose();

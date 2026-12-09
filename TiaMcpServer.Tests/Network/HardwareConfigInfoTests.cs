@@ -34,13 +34,14 @@ public class HardwareConfigInfoTests
     public void PagedConfig_SerializesPaginationMetadata()
     {
         var json = JsonSerializer.Serialize(
-            new HardwareConfigInfo
-            {
-                Pagination = new HardwarePaginationInfo(10, 3, 2, 1, null),
-            },
-            JsonOptions);
+            new HardwareConfigInfo { Pagination = new HardwarePaginationInfo(10, 3, 2, 1, null) },
+            JsonOptions
+        );
 
-        Assert.Contains("\"pagination\":{\"totalDevices\":10,\"totalSubnets\":3,\"returnedDevices\":2,\"returnedSubnets\":1}", json);
+        Assert.Contains(
+            "\"pagination\":{\"totalDevices\":10,\"totalSubnets\":3,\"returnedDevices\":2,\"returnedSubnets\":1}",
+            json
+        );
     }
 
     [Fact]
@@ -76,10 +77,10 @@ public class HardwareConfigInfoTests
                                             SubnetMask = "255.255.255.0",
                                             PnDeviceName = "plc-1",
                                             SubnetName = "PN/IE_1",
-                                            IoSystemName = "IO system_1"
-                                        }
-                                    }
-                                }
+                                            IoSystemName = "IO system_1",
+                                        },
+                                    },
+                                },
                             },
                             Items = new List<DeviceItemInfo>
                             {
@@ -88,13 +89,13 @@ public class HardwareConfigInfoTests
                                     Name = "DI_16",
                                     TypeIdentifier = "InputModule",
                                     PositionNumber = 1,
-                                    Address = "0..1"
-                                }
-                            }
-                        }
-                    }
-                }
-            }
+                                    Address = "0..1",
+                                },
+                            },
+                        },
+                    },
+                },
+            },
         };
 
         var roundTripped = RoundTrip(config);
@@ -140,11 +141,11 @@ public class HardwareConfigInfoTests
                         {
                             Name = "IO system_1",
                             IoControllerName = "PLC_1",
-                            ConnectedDeviceNames = { "ET200SP_1" }
-                        }
-                    }
-                }
-            }
+                            ConnectedDeviceNames = { "ET200SP_1" },
+                        },
+                    },
+                },
+            },
         };
 
         var roundTripped = RoundTrip(config);
@@ -166,7 +167,7 @@ public class HardwareConfigInfoTests
         {
             Name = "Rack_0",
             TypeIdentifier = "Rack",
-            Address = null
+            Address = null,
         };
 
         var json = JsonSerializer.Serialize(item, JsonOptions);
@@ -241,13 +242,18 @@ public class HardwareConfigInfoTests
                                     Name = "PROFINET interface_1",
                                     Nodes =
                                     {
-                                        new NodeInfo { Name = "X1", NodeId = "0", NodeType = "Ethernet" }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
+                                        new NodeInfo
+                                        {
+                                            Name = "X1",
+                                            NodeId = "0",
+                                            NodeType = "Ethernet",
+                                        },
+                                    },
+                                },
+                            },
+                        },
+                    },
+                },
             },
             Subnets =
             {
@@ -256,9 +262,12 @@ public class HardwareConfigInfoTests
                     Name = "PN/IE_1",
                     SubnetId = "subnet-1",
                     NetworkType = "Ethernet",
-                    IoSystems = { new IoSystemInfo { Name = "IO system_1", Number = 100 } }
-                }
-            }
+                    IoSystems =
+                    {
+                        new IoSystemInfo { Name = "IO system_1", Number = 100 },
+                    },
+                },
+            },
         };
 
         var json = JsonSerializer.Serialize(config, JsonOptions);
@@ -306,11 +315,11 @@ public class HardwareConfigInfoTests
                                             NodeId = "0",
                                             NodeType = "Ethernet",
                                             IpAddress = "192.168.0.20",
-                                            SubnetName = "PN/IE_1"
-                                        }
-                                    }
-                                }
-                            }
+                                            SubnetName = "PN/IE_1",
+                                        },
+                                    },
+                                },
+                            },
                         },
                         new DeviceItemInfo
                         {
@@ -330,20 +339,20 @@ public class HardwareConfigInfoTests
                                             NodeId = "1",
                                             NodeType = "Ethernet",
                                             IpAddress = "10.0.0.20",
-                                            SubnetName = "PN/IE_2"
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
+                                            SubnetName = "PN/IE_2",
+                                        },
+                                    },
+                                },
+                            },
+                        },
+                    },
+                },
+            },
         };
 
         var station = Assert.Single(RoundTrip(config).Devices);
-        var nodes = station.Items
-            .SelectMany(item => item.NetworkInterfaces)
+        var nodes = station
+            .Items.SelectMany(item => item.NetworkInterfaces)
             .SelectMany(networkInterface => networkInterface.Nodes)
             .ToList();
 
@@ -365,7 +374,7 @@ public class HardwareConfigInfoTests
     {
         var config = new HardwareConfigInfo
         {
-            Messages = { "Could not read device 'X' type identifier: access denied." }
+            Messages = { "Could not read device 'X' type identifier: access denied." },
         };
 
         var json = JsonSerializer.Serialize(config);
@@ -373,7 +382,8 @@ public class HardwareConfigInfoTests
 
         Assert.Equal(
             "Could not read device 'X' type identifier: access denied.",
-            Assert.Single(roundTripped.Messages));
+            Assert.Single(roundTripped.Messages)
+        );
     }
 
     [Fact]
@@ -438,8 +448,14 @@ public class HardwareConfigInfoTests
             DeviceName = "PLC_1",
             ItemPath = new List<DeviceItemPathSegmentInfo>
             {
-                new() { Index = 0, Name = "Rack_0", PositionNumber = 0, TypeIdentifier = "Rack" },
-            }
+                new()
+                {
+                    Index = 0,
+                    Name = "Rack_0",
+                    PositionNumber = 0,
+                    TypeIdentifier = "Rack",
+                },
+            },
         };
 
         var item = new DeviceItemInfo
@@ -483,7 +499,8 @@ public class HardwareConfigInfoTests
         Assert.Null(roundTripped.Selector);
         Assert.Equal(
             "Device name could not be read; selector not available.",
-            Assert.Single(roundTripped.SelectorDiagnostics));
+            Assert.Single(roundTripped.SelectorDiagnostics)
+        );
     }
 
     /// <summary>
@@ -502,7 +519,10 @@ public class HardwareConfigInfoTests
         };
 
         var json = JsonSerializer.Serialize(seg, JsonOptions);
-        var roundTripped = JsonSerializer.Deserialize<DeviceItemPathSegmentInfo>(json, JsonOptions)!;
+        var roundTripped = JsonSerializer.Deserialize<DeviceItemPathSegmentInfo>(
+            json,
+            JsonOptions
+        )!;
 
         Assert.Equal(2, roundTripped.Index);
         Assert.Equal("CPU_Slot", roundTripped.Name);
@@ -542,11 +562,11 @@ public class HardwareConfigInfoTests
                                 Kind = NetworkObjectKinds.IoSystem,
                                 SubnetId = "subnet-1",
                                 Number = 100,
-                            }
-                        }
-                    }
-                }
-            }
+                            },
+                        },
+                    },
+                },
+            },
         };
 
         var roundTripped = RoundTrip(config);

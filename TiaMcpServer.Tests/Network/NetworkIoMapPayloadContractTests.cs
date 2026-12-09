@@ -17,16 +17,32 @@ public class NetworkIoMapPayloadContractTests
 {
     private const string LeakToken = "io-map-leak-canary";
 
-    private static StructuredOperationItem Project(string payload, bool includeIoDetails = true)
-        => NetworkPayloadContract.Project(
-            new NetworkOperationRequest { OperationId = "op-1", Operation = "read_hardware_config", IncludeIoDetails = includeIoDetails },
-            WorkerCallResult.Ok(payload));
+    private static StructuredOperationItem Project(string payload, bool includeIoDetails = true) =>
+        NetworkPayloadContract.Project(
+            new NetworkOperationRequest
+            {
+                OperationId = "op-1",
+                Operation = "read_hardware_config",
+                IncludeIoDetails = includeIoDetails,
+            },
+            WorkerCallResult.Ok(payload)
+        );
 
-    private static StructuredOperationItem ProjectWithDiagnostic(string payload, List<string> diagnostics, bool includeIoDetails = true)
-        => NetworkPayloadContract.Project(
-            new NetworkOperationRequest { OperationId = "op-1", Operation = "read_hardware_config", IncludeIoDetails = includeIoDetails },
+    private static StructuredOperationItem ProjectWithDiagnostic(
+        string payload,
+        List<string> diagnostics,
+        bool includeIoDetails = true
+    ) =>
+        NetworkPayloadContract.Project(
+            new NetworkOperationRequest
+            {
+                OperationId = "op-1",
+                Operation = "read_hardware_config",
+                IncludeIoDetails = includeIoDetails,
+            },
             WorkerCallResult.Ok(payload),
-            diagnostics.Add);
+            diagnostics.Add
+        );
 
     private const string ValidIoDetailsPayload = """
         {
@@ -93,15 +109,19 @@ public class NetworkIoMapPayloadContractTests
         Assert.Equal(OperationBatchStatus.Succeeded, item.Status);
         Assert.Null(item.Failure);
 
-        var ioDetails = item.Result!.Value
-            .GetProperty("devices")[0]
+        var ioDetails = item.Result!.Value.GetProperty("devices")[0]
             .GetProperty("items")[0]
             .GetProperty("ioDetails");
         Assert.Equal(JsonValueKind.Object, ioDetails.ValueKind);
         Assert.Single(ioDetails.GetProperty("addresses").EnumerateArray());
         Assert.Single(ioDetails.GetProperty("channels").EnumerateArray());
-        Assert.Equal("%I4.0", ioDetails.GetProperty("channels")[0].GetProperty("logicalAddress").GetString());
-        Assert.Single(ioDetails.GetProperty("channels")[0].GetProperty("tagMatches").EnumerateArray());
+        Assert.Equal(
+            "%I4.0",
+            ioDetails.GetProperty("channels")[0].GetProperty("logicalAddress").GetString()
+        );
+        Assert.Single(
+            ioDetails.GetProperty("channels")[0].GetProperty("tagMatches").EnumerateArray()
+        );
     }
 
     [Fact]
@@ -193,8 +213,7 @@ public class NetworkIoMapPayloadContractTests
 
         Assert.Equal(OperationBatchStatus.Succeeded, item.Status);
         Assert.Null(item.Failure);
-        var address = item.Result!.Value
-            .GetProperty("devices")[0]
+        var address = item.Result!.Value.GetProperty("devices")[0]
             .GetProperty("items")[0]
             .GetProperty("ioDetails")
             .GetProperty("addresses")[0];
@@ -351,11 +370,21 @@ public class NetworkIoMapPayloadContractTests
     }
 
     [Theory]
-    [InlineData("""{"name":null,"dataType":"Bool","logicalAddress":"%I4.0","tableName":"T","folderPath":"/"}""")]
-    [InlineData("""{"name":"StartButton","dataType":null,"logicalAddress":"%I4.0","tableName":"T","folderPath":"/"}""")]
-    [InlineData("""{"name":"StartButton","dataType":"Bool","logicalAddress":null,"tableName":"T","folderPath":"/"}""")]
-    [InlineData("""{"name":"StartButton","dataType":"Bool","logicalAddress":"%I4.0","tableName":null,"folderPath":"/"}""")]
-    [InlineData("""{"name":"StartButton","dataType":"Bool","logicalAddress":"%I4.0","tableName":"T","folderPath":null}""")]
+    [InlineData(
+        """{"name":null,"dataType":"Bool","logicalAddress":"%I4.0","tableName":"T","folderPath":"/"}"""
+    )]
+    [InlineData(
+        """{"name":"StartButton","dataType":null,"logicalAddress":"%I4.0","tableName":"T","folderPath":"/"}"""
+    )]
+    [InlineData(
+        """{"name":"StartButton","dataType":"Bool","logicalAddress":null,"tableName":"T","folderPath":"/"}"""
+    )]
+    [InlineData(
+        """{"name":"StartButton","dataType":"Bool","logicalAddress":"%I4.0","tableName":null,"folderPath":"/"}"""
+    )]
+    [InlineData(
+        """{"name":"StartButton","dataType":"Bool","logicalAddress":"%I4.0","tableName":"T","folderPath":null}"""
+    )]
     public void Project_RejectsNullDeclaredStringMemberInsideATagMatch(string tagMatchJson)
     {
         var payload = $$"""
@@ -403,15 +432,22 @@ public class NetworkIoMapPayloadContractTests
         var diagnostic = Assert.Single(diagnostics);
         Assert.Equal(
             "TiaMcpServer: worker payload contract rejection: operation=read_hardware_config; validators=Decode.",
-            diagnostic);
+            diagnostic
+        );
         Assert.DoesNotContain(LeakToken, diagnostic, StringComparison.Ordinal);
     }
 
     [Fact]
     public void Project_RejectsNegativeStartAddressAndChannelAddressBits()
     {
-        var negativeStart = ValidIoDetailsPayload.Replace("\"startAddress\": 4", "\"startAddress\": -4");
-        var negativeBits = ValidIoDetailsPayload.Replace("\"channelAddressBits\": 32", "\"channelAddressBits\": -1");
+        var negativeStart = ValidIoDetailsPayload.Replace(
+            "\"startAddress\": 4",
+            "\"startAddress\": -4"
+        );
+        var negativeBits = ValidIoDetailsPayload.Replace(
+            "\"channelAddressBits\": 32",
+            "\"channelAddressBits\": -1"
+        );
 
         var startItem = Project(negativeStart);
         var bitsItem = Project(negativeBits);
@@ -832,7 +868,9 @@ public class NetworkIoMapPayloadContractTests
     }
 
     [Theory]
-    [InlineData("""{"dataType":"Bool","logicalAddress":"%I4.0","tableName":"T","folderPath":"/"}""")]
+    [InlineData(
+        """{"dataType":"Bool","logicalAddress":"%I4.0","tableName":"T","folderPath":"/"}"""
+    )]
     [InlineData("""{"name":"Start","logicalAddress":"%I4.0","tableName":"T","folderPath":"/"}""")]
     [InlineData("""{"name":"Start","dataType":"Bool","tableName":"T","folderPath":"/"}""")]
     [InlineData("""{"name":"Start","dataType":"Bool","logicalAddress":"%I4.0","folderPath":"/"}""")]
@@ -937,7 +975,8 @@ public class NetworkIoMapPayloadContractTests
     [Fact]
     public void DecodeHardwareConfig_OfALegacyPayloadKeepsCanonicalSerializationFreeOfIoDetails()
     {
-        const string legacy = """{"devices":[{"name":"PLC_1","typeIdentifier":null,"items":[{"name":null,"typeIdentifier":null,"positionNumber":null,"address":null,"networkInterfaces":[],"communicationConnections":[],"items":[],"selectable":false,"selector":null,"selectorDiagnostics":["unavailable"]}]}],"subnets":[],"messages":[]}""";
+        const string legacy =
+            """{"devices":[{"name":"PLC_1","typeIdentifier":null,"items":[{"name":null,"typeIdentifier":null,"positionNumber":null,"address":null,"networkInterfaces":[],"communicationConnections":[],"items":[],"selectable":false,"selector":null,"selectorDiagnostics":["unavailable"]}]}],"subnets":[],"messages":[]}""";
 
         var decoded = NetworkPayloadContract.DecodeHardwareConfig(legacy);
 

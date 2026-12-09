@@ -17,7 +17,8 @@ public static class HardwareIoMapReader
         DeviceItem item,
         string itemDescription,
         List<string> messages,
-        IoTagIndex? tagIndex)
+        IoTagIndex? tagIndex
+    )
     {
         var details = new DeviceItemIoDetailsInfo();
         var addressRecords = new List<IoAddressRecord>();
@@ -25,13 +26,13 @@ public static class HardwareIoMapReader
         ReadAddresses(item, itemDescription, messages, details, addressRecords);
         ReadChannels(item, itemDescription, messages, tagIndex, addressRecords, details);
 
-        details.Addresses = details.Addresses
-            .OrderBy(address => address.IoType, StringComparer.Ordinal)
+        details.Addresses = details
+            .Addresses.OrderBy(address => address.IoType, StringComparer.Ordinal)
             .ThenBy(address => address.StartAddress)
             .ThenBy(address => address.Length)
             .ToList();
-        details.Channels = details.Channels
-            .OrderBy(channel => channel.Number)
+        details.Channels = details
+            .Channels.OrderBy(channel => channel.Number)
             .ThenBy(channel => channel.Type, StringComparer.Ordinal)
             .ToList();
 
@@ -43,7 +44,8 @@ public static class HardwareIoMapReader
         string itemDescription,
         List<string> messages,
         DeviceItemIoDetailsInfo details,
-        List<IoAddressRecord> addressRecords)
+        List<IoAddressRecord> addressRecords
+    )
     {
         try
         {
@@ -56,15 +58,18 @@ public static class HardwareIoMapReader
                         IoType = ReadOptionalEnumName(
                             () => address.IoType,
                             $"device item '{itemDescription}' address I/O type",
-                            messages),
+                            messages
+                        ),
                         StartAddress = ReadOptionalNonNegativeInt(
                             () => address.StartAddress,
                             $"device item '{itemDescription}' address start address",
-                            messages),
+                            messages
+                        ),
                         Length = ReadOptionalNonNegativeInt(
                             () => address.Length,
                             $"device item '{itemDescription}' address length",
-                            messages),
+                            messages
+                        ),
                         Context = ReadAddressContext(address, itemDescription, messages),
                     };
 
@@ -83,14 +88,16 @@ public static class HardwareIoMapReader
                 catch (EngineeringException exception)
                 {
                     messages.Add(
-                        $"Skipped an address while reading device item '{itemDescription}': {exception.Message}");
+                        $"Skipped an address while reading device item '{itemDescription}': {exception.Message}"
+                    );
                 }
             }
         }
         catch (EngineeringException exception)
         {
             messages.Add(
-                $"Could not enumerate addresses while reading device item '{itemDescription}': {exception.Message}");
+                $"Could not enumerate addresses while reading device item '{itemDescription}': {exception.Message}"
+            );
         }
     }
 
@@ -99,14 +106,19 @@ public static class HardwareIoMapReader
         string itemDescription,
         List<string> messages,
         IoAddressInfo info,
-        IoAddressRecord record)
+        IoAddressRecord record
+    )
     {
         var controllerReadable = true;
         try
         {
             foreach (var controller in address.AddressControllers)
             {
-                var controllerName = ReadControllerOwningDeviceName(controller, itemDescription, messages);
+                var controllerName = ReadControllerOwningDeviceName(
+                    controller,
+                    itemDescription,
+                    messages
+                );
                 if (controllerName is null)
                 {
                     controllerReadable = false;
@@ -121,11 +133,12 @@ public static class HardwareIoMapReader
             controllerReadable = false;
             messages.Add(
                 $"Could not read address controllers while reading device item "
-                    + $"'{itemDescription}': {exception.Message}");
+                    + $"'{itemDescription}': {exception.Message}"
+            );
         }
 
-        info.ControllerNames = info.ControllerNames
-            .OrderBy(name => name, StringComparer.Ordinal)
+        info.ControllerNames = info
+            .ControllerNames.OrderBy(name => name, StringComparer.Ordinal)
             .Distinct(StringComparer.Ordinal)
             .ToList();
 
@@ -139,7 +152,8 @@ public static class HardwareIoMapReader
         List<string> messages,
         IoTagIndex? tagIndex,
         IReadOnlyList<IoAddressRecord> addressRecords,
-        DeviceItemIoDetailsInfo details)
+        DeviceItemIoDetailsInfo details
+    )
     {
         try
         {
@@ -152,51 +166,60 @@ public static class HardwareIoMapReader
                         Number = ReadOptionalInt(
                             () => channel.Number,
                             $"device item '{itemDescription}' channel number",
-                            messages),
+                            messages
+                        ),
                         IoType = ReadOptionalEnumName(
                             () => channel.IoType,
                             $"device item '{itemDescription}' channel I/O type",
-                            messages),
+                            messages
+                        ),
                         Type = ReadOptionalEnumName(
                             () => channel.Type,
                             $"device item '{itemDescription}' channel type",
-                            messages),
+                            messages
+                        ),
                         ChannelAddressBits = ReadDynamicIntAttribute(
                             (IEngineeringObject)channel,
                             "ChannelAddress",
                             $"device item '{itemDescription}' channel address",
-                            messages),
+                            messages
+                        ),
                         ChannelWidthBits = ReadDynamicUIntAttribute(
                             (IEngineeringObject)channel,
                             "ChannelWidth",
                             $"device item '{itemDescription}' channel width",
-                            messages),
+                            messages
+                        ),
                     };
                     channelInfo.LogicalAddress = IoLogicalAddressFormatter.FormatLogicalAddress(
                         channelInfo.IoType,
                         channelInfo.ChannelAddressBits,
-                        channelInfo.ChannelWidthBits);
+                        channelInfo.ChannelWidthBits
+                    );
 
                     channelInfo.TagMatches = ReadChannelTagMatches(
                         channelInfo,
                         addressRecords,
                         tagIndex,
                         itemDescription,
-                        messages);
+                        messages
+                    );
 
                     details.Channels.Add(channelInfo);
                 }
                 catch (EngineeringException exception)
                 {
                     messages.Add(
-                        $"Skipped a channel while reading device item '{itemDescription}': {exception.Message}");
+                        $"Skipped a channel while reading device item '{itemDescription}': {exception.Message}"
+                    );
                 }
             }
         }
         catch (EngineeringException exception)
         {
             messages.Add(
-                $"Could not enumerate channels while reading device item '{itemDescription}': {exception.Message}");
+                $"Could not enumerate channels while reading device item '{itemDescription}': {exception.Message}"
+            );
         }
     }
 
@@ -205,7 +228,8 @@ public static class HardwareIoMapReader
         IReadOnlyList<IoAddressRecord> addressRecords,
         IoTagIndex? tagIndex,
         string itemDescription,
-        List<string> messages)
+        List<string> messages
+    )
     {
         var matches = new List<IoTagMatchInfo>();
         if (tagIndex is null)
@@ -218,7 +242,8 @@ public static class HardwareIoMapReader
             channelInfo.ChannelAddressBits,
             channelInfo.ChannelWidthBits,
             addressRecords,
-            itemDescription);
+            itemDescription
+        );
 
         if (resolution.DiagnosticMessage is not null)
         {
@@ -231,10 +256,12 @@ public static class HardwareIoMapReader
         }
 
         var channelArea = IoLogicalAddressFormatter.NormalizeArea(channelInfo.IoType);
-        if (channelArea is null
+        if (
+            channelArea is null
             || channelInfo.ChannelAddressBits is null
             || channelInfo.ChannelWidthBits is null
-            || channelInfo.ChannelAddressBits < 0)
+            || channelInfo.ChannelAddressBits < 0
+        )
         {
             return matches;
         }
@@ -243,17 +270,21 @@ public static class HardwareIoMapReader
             channelArea,
             new IoAbsoluteBitInterval(
                 channelInfo.ChannelAddressBits.Value,
-                channelInfo.ChannelWidthBits.Value));
+                channelInfo.ChannelWidthBits.Value
+            )
+        );
         foreach (var candidate in tagIndex.FindMatches(channelAddress))
         {
-            matches.Add(new IoTagMatchInfo
-            {
-                Name = candidate.Name,
-                DataType = candidate.DataType,
-                LogicalAddress = candidate.LogicalAddress,
-                TableName = candidate.TableName,
-                FolderPath = candidate.FolderPath,
-            });
+            matches.Add(
+                new IoTagMatchInfo
+                {
+                    Name = candidate.Name,
+                    DataType = candidate.DataType,
+                    LogicalAddress = candidate.LogicalAddress,
+                    TableName = candidate.TableName,
+                    FolderPath = candidate.FolderPath,
+                }
+            );
         }
 
         return matches;
@@ -262,7 +293,8 @@ public static class HardwareIoMapReader
     private static string? ReadAddressContext(
         Address address,
         string itemDescription,
-        List<string> messages)
+        List<string> messages
+    )
     {
         try
         {
@@ -272,7 +304,8 @@ public static class HardwareIoMapReader
         catch (EngineeringException exception)
         {
             messages.Add(
-                $"Could not read device item '{itemDescription}' address context: {exception.Message}");
+                $"Could not read device item '{itemDescription}' address context: {exception.Message}"
+            );
             return null;
         }
     }
@@ -281,7 +314,8 @@ public static class HardwareIoMapReader
         IEngineeringObject engineeringObject,
         string attributeName,
         string description,
-        List<string> messages)
+        List<string> messages
+    )
     {
         try
         {
@@ -290,7 +324,8 @@ public static class HardwareIoMapReader
             if (coerced is null && value is not null)
             {
                 messages.Add(
-                    $"Could not read {description}: attribute '{attributeName}' had an unexpected CLR type or value.");
+                    $"Could not read {description}: attribute '{attributeName}' had an unexpected CLR type or value."
+                );
                 return null;
             }
 
@@ -307,7 +342,8 @@ public static class HardwareIoMapReader
         IEngineeringObject engineeringObject,
         string attributeName,
         string description,
-        List<string> messages)
+        List<string> messages
+    )
     {
         try
         {
@@ -316,7 +352,8 @@ public static class HardwareIoMapReader
             if (coerced is null && value is not null)
             {
                 messages.Add(
-                    $"Could not read {description}: attribute '{attributeName}' had an unexpected CLR type or value.");
+                    $"Could not read {description}: attribute '{attributeName}' had an unexpected CLR type or value."
+                );
                 return null;
             }
 
@@ -332,7 +369,8 @@ public static class HardwareIoMapReader
     private static string? ReadControllerOwningDeviceName(
         AddressController controller,
         string itemDescription,
-        List<string> messages)
+        List<string> messages
+    )
     {
         try
         {
@@ -342,9 +380,9 @@ public static class HardwareIoMapReader
         {
             messages.Add(
                 $"Could not read an address controller while reading device item "
-                    + $"'{itemDescription}': {exception.Message}");
+                    + $"'{itemDescription}': {exception.Message}"
+            );
             return null;
         }
     }
-
 }

@@ -26,18 +26,24 @@ public class ReadOnlyModeTests
     [Fact]
     public void HmiPolicyKeys_AreExactlyTheCatalogWorkerMethods()
     {
-        var expected = TiaMcpServer.Hmi.HmiOperationCatalog.OperationNames
-            .Concat(TiaMcpServer.Hmi.HmiWriteCatalog.OperationNames)
+        var expected = TiaMcpServer
+            .Hmi.HmiOperationCatalog.OperationNames.Concat(
+                TiaMcpServer.Hmi.HmiWriteCatalog.OperationNames
+            )
             .Select(TiaMcpServer.Hmi.HmiOperationCatalog.WorkerMethod)
             .ToHashSet(StringComparer.Ordinal);
-        var actual = OperationPolicyCatalog.AllOperationNames
-            .Where(n => n.StartsWith("hmi_", StringComparison.Ordinal))
+        var actual = OperationPolicyCatalog
+            .AllOperationNames.Where(n => n.StartsWith("hmi_", StringComparison.Ordinal))
             .ToHashSet(StringComparer.Ordinal);
         Assert.Equal(29, expected.Count);
         Assert.True(expected.SetEquals(actual));
         foreach (var op in TiaMcpServer.Hmi.HmiWriteCatalog.OperationNames)
-            Assert.Equal(OperationCapability.ProjectMutation,
-                OperationPolicyCatalog.GetCapability(TiaMcpServer.Hmi.HmiOperationCatalog.WorkerMethod(op)));
+            Assert.Equal(
+                OperationCapability.ProjectMutation,
+                OperationPolicyCatalog.GetCapability(
+                    TiaMcpServer.Hmi.HmiOperationCatalog.WorkerMethod(op)
+                )
+            );
     }
 
     #region Configuration Tests
@@ -166,9 +172,13 @@ public class ReadOnlyModeTests
     [Fact]
     public void UnclassifiedOperation_IsDeniedInReadOnlyMode()
     {
-        Assert.False(OperationPolicyCatalog.IsAllowed(McpAccessMode.ReadOnly, "nonexistent_operation"));
+        Assert.False(
+            OperationPolicyCatalog.IsAllowed(McpAccessMode.ReadOnly, "nonexistent_operation")
+        );
         Assert.False(OperationPolicyCatalog.IsAllowed(McpAccessMode.ReadOnly, ""));
-        Assert.False(OperationPolicyCatalog.IsAllowed(McpAccessMode.ReadOnly, "future_mutation_op"));
+        Assert.False(
+            OperationPolicyCatalog.IsAllowed(McpAccessMode.ReadOnly, "future_mutation_op")
+        );
     }
 
     [Fact]
@@ -180,17 +190,27 @@ public class ReadOnlyModeTests
         }
     }
 
-    public static IEnumerable<object[]> IdentityOptionalOperations => new[]
-    {
-        "get_project_status", "get_basic_project_status", "list_tia_portal_processes",
-        "list_server_connections", "list_server_groups", "list_server_projects",
-        "list_local_sessions", "get_lock_state", "select_portal_project",
-        "open_project", "create_project"
-    }.Select(operation => new object[] { operation });
+    public static IEnumerable<object[]> IdentityOptionalOperations =>
+        new[]
+        {
+            "get_project_status",
+            "get_basic_project_status",
+            "list_tia_portal_processes",
+            "list_server_connections",
+            "list_server_groups",
+            "list_server_projects",
+            "list_local_sessions",
+            "get_lock_state",
+            "select_portal_project",
+            "open_project",
+            "create_project",
+        }.Select(operation => new object[] { operation });
 
     [Theory]
     [MemberData(nameof(IdentityOptionalOperations))]
-    public void ExpectedSessionIdentityPolicy_PreservesNeutralAndLifecycleEntryPoints(string operation)
+    public void ExpectedSessionIdentityPolicy_PreservesNeutralAndLifecycleEntryPoints(
+        string operation
+    )
     {
         Assert.False(OperationPolicyCatalog.RequiresExpectedSessionIdentity(operation));
     }
@@ -198,10 +218,18 @@ public class ReadOnlyModeTests
     [Fact]
     public void ExpectedSessionIdentityPolicy_RequiresEveryRegisteredContentMethod()
     {
-        var optional = IdentityOptionalOperations.Select(row => (string)row[0])
+        var optional = IdentityOptionalOperations
+            .Select(row => (string)row[0])
             .ToHashSet(StringComparer.Ordinal);
-        foreach (var operation in OperationPolicyCatalog.AllOperationNames.Where(op => !optional.Contains(op)))
-            Assert.True(OperationPolicyCatalog.RequiresExpectedSessionIdentity(operation), operation);
+        foreach (
+            var operation in OperationPolicyCatalog.AllOperationNames.Where(op =>
+                !optional.Contains(op)
+            )
+        )
+            Assert.True(
+                OperationPolicyCatalog.RequiresExpectedSessionIdentity(operation),
+                operation
+            );
     }
 
     [Theory]
@@ -220,13 +248,9 @@ public class ReadOnlyModeTests
     [InlineData("get_type_content_unrecognized", true)]
     [InlineData("update_type_content", true)]
     [InlineData("", true)]
-    public void ExpectedSessionIdentityPolicy_IsFailClosed(
-        string operation,
-        bool expected)
+    public void ExpectedSessionIdentityPolicy_IsFailClosed(string operation, bool expected)
     {
-        Assert.Equal(
-            expected,
-            OperationPolicyCatalog.RequiresExpectedSessionIdentity(operation));
+        Assert.Equal(expected, OperationPolicyCatalog.RequiresExpectedSessionIdentity(operation));
     }
 
     [Theory]
@@ -306,14 +330,20 @@ public class ReadOnlyModeTests
     [InlineData(McpAccessMode.Full)]
     public void WritableModes_AllowPublicPatchOperation(McpAccessMode mode)
     {
-        Assert.Equal(OperationCapability.ProjectMutation, OperationPolicyCatalog.GetCapability("patch_block_logic"));
+        Assert.Equal(
+            OperationCapability.ProjectMutation,
+            OperationPolicyCatalog.GetCapability("patch_block_logic")
+        );
         Assert.True(OperationPolicyCatalog.IsAllowed(mode, "patch_block_logic"));
     }
 
     [Fact]
     public void CompileCheck_IsExplicitlyDeniedInReadOnlyMode()
     {
-        Assert.Equal(OperationCapability.Compile, OperationPolicyCatalog.GetCapability("compile_check"));
+        Assert.Equal(
+            OperationCapability.Compile,
+            OperationPolicyCatalog.GetCapability("compile_check")
+        );
         Assert.False(OperationPolicyCatalog.IsAllowed(McpAccessMode.ReadOnly, "compile_check"));
     }
 
@@ -322,9 +352,14 @@ public class ReadOnlyModeTests
     {
         Assert.Equal(
             OperationCapability.ProjectLifecycle,
-            OperationPolicyCatalog.GetCapability("probe_open_project_rebind"));
-        Assert.True(OperationPolicyCatalog.RequiresExpectedSessionIdentity("probe_open_project_rebind"));
-        Assert.False(OperationPolicyCatalog.IsAllowed(McpAccessMode.ReadOnly, "probe_open_project_rebind"));
+            OperationPolicyCatalog.GetCapability("probe_open_project_rebind")
+        );
+        Assert.True(
+            OperationPolicyCatalog.RequiresExpectedSessionIdentity("probe_open_project_rebind")
+        );
+        Assert.False(
+            OperationPolicyCatalog.IsAllowed(McpAccessMode.ReadOnly, "probe_open_project_rebind")
+        );
     }
 
     #endregion
@@ -412,7 +447,8 @@ public class ReadOnlyModeTests
         var client = new OpennessWorkerClient(
             binding,
             workerExecutablePath: "/nonexistent/path",
-            accessPolicy: policy);
+            accessPolicy: policy
+        );
 
         var result = await client.UpdateBlockLogicAsync("Main", "yaml");
 
@@ -430,7 +466,8 @@ public class ReadOnlyModeTests
         var client = new OpennessWorkerClient(
             binding,
             workerExecutablePath: "/nonexistent/path",
-            accessPolicy: policy);
+            accessPolicy: policy
+        );
 
         var result = await client.OpenProjectAsync("/fake/path.ap21", forceRebind: false);
 
@@ -449,7 +486,8 @@ public class ReadOnlyModeTests
 
         var result = await client.ProbeOpenProjectRebindAsync(
             sourceProjectPath,
-            @"C:\Lifecycle\B.ap21");
+            @"C:\Lifecycle\B.ap21"
+        );
 
         Assert.False(result.Success);
         Assert.Equal(WorkerFailureCategories.AccessDenied, result.FailureCategory);
@@ -464,7 +502,8 @@ public class ReadOnlyModeTests
         var client = new OpennessWorkerClient(
             binding,
             workerExecutablePath: "/nonexistent/path",
-            accessPolicy: policy);
+            accessPolicy: policy
+        );
 
         var result = await client.CompileCheckAsync(blockPath: null, plcName: null);
 
@@ -477,9 +516,7 @@ public class ReadOnlyModeTests
     {
         var binding = new ProjectSessionBinding(null);
         var policy = new OperationAccessPolicy(McpAccessMode.ReadOnly);
-        var client = new OpennessWorkerClient(
-            binding,
-            accessPolicy: policy);
+        var client = new OpennessWorkerClient(binding, accessPolicy: policy);
 
         Assert.NotNull(client.AccessPolicy);
         Assert.Equal(McpAccessMode.ReadOnly, client.AccessPolicy.Mode);
@@ -501,14 +538,18 @@ public class ReadOnlyModeTests
     [Fact]
     public void WorkerOperationAuthorization_ParsesReadOnly()
     {
-        var mode = WorkerOperationAuthorization.ParseAccessMode(new[] { "--access-mode", "read-only" });
+        var mode = WorkerOperationAuthorization.ParseAccessMode(
+            new[] { "--access-mode", "read-only" }
+        );
         Assert.Equal(McpAccessMode.ReadOnly, mode);
     }
 
     [Fact]
     public void WorkerOperationAuthorization_ParsesReadWrite()
     {
-        var mode = WorkerOperationAuthorization.ParseAccessMode(new[] { "--access-mode", "read-write" });
+        var mode = WorkerOperationAuthorization.ParseAccessMode(
+            new[] { "--access-mode", "read-write" }
+        );
         Assert.Equal(McpAccessMode.ReadWrite, mode);
     }
 
@@ -524,7 +565,10 @@ public class ReadOnlyModeTests
     [Fact]
     public void WorkerOperationAuthorization_ReadOnly_DeniesMutation()
     {
-        var denial = WorkerOperationAuthorization.Authorize(McpAccessMode.ReadOnly, "update_block_logic");
+        var denial = WorkerOperationAuthorization.Authorize(
+            McpAccessMode.ReadOnly,
+            "update_block_logic"
+        );
         Assert.NotNull(denial);
         Assert.False(denial.Success);
         Assert.Equal(WorkerFailureCategories.AccessDenied, denial.FailureCategory);
@@ -543,23 +587,41 @@ public class ReadOnlyModeTests
     [Fact]
     public void WorkerOperationAuthorization_ReadOnly_AllowsReads()
     {
-        Assert.Null(WorkerOperationAuthorization.Authorize(McpAccessMode.ReadOnly, "get_project_status"));
-        Assert.Null(WorkerOperationAuthorization.Authorize(McpAccessMode.ReadOnly, "browse_project_tree_v3_snapshot"));
-        Assert.Null(WorkerOperationAuthorization.Authorize(McpAccessMode.ReadOnly, "get_block_content"));
-        Assert.Null(WorkerOperationAuthorization.Authorize(McpAccessMode.ReadOnly, "get_type_content"));
+        Assert.Null(
+            WorkerOperationAuthorization.Authorize(McpAccessMode.ReadOnly, "get_project_status")
+        );
+        Assert.Null(
+            WorkerOperationAuthorization.Authorize(
+                McpAccessMode.ReadOnly,
+                "browse_project_tree_v3_snapshot"
+            )
+        );
+        Assert.Null(
+            WorkerOperationAuthorization.Authorize(McpAccessMode.ReadOnly, "get_block_content")
+        );
+        Assert.Null(
+            WorkerOperationAuthorization.Authorize(McpAccessMode.ReadOnly, "get_type_content")
+        );
     }
 
     [Fact]
     public void WorkerOperationAuthorization_ReadOnly_AllowsTemporaryExport()
     {
-        Assert.Null(WorkerOperationAuthorization.Authorize(McpAccessMode.ReadOnly, "get_block_content"));
-        Assert.Null(WorkerOperationAuthorization.Authorize(McpAccessMode.ReadOnly, "get_type_content"));
+        Assert.Null(
+            WorkerOperationAuthorization.Authorize(McpAccessMode.ReadOnly, "get_block_content")
+        );
+        Assert.Null(
+            WorkerOperationAuthorization.Authorize(McpAccessMode.ReadOnly, "get_type_content")
+        );
     }
 
     [Fact]
     public void WorkerOperationAuthorization_ReadOnly_DeniesCompile()
     {
-        var denial = WorkerOperationAuthorization.Authorize(McpAccessMode.ReadOnly, "compile_check");
+        var denial = WorkerOperationAuthorization.Authorize(
+            McpAccessMode.ReadOnly,
+            "compile_check"
+        );
         Assert.NotNull(denial);
         Assert.Equal(WorkerFailureCategories.AccessDenied, denial.FailureCategory);
     }
@@ -567,7 +629,9 @@ public class ReadOnlyModeTests
     [Fact]
     public void WorkerOperationAuthorization_Full_AllowsAllClassifiedCapabilities()
     {
-        Assert.Null(WorkerOperationAuthorization.Authorize(McpAccessMode.Full, "update_block_logic"));
+        Assert.Null(
+            WorkerOperationAuthorization.Authorize(McpAccessMode.Full, "update_block_logic")
+        );
         Assert.Null(WorkerOperationAuthorization.Authorize(McpAccessMode.Full, "open_project"));
         Assert.Null(WorkerOperationAuthorization.Authorize(McpAccessMode.Full, "compile_check"));
     }
@@ -579,28 +643,24 @@ public class ReadOnlyModeTests
     [Fact]
     public void ReadOnlyMode_HasExactlyNineTools()
     {
-        var networkReadType = typeof(NetworkOperationRequest).Assembly.GetType("TiaMcpServer.Network.NetworkReadTools");
+        var networkReadType = typeof(NetworkOperationRequest).Assembly.GetType(
+            "TiaMcpServer.Network.NetworkReadTools"
+        );
         Assert.NotNull(networkReadType);
-        var toolNames = new[] { typeof(ProjectBindingTools), typeof(ProjectReadTools), networkReadType!, typeof(TiaMcpServer.Plc.PlcReadTools), typeof(TiaMcpServer.Hmi.HmiReadTools), typeof(TiaMcpServer.CrossReferences.CrossReferenceReadTools), typeof(TiaMcpServer.Vci.VciReadTools), typeof(TiaMcpServer.Library.LibraryReadTools) }
-            .SelectMany(type => type.GetMethods(BindingFlags.Public | BindingFlags.Static | BindingFlags.Instance))
-            .Select(method => method.GetCustomAttribute<McpServerToolAttribute>())
-            .Where(attribute => attribute is not null)
-            .Select(attribute => attribute!.Name)
-            .OrderBy(name => name)
-            .ToArray();
-
-        Assert.Equal(
-            new[] { "bind_project", "browse_project_tree", "get_project_status", "hmi_read", "library_read", "network_read", "plc_read", "read_cross_references", "vci_read" },
-            toolNames);
-    }
-
-    [Fact]
-    public void FullSurface_HasExactlyTwentyOneDistinctTools()
-    {
-        var toolNames = typeof(ProjectWriteTools).Assembly
-            .GetTypes()
-            .Where(type => type.GetCustomAttribute<McpServerToolTypeAttribute>() is not null)
-            .SelectMany(type => type.GetMethods(BindingFlags.Public | BindingFlags.Static | BindingFlags.Instance))
+        var toolNames = new[]
+        {
+            typeof(ProjectBindingTools),
+            typeof(ProjectReadTools),
+            networkReadType!,
+            typeof(TiaMcpServer.Plc.PlcReadTools),
+            typeof(TiaMcpServer.Hmi.HmiReadTools),
+            typeof(TiaMcpServer.CrossReferences.CrossReferenceReadTools),
+            typeof(TiaMcpServer.Vci.VciReadTools),
+            typeof(TiaMcpServer.Library.LibraryReadTools),
+        }
+            .SelectMany(type =>
+                type.GetMethods(BindingFlags.Public | BindingFlags.Static | BindingFlags.Instance)
+            )
             .Select(method => method.GetCustomAttribute<McpServerToolAttribute>())
             .Where(attribute => attribute is not null)
             .Select(attribute => attribute!.Name)
@@ -610,19 +670,71 @@ public class ReadOnlyModeTests
         Assert.Equal(
             new[]
             {
-                "archive_project", "bind_project", "browse_project_tree", "close_project",
-                "compile_check", "create_project", "get_project_status", "hmi_read", "hmi_write",
-                "library_read", "library_write", "network_read", "network_write", "open_project", "plc_read", "plc_write", "read_cross_references",
-                "save_project", "save_project_as", "vci_read", "vci_write"
+                "bind_project",
+                "browse_project_tree",
+                "get_project_status",
+                "hmi_read",
+                "library_read",
+                "network_read",
+                "plc_read",
+                "read_cross_references",
+                "vci_read",
             },
-            toolNames);
+            toolNames
+        );
+    }
+
+    [Fact]
+    public void FullSurface_HasExactlyTwentyOneDistinctTools()
+    {
+        var toolNames = typeof(ProjectWriteTools)
+            .Assembly.GetTypes()
+            .Where(type => type.GetCustomAttribute<McpServerToolTypeAttribute>() is not null)
+            .SelectMany(type =>
+                type.GetMethods(BindingFlags.Public | BindingFlags.Static | BindingFlags.Instance)
+            )
+            .Select(method => method.GetCustomAttribute<McpServerToolAttribute>())
+            .Where(attribute => attribute is not null)
+            .Select(attribute => attribute!.Name)
+            .OrderBy(name => name)
+            .ToArray();
+
+        Assert.Equal(
+            new[]
+            {
+                "archive_project",
+                "bind_project",
+                "browse_project_tree",
+                "close_project",
+                "compile_check",
+                "create_project",
+                "get_project_status",
+                "hmi_read",
+                "hmi_write",
+                "library_read",
+                "library_write",
+                "network_read",
+                "network_write",
+                "open_project",
+                "plc_read",
+                "plc_write",
+                "read_cross_references",
+                "save_project",
+                "save_project_as",
+                "vci_read",
+                "vci_write",
+            },
+            toolNames
+        );
     }
 
     [Fact]
     public void ProjectReadTools_HasGetProjectStatus()
     {
-        var method = typeof(ProjectReadTools).GetMethod("GetProjectStatus",
-            BindingFlags.Public | BindingFlags.Static | BindingFlags.Instance);
+        var method = typeof(ProjectReadTools).GetMethod(
+            "GetProjectStatus",
+            BindingFlags.Public | BindingFlags.Static | BindingFlags.Instance
+        );
         Assert.NotNull(method);
         var attr = method!.GetCustomAttribute<McpServerToolAttribute>();
         Assert.NotNull(attr);
@@ -634,7 +746,9 @@ public class ReadOnlyModeTests
     [Fact]
     public void NetworkReadTools_HasNetworkRead()
     {
-        var type = typeof(NetworkOperationRequest).Assembly.GetType("TiaMcpServer.Network.NetworkReadTools");
+        var type = typeof(NetworkOperationRequest).Assembly.GetType(
+            "TiaMcpServer.Network.NetworkReadTools"
+        );
         Assert.NotNull(type);
         var method = type!.GetMethod("NetworkRead", BindingFlags.Public | BindingFlags.Static);
         Assert.NotNull(method);
@@ -656,8 +770,17 @@ public class ReadOnlyModeTests
             .ToArray();
 
         Assert.Equal(
-            new[] { "archive_project", "close_project", "create_project", "open_project", "save_project", "save_project_as" },
-            writeToolNames);
+            new[]
+            {
+                "archive_project",
+                "close_project",
+                "create_project",
+                "open_project",
+                "save_project",
+                "save_project_as",
+            },
+            writeToolNames
+        );
     }
 
     #endregion
@@ -675,7 +798,8 @@ public class ReadOnlyModeTests
     {
         var result = WorkerCallResult.Fail(
             WorkerFailureCategories.AccessDenied,
-            "Operation 'update_block_logic' is disabled in read-only mode.");
+            "Operation 'update_block_logic' is disabled in read-only mode."
+        );
 
         Assert.False(result.Success);
         Assert.Equal(WorkerFailureCategories.AccessDenied, result.FailureCategory);
@@ -689,29 +813,65 @@ public class ReadOnlyModeTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task ProjectWriteTools_ReadOnlyRejectsSingleCallsAndDryRunsBeforeTransport(bool dryRun)
+    public async Task ProjectWriteTools_ReadOnlyRejectsSingleCallsAndDryRunsBeforeTransport(
+        bool dryRun
+    )
     {
         using var audit = new TempAuditDirectory();
         var binding = new ProjectSessionBinding(@"C:\Fixture\Line.ap21");
         var before = binding.CaptureSnapshot();
-        using var client = new OpennessWorkerClient(binding, workerExecutablePath: "worker-must-not-start.exe",
-            accessPolicy: new OperationAccessPolicy(McpAccessMode.ReadOnly));
+        using var client = new OpennessWorkerClient(
+            binding,
+            workerExecutablePath: "worker-must-not-start.exe",
+            accessPolicy: new OperationAccessPolicy(McpAccessMode.ReadOnly)
+        );
         var execution = LifecycleTestCalls.Execution(client, audit);
         var calls = new Func<Task<ModelContextProtocol.Protocol.CallToolResult>>[]
         {
-            () => ProjectWriteTools.OpenProject(client, execution, @"C:\Fixture\Other.ap21", forceRebind: true, dryRun: dryRun),
-            () => ProjectWriteTools.CreateProject(client, execution, audit.Path, "Fixture", dryRun: dryRun),
+            () =>
+                ProjectWriteTools.OpenProject(
+                    client,
+                    execution,
+                    @"C:\Fixture\Other.ap21",
+                    forceRebind: true,
+                    dryRun: dryRun
+                ),
+            () =>
+                ProjectWriteTools.CreateProject(
+                    client,
+                    execution,
+                    audit.Path,
+                    "Fixture",
+                    dryRun: dryRun
+                ),
             () => ProjectWriteTools.SaveProject(client, execution, dryRun: dryRun),
-            () => ProjectWriteTools.SaveProjectAs(client, execution, audit.Path, "Copy", dryRun: dryRun),
-            () => ProjectWriteTools.ArchiveProject(client, execution, audit.Path, "Archive", dryRun: dryRun),
-            () => ProjectWriteTools.CloseProject(client, execution, dryRun: dryRun)
+            () =>
+                ProjectWriteTools.SaveProjectAs(
+                    client,
+                    execution,
+                    audit.Path,
+                    "Copy",
+                    dryRun: dryRun
+                ),
+            () =>
+                ProjectWriteTools.ArchiveProject(
+                    client,
+                    execution,
+                    audit.Path,
+                    "Archive",
+                    dryRun: dryRun
+                ),
+            () => ProjectWriteTools.CloseProject(client, execution, dryRun: dryRun),
         };
         foreach (var call in calls)
         {
             LifecycleTestCalls.Rejected(await call(), WorkerFailureCategories.AccessDenied);
             Assert.True(before.SameBinding(binding.CaptureSnapshot()));
-            Assert.Null(typeof(OpennessWorkerClient).GetField("_transport",
-                BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(client));
+            Assert.Null(
+                typeof(OpennessWorkerClient)
+                    .GetField("_transport", BindingFlags.Instance | BindingFlags.NonPublic)!
+                    .GetValue(client)
+            );
         }
         Assert.Equal(6, LifecycleTestCalls.AuditCount(audit));
     }
@@ -728,9 +888,14 @@ public class ReadOnlyModeTests
             DateTimeOffset.UtcNow,
             "1.0.0",
             new DoctorSummary(1, 0, 0),
-            new[] { new DiagnosticCheckResult("test", "Test", DiagnosticStatus.Passed, "ok") });
+            new[] { new DiagnosticCheckResult("test", "Test", DiagnosticStatus.Passed, "ok") }
+        );
 
-        var json = DoctorJsonRenderer.Render(report, verbose: false, accessMode: McpAccessMode.ReadOnly);
+        var json = DoctorJsonRenderer.Render(
+            report,
+            verbose: false,
+            accessMode: McpAccessMode.ReadOnly
+        );
 
         Assert.Contains("\"accessMode\": \"read-only\"", json);
     }
@@ -743,9 +908,14 @@ public class ReadOnlyModeTests
             DateTimeOffset.UtcNow,
             "1.0.0",
             new DoctorSummary(1, 0, 0),
-            new[] { new DiagnosticCheckResult("test", "Test", DiagnosticStatus.Passed, "ok") });
+            new[] { new DiagnosticCheckResult("test", "Test", DiagnosticStatus.Passed, "ok") }
+        );
 
-        var json = DoctorJsonRenderer.Render(report, verbose: false, accessMode: McpAccessMode.ReadWrite);
+        var json = DoctorJsonRenderer.Render(
+            report,
+            verbose: false,
+            accessMode: McpAccessMode.ReadWrite
+        );
 
         Assert.Contains("\"accessMode\": \"read-write\"", json);
     }
@@ -758,7 +928,8 @@ public class ReadOnlyModeTests
             DateTimeOffset.UtcNow,
             "1.0.0",
             new DoctorSummary(1, 0, 0),
-            new[] { new DiagnosticCheckResult("test", "Test", DiagnosticStatus.Passed, "ok") });
+            new[] { new DiagnosticCheckResult("test", "Test", DiagnosticStatus.Passed, "ok") }
+        );
 
         var json = DoctorJsonRenderer.Render(report, verbose: false, accessMode: null);
 
@@ -773,10 +944,16 @@ public class ReadOnlyModeTests
             DateTimeOffset.UtcNow,
             "1.0.0",
             new DoctorSummary(1, 0, 0),
-            new[] { new DiagnosticCheckResult("test", "Test", DiagnosticStatus.Passed, "ok") });
+            new[] { new DiagnosticCheckResult("test", "Test", DiagnosticStatus.Passed, "ok") }
+        );
 
         var writer = new StringWriter();
-        DoctorTextRenderer.Render(report, verbose: false, writer, accessMode: McpAccessMode.ReadOnly);
+        DoctorTextRenderer.Render(
+            report,
+            verbose: false,
+            writer,
+            accessMode: McpAccessMode.ReadOnly
+        );
 
         var output = writer.ToString();
         Assert.Contains("Access mode: READ-ONLY", output);
@@ -790,10 +967,16 @@ public class ReadOnlyModeTests
             DateTimeOffset.UtcNow,
             "1.0.0",
             new DoctorSummary(1, 0, 0),
-            new[] { new DiagnosticCheckResult("test", "Test", DiagnosticStatus.Passed, "ok") });
+            new[] { new DiagnosticCheckResult("test", "Test", DiagnosticStatus.Passed, "ok") }
+        );
 
         var writer = new StringWriter();
-        DoctorTextRenderer.Render(report, verbose: false, writer, accessMode: McpAccessMode.ReadWrite);
+        DoctorTextRenderer.Render(
+            report,
+            verbose: false,
+            writer,
+            accessMode: McpAccessMode.ReadWrite
+        );
 
         var output = writer.ToString();
         Assert.Contains("Access mode: READ-WRITE", output);
@@ -807,7 +990,8 @@ public class ReadOnlyModeTests
             DateTimeOffset.UtcNow,
             "1.0.0",
             new DoctorSummary(1, 0, 0),
-            new[] { new DiagnosticCheckResult("test", "Test", DiagnosticStatus.Passed, "ok") });
+            new[] { new DiagnosticCheckResult("test", "Test", DiagnosticStatus.Passed, "ok") }
+        );
 
         var writer = new StringWriter();
         DoctorTextRenderer.Render(report, verbose: false, writer, accessMode: null);
@@ -877,7 +1061,8 @@ public class ReadOnlyModeTests
         Assert.Equal(server.Error, options.ParseError);
         Assert.Equal(
             "Invalid TIA_MCP_ACCESS_MODE value 'invalid'. Valid values: 'read-only', 'read-write', 'full'.",
-            server.Error);
+            server.Error
+        );
     }
 
     [Fact]
@@ -901,7 +1086,8 @@ public class ReadOnlyModeTests
         var binding = new ProjectSessionBinding(null);
         using var client = new OpennessWorkerClient(
             binding,
-            workerExecutablePath: "/nonexistent/path");
+            workerExecutablePath: "/nonexistent/path"
+        );
 
         var result = await client.UpdateBlockLogicAsync("Main", "yaml");
 

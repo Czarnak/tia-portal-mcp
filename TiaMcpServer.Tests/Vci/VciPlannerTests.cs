@@ -42,7 +42,8 @@ public class VciPlannerTests
     public void Plan_HasNoCollisionEvidenceAndNeverEnumeratesFiles()
     {
         using var f = new Fixture();
-        f.AddMapping(new FC { Name = "OtherFixture" }).FileNameWithoutExtension = f.Leaf.Name.ToLowerInvariant();
+        f.AddMapping(new FC { Name = "OtherFixture" }).FileNameWithoutExtension =
+            f.Leaf.Name.ToLowerInvariant();
         f.WriteFile(".xml");
         f.WriteFile(".unrelated");
         f.Plc.BlockGroup.Blocks.Items.Add(new FC { Name = f.Leaf.Name.ToLowerInvariant() });
@@ -65,8 +66,12 @@ public class VciPlannerTests
     public void UnknownWorkspace_IsTargetNotFound(string operation)
     {
         using var f = new Fixture();
-        var write = f.Write(operation); write.WorkspaceName = "MissingFixture";
-        AssertFailure(WorkerFailureCategories.TargetNotFound, () => VciPlanner.Plan(f.Project, write));
+        var write = f.Write(operation);
+        write.WorkspaceName = "MissingFixture";
+        AssertFailure(
+            WorkerFailureCategories.TargetNotFound,
+            () => VciPlanner.Plan(f.Project, write)
+        );
     }
 
     [Theory]
@@ -77,7 +82,10 @@ public class VciPlannerTests
     {
         using var f = new Fixture();
         f.Workspace.RootPath = null!;
-        AssertFailure(WorkerFailureCategories.ValidationError, () => VciPlanner.Plan(f.Project, f.Write(operation)));
+        AssertFailure(
+            WorkerFailureCategories.ValidationError,
+            () => VciPlanner.Plan(f.Project, f.Write(operation))
+        );
     }
 
     [Theory]
@@ -142,7 +150,8 @@ public class VciPlannerTests
     {
         using var f = new Fixture();
         f.Workspace.SupportedFormats[f.Leaf] = new[] { supported };
-        var write = f.Write(); write.Format = requested;
+        var write = f.Write();
+        write.Format = requested;
         var plan = VciPlanner.Plan(f.Project, write);
         Assert.Equal(expected, plan.FormatFallbacks);
         Assert.Null(plan.Unverifiable);
@@ -167,7 +176,10 @@ public class VciPlannerTests
         write.WorkspaceName = "NewFixture";
         write.RootPath = f.Root.ToUpperInvariant() + Path.DirectorySeparatorChar;
 
-        Assert.Equal("An existing workspace uses this root: " + f.Workspace.Name, VciPlanner.Plan(f.Project, write).WorkspaceConflict);
+        Assert.Equal(
+            "An existing workspace uses this root: " + f.Workspace.Name,
+            VciPlanner.Plan(f.Project, write).WorkspaceConflict
+        );
     }
 
     [Fact]
@@ -228,7 +240,12 @@ public class VciPlannerTests
 
         var plan = VciPlanner.Plan(f.Project, f.Write());
 
-        Assert.Equal("Supported formats could not be read for leaf " + f.Leaf.Name + ": Synthetic unreadable state.", plan.Unverifiable);
+        Assert.Equal(
+            "Supported formats could not be read for leaf "
+                + f.Leaf.Name
+                + ": Synthetic unreadable state.",
+            plan.Unverifiable
+        );
     }
 
     [Theory]
@@ -241,7 +258,10 @@ public class VciPlannerTests
         var failure = new EngineeringException("Synthetic unreadable state.");
         f.SetFailure(site, failure);
 
-        Assert.Same(failure, Assert.Throws<EngineeringException>(() => VciPlanner.Plan(f.Project, f.Write())));
+        Assert.Same(
+            failure,
+            Assert.Throws<EngineeringException>(() => VciPlanner.Plan(f.Project, f.Write()))
+        );
     }
 
     [Fact]
@@ -251,20 +271,30 @@ public class VciPlannerTests
         var failure = new EngineeringException("Synthetic lookup failure.");
         f.Service.WorkspaceGroup.Workspaces.EnumerationFailure = failure;
 
-        Assert.Same(failure, Assert.Throws<EngineeringException>(() => VciPlanner.Plan(f.Project, f.Write())));
+        Assert.Same(
+            failure,
+            Assert.Throws<EngineeringException>(() => VciPlanner.Plan(f.Project, f.Write()))
+        );
     }
 
     [Fact]
     public void PlanSiemensFailure_ThroughExecute_IsWorkerOperationFailedNeverRejected()
     {
         using var f = new Fixture();
-        f.SetFailure("scope", new EngineeringTargetInvocationException("Synthetic expansion failure."));
+        f.SetFailure(
+            "scope",
+            new EngineeringTargetInvocationException("Synthetic expansion failure.")
+        );
 
-        var response = WorkerExecution.Execute(() =>
-        {
-            VciDispatch.Plan(f.Project, f.Write());
-            return new WorkerResponse { Success = true };
-        }, () => 0, mutates: false);
+        var response = WorkerExecution.Execute(
+            () =>
+            {
+                VciDispatch.Plan(f.Project, f.Write());
+                return new WorkerResponse { Success = true };
+            },
+            () => 0,
+            mutates: false
+        );
 
         Assert.False(response.Success);
         Assert.Equal(WorkerFailureCategories.WorkerOperationFailed, response.FailureCategory);
@@ -282,8 +312,14 @@ public class VciPlannerTests
         var failure = new NonRecoverableException("Synthetic Portal loss.");
         f.SetFailure(site, failure);
 
-        Assert.Same(failure, Assert.Throws<NonRecoverableException>(() => VciPlanner.Plan(f.Project, f.Write())));
-        Assert.Same(failure, Assert.Throws<NonRecoverableException>(() => VciDispatch.Plan(f.Project, f.Write())));
+        Assert.Same(
+            failure,
+            Assert.Throws<NonRecoverableException>(() => VciPlanner.Plan(f.Project, f.Write()))
+        );
+        Assert.Same(
+            failure,
+            Assert.Throws<NonRecoverableException>(() => VciDispatch.Plan(f.Project, f.Write()))
+        );
     }
 
     [Fact]
@@ -311,7 +347,9 @@ public class VciPlannerTests
         using var f = new Fixture();
         f.AddMapping(f.Leaf);
         f.Plc.BlockGroup.Blocks.Items.Add(new FC { Name = "UnmappedFixture" });
-        f.Workspace.ThrowOnLeaf[f.Leaf] = new EngineeringException("No format reads on sync/delete.");
+        f.Workspace.ThrowOnLeaf[f.Leaf] = new EngineeringException(
+            "No format reads on sync/delete."
+        );
         var plan = VciPlanner.Plan(f.Project, f.Write(operation));
         Assert.Equal(2, plan.Leaves);
         Assert.Equal(1, plan.MappedLeaves);
@@ -339,8 +377,12 @@ public class VciPlannerTests
     public void UnsafeRelativeDirectory_IsValidationError()
     {
         using var f = new Fixture();
-        var write = f.Write(); write.RelativeDirectory = "..\\Escape";
-        AssertFailure(WorkerFailureCategories.ValidationError, () => VciPlanner.Plan(f.Project, write));
+        var write = f.Write();
+        write.RelativeDirectory = "..\\Escape";
+        AssertFailure(
+            WorkerFailureCategories.ValidationError,
+            () => VciPlanner.Plan(f.Project, write)
+        );
         Assert.Empty(f.Workspace.SupportedFormatCalls);
     }
 
@@ -357,24 +399,37 @@ public class VciPlannerTests
     public void UnknownScope_IsTargetNotFound()
     {
         using var f = new Fixture();
-        var write = f.Write(); write.Scope![0].Name = "MissingFixture";
-        AssertFailure(WorkerFailureCategories.TargetNotFound, () => VciPlanner.Plan(f.Project, write));
+        var write = f.Write();
+        write.Scope![0].Name = "MissingFixture";
+        AssertFailure(
+            WorkerFailureCategories.TargetNotFound,
+            () => VciPlanner.Plan(f.Project, write)
+        );
     }
 
     [Fact]
     public void Dispatch_RequiresStandaloneServiceAndKnownOperation()
     {
         using var f = new Fixture();
-        AssertFailure(WorkerFailureCategories.UnsupportedCapability,
-            () => VciDispatch.Plan(new Siemens.Engineering.Multiuser.MultiuserProject(), f.Write()));
-        var write = f.Write(); write.Operation = "unknown";
-        AssertFailure(WorkerFailureCategories.ValidationError, () => VciDispatch.Plan(f.Project, write));
+        AssertFailure(
+            WorkerFailureCategories.UnsupportedCapability,
+            () => VciDispatch.Plan(new Siemens.Engineering.Multiuser.MultiuserProject(), f.Write())
+        );
+        var write = f.Write();
+        write.Operation = "unknown";
+        AssertFailure(
+            WorkerFailureCategories.ValidationError,
+            () => VciDispatch.Plan(f.Project, write)
+        );
         f.Project.VersionControlInterface = null;
-        AssertFailure(WorkerFailureCategories.UnsupportedCapability, () => VciDispatch.Plan(f.Project, f.Write()));
+        AssertFailure(
+            WorkerFailureCategories.UnsupportedCapability,
+            () => VciDispatch.Plan(f.Project, f.Write())
+        );
     }
 
-    private static void AssertFailure(string category, Action action)
-        => Assert.Equal(category, Assert.Throws<WorkerOperationException>(action).FailureCategory);
+    private static void AssertFailure(string category, Action action) =>
+        Assert.Equal(category, Assert.Throws<WorkerOperationException>(action).FailureCategory);
 
     private sealed class Fixture : IDisposable
     {
@@ -383,31 +438,57 @@ public class VciPlannerTests
         public Workspace Workspace { get; }
         public PlcSoftware Plc { get; } = new() { Name = "FixtureSoftware" };
         public FC Leaf { get; } = new() { Name = "FixtureLeaf" };
-        public string Root { get; } = Path.Combine(Path.GetTempPath(), "VciPlannerFixture-" + Guid.NewGuid().ToString("N"));
+        public string Root { get; } =
+            Path.Combine(Path.GetTempPath(), "VciPlannerFixture-" + Guid.NewGuid().ToString("N"));
         public List<ProjectTreeSelectorSegment> Scope { get; }
         public string TargetDirectory => Path.Combine(Root, Plc.Name, "Program blocks");
 
         public Fixture()
         {
             Project.VersionControlInterface = Service;
-            Workspace = Service.WorkspaceGroup.Workspaces.Create("FixtureWorkspace", new DirectoryInfo(Root));
+            Workspace = Service.WorkspaceGroup.Workspaces.Create(
+                "FixtureWorkspace",
+                new DirectoryInfo(Root)
+            );
             var device = new Device { Name = "FixtureDevice" };
             Project.Devices.Items.Add(device);
-            var item = new DeviceItem { Parent = device, Container = new SoftwareContainer { Software = Plc } };
-            device.DeviceItems.Items.Add(item); Plc.Parent = item;
+            var item = new DeviceItem
+            {
+                Parent = device,
+                Container = new SoftwareContainer { Software = Plc },
+            };
+            device.DeviceItems.Items.Add(item);
+            Plc.Parent = item;
             Plc.BlockGroup.Name = "FixtureBlocks";
             Plc.BlockGroup.Blocks.Items.Add(Leaf);
-            Scope = new[] { ("Device", device.Name), ("PlcSoftware", Plc.Name), ("BlockFolder", Plc.BlockGroup.Name) }
-                .Select(x => new ProjectTreeSelectorSegment { NodeType = x.Item1, Name = x.Item2 }).ToList();
+            Scope = new[]
+            {
+                ("Device", device.Name),
+                ("PlcSoftware", Plc.Name),
+                ("BlockFolder", Plc.BlockGroup.Name),
+            }
+                .Select(x => new ProjectTreeSelectorSegment { NodeType = x.Item1, Name = x.Item2 })
+                .ToList();
         }
 
-        public VciWriteRequestInfo Write(string operation = "export")
-            => new() { Operation = operation, WorkspaceName = Workspace.Name, RootPath = Root, Scope = Scope };
+        public VciWriteRequestInfo Write(string operation = "export") =>
+            new()
+            {
+                Operation = operation,
+                WorkspaceName = Workspace.Name,
+                RootPath = Root,
+                Scope = Scope,
+            };
 
         public MappedObject AddMapping(IEngineeringObject leaf)
         {
-            var mapping = new MappedObject { EngineeringObject = leaf, DirectoryPath = new DirectoryInfo(TargetDirectory),
-                FileNameWithoutExtension = Leaf.Name, Workspace = Workspace };
+            var mapping = new MappedObject
+            {
+                EngineeringObject = leaf,
+                DirectoryPath = new DirectoryInfo(TargetDirectory),
+                FileNameWithoutExtension = Leaf.Name,
+                Workspace = Workspace,
+            };
             Workspace.MappedObjects.Items.Add(mapping);
             return mapping;
         }
@@ -420,15 +501,20 @@ public class VciPlannerTests
 
         public void SetFailure(string site, Exception failure)
         {
-            if (site == "formats") Workspace.ThrowOnLeaf[Leaf] = failure;
-            if (site == "mappings") Workspace.MappedObjects.EnumerationFailure = failure;
-            if (site == "service") Project.ServiceFailure = failure;
-            if (site == "scope") Project.Devices.EnumerationFailure = failure;
+            if (site == "formats")
+                Workspace.ThrowOnLeaf[Leaf] = failure;
+            if (site == "mappings")
+                Workspace.MappedObjects.EnumerationFailure = failure;
+            if (site == "service")
+                Project.ServiceFailure = failure;
+            if (site == "scope")
+                Project.Devices.EnumerationFailure = failure;
         }
 
         public void Dispose()
         {
-            if (Directory.Exists(Root)) Directory.Delete(Root, recursive: true);
+            if (Directory.Exists(Root))
+                Directory.Delete(Root, recursive: true);
         }
     }
 }

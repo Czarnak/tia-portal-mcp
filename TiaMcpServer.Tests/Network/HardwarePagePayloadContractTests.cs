@@ -11,7 +11,8 @@ namespace TiaMcpServer.Tests.Network;
 
 public class HardwarePagePayloadContractTests
 {
-    private const string SnapshotHash = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+    private const string SnapshotHash =
+        "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
 
     [Theory]
     [InlineData("private-invalid-json-payload", "private-invalid-json-payload")]
@@ -19,14 +20,16 @@ public class HardwarePagePayloadContractTests
     [InlineData("null", null)]
     public void Decode_RejectsInvalidJsonAndWrongRootTypesWithoutEchoingPayload(
         string payload,
-        string? uniqueRejectedText)
+        string? uniqueRejectedText
+    )
     {
         var operation = Operation();
 
         var decoded = HardwarePagePayloadContract.Decode(
             operation,
             WorkerCallResult.Ok(payload),
-            continuation: null);
+            continuation: null
+        );
 
         AssertProtocolFailure(decoded, uniqueRejectedText);
     }
@@ -50,7 +53,8 @@ public class HardwarePagePayloadContractTests
         var decoded = HardwarePagePayloadContract.Decode(
             operation,
             WorkerCallResult.Ok(root.ToJsonString()),
-            continuation: null);
+            continuation: null
+        );
 
         AssertProtocolFailure(decoded, member);
     }
@@ -68,12 +72,14 @@ public class HardwarePagePayloadContractTests
             totalDevices: 3,
             totalSubnets: 0,
             deviceOffsets: offsets,
-            subnetOffsets: Array.Empty<int>());
+            subnetOffsets: Array.Empty<int>()
+        );
 
         var decoded = HardwarePagePayloadContract.Decode(
             operation,
             WorkerCallResult.Ok(payload),
-            continuation: null);
+            continuation: null
+        );
 
         AssertProtocolFailure(decoded, payload);
     }
@@ -86,19 +92,22 @@ public class HardwarePagePayloadContractTests
             1,
             HardwarePageEvidence.CreateQueryHash(null, null, false, false),
             SnapshotHash,
-            1);
+            1
+        );
         var payload = CandidatePayload(
             operation,
             startOffset: 0,
             totalDevices: 2,
             totalSubnets: 0,
             deviceOffsets: new[] { 0 },
-            subnetOffsets: Array.Empty<int>());
+            subnetOffsets: Array.Empty<int>()
+        );
 
         var decoded = HardwarePagePayloadContract.Decode(
             operation,
             WorkerCallResult.Ok(payload),
-            continuation);
+            continuation
+        );
 
         AssertProtocolFailure(decoded, payload);
     }
@@ -112,7 +121,8 @@ public class HardwarePagePayloadContractTests
         int totalDevices,
         int totalSubnets,
         int[] deviceOffsets,
-        int[] subnetOffsets)
+        int[] subnetOffsets
+    )
     {
         var operation = Operation();
         var payload = CandidatePayload(
@@ -121,12 +131,14 @@ public class HardwarePagePayloadContractTests
             totalDevices,
             totalSubnets,
             deviceOffsets,
-            subnetOffsets);
+            subnetOffsets
+        );
 
         var decoded = HardwarePagePayloadContract.Decode(
             operation,
             WorkerCallResult.Ok(payload),
-            continuation: null);
+            continuation: null
+        );
 
         AssertProtocolFailure(decoded, payload);
     }
@@ -139,12 +151,14 @@ public class HardwarePagePayloadContractTests
             2,
             HardwarePageEvidence.CreateQueryHash(null, null, false, false),
             new string('c', 64),
-            0);
+            0
+        );
 
         var decoded = HardwarePagePayloadContract.Decode(
             operation,
             WorkerCallResult.Ok(ValidPayload(operation)),
-            requested);
+            requested
+        );
 
         AssertProtocolFailure(decoded, SnapshotHash);
     }
@@ -161,7 +175,8 @@ public class HardwarePagePayloadContractTests
         var decoded = HardwarePagePayloadContract.Decode(
             operation,
             WorkerCallResult.Ok(payload),
-            continuation: null);
+            continuation: null
+        );
 
         AssertProtocolFailure(decoded, "wrong-kind");
     }
@@ -177,7 +192,8 @@ public class HardwarePagePayloadContractTests
         var decoded = HardwarePagePayloadContract.Decode(
             operation,
             WorkerCallResult.Ok(root.ToJsonString()),
-            continuation: null);
+            continuation: null
+        );
 
         AssertProtocolFailure(decoded, SecretSession);
     }
@@ -194,12 +210,14 @@ public class HardwarePagePayloadContractTests
     public void Decode_RejectsRootMessagesContainingNullOrANonString(string extraElement)
     {
         var operation = Operation();
-        var payload = ValidPayload(operation).Replace("\"page-message\"", $"\"page-message\",{extraElement}");
+        var payload = ValidPayload(operation)
+            .Replace("\"page-message\"", $"\"page-message\",{extraElement}");
 
         var decoded = HardwarePagePayloadContract.Decode(
             operation,
             WorkerCallResult.Ok(payload),
-            continuation: null);
+            continuation: null
+        );
 
         AssertProtocolFailure(decoded, null);
     }
@@ -214,7 +232,8 @@ public class HardwarePagePayloadContractTests
         var decoded = HardwarePagePayloadContract.Decode(
             operation,
             WorkerCallResult.Ok(root.ToJsonString()),
-            continuation: null);
+            continuation: null
+        );
 
         AssertProtocolFailure(decoded, null);
     }
@@ -229,7 +248,8 @@ public class HardwarePagePayloadContractTests
         var decoded = HardwarePagePayloadContract.Decode(
             operation,
             WorkerCallResult.Ok(root.ToJsonString()),
-            continuation: null);
+            continuation: null
+        );
 
         AssertProtocolFailure(decoded, null);
     }
@@ -252,7 +272,8 @@ public class HardwarePagePayloadContractTests
         var decoded = HardwarePagePayloadContract.Decode(
             operation,
             WorkerCallResult.Ok(root.ToJsonString()),
-            continuation: null);
+            continuation: null
+        );
 
         AssertProtocolFailure(decoded, member);
     }
@@ -272,7 +293,8 @@ public class HardwarePagePayloadContractTests
         var decoded = HardwarePagePayloadContract.Decode(
             operation,
             WorkerCallResult.Ok(root.ToJsonString()),
-            continuation: null);
+            continuation: null
+        );
 
         AssertProtocolFailure(decoded, member);
     }
@@ -287,7 +309,8 @@ public class HardwarePagePayloadContractTests
         var decoded = HardwarePagePayloadContract.Decode(
             operation,
             WorkerCallResult.Ok(root.ToJsonString()),
-            continuation: null);
+            continuation: null
+        );
 
         AssertProtocolFailure(decoded, null);
     }
@@ -304,7 +327,8 @@ public class HardwarePagePayloadContractTests
         var decoded = HardwarePagePayloadContract.Decode(
             operation,
             WorkerCallResult.Ok(root.ToJsonString()),
-            continuation: null);
+            continuation: null
+        );
 
         AssertProtocolFailure(decoded, null);
     }
@@ -319,7 +343,8 @@ public class HardwarePagePayloadContractTests
         var decoded = HardwarePagePayloadContract.Decode(
             operation,
             WorkerCallResult.Ok(root.ToJsonString()),
-            continuation: null);
+            continuation: null
+        );
 
         AssertProtocolFailure(decoded, null);
     }
@@ -340,7 +365,8 @@ public class HardwarePagePayloadContractTests
         var decoded = HardwarePagePayloadContract.Decode(
             operation,
             WorkerCallResult.Ok(ExplainedSubnetRoot(operation).ToJsonString()),
-            continuation: null);
+            continuation: null
+        );
 
         Assert.True(decoded.IsSuccess);
         Assert.Single(decoded.Payload!.SubnetCandidates);
@@ -354,7 +380,8 @@ public class HardwarePagePayloadContractTests
         AssertRejectedByTypedRules(
             operation,
             DeviceRoot(operation),
-            root => root["messages"]!.AsArray().Add(null));
+            root => root["messages"]!.AsArray().Add(null)
+        );
     }
 
     [Fact]
@@ -365,7 +392,8 @@ public class HardwarePagePayloadContractTests
         AssertRejectedByTypedRules(
             operation,
             DeviceRoot(operation),
-            root => root["deviceCandidates"]!.AsArray()[0] = null);
+            root => root["deviceCandidates"]!.AsArray()[0] = null
+        );
     }
 
     [Fact]
@@ -376,7 +404,8 @@ public class HardwarePagePayloadContractTests
         AssertRejectedByTypedRules(
             operation,
             ExplainedSubnetRoot(operation),
-            root => root["subnetCandidates"]!.AsArray()[0] = null);
+            root => root["subnetCandidates"]!.AsArray()[0] = null
+        );
     }
 
     [Fact]
@@ -387,7 +416,8 @@ public class HardwarePagePayloadContractTests
         AssertRejectedByTypedRules(
             operation,
             DeviceRoot(operation),
-            root => root["deviceCandidates"]!.AsArray()[0]!["messages"]!.AsArray().Add(null));
+            root => root["deviceCandidates"]!.AsArray()[0]!["messages"]!.AsArray().Add(null)
+        );
     }
 
     [Fact]
@@ -398,7 +428,8 @@ public class HardwarePagePayloadContractTests
         AssertRejectedByTypedRules(
             operation,
             ExplainedSubnetRoot(operation),
-            root => root["subnetCandidates"]!.AsArray()[0]!["messages"]!.AsArray().Add(null));
+            root => root["subnetCandidates"]!.AsArray()[0]!["messages"]!.AsArray().Add(null)
+        );
     }
 
     [Fact]
@@ -406,7 +437,11 @@ public class HardwarePagePayloadContractTests
     {
         var operation = Operation();
 
-        AssertRejectedByTypedRules(operation, DeviceRoot(operation), root => root["orderingVersion"] = 0);
+        AssertRejectedByTypedRules(
+            operation,
+            DeviceRoot(operation),
+            root => root["orderingVersion"] = 0
+        );
     }
 
     [Fact]
@@ -417,7 +452,8 @@ public class HardwarePagePayloadContractTests
         AssertRejectedByTypedRules(
             operation,
             DeviceRoot(operation),
-            root => root["queryHash"] = new string('d', 64));
+            root => root["queryHash"] = new string('d', 64)
+        );
     }
 
     [Fact]
@@ -428,7 +464,8 @@ public class HardwarePagePayloadContractTests
         AssertRejectedByTypedRules(
             operation,
             DeviceRoot(operation),
-            root => root["snapshotHash"] = new string('B', 64));
+            root => root["snapshotHash"] = new string('B', 64)
+        );
     }
 
     [Fact]
@@ -439,14 +476,17 @@ public class HardwarePagePayloadContractTests
         AssertRejectedByTypedRules(
             operation,
             DeviceRoot(operation),
-            root => root["snapshotHash"] = SnapshotHash + "\n");
+            root => root["snapshotHash"] = SnapshotHash + "\n"
+        );
     }
 
     [Theory]
     [InlineData("ordering")]
     [InlineData("query")]
     [InlineData("snapshot")]
-    public void Decode_RejectsEachContinuationEvidenceMismatchThePayloadReaderAccepts(string mismatched)
+    public void Decode_RejectsEachContinuationEvidenceMismatchThePayloadReaderAccepts(
+        string mismatched
+    )
     {
         var operation = Operation();
         var queryHash = HardwarePageEvidence.CreateQueryHash(null, null, false, false);
@@ -455,32 +495,38 @@ public class HardwarePagePayloadContractTests
             mismatched == "ordering" ? 2 : 1,
             mismatched == "query" ? new string('d', 64) : queryHash,
             mismatched == "snapshot" ? new string('c', 64) : SnapshotHash,
-            0);
+            0
+        );
 
         AssertRejectedByTypedRules(
             operation,
             DeviceRoot(operation),
             mutate: null,
             baseContinuation: matching,
-            mutatedContinuation: mismatching);
+            mutatedContinuation: mismatching
+        );
     }
 
     [Fact]
     public void Decode_RejectsASubnetOffsetThatIsNotTheNextContiguousOffsetThePayloadReaderAccepts()
     {
         var operation = Operation();
-        var baseRoot = ExplainedSubnets(CandidatePayload(
-            operation,
-            startOffset: 0,
-            totalDevices: 1,
-            totalSubnets: 1,
-            deviceOffsets: new[] { 0 },
-            subnetOffsets: new[] { 1 }));
+        var baseRoot = ExplainedSubnets(
+            CandidatePayload(
+                operation,
+                startOffset: 0,
+                totalDevices: 1,
+                totalSubnets: 1,
+                deviceOffsets: new[] { 0 },
+                subnetOffsets: new[] { 1 }
+            )
+        );
 
         AssertRejectedByTypedRules(
             operation,
             baseRoot,
-            root => root["subnetCandidates"]!.AsArray()[0]!["offset"] = 2);
+            root => root["subnetCandidates"]!.AsArray()[0]!["offset"] = 2
+        );
     }
 
     [Fact]
@@ -491,13 +537,16 @@ public class HardwarePagePayloadContractTests
         // satisfied (total 4, returned 2 = min(2, 4)) and only moves the subnet offset inside the
         // device range, which is the offset rule this case exists for.
         var operation = Operation();
-        var baseRoot = ExplainedSubnets(CandidatePayload(
-            operation,
-            startOffset: 0,
-            totalDevices: 1,
-            totalSubnets: 2,
-            deviceOffsets: new[] { 0 },
-            subnetOffsets: new[] { 1 }));
+        var baseRoot = ExplainedSubnets(
+            CandidatePayload(
+                operation,
+                startOffset: 0,
+                totalDevices: 1,
+                totalSubnets: 2,
+                deviceOffsets: new[] { 0 },
+                subnetOffsets: new[] { 1 }
+            )
+        );
 
         AssertRejectedByTypedRules(operation, baseRoot, root => root["totalDevices"] = 2);
     }
@@ -510,7 +559,8 @@ public class HardwarePagePayloadContractTests
         AssertRejectedByTypedRules(
             operation,
             ExplainedSubnetRoot(operation),
-            root => root["totalSubnets"] = -1);
+            root => root["totalSubnets"] = -1
+        );
     }
 
     [Fact]
@@ -524,7 +574,8 @@ public class HardwarePagePayloadContractTests
         AssertRejectedByTypedRules(
             operation,
             ExplainedSubnetRoot(operation),
-            root => root["totalDevices"] = 1);
+            root => root["totalDevices"] = 1
+        );
     }
 
     [Fact]
@@ -535,7 +586,8 @@ public class HardwarePagePayloadContractTests
         AssertRejectedByTypedRules(
             operation,
             ExplainedSubnetRoot(operation),
-            root => root["subnetCandidates"]!.AsArray()[0]!["subnet"]!["selectable"] = true);
+            root => root["subnetCandidates"]!.AsArray()[0]!["subnet"]!["selectable"] = true
+        );
     }
 
     [Fact]
@@ -546,7 +598,8 @@ public class HardwarePagePayloadContractTests
         var decoded = HardwarePagePayloadContract.Decode(
             operation,
             WorkerCallResult.Ok(ValidPayload(operation)),
-            continuation: null);
+            continuation: null
+        );
 
         Assert.True(decoded.IsSuccess);
         Assert.NotNull(decoded.Payload);
@@ -559,7 +612,10 @@ public class HardwarePagePayloadContractTests
     [InlineData(50, false)]
     [InlineData(100, true)]
     [InlineData(101, false)]
-    public void Decode_CursorOnlyRequiresTheOneHundredCandidatePage(int returnedCount, bool expectedSuccess)
+    public void Decode_CursorOnlyRequiresTheOneHundredCandidatePage(
+        int returnedCount,
+        bool expectedSuccess
+    )
     {
         var operation = Operation();
         operation.PageSize = null;
@@ -567,16 +623,22 @@ public class HardwarePagePayloadContractTests
             1,
             HardwarePageEvidence.CreateQueryHash(null, null, false, false),
             SnapshotHash,
-            0);
+            0
+        );
         var payload = CandidatePayload(
             operation,
             startOffset: 0,
             totalDevices: 201,
             totalSubnets: 0,
             deviceOffsets: Enumerable.Range(0, returnedCount).ToArray(),
-            subnetOffsets: Array.Empty<int>());
+            subnetOffsets: Array.Empty<int>()
+        );
 
-        var decoded = HardwarePagePayloadContract.Decode(operation, WorkerCallResult.Ok(payload), continuation);
+        var decoded = HardwarePagePayloadContract.Decode(
+            operation,
+            WorkerCallResult.Ok(payload),
+            continuation
+        );
 
         Assert.Equal(expectedSuccess, decoded.IsSuccess);
         if (expectedSuccess)
@@ -600,15 +662,23 @@ public class HardwarePagePayloadContractTests
             totalDevices: 201,
             totalSubnets: 0,
             deviceOffsets: Enumerable.Range(0, 50).ToArray(),
-            subnetOffsets: Array.Empty<int>());
+            subnetOffsets: Array.Empty<int>()
+        );
 
-        var decoded = HardwarePagePayloadContract.Decode(operation, WorkerCallResult.Ok(payload), continuation: null);
+        var decoded = HardwarePagePayloadContract.Decode(
+            operation,
+            WorkerCallResult.Ok(payload),
+            continuation: null
+        );
 
         Assert.True(decoded.IsSuccess);
         Assert.Equal(50, decoded.Payload!.DeviceCandidates.Count);
     }
 
-    private static void AssertProtocolFailure(HardwarePagePayloadContractResult decoded, string? rejectedText)
+    private static void AssertProtocolFailure(
+        HardwarePagePayloadContractResult decoded,
+        string? rejectedText
+    )
     {
         Assert.False(decoded.IsSuccess);
         Assert.Null(decoded.Payload);
@@ -617,21 +687,28 @@ public class HardwarePagePayloadContractTests
         Assert.Equal(WorkerFailureCategories.ProtocolError, item.Failure!.Category);
         if (rejectedText is not null)
         {
-            Assert.DoesNotContain(rejectedText, CanonicalJson.Serialize(item), StringComparison.Ordinal);
+            Assert.DoesNotContain(
+                rejectedText,
+                CanonicalJson.Serialize(item),
+                StringComparison.Ordinal
+            );
         }
     }
 
-    private static JsonObject DeviceRoot(NetworkOperationRequest operation)
-        => JsonNode.Parse(ValidPayload(operation))!.AsObject();
+    private static JsonObject DeviceRoot(NetworkOperationRequest operation) =>
+        JsonNode.Parse(ValidPayload(operation))!.AsObject();
 
-    private static JsonObject ExplainedSubnetRoot(NetworkOperationRequest operation)
-        => ExplainedSubnets(CandidatePayload(
-            operation,
-            startOffset: 0,
-            totalDevices: 0,
-            totalSubnets: 1,
-            deviceOffsets: Array.Empty<int>(),
-            subnetOffsets: new[] { 0 }));
+    private static JsonObject ExplainedSubnetRoot(NetworkOperationRequest operation) =>
+        ExplainedSubnets(
+            CandidatePayload(
+                operation,
+                startOffset: 0,
+                totalDevices: 0,
+                totalSubnets: 1,
+                deviceOffsets: Array.Empty<int>(),
+                subnetOffsets: new[] { 0 }
+            )
+        );
 
     // Subnet() is unselectable with no diagnostic, which the public hardware contract rejects.
     // Give each subnet the one diagnostic that makes it a valid unselectable subnet.
@@ -640,7 +717,9 @@ public class HardwarePagePayloadContractTests
         var root = JsonNode.Parse(payload)!.AsObject();
         foreach (var candidate in root["subnetCandidates"]!.AsArray())
         {
-            candidate!["subnet"]!["selectorDiagnostics"] = new JsonArray("unselectable in this fixture");
+            candidate!["subnet"]!["selectorDiagnostics"] = new JsonArray(
+                "unselectable in this fixture"
+            );
         }
 
         return root;
@@ -651,7 +730,8 @@ public class HardwarePagePayloadContractTests
         var baseline = HardwarePagePayloadContract.Decode(
             operation,
             WorkerCallResult.Ok(root.ToJsonString()),
-            continuation: null);
+            continuation: null
+        );
         Assert.True(baseline.IsSuccess, "The base payload must be accepted before it is mutated.");
     }
 
@@ -664,43 +744,50 @@ public class HardwarePagePayloadContractTests
         JsonObject baseRoot,
         Action<JsonObject>? mutate,
         HardwarePageContinuationInfo? baseContinuation = null,
-        HardwarePageContinuationInfo? mutatedContinuation = null)
+        HardwarePageContinuationInfo? mutatedContinuation = null
+    )
     {
         var basePayload = baseRoot.ToJsonString();
         var baseline = HardwarePagePayloadContract.Decode(
             operation,
             WorkerCallResult.Ok(basePayload),
-            baseContinuation);
+            baseContinuation
+        );
         Assert.True(baseline.IsSuccess, "The base payload must be accepted before it is mutated.");
 
         var mutated = JsonNode.Parse(basePayload)!.AsObject();
         mutate?.Invoke(mutated);
         var payload = mutated.ToJsonString();
-        Assert.NotNull(CanonicalJson.DeserializeWorkerPayload<HardwarePageCandidateResultInfo>(payload));
+        Assert.NotNull(
+            CanonicalJson.DeserializeWorkerPayload<HardwarePageCandidateResultInfo>(payload)
+        );
 
         var decoded = HardwarePagePayloadContract.Decode(
             operation,
             WorkerCallResult.Ok(payload),
-            mutatedContinuation ?? baseContinuation);
+            mutatedContinuation ?? baseContinuation
+        );
 
         AssertProtocolFailure(decoded, payload);
     }
 
-    private static NetworkOperationRequest Operation() => new()
-    {
-        OperationId = "hardware",
-        Operation = "read_hardware_config",
-        PageSize = 2,
-    };
+    private static NetworkOperationRequest Operation() =>
+        new()
+        {
+            OperationId = "hardware",
+            Operation = "read_hardware_config",
+            PageSize = 2,
+        };
 
-    private static string ValidPayload(NetworkOperationRequest operation)
-        => CandidatePayload(
+    private static string ValidPayload(NetworkOperationRequest operation) =>
+        CandidatePayload(
             operation,
             startOffset: 0,
             totalDevices: 1,
             totalSubnets: 0,
             deviceOffsets: new[] { 0 },
-            subnetOffsets: Array.Empty<int>());
+            subnetOffsets: Array.Empty<int>()
+        );
 
     private static string CandidatePayload(
         NetworkOperationRequest operation,
@@ -708,49 +795,58 @@ public class HardwarePagePayloadContractTests
         int totalDevices,
         int totalSubnets,
         IReadOnlyList<int> deviceOffsets,
-        IReadOnlyList<int> subnetOffsets)
-        => CanonicalJson.Serialize(new HardwarePageCandidateResultInfo(
-            OrderingVersion: 1,
-            QueryHash: HardwarePageEvidence.CreateQueryHash(
-                operation.DeviceName,
-                operation.PlcName,
-                operation.IncludeIoDetails,
-                operation.IncludeTagMatches),
-            SnapshotHash,
-            StartOffset: startOffset,
-            TotalDevices: totalDevices,
-            TotalSubnets: totalSubnets,
-            Messages: new[] { "page-message" },
-            DeviceCandidates: deviceOffsets
-                .Select(offset => new HardwareDevicePageCandidateInfo(
-                    offset,
-                    Device($"device-{offset}"),
-                    new[] { $"device-message-{offset}" }))
-                .ToArray(),
-            SubnetCandidates: subnetOffsets
-                .Select(offset => new HardwareSubnetPageCandidateInfo(
-                    offset,
-                    Subnet($"subnet-{offset}"),
-                    new[] { $"subnet-message-{offset}" }))
-                .ToArray()));
+        IReadOnlyList<int> subnetOffsets
+    ) =>
+        CanonicalJson.Serialize(
+            new HardwarePageCandidateResultInfo(
+                OrderingVersion: 1,
+                QueryHash: HardwarePageEvidence.CreateQueryHash(
+                    operation.DeviceName,
+                    operation.PlcName,
+                    operation.IncludeIoDetails,
+                    operation.IncludeTagMatches
+                ),
+                SnapshotHash,
+                StartOffset: startOffset,
+                TotalDevices: totalDevices,
+                TotalSubnets: totalSubnets,
+                Messages: new[] { "page-message" },
+                DeviceCandidates: deviceOffsets
+                    .Select(offset => new HardwareDevicePageCandidateInfo(
+                        offset,
+                        Device($"device-{offset}"),
+                        new[] { $"device-message-{offset}" }
+                    ))
+                    .ToArray(),
+                SubnetCandidates: subnetOffsets
+                    .Select(offset => new HardwareSubnetPageCandidateInfo(
+                        offset,
+                        Subnet($"subnet-{offset}"),
+                        new[] { $"subnet-message-{offset}" }
+                    ))
+                    .ToArray()
+            )
+        );
 
-    internal static DeviceInfo Device(string name) => new()
-    {
-        Name = name,
-        TypeIdentifier = "OrderNumber:device",
-        Items = new List<DeviceItemInfo>(),
-    };
+    internal static DeviceInfo Device(string name) =>
+        new()
+        {
+            Name = name,
+            TypeIdentifier = "OrderNumber:device",
+            Items = new List<DeviceItemInfo>(),
+        };
 
-    internal static SubnetInfo Subnet(string name) => new()
-    {
-        Name = name,
-        SubnetId = $"id-{name}",
-        NetworkType = "Ethernet",
-        TypeIdentifier = "Subnet",
-        Selectable = false,
-        Selector = null,
-        SelectorDiagnostics = new List<string>(),
-        IoSystems = new List<IoSystemInfo>(),
-        ConnectedNodeNames = new List<string>(),
-    };
+    internal static SubnetInfo Subnet(string name) =>
+        new()
+        {
+            Name = name,
+            SubnetId = $"id-{name}",
+            NetworkType = "Ethernet",
+            TypeIdentifier = "Subnet",
+            Selectable = false,
+            Selector = null,
+            SelectorDiagnostics = new List<string>(),
+            IoSystems = new List<IoSystemInfo>(),
+            ConnectedNodeNames = new List<string>(),
+        };
 }

@@ -27,16 +27,25 @@ public class CrossReferenceInfoTests
     [Fact]
     public void ReportWritesExplicitNulls()
     {
-        var json = JsonSerializer.Serialize(new CrossReferenceReport
-        {
-            Sources =
+        var json = JsonSerializer.Serialize(
+            new CrossReferenceReport
             {
-                new CrossReferenceSourceInfo
+                Sources =
                 {
-                    References = { new CrossReferenceTargetInfo { Locations = { new CrossReferenceLocationInfo() } } }
-                }
-            }
-        }, JsonOptions);
+                    new CrossReferenceSourceInfo
+                    {
+                        References =
+                        {
+                            new CrossReferenceTargetInfo
+                            {
+                                Locations = { new CrossReferenceLocationInfo() },
+                            },
+                        },
+                    },
+                },
+            },
+            JsonOptions
+        );
 
         Assert.Contains("\"member\":null", json);
         Assert.Contains("\"referencedAs\":null", json);
@@ -52,12 +61,32 @@ public class CrossReferenceInfoTests
             {
                 Path =
                 {
-                    new ProjectTreeSelectorSegment { NodeType = ProjectTreeNodeTypes.Device, Name = "Station_1" },
-                    new ProjectTreeSelectorSegment { NodeType = ProjectTreeNodeTypes.PlcSoftware, Name = "PLC_1" },
-                    new ProjectTreeSelectorSegment { NodeType = ProjectTreeNodeTypes.TagTableFolder, Name = "PLC tags" },
-                    new ProjectTreeSelectorSegment { NodeType = ProjectTreeNodeTypes.TagTable, Name = "Default tag table" }
+                    new ProjectTreeSelectorSegment
+                    {
+                        NodeType = ProjectTreeNodeTypes.Device,
+                        Name = "Station_1",
+                    },
+                    new ProjectTreeSelectorSegment
+                    {
+                        NodeType = ProjectTreeNodeTypes.PlcSoftware,
+                        Name = "PLC_1",
+                    },
+                    new ProjectTreeSelectorSegment
+                    {
+                        NodeType = ProjectTreeNodeTypes.TagTableFolder,
+                        Name = "PLC tags",
+                    },
+                    new ProjectTreeSelectorSegment
+                    {
+                        NodeType = ProjectTreeNodeTypes.TagTable,
+                        Name = "Default tag table",
+                    },
                 },
-                Member = new CrossReferenceMemberSelectorInfo { Kind = CrossReferenceMemberKinds.Tag, Name = "MotorReady" }
+                Member = new CrossReferenceMemberSelectorInfo
+                {
+                    Kind = CrossReferenceMemberKinds.Tag,
+                    Name = "MotorReady",
+                },
             },
             Filter = CrossReferenceFilterNames.AllObjects,
             IsComplete = false,
@@ -72,26 +101,38 @@ public class CrossReferenceInfoTests
             {
                 new CrossReferenceSourceInfo
                 {
-                    Name = "MotorStart", TypeName = "FC", Path = "PLC_1/Blocks/MotorStart", Device = "PLC_1", Address = "FC1",
+                    Name = "MotorStart",
+                    TypeName = "FC",
+                    Path = "PLC_1/Blocks/MotorStart",
+                    Device = "PLC_1",
+                    Address = "FC1",
                     References =
                     {
                         new CrossReferenceTargetInfo
                         {
-                            Name = "MotorReady", TypeName = "Bool", Address = "%I0.0",
+                            Name = "MotorReady",
+                            TypeName = "Bool",
+                            Address = "%I0.0",
                             Locations =
                             {
                                 new CrossReferenceLocationInfo
                                 {
-                                    Name = "Network 1", Access = "Read", ReferenceType = "Uses",
-                                    ReferencedAs = new CrossReferenceObjectRefInfo { Name = "MotorReady", TypeName = "PlcTag" },
-                                    ReferencedAsName = "MotorReady"
-                                }
-                            }
-                        }
+                                    Name = "Network 1",
+                                    Access = "Read",
+                                    ReferenceType = "Uses",
+                                    ReferencedAs = new CrossReferenceObjectRefInfo
+                                    {
+                                        Name = "MotorReady",
+                                        TypeName = "PlcTag",
+                                    },
+                                    ReferencedAsName = "MotorReady",
+                                },
+                            },
+                        },
                     },
-                    Children = { new CrossReferenceSourceInfo { Name = "Network 1" } }
-                }
-            }
+                    Children = { new CrossReferenceSourceInfo { Name = "Network 1" } },
+                },
+            },
         };
 
         var roundTripped = RoundTrip(report);
@@ -121,14 +162,21 @@ public class CrossReferenceInfoTests
         Assert.Equal(13, CrossReferenceTypeNames.All.Distinct().Count());
         Assert.Contains(CrossReferenceAccessNames.Unknown, CrossReferenceAccessNames.All);
         Assert.Contains(CrossReferenceTypeNames.Unknown, CrossReferenceTypeNames.All);
-        Assert.Equal(new[] { "Tag", "SystemConstant", "UserConstant" }, CrossReferenceMemberKinds.All);
+        Assert.Equal(
+            new[] { "Tag", "SystemConstant", "UserConstant" },
+            CrossReferenceMemberKinds.All
+        );
     }
 
     [Fact]
     public void NullOrEmptyFilterDefaultsToObjectsWithReferences()
     {
-        Assert.True(CrossReferenceFilterNames.TryNormalize(null, out var nullFilter, out var nullError));
-        Assert.True(CrossReferenceFilterNames.TryNormalize(" ", out var emptyFilter, out var emptyError));
+        Assert.True(
+            CrossReferenceFilterNames.TryNormalize(null, out var nullFilter, out var nullError)
+        );
+        Assert.True(
+            CrossReferenceFilterNames.TryNormalize(" ", out var emptyFilter, out var emptyError)
+        );
 
         Assert.Equal(CrossReferenceFilterNames.ObjectsWithReferences, nullFilter);
         Assert.Equal(CrossReferenceFilterNames.ObjectsWithReferences, emptyFilter);
@@ -139,7 +187,9 @@ public class CrossReferenceInfoTests
     [Fact]
     public void ValidFilterNamesParseCaseInsensitively()
     {
-        Assert.True(CrossReferenceFilterNames.TryNormalize("unusedobjects", out var filter, out var error));
+        Assert.True(
+            CrossReferenceFilterNames.TryNormalize("unusedobjects", out var filter, out var error)
+        );
 
         Assert.Equal(CrossReferenceFilterNames.UnusedObjects, filter);
         Assert.Null(error);
@@ -148,12 +198,15 @@ public class CrossReferenceInfoTests
     [Fact]
     public void InvalidFilterReturnsAllowedValues()
     {
-        Assert.False(CrossReferenceFilterNames.TryNormalize("BlocksOnly", out var filter, out var error));
+        Assert.False(
+            CrossReferenceFilterNames.TryNormalize("BlocksOnly", out var filter, out var error)
+        );
 
         Assert.Equal(string.Empty, filter);
         Assert.NotNull(error);
         Assert.Contains("BlocksOnly", error);
-        foreach (var allowed in CrossReferenceFilterNames.Allowed) Assert.Contains(allowed, error);
+        foreach (var allowed in CrossReferenceFilterNames.Allowed)
+            Assert.Contains(allowed, error);
     }
 
     private static CrossReferenceReport RoundTrip(CrossReferenceReport report)

@@ -22,8 +22,6 @@ internal static class WorkerWarningMerger
             return existing;
         }
 
-        return existing is { Count: > 0 }
-            ? existing.Concat(captured).ToList()
-            : captured.ToList();
+        return existing is { Count: > 0 } ? existing.Concat(captured).ToList() : captured.ToList();
     }
 }

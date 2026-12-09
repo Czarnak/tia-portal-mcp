@@ -27,7 +27,9 @@ public sealed class PlcLibraryInstanceNativeDispatchTests
         var deletes = 0;
         block.DeleteAction = () => deletes++;
 
-        var failure = Record.Exception(() => BlockMutationService.DeleteBlock(project, "PLC_1/Blocks/Probe"));
+        var failure = Record.Exception(() =>
+            BlockMutationService.DeleteBlock(project, "PLC_1/Blocks/Probe")
+        );
 
         Assert.Equal(1, deletes);
         Assert.Equal(0, block.LibraryTypeInstanceInfoRequests);
@@ -40,7 +42,9 @@ public sealed class PlcLibraryInstanceNativeDispatchTests
     public void DeleteBlock_PlainOrCommittedInstanceStillReachesNativeDelete(bool linked)
     {
         var (project, plc) = ProjectWithPlc();
-        var block = linked ? LinkedBlock("FB", LibraryTypeVersionState.Committed) : new FB { Name = "Probe" };
+        var block = linked
+            ? LinkedBlock("FB", LibraryTypeVersionState.Committed)
+            : new FB { Name = "Probe" };
         plc.BlockGroup.Blocks.Items.Add(block);
         var deletes = 0;
         block.DeleteAction = () => deletes++;
@@ -55,12 +59,18 @@ public sealed class PlcLibraryInstanceNativeDispatchTests
     public void DeleteBlock_UnreadableLibraryLinkIsNotInspectedBeforeNativeDelete()
     {
         var (project, plc) = ProjectWithPlc();
-        var block = new FB { Name = "Probe", LibraryTypeInstanceInfoFailure = new EngineeringException("link unreadable") };
+        var block = new FB
+        {
+            Name = "Probe",
+            LibraryTypeInstanceInfoFailure = new EngineeringException("link unreadable"),
+        };
         plc.BlockGroup.Blocks.Items.Add(block);
         var deletes = 0;
         block.DeleteAction = () => deletes++;
 
-        var failure = Record.Exception(() => BlockMutationService.DeleteBlock(project, "PLC_1/Blocks/Probe"));
+        var failure = Record.Exception(() =>
+            BlockMutationService.DeleteBlock(project, "PLC_1/Blocks/Probe")
+        );
 
         Assert.Equal(1, deletes);
         Assert.Equal(0, block.LibraryTypeInstanceInfoRequests);
@@ -77,7 +87,9 @@ public sealed class PlcLibraryInstanceNativeDispatchTests
         var deletes = 0;
         block.DeleteAction = () => deletes++;
 
-        var failure = Record.Exception(() => BlockMutationService.DeleteBlock(project, "PLC_1/Blocks/Probe"));
+        var failure = Record.Exception(() =>
+            BlockMutationService.DeleteBlock(project, "PLC_1/Blocks/Probe")
+        );
 
         Assert.Equal(1, deletes);
         Assert.Equal(0, block.LibraryTypeInstanceInfoRequests);
@@ -87,7 +99,9 @@ public sealed class PlcLibraryInstanceNativeDispatchTests
     [Theory]
     [InlineData("FB")]
     [InlineData("FC")]
-    public void DeleteGroup_NestedInWorkInstanceReachesWholeGroupNativeDeleteWithoutInspection(string kind)
+    public void DeleteGroup_NestedInWorkInstanceReachesWholeGroupNativeDeleteWithoutInspection(
+        string kind
+    )
     {
         var (project, plc) = ProjectWithPlc();
         var outer = plc.BlockGroup.Groups.Create("Outer");
@@ -95,7 +109,9 @@ public sealed class PlcLibraryInstanceNativeDispatchTests
         var block = LinkedBlock(kind, LibraryTypeVersionState.InWork);
         inner.Blocks.Items.Add(block);
 
-        var failure = Record.Exception(() => BlockMutationService.DeleteBlockGroup(project, "PLC_1/Blocks/Outer"));
+        var failure = Record.Exception(() =>
+            BlockMutationService.DeleteBlockGroup(project, "PLC_1/Blocks/Outer")
+        );
 
         Assert.True(outer.Deleted);
         Assert.Equal(1, outer.DeleteCalls);
@@ -113,7 +129,9 @@ public sealed class PlcLibraryInstanceNativeDispatchTests
         var (project, plc) = ProjectWithPlc();
         var outer = plc.BlockGroup.Groups.Create("Outer");
         var inner = outer.Groups.Create("Inner");
-        var block = linked ? LinkedBlock("FB", LibraryTypeVersionState.Committed) : new FB { Name = "Probe" };
+        var block = linked
+            ? LinkedBlock("FB", LibraryTypeVersionState.Committed)
+            : new FB { Name = "Probe" };
         inner.Blocks.Items.Add(block);
 
         BlockMutationService.DeleteBlockGroup(project, "PLC_1/Blocks/Outer");
@@ -129,10 +147,16 @@ public sealed class PlcLibraryInstanceNativeDispatchTests
     {
         var (project, plc) = ProjectWithPlc();
         var group = plc.BlockGroup.Groups.Create("Outer");
-        var block = new FB { Name = "Probe", LibraryTypeInstanceInfoFailure = new EngineeringException("link unreadable") };
+        var block = new FB
+        {
+            Name = "Probe",
+            LibraryTypeInstanceInfoFailure = new EngineeringException("link unreadable"),
+        };
         group.Blocks.Items.Add(block);
 
-        var failure = Record.Exception(() => BlockMutationService.DeleteBlockGroup(project, "PLC_1/Blocks/Outer"));
+        var failure = Record.Exception(() =>
+            BlockMutationService.DeleteBlockGroup(project, "PLC_1/Blocks/Outer")
+        );
 
         Assert.True(group.Deleted);
         Assert.Equal(1, group.DeleteCalls);
@@ -143,25 +167,36 @@ public sealed class PlcLibraryInstanceNativeDispatchTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void DeleteGroup_UnreadableDescendantInventoryDoesNotPreventNativeDelete(bool childGroups)
+    public void DeleteGroup_UnreadableDescendantInventoryDoesNotPreventNativeDelete(
+        bool childGroups
+    )
     {
         var (project, plc) = ProjectWithPlc();
         var group = plc.BlockGroup.Groups.Create("Outer");
         var block = new FB
         {
             Name = "Probe",
-            NameFailure = new EngineeringException("Descriptive descendant block names must not be read.")
+            NameFailure = new EngineeringException(
+                "Descriptive descendant block names must not be read."
+            ),
         };
         group.Blocks.Items.Add(block);
         var child = group.Groups.Create("Inner");
-        child.NameFailure = new EngineeringException("Descriptive descendant group names must not be read.");
-        var readFailure = new EngineeringException("Descriptive descendant inventory is unreadable.");
-        if (childGroups) group.Groups.EnumerationFailure = readFailure;
-        else group.Blocks.EnumerationFailure = readFailure;
+        child.NameFailure = new EngineeringException(
+            "Descriptive descendant group names must not be read."
+        );
+        var readFailure = new EngineeringException(
+            "Descriptive descendant inventory is unreadable."
+        );
+        if (childGroups)
+            group.Groups.EnumerationFailure = readFailure;
+        else
+            group.Blocks.EnumerationFailure = readFailure;
         using var scope = new PlcWriteExecutionScope("delete_block_group");
 
         var failure = Record.Exception(() =>
-            BlockMutationService.DeleteBlockGroup(project, "PLC_1/Blocks/Outer"));
+            BlockMutationService.DeleteBlockGroup(project, "PLC_1/Blocks/Outer")
+        );
 
         Assert.Null(failure);
         Assert.Equal(1, group.DeleteCalls);
@@ -183,7 +218,9 @@ public sealed class PlcLibraryInstanceNativeDispatchTests
         var deletes = 0;
         block.DeleteAction = () => deletes++;
 
-        var failure = Record.Exception(() => BlockMutationService.DeleteBlock(project, "PLC_1/Blocks/Probe"));
+        var failure = Record.Exception(() =>
+            BlockMutationService.DeleteBlock(project, "PLC_1/Blocks/Probe")
+        );
 
         Assert.Equal(0, deletes);
         Assert.Equal(0, block.LibraryTypeInstanceInfoRequests);
@@ -196,7 +233,7 @@ public sealed class PlcLibraryInstanceNativeDispatchTests
         block.Name = "Probe";
         block.LibraryTypeInstanceInfo = new LibraryTypeInstanceInfo
         {
-            LibraryTypeVersion = new LibraryTypeVersion { State = state }
+            LibraryTypeVersion = new LibraryTypeVersion { State = state },
         };
         return block;
     }
@@ -206,7 +243,9 @@ public sealed class PlcLibraryInstanceNativeDispatchTests
         var project = new SiemensProject { Path = new FileInfo(@"C:\fixture\p.ap21") };
         var plc = new PlcSoftware { Name = "PLC_1" };
         var device = new Device { Name = "Device" };
-        device.DeviceItems.Items.Add(new DeviceItem { Container = new SoftwareContainer { Software = plc } });
+        device.DeviceItems.Items.Add(
+            new DeviceItem { Container = new SoftwareContainer { Software = plc } }
+        );
         project.Devices.Items.Add(device);
         return (project, plc);
     }

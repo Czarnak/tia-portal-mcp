@@ -5,4 +5,5 @@ internal sealed record NativeCommand(
     IReadOnlyList<string> Arguments,
     bool Interactive,
     string? ResolvedPath = null,
-    ExecutableKind Kind = ExecutableKind.Native);
+    ExecutableKind Kind = ExecutableKind.Native
+);

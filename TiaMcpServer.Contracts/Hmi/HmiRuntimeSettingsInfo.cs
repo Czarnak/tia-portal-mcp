@@ -14,7 +14,8 @@ public class HmiRuntimeSettingsInfo
 
     public HmiRuntimeSectionInfo General { get; set; } = new HmiRuntimeSectionInfo();
 
-    public List<HmiLanguageAndFontInfo> LanguageAndFonts { get; set; } = new List<HmiLanguageAndFontInfo>();
+    public List<HmiLanguageAndFontInfo> LanguageAndFonts { get; set; } =
+        new List<HmiLanguageAndFontInfo>();
 
     public HmiRuntimeSectionInfo? ExclusiveOperation { get; set; }
 

@@ -1,5 +1,5 @@
-using TiaMcpServer.Contracts.Block;
 using Siemens.Engineering;
+using TiaMcpServer.Contracts.Block;
 using TiaMcpServer.Contracts.Worker;
 using TiaMcpServer.OpennessWorker.Openness.Infrastructure;
 using TiaMcpServer.OpennessWorker.Worker;
@@ -14,7 +14,8 @@ public static partial class BlockExporter
         string displayPath,
         string documentName,
         Func<string> exportXml,
-        Action<ICollection<BlockImportDocument>> exportCompanions)
+        Action<ICollection<BlockImportDocument>> exportCompanions
+    )
     {
         var documents = new List<BlockImportDocument>();
         var xmlExported = false;
@@ -29,7 +30,8 @@ public static partial class BlockExporter
         catch (Exception exception) when (OpennessExceptions.IsRecoverable(exception))
         {
             // Preserve the public best-effort companion-only fallback.
-            if (exception is EngineeringException native) xmlEngineeringError = WorkerExecution.Describe(native);
+            if (exception is EngineeringException native)
+                xmlEngineeringError = WorkerExecution.Describe(native);
         }
 
         try
@@ -42,12 +44,20 @@ public static partial class BlockExporter
         }
         catch (Exception exception) when (OpennessExceptions.IsRecoverable(exception))
         {
-            var outcome = BlockDocumentPackagePolicy.Decide(xmlExported, displayPath, exception.Message);
+            var outcome = BlockDocumentPackagePolicy.Decide(
+                xmlExported,
+                displayPath,
+                exception.Message
+            );
             if (outcome.IsFatal)
             {
-                throw new WorkerOperationException(WorkerFailureCategories.WorkerOperationFailed, outcome.Message,
+                throw new WorkerOperationException(
+                    WorkerFailureCategories.WorkerOperationFailed,
+                    outcome.Message,
                     engineeringError: exception is EngineeringException native
-                        ? WorkerExecution.Describe(native) : xmlEngineeringError);
+                        ? WorkerExecution.Describe(native)
+                        : xmlEngineeringError
+                );
             }
 
             Console.Error.WriteLine(outcome.Message);

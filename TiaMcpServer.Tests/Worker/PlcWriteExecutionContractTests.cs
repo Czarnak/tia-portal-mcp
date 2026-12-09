@@ -14,12 +14,22 @@ public sealed class PlcWriteExecutionContractTests
     public void ExecutionMethodsAreExactlyThePublicPlcWritesAfterPatchResolution()
     {
         // patch_block_logic is resolved on the host and dispatched as update_block_logic.
-        var expected = PlcOperationCatalog.WriteOperationNames.Where(name => name != "patch_block_logic")
+        var expected = PlcOperationCatalog
+            .WriteOperationNames.Where(name => name != "patch_block_logic")
             .OrderBy(name => name, StringComparer.Ordinal);
 
-        Assert.Equal(expected, PlcWriteExecutionMethods.All.OrderBy(name => name, StringComparer.Ordinal));
-        Assert.All(PlcWriteExecutionMethods.All, method =>
-            Assert.Equal(OperationCapability.ProjectMutation, OperationPolicyCatalog.GetCapability(method)));
+        Assert.Equal(
+            expected,
+            PlcWriteExecutionMethods.All.OrderBy(name => name, StringComparer.Ordinal)
+        );
+        Assert.All(
+            PlcWriteExecutionMethods.All,
+            method =>
+                Assert.Equal(
+                    OperationCapability.ProjectMutation,
+                    OperationPolicyCatalog.GetCapability(method)
+                )
+        );
         Assert.False(PlcWriteExecutionMethods.Contains("list_tag_tables"));
         Assert.False(PlcWriteExecutionMethods.Contains(null));
     }
@@ -43,7 +53,10 @@ public sealed class PlcWriteExecutionContractTests
     public void EachPublicOperationRequiresItsOwnCanonicalTargetKind(string operation, string kind)
     {
         var result = WorkerCallResult.Ok("retained") with { PlcWriteExecution = Evidence(kind) };
-        Assert.Same(result, PlcWriteExecutionContract.Normalize(new() { Operation = operation }, result));
+        Assert.Same(
+            result,
+            PlcWriteExecutionContract.Normalize(new() { Operation = operation }, result)
+        );
 
         var wrong = result with { PlcWriteExecution = Evidence(kind == "Type" ? "Tag" : "Type") };
         var rejected = PlcWriteExecutionContract.Normalize(new() { Operation = operation }, wrong);
@@ -67,7 +80,10 @@ public sealed class PlcWriteExecutionContractTests
     [Fact]
     public void NominalSuccessWithoutIdentityFailsWithoutPublishingItsPayload()
     {
-        var original = WorkerCallResult.Ok("PRIVATE_MARKER") with { DispatchState = WorkerDispatchState.Sent };
+        var original = WorkerCallResult.Ok("PRIVATE_MARKER") with
+        {
+            DispatchState = WorkerDispatchState.Sent,
+        };
         var result = PlcWriteExecutionContract.Normalize(original);
         Assert.False(result.Success);
         Assert.Equal(WorkerFailureCategories.ProtocolError, result.FailureCategory);
@@ -81,9 +97,14 @@ public sealed class PlcWriteExecutionContractTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void PossibleOrUnknownFailureCannotBeTreatedAsNoChangeFromItsCategory(bool reportedPossible)
+    public void PossibleOrUnknownFailureCannotBeTreatedAsNoChangeFromItsCategory(
+        bool reportedPossible
+    )
     {
-        var result = WorkerCallResult.Fail(WorkerFailureCategories.StateChanged, "refused after possible work") with
+        var result = WorkerCallResult.Fail(
+            WorkerFailureCategories.StateChanged,
+            "refused after possible work"
+        ) with
         {
             DispatchState = WorkerDispatchState.Sent,
             PlcWriteExecution = reportedPossible ? Evidence("Tag") : null,
@@ -96,7 +117,11 @@ public sealed class PlcWriteExecutionContractTests
     public void ConfirmedPreflightFailureIsNotSentAndDoesNotMutate()
     {
         var target = Target("Block");
-        var result = PlcWriteExecutionContract.PreparationFailure(WorkerFailureCategories.StateChanged, "stale", target);
+        var result = PlcWriteExecutionContract.PreparationFailure(
+            WorkerFailureCategories.StateChanged,
+            "stale",
+            target
+        );
         Assert.False(result.Success);
         Assert.Equal(WorkerDispatchState.NotSent, result.DispatchState);
         Assert.Same(target, result.PlcWriteExecution!.Target);
@@ -110,12 +135,19 @@ public sealed class PlcWriteExecutionContractTests
     [InlineData(WorkerFailureCategories.ValidationError)]
     public void SentBlockPreflightNonePreservesItsFailureWithoutAnImportOutcome(string category)
     {
-        var original = WorkerCallResult.Fail(category, "preflight refusal", new[] { "retained warning" }) with
+        var original = WorkerCallResult.Fail(
+            category,
+            "preflight refusal",
+            new[] { "retained warning" }
+        ) with
         {
             DispatchState = WorkerDispatchState.Sent,
             PlcWriteExecution = Evidence("Block", PlcWriteMutationStates.None),
         };
-        var result = OpennessWorkerClient.NormalizeBlockImportOutcome(original, SourceFormatNames.Xml);
+        var result = OpennessWorkerClient.NormalizeBlockImportOutcome(
+            original,
+            SourceFormatNames.Xml
+        );
         Assert.Same(original, result);
         Assert.Equal(category, result.FailureCategory);
         Assert.Null(result.BlockImportOutcome);
@@ -128,13 +160,19 @@ public sealed class PlcWriteExecutionContractTests
     [InlineData(true)]
     public void SentPossibleBlockMutationStillRequiresValidImportOutcome(bool malformed)
     {
-        var original = WorkerCallResult.Fail(WorkerFailureCategories.StateChanged, "PRIVATE_MARKER") with
+        var original = WorkerCallResult.Fail(
+            WorkerFailureCategories.StateChanged,
+            "PRIVATE_MARKER"
+        ) with
         {
             DispatchState = WorkerDispatchState.Sent,
             PlcWriteExecution = Evidence("Block"),
             BlockImportOutcome = malformed ? new() { ImportStage = "invalid" } : null,
         };
-        var result = OpennessWorkerClient.NormalizeBlockImportOutcome(original, SourceFormatNames.Xml);
+        var result = OpennessWorkerClient.NormalizeBlockImportOutcome(
+            original,
+            SourceFormatNames.Xml
+        );
         Assert.Equal(WorkerFailureCategories.ProtocolError, result.FailureCategory);
         Assert.DoesNotContain("PRIVATE_MARKER", result.Error);
         Assert.Null(result.BlockImportOutcome!.TargetMutationCommitted);
@@ -147,13 +185,19 @@ public sealed class PlcWriteExecutionContractTests
     [InlineData(true)]
     public void NoneCannotOverrideKnownTargetCommitEvenWithContradictoryNotSent(bool notSent)
     {
-        var original = WorkerCallResult.Fail(WorkerFailureCategories.StateChanged, "contradictory") with
+        var original = WorkerCallResult.Fail(
+            WorkerFailureCategories.StateChanged,
+            "contradictory"
+        ) with
         {
             DispatchState = notSent ? WorkerDispatchState.NotSent : WorkerDispatchState.Sent,
             PlcWriteExecution = Evidence("Block", PlcWriteMutationStates.None),
             BlockImportOutcome = new() { TargetMutationCommitted = true },
         };
-        var result = OpennessWorkerClient.NormalizeBlockImportOutcome(original, SourceFormatNames.Xml);
+        var result = OpennessWorkerClient.NormalizeBlockImportOutcome(
+            original,
+            SourceFormatNames.Xml
+        );
         Assert.Equal(WorkerFailureCategories.ProtocolError, result.FailureCategory);
         Assert.Null(result.PlcWriteExecution!.Target);
         Assert.Equal(PlcWriteMutationStates.Possible, result.PlcWriteExecution.MutationState);
@@ -174,20 +218,38 @@ public sealed class PlcWriteExecutionContractTests
         var evidence = Evidence("Block", PlcWriteMutationStates.None);
         switch (fault)
         {
-            case "bad-state": evidence.MutationState = "unknown"; break;
-            case "bad-kind": evidence.Target!.Kind = "Unknown"; break;
-            case "missing-owner": evidence.Target!.DeviceName = ""; break;
-            case "wrong-owner-path": evidence.Target!.BlockPath = "Other/Blocks/Main"; break;
-            case "wrong-root": evidence.Target!.BlockPath = "PLC/Types/Main"; break;
-            case "missing-member": evidence.Target!.BlockPath = "PLC/Blocks"; break;
-            case "empty-segment": evidence.Target!.BlockPath = "PLC/Blocks//Main"; break;
-            case "contradictory-name": evidence.Target!.Name = "PRIVATE_MARKER"; break;
+            case "bad-state":
+                evidence.MutationState = "unknown";
+                break;
+            case "bad-kind":
+                evidence.Target!.Kind = "Unknown";
+                break;
+            case "missing-owner":
+                evidence.Target!.DeviceName = "";
+                break;
+            case "wrong-owner-path":
+                evidence.Target!.BlockPath = "Other/Blocks/Main";
+                break;
+            case "wrong-root":
+                evidence.Target!.BlockPath = "PLC/Types/Main";
+                break;
+            case "missing-member":
+                evidence.Target!.BlockPath = "PLC/Blocks";
+                break;
+            case "empty-segment":
+                evidence.Target!.BlockPath = "PLC/Blocks//Main";
+                break;
+            case "contradictory-name":
+                evidence.Target!.Name = "PRIVATE_MARKER";
+                break;
         }
-        var result = PlcWriteExecutionContract.Normalize(WorkerCallResult.Fail(WorkerFailureCategories.StateChanged, "old") with
-        {
-            DispatchState = WorkerDispatchState.Sent,
-            PlcWriteExecution = evidence,
-        });
+        var result = PlcWriteExecutionContract.Normalize(
+            WorkerCallResult.Fail(WorkerFailureCategories.StateChanged, "old") with
+            {
+                DispatchState = WorkerDispatchState.Sent,
+                PlcWriteExecution = evidence,
+            }
+        );
         Assert.Equal(WorkerFailureCategories.ProtocolError, result.FailureCategory);
         Assert.Null(result.PlcWriteExecution!.Target);
         Assert.DoesNotContain("PRIVATE_MARKER", result.Error);
@@ -204,7 +266,12 @@ public sealed class PlcWriteExecutionContractTests
     {
         var execution = Evidence("Tag");
         execution.Target!.FolderPath = folder;
-        var result = PlcWriteExecutionContract.Normalize(WorkerCallResult.Ok("unused") with { PlcWriteExecution = execution });
+        var result = PlcWriteExecutionContract.Normalize(
+            WorkerCallResult.Ok("unused") with
+            {
+                PlcWriteExecution = execution,
+            }
+        );
         Assert.Equal(WorkerFailureCategories.ProtocolError, result.FailureCategory);
     }
 
@@ -212,12 +279,18 @@ public sealed class PlcWriteExecutionContractTests
     [InlineData("Block", "Area/PLC", "Area/PLC/Blocks/Nested/Main")]
     [InlineData("BlockGroup", "PLC", "PLC/Units/Unit/Blocks/Nested/Main")]
     [InlineData("Type", "PLC", "PLC/Units/Unit/Types/Nested/Main")]
-    public void CanonicalOwnerPrefixAndUnitPlacementAreRetained(string kind, string plc, string path)
+    public void CanonicalOwnerPrefixAndUnitPlacementAreRetained(
+        string kind,
+        string plc,
+        string path
+    )
     {
         var execution = Evidence(kind);
         execution.Target!.PlcName = plc;
-        if (kind == "Type") execution.Target.TypePath = path;
-        else execution.Target.BlockPath = path;
+        if (kind == "Type")
+            execution.Target.TypePath = path;
+        else
+            execution.Target.BlockPath = path;
         var result = WorkerCallResult.Ok("retained") with { PlcWriteExecution = execution };
         Assert.Same(result, PlcWriteExecutionContract.Normalize(result));
     }
@@ -230,8 +303,10 @@ public sealed class PlcWriteExecutionContractTests
     {
         var execution = Evidence(kind);
         execution.Target!.Name = path[(path.LastIndexOf('/') + 1)..];
-        if (kind == "Type") execution.Target.TypePath = path;
-        else execution.Target.BlockPath = path;
+        if (kind == "Type")
+            execution.Target.TypePath = path;
+        else
+            execution.Target.BlockPath = path;
         var result = WorkerCallResult.Ok("retained") with { PlcWriteExecution = execution };
         Assert.Same(result, PlcWriteExecutionContract.Normalize(result));
     }
@@ -253,7 +328,12 @@ public sealed class PlcWriteExecutionContractTests
     {
         var execution = Evidence(kind);
         execution.Target!.Name = null;
-        var result = PlcWriteExecutionContract.Normalize(WorkerCallResult.Ok("untrusted") with { PlcWriteExecution = execution });
+        var result = PlcWriteExecutionContract.Normalize(
+            WorkerCallResult.Ok("untrusted") with
+            {
+                PlcWriteExecution = execution,
+            }
+        );
         Assert.Equal(WorkerFailureCategories.ProtocolError, result.FailureCategory);
         Assert.Null(result.PlcWriteExecution!.Target);
         Assert.True(PlcWriteExecutionContract.MayHaveMutated(result));
@@ -264,18 +344,27 @@ public sealed class PlcWriteExecutionContractTests
     {
         var execution = Evidence("TagTable");
         execution.Target!.Name = "PRIVATE_MARKER";
-        var result = PlcWriteExecutionContract.Normalize(WorkerCallResult.Ok("untrusted") with { PlcWriteExecution = execution });
+        var result = PlcWriteExecutionContract.Normalize(
+            WorkerCallResult.Ok("untrusted") with
+            {
+                PlcWriteExecution = execution,
+            }
+        );
         Assert.Equal(WorkerFailureCategories.ProtocolError, result.FailureCategory);
         Assert.Null(result.PlcWriteExecution!.Target);
     }
 
-    private static PlcWriteExecutionInfo Evidence(string kind, string state = PlcWriteMutationStates.Possible)
-        => new() { Target = Target(kind), MutationState = state };
+    private static PlcWriteExecutionInfo Evidence(
+        string kind,
+        string state = PlcWriteMutationStates.Possible
+    ) => new() { Target = Target(kind), MutationState = state };
 
-    private static PlcWriteExecutionTargetInfo Target(string kind)
-        => new()
+    private static PlcWriteExecutionTargetInfo Target(string kind) =>
+        new()
         {
-            Kind = kind, DeviceName = "Device", PlcName = "PLC",
+            Kind = kind,
+            DeviceName = "Device",
+            PlcName = "PLC",
             FolderPath = kind is "Tag" or "UserConstant" or "TagTable" ? "/" : null,
             TableName = kind is "Tag" or "UserConstant" or "TagTable" ? "Table" : null,
             Name = kind == "TagTable" ? null : "Main",

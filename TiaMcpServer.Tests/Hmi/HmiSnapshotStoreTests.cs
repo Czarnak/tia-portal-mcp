@@ -31,14 +31,24 @@ public class HmiSnapshotStoreTests
         var retainedHmi = store.Put(project, other, Op, Rows);
         var retainedProject = store.Put(otherProject, target, Op, Rows);
         store.DropFor(project, target);
-        Assert.Equal(WorkerFailureCategories.SnapshotUnavailable, TakeFails(store, project, tags, Op).FailureCategory);
-        Assert.Equal(WorkerFailureCategories.SnapshotUnavailable, TakeFails(store, project, alarms, "hmi_list_alarms").FailureCategory);
+        Assert.Equal(
+            WorkerFailureCategories.SnapshotUnavailable,
+            TakeFails(store, project, tags, Op).FailureCategory
+        );
+        Assert.Equal(
+            WorkerFailureCategories.SnapshotUnavailable,
+            TakeFails(store, project, alarms, "hmi_list_alarms").FailureCategory
+        );
         Assert.Same(other, store.Take(project, retainedHmi, Op).Software);
         Assert.Same(target, store.Take(otherProject, retainedProject, Op).Software);
     }
 
-    private static WorkerOperationException TakeFails(HmiSnapshotStore store, object project, string id, string operation)
-        => Assert.Throws<WorkerOperationException>(() => store.Take(project, id, operation));
+    private static WorkerOperationException TakeFails(
+        HmiSnapshotStore store,
+        object project,
+        string id,
+        string operation
+    ) => Assert.Throws<WorkerOperationException>(() => store.Take(project, id, operation));
 
     [Fact]
     public void Put_Fifth_EvictsLeastRecentlyUsed()
@@ -56,7 +66,10 @@ public class HmiSnapshotStoreTests
         now = now.AddSeconds(1);
         var fifth = store.Put(project, new HmiSoftware(), Op, Rows);
 
-        Assert.Equal(WorkerFailureCategories.SnapshotUnavailable, TakeFails(store, project, ids[1], Op).FailureCategory);
+        Assert.Equal(
+            WorkerFailureCategories.SnapshotUnavailable,
+            TakeFails(store, project, ids[1], Op).FailureCategory
+        );
         foreach (var kept in new[] { ids[0], ids[2], ids[3], fifth })
         {
             Assert.Equal(Rows, store.Take(project, kept, Op).Ordered);
@@ -75,7 +88,10 @@ public class HmiSnapshotStoreTests
 
         Assert.Equal(WorkerFailureCategories.SnapshotUnavailable, ex.FailureCategory);
         Assert.Contains("without a cursor", ex.Message);
-        Assert.Equal(WorkerFailureCategories.SnapshotUnavailable, TakeFails(store, project, "unknown", Op).FailureCategory);
+        Assert.Equal(
+            WorkerFailureCategories.SnapshotUnavailable,
+            TakeFails(store, project, "unknown", Op).FailureCategory
+        );
     }
 
     [Fact]
@@ -102,8 +118,14 @@ public class HmiSnapshotStoreTests
         var project = new object();
         var id = store.Put(project, new HmiSoftware(), Op, Rows);
 
-        Assert.Equal(WorkerFailureCategories.CursorSnapshotMismatch, TakeFails(store, new object(), id, Op).FailureCategory);
-        Assert.Equal(WorkerFailureCategories.SnapshotUnavailable, TakeFails(store, project, id, Op).FailureCategory);
+        Assert.Equal(
+            WorkerFailureCategories.CursorSnapshotMismatch,
+            TakeFails(store, new object(), id, Op).FailureCategory
+        );
+        Assert.Equal(
+            WorkerFailureCategories.SnapshotUnavailable,
+            TakeFails(store, project, id, Op).FailureCategory
+        );
     }
 
     [Fact]
@@ -113,7 +135,10 @@ public class HmiSnapshotStoreTests
         var project = new object();
         var id = store.Put(project, new HmiSoftware(), Op, Rows);
 
-        Assert.Equal(WorkerFailureCategories.CursorSnapshotMismatch, TakeFails(store, project, id, "hmi_list_alarms").FailureCategory);
+        Assert.Equal(
+            WorkerFailureCategories.CursorSnapshotMismatch,
+            TakeFails(store, project, id, "hmi_list_alarms").FailureCategory
+        );
         Assert.Equal(Rows, store.Take(project, id, Op).Ordered);
     }
 
@@ -125,12 +150,26 @@ public class HmiSnapshotStoreTests
         var tags = new[] { "a", "b", "c", "d" }.Select(n => new HmiTag { Name = n }).ToList();
         software.Tags.Items.AddRange(tags);
 
-        var first = HmiTagReader.ListTags(software, null, null, new HmiPaging(0, 2, Op, null), project);
+        var first = HmiTagReader.ListTags(
+            software,
+            null,
+            null,
+            new HmiPaging(0, 2, Op, null),
+            project
+        );
         Assert.NotNull(first.Page.SnapshotId);
 
-        tags[2].NameFailure = new EngineeringObjectDisposedException("The object has been deleted.");
+        tags[2].NameFailure = new EngineeringObjectDisposedException(
+            "The object has been deleted."
+        );
         var snapshot = HmiSnapshotStore.Shared.Take(project, first.Page.SnapshotId!, Op);
-        var second = HmiTagReader.ListTags(snapshot.Software, null, null, new HmiPaging(2, 2, Op, snapshot), project);
+        var second = HmiTagReader.ListTags(
+            snapshot.Software,
+            null,
+            null,
+            new HmiPaging(2, 2, Op, snapshot),
+            project
+        );
 
         Assert.False(second.IsComplete);
         Assert.Equal(new[] { "d" }, second.Tags.Select(t => t.Name));
@@ -144,12 +183,27 @@ public class HmiSnapshotStoreTests
         var project = new object();
         var software = new HmiSoftware();
         software.Tags.Items.AddRange(new[] { "a", "b", "c" }.Select(n => new HmiTag { Name = n }));
-        var first = HmiTagReader.ListTags(software, null, null, new HmiPaging(0, 2, Op, null), project);
+        var first = HmiTagReader.ListTags(
+            software,
+            null,
+            null,
+            new HmiPaging(0, 2, Op, null),
+            project
+        );
         var snapshot = HmiSnapshotStore.Shared.Take(project, first.Page.SnapshotId!, Op);
 
-        software.NameFailure = new EngineeringObjectDisposedException("TIA Portal has been disposed.");
-        var ex = Assert.Throws<WorkerOperationException>(
-            () => HmiTagReader.ListTags(snapshot.Software, null, null, new HmiPaging(2, 2, Op, snapshot), project));
+        software.NameFailure = new EngineeringObjectDisposedException(
+            "TIA Portal has been disposed."
+        );
+        var ex = Assert.Throws<WorkerOperationException>(() =>
+            HmiTagReader.ListTags(
+                snapshot.Software,
+                null,
+                null,
+                new HmiPaging(2, 2, Op, snapshot),
+                project
+            )
+        );
 
         Assert.Equal(WorkerFailureCategories.WorkerOperationFailed, ex.FailureCategory);
     }

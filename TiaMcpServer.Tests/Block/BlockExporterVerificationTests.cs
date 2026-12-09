@@ -17,7 +17,8 @@ public class BlockExporterVerificationTests
             {
                 exportedDocumentName = documentName;
                 return true;
-            });
+            }
+        );
 
         Assert.Equal("ResolvedTarget.xml", exportedDocumentName);
         Assert.True(evidence.ReExportSucceeded);
@@ -36,7 +37,8 @@ public class BlockExporterVerificationTests
                 observedName = name;
                 return true;
             },
-            cleanupDirectory: _ => { });
+            cleanupDirectory: _ => { }
+        );
 
         Assert.Equal("Main", observedName);
         Assert.True(evidence.ReExportSucceeded);
@@ -46,7 +48,8 @@ public class BlockExporterVerificationTests
     [InlineData(false)]
     [InlineData(true)]
     public void VerifyPrimaryDocument_CleanupFailureAddsCappedWarningWithoutChangingResult(
-        bool reExportSucceeded)
+        bool reExportSucceeded
+    )
     {
         var cleanupFailure = new string('x', 600);
 
@@ -58,7 +61,8 @@ public class BlockExporterVerificationTests
             {
                 Directory.Delete(path, recursive: true);
                 throw new IOException(cleanupFailure);
-            });
+            }
+        );
 
         Assert.Equal(reExportSucceeded, evidence.ReExportSucceeded);
         var warning = Assert.Single(evidence.Warnings);

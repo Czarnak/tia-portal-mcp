@@ -12,7 +12,8 @@ public static class LibraryWorkerInvoker
         OpennessWorkerClient client,
         LibraryPageCursorCodec codec,
         LibraryReadItem item,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
         cancellationToken.ThrowIfCancellationRequested();
         if (LibraryReadCatalog.Check(item) is { } invalid)
@@ -22,20 +23,25 @@ public static class LibraryWorkerInvoker
         if (item.Cursor is not null)
         {
             var failure = ResolveCursor(client, codec, item, out var state);
-            if (failure is not null) return Task.FromResult(failure);
+            if (failure is not null)
+                return Task.FromResult(failure);
 
             query.Offset = state!.Offset;
             query.SnapshotId = state.SnapshotId;
         }
 
-        return client.ReadLibraryAsync(LibraryReadMethods.ForOperation(item.Operation, item.Scope), query);
+        return client.ReadLibraryAsync(
+            LibraryReadMethods.ForOperation(item.Operation, item.Scope),
+            query
+        );
     }
 
     private static WorkerCallResult? ResolveCursor(
         OpennessWorkerClient client,
         LibraryPageCursorCodec codec,
         LibraryReadItem item,
-        out LibraryPageCursorState? state)
+        out LibraryPageCursorState? state
+    )
     {
         state = null;
         try
@@ -44,26 +50,41 @@ public static class LibraryWorkerInvoker
         }
         catch (CursorException exception)
         {
-            return NotSent(exception.Category,
-                "The cursor is invalid or was issued by an earlier server process; restart without a cursor.");
+            return NotSent(
+                exception.Category,
+                "The cursor is invalid or was issued by an earlier server process; restart without a cursor."
+            );
         }
 
-        if (!string.Equals(state.Operation, item.Operation, StringComparison.Ordinal)
-            || !string.Equals(state.QueryHash, LibraryPageCursorCodec.QueryHash(item), StringComparison.Ordinal))
+        if (
+            !string.Equals(state.Operation, item.Operation, StringComparison.Ordinal)
+            || !string.Equals(
+                state.QueryHash,
+                LibraryPageCursorCodec.QueryHash(item),
+                StringComparison.Ordinal
+            )
+        )
         {
-            return NotSent(WorkerFailureCategories.CursorFilterMismatch,
-                "The cursor was issued for a different operation or selectors; repeat the original selectors or restart without a cursor.");
+            return NotSent(
+                WorkerFailureCategories.CursorFilterMismatch,
+                "The cursor was issued for a different operation or selectors; repeat the original selectors or restart without a cursor."
+            );
         }
 
         if (!state.HostBinding.Matches(client.BindingSnapshot))
         {
-            return NotSent(WorkerFailureCategories.CursorBindingMismatch,
-                "The project binding changed since the cursor was issued; restart without a cursor.");
+            return NotSent(
+                WorkerFailureCategories.CursorBindingMismatch,
+                "The project binding changed since the cursor was issued; restart without a cursor."
+            );
         }
 
         return null;
     }
 
-    private static WorkerCallResult NotSent(string category, string message)
-        => WorkerCallResult.Fail(category, message) with { DispatchState = WorkerDispatchState.NotSent };
+    private static WorkerCallResult NotSent(string category, string message) =>
+        WorkerCallResult.Fail(category, message) with
+        {
+            DispatchState = WorkerDispatchState.NotSent,
+        };
 }

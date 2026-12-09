@@ -10,35 +10,43 @@ internal enum BlockImportDiagnosticContext
     SourceNodeCreation,
     SourceNodeDeletion,
     StagingCleanup,
-    Verification
+    Verification,
 }
 
 internal static class BlockImportDiagnosticSanitizer
 {
-    private const string GenericWarning = "Block import reported additional sanitized diagnostic information.";
+    private const string GenericWarning =
+        "Block import reported additional sanitized diagnostic information.";
 
     internal const string StaleTargetRefusal =
         "The block target or owner changed after its content was checked. Read the current content before retrying.";
 
     public static string Failure(BlockImportDiagnosticContext context, Exception? exception = null)
     {
-        if (exception is WorkerOperationException workerFailure
-            && IsClosedFailureSummary(workerFailure.Message))
+        if (
+            exception is WorkerOperationException workerFailure
+            && IsClosedFailureSummary(workerFailure.Message)
+        )
             return workerFailure.Message;
 
         return context switch
         {
             BlockImportDiagnosticContext.Import => "Block import did not complete.",
             BlockImportDiagnosticContext.Generation => "Block source generation did not complete.",
-            BlockImportDiagnosticContext.SourceNodeCreation => "Temporary source creation did not complete.",
-            BlockImportDiagnosticContext.SourceNodeDeletion => "Temporary source cleanup could not be confirmed.",
-            BlockImportDiagnosticContext.StagingCleanup => "Block import staging cleanup could not be confirmed.",
-            _ => "Block update verification did not complete."
+            BlockImportDiagnosticContext.SourceNodeCreation =>
+                "Temporary source creation did not complete.",
+            BlockImportDiagnosticContext.SourceNodeDeletion =>
+                "Temporary source cleanup could not be confirmed.",
+            BlockImportDiagnosticContext.StagingCleanup =>
+                "Block import staging cleanup could not be confirmed.",
+            _ => "Block update verification did not complete.",
         };
     }
 
     public static string GeneratedCountWarning(int generatedCount) =>
-        "TIA Portal reported " + generatedCount + " generated block object"
+        "TIA Portal reported "
+        + generatedCount
+        + " generated block object"
         + (generatedCount == 1 ? "." : "s.");
 
     public static string SourceNodeCleanupWarning() =>
@@ -71,20 +79,33 @@ internal static class BlockImportDiagnosticSanitizer
         return warning == SourceNodeCleanupWarning()
             || warning == StagingCleanupWarning()
             || warning == "Project state may have changed; inspect the project before retrying."
-            || (warning!.StartsWith("TIA Portal reported ", StringComparison.Ordinal)
-                && (warning.EndsWith(" generated block object.", StringComparison.Ordinal)
-                    || warning.EndsWith(" generated block objects.", StringComparison.Ordinal)));
+            || (
+                warning!.StartsWith("TIA Portal reported ", StringComparison.Ordinal)
+                && (
+                    warning.EndsWith(" generated block object.", StringComparison.Ordinal)
+                    || warning.EndsWith(" generated block objects.", StringComparison.Ordinal)
+                )
+            );
     }
 
     private static bool IsClosedFailureSummary(string message)
     {
         // Fixed stale-state refusals carry no project data and tell the caller to re-read;
         // replacing them with a stage summary hides why nothing was imported.
-        if (string.Equals(message, PlcWritePreconditions.ContentHashMismatchMessage, StringComparison.Ordinal)
-            || string.Equals(message, StaleTargetRefusal, StringComparison.Ordinal))
+        if (
+            string.Equals(
+                message,
+                PlcWritePreconditions.ContentHashMismatchMessage,
+                StringComparison.Ordinal
+            ) || string.Equals(message, StaleTargetRefusal, StringComparison.Ordinal)
+        )
             return true;
 
-        foreach (BlockImportDiagnosticContext context in Enum.GetValues(typeof(BlockImportDiagnosticContext)))
+        foreach (
+            BlockImportDiagnosticContext context in Enum.GetValues(
+                typeof(BlockImportDiagnosticContext)
+            )
+        )
         {
             if (string.Equals(message, Failure(context), StringComparison.Ordinal))
                 return true;

@@ -24,13 +24,15 @@ public static class ArchiveModeNames
         }
 
         var trimmed = value.Trim();
-        foreach (var candidate in new[]
-                 {
-                     None,
-                     DiscardRestorableData,
-                     Compressed,
-                     DiscardRestorableDataAndCompressed
-                 })
+        foreach (
+            var candidate in new[]
+            {
+                None,
+                DiscardRestorableData,
+                Compressed,
+                DiscardRestorableDataAndCompressed,
+            }
+        )
         {
             if (string.Equals(candidate, trimmed, StringComparison.OrdinalIgnoreCase))
             {
@@ -41,7 +43,8 @@ public static class ArchiveModeNames
         }
 
         normalized = Compressed;
-        error = $"Invalid archive mode '{value}'. Use None, DiscardRestorableData, Compressed, or DiscardRestorableDataAndCompressed.";
+        error =
+            $"Invalid archive mode '{value}'. Use None, DiscardRestorableData, Compressed, or DiscardRestorableDataAndCompressed.";
         return false;
     }
 
@@ -53,12 +56,19 @@ public static class ArchiveModeNames
     /// </summary>
     public static string EnsureArchiveExtension(string archiveName, string normalizedMode)
     {
-        var isCompressedMode = string.Equals(normalizedMode, Compressed, StringComparison.OrdinalIgnoreCase)
-            || string.Equals(normalizedMode, DiscardRestorableDataAndCompressed, StringComparison.OrdinalIgnoreCase);
+        var isCompressedMode =
+            string.Equals(normalizedMode, Compressed, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(
+                normalizedMode,
+                DiscardRestorableDataAndCompressed,
+                StringComparison.OrdinalIgnoreCase
+            );
 
-        return isCompressedMode ? EnsureExtension(archiveName, CompressedFileExtension) : archiveName;
+        return isCompressedMode
+            ? EnsureExtension(archiveName, CompressedFileExtension)
+            : archiveName;
     }
 
-    public static string EnsureExtension(string name, string extension)
-        => name.EndsWith(extension, StringComparison.OrdinalIgnoreCase) ? name : name + extension;
+    public static string EnsureExtension(string name, string extension) =>
+        name.EndsWith(extension, StringComparison.OrdinalIgnoreCase) ? name : name + extension;
 }

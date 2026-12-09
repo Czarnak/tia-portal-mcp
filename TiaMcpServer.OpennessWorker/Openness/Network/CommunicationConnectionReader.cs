@@ -1,9 +1,9 @@
-using TiaMcpServer.OpennessWorker.Openness.Infrastructure;
 using Siemens.Engineering;
 using Siemens.Engineering.HW;
 using Siemens.Engineering.HW.CommunicationConnections;
 using Siemens.Engineering.HW.Features;
 using TiaMcpServer.Contracts.Network;
+using TiaMcpServer.OpennessWorker.Openness.Infrastructure;
 using static TiaMcpServer.OpennessWorker.Openness.Network.NetworkOpennessRead;
 
 namespace TiaMcpServer.OpennessWorker.Openness.Network;
@@ -18,13 +18,15 @@ public static class CommunicationConnectionReader
         DeviceItem owner,
         string? deviceName,
         IReadOnlyList<DeviceItemPathSegmentInfo> itemPath,
-        List<string>? messages = null)
+        List<string>? messages = null
+    )
     {
         CommunicationManagement? communicationManagement;
         try
         {
-            communicationManagement =
-                ((IEngineeringServiceProvider)owner).GetService<CommunicationManagement>();
+            communicationManagement = (
+                (IEngineeringServiceProvider)owner
+            ).GetService<CommunicationManagement>();
         }
         catch (EngineeringException exception)
         {
@@ -43,18 +45,17 @@ public static class CommunicationConnectionReader
         {
             foreach (Connection connection in communicationManagement.Connections)
             {
-                results.Add(ReadConnection(
-                    connection,
-                    deviceName,
-                    itemPath,
-                    connectionIndex,
-                    messages));
+                results.Add(
+                    ReadConnection(connection, deviceName, itemPath, connectionIndex, messages)
+                );
                 connectionIndex++;
             }
         }
         catch (EngineeringException exception)
         {
-            messages?.Add($"Could not continue reading communication connections: {exception.Message}");
+            messages?.Add(
+                $"Could not continue reading communication connections: {exception.Message}"
+            );
         }
 
         return results;
@@ -63,7 +64,8 @@ public static class CommunicationConnectionReader
     internal static bool TryReadConnectionType(
         Connection connection,
         out string? connectionType,
-        out string? diagnostic)
+        out string? diagnostic
+    )
     {
         try
         {
@@ -71,7 +73,8 @@ public static class CommunicationConnectionReader
             connectionType = Enum.Format(
                 typeof(Siemens.Engineering.HW.CommunicationConnections.ConnectionType),
                 value,
-                "G");
+                "G"
+            );
             diagnostic = null;
             return true;
         }
@@ -88,19 +91,22 @@ public static class CommunicationConnectionReader
         string connectionType,
         string attributeName,
         out string? value,
-        out string? diagnostic)
+        out string? diagnostic
+    )
     {
         var descriptor = ConnectionModeledAttributeCatalog
             .ForConnectionType(connectionType)
-            .FirstOrDefault(candidate => string.Equals(
-                candidate.Name,
-                attributeName,
-                StringComparison.Ordinal));
-        if (descriptor is null
+            .FirstOrDefault(candidate =>
+                string.Equals(candidate.Name, attributeName, StringComparison.Ordinal)
+            );
+        if (
+            descriptor is null
             || !ConnectionModeledAttributeAdapters.TryCreateReader(
                 connection,
                 descriptor.AdapterKey,
-                out var reader))
+                out var reader
+            )
+        )
         {
             value = null;
             diagnostic = $"No typed V21 reader is available for {connectionType}.{attributeName}.";
@@ -136,7 +142,8 @@ public static class CommunicationConnectionReader
         string? deviceName,
         IReadOnlyList<DeviceItemPathSegmentInfo> itemPath,
         int connectionIndex,
-        List<string>? messages)
+        List<string>? messages
+    )
     {
         var identityDiagnostics = new List<string>();
         TryReadConnectionType(connection, out var connectionType, out var typeDiagnostic);
@@ -151,7 +158,8 @@ public static class CommunicationConnectionReader
                 connectionType,
                 "LocalConnectionName",
                 out localConnectionName,
-                out var nameDiagnostic);
+                out var nameDiagnostic
+            );
             AddDiagnostic(identityDiagnostics, nameDiagnostic);
 
             if (ConnectionModeledAttributeCatalog.RequiresLocalConnectionId(connectionType))
@@ -161,7 +169,8 @@ public static class CommunicationConnectionReader
                     connectionType,
                     "LocalConnectionId",
                     out localConnectionId,
-                    out var idDiagnostic);
+                    out var idDiagnostic
+                );
                 AddDiagnostic(identityDiagnostics, idDiagnostic);
             }
         }
@@ -169,7 +178,8 @@ public static class CommunicationConnectionReader
         var partnerName = ReadOptionalString(
             () => connection.PartnerTarget?.Name,
             "connection partner target name",
-            messages);
+            messages
+        );
         var isValid = ReadIsValid(connection, messages);
         var summary = CommunicationConnectionSelectorFactory.Create(
             deviceName,
@@ -180,13 +190,14 @@ public static class CommunicationConnectionReader
             localConnectionId,
             partnerName,
             isValid,
-            identityDiagnostics);
+            identityDiagnostics
+        );
 
         return new CommunicationConnectionReadResult(connectionIndex, summary);
     }
 
-    private static bool ReadIsValid(Connection connection, List<string>? messages)
-        => ReadOptionalBool(() => connection.IsValid, "connection validity", messages) ?? false;
+    private static bool ReadIsValid(Connection connection, List<string>? messages) =>
+        ReadOptionalBool(() => connection.IsValid, "connection validity", messages) ?? false;
 
     private static void AddDiagnostic(List<string> diagnostics, string? diagnostic)
     {
@@ -207,7 +218,10 @@ public static class CommunicationConnectionReader
 
 public sealed class CommunicationConnectionReadResult
 {
-    public CommunicationConnectionReadResult(int connectionIndex, CommunicationConnectionInfo summary)
+    public CommunicationConnectionReadResult(
+        int connectionIndex,
+        CommunicationConnectionInfo summary
+    )
     {
         ConnectionIndex = connectionIndex;
         Summary = summary;

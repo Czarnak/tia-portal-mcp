@@ -4,7 +4,8 @@ namespace TiaMcpServer.Diagnostics.Checks;
 
 public sealed class DotNetFrameworkCheck : IDiagnosticCheck
 {
-    private const string NetFrameworkFullKey = @"SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full";
+    private const string NetFrameworkFullKey =
+        @"SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full";
     private const string ReleaseValueName = "Release";
     private const int NetFramework48Release = 528040;
 
@@ -35,14 +36,16 @@ public sealed class DotNetFrameworkCheck : IDiagnosticCheck
                 DiagnosticStatus.Failed,
                 "Not running on Windows; .NET Framework 4.8 cannot be detected.",
                 "Run on Windows and install .NET Framework 4.8 Developer Pack or Runtime.",
-                evidence);
+                evidence
+            );
         }
 
         var release = _registry.GetIntValue(
             RegistryHive.LocalMachine,
             RegistryView.Registry64,
             NetFrameworkFullKey,
-            ReleaseValueName);
+            ReleaseValueName
+        );
 
         if (release is null)
         {
@@ -50,7 +53,8 @@ public sealed class DotNetFrameworkCheck : IDiagnosticCheck
                 RegistryHive.LocalMachine,
                 RegistryView.Registry32,
                 NetFrameworkFullKey,
-                ReleaseValueName);
+                ReleaseValueName
+            );
             if (release is not null)
             {
                 evidence["registryView"] = "Registry32";
@@ -70,7 +74,8 @@ public sealed class DotNetFrameworkCheck : IDiagnosticCheck
                 DiagnosticStatus.Failed,
                 ".NET Framework 4.8 was not detected.",
                 "Install .NET Framework 4.8 Runtime (or Developer Pack for source builds): https://dotnet.microsoft.com/download/dotnet-framework/net48",
-                evidence);
+                evidence
+            );
         }
 
         evidence["release"] = release.Value.ToString();
@@ -85,7 +90,8 @@ public sealed class DotNetFrameworkCheck : IDiagnosticCheck
                 DiagnosticStatus.Failed,
                 $".NET Framework {version} detected (release {release.Value}); 4.8 or newer is required.",
                 "Install .NET Framework 4.8 Runtime (or Developer Pack for source builds): https://dotnet.microsoft.com/download/dotnet-framework/net48",
-                evidence);
+                evidence
+            );
         }
 
         return new DiagnosticCheckResult(
@@ -94,7 +100,8 @@ public sealed class DotNetFrameworkCheck : IDiagnosticCheck
             DiagnosticStatus.Passed,
             $".NET Framework {version} detected (release {release.Value}).",
             null,
-            evidence);
+            evidence
+        );
     }
 
     private static string InterpretRelease(int release)
@@ -112,7 +119,7 @@ public sealed class DotNetFrameworkCheck : IDiagnosticCheck
             >= 379893 => "4.5.2",
             >= 378675 => "4.5.1",
             >= 378389 => "4.5",
-            _ => $"4.x (release {release})"
+            _ => $"4.x (release {release})",
         };
     }
 }

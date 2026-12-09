@@ -15,7 +15,8 @@ public static class HardwarePageEvidence
         string? deviceName,
         string? plcName,
         bool? includeIoDetails,
-        bool? includeTagMatches)
+        bool? includeTagMatches
+    )
     {
         var canonical = new List<byte>();
         AppendLengthFramedUtf8(canonical, NormalizeOrdinalIgnoreCase(deviceName));
@@ -26,11 +27,13 @@ public static class HardwarePageEvidence
     }
 
     /// <summary>Creates deterministic snapshot evidence from a fixed canonical representation.</summary>
-    public static string CreateSnapshotHash(string canonicalSnapshot)
-        => ComputeSha256(canonicalSnapshot ?? throw new ArgumentNullException(nameof(canonicalSnapshot)));
+    public static string CreateSnapshotHash(string canonicalSnapshot) =>
+        ComputeSha256(
+            canonicalSnapshot ?? throw new ArgumentNullException(nameof(canonicalSnapshot))
+        );
 
-    private static string NormalizeOrdinalIgnoreCase(string? value)
-        => value?.ToUpperInvariant() ?? string.Empty;
+    private static string NormalizeOrdinalIgnoreCase(string? value) =>
+        value?.ToUpperInvariant() ?? string.Empty;
 
     private static void AppendLengthFramedUtf8(List<byte> destination, string value)
     {
@@ -43,8 +46,8 @@ public static class HardwarePageEvidence
         destination.AddRange(bytes);
     }
 
-    private static string ComputeSha256(string value)
-        => ComputeSha256(Encoding.UTF8.GetBytes(value));
+    private static string ComputeSha256(string value) =>
+        ComputeSha256(Encoding.UTF8.GetBytes(value));
 
     private static string ComputeSha256(byte[] bytes)
     {
@@ -53,7 +56,9 @@ public static class HardwarePageEvidence
         var builder = new StringBuilder(hash.Length * 2);
         foreach (var valueByte in hash)
         {
-            builder.Append(valueByte.ToString("x2", System.Globalization.CultureInfo.InvariantCulture));
+            builder.Append(
+                valueByte.ToString("x2", System.Globalization.CultureInfo.InvariantCulture)
+            );
         }
 
         return builder.ToString();

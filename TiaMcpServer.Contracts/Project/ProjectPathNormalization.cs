@@ -1,4 +1,5 @@
 using TiaMcpServer.Contracts.Paths;
+
 namespace TiaMcpServer.Contracts.Project;
 
 /// <summary>

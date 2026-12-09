@@ -17,7 +17,12 @@ namespace TiaMcpServer.OpennessWorker.Openness.Hmi;
 public static class HmiValidationReader
 {
     public static HmiValidationInfo Validate(
-        HmiSoftware software, string category, string? name, HmiPaging paging, object project)
+        HmiSoftware software,
+        string category,
+        string? name,
+        HmiPaging paging,
+        object project
+    )
     {
         List<(object Item, string Name)> Scan()
         {
@@ -30,12 +35,15 @@ public static class HmiValidationReader
             var scanned = Objects(software, category);
             if (name is not null)
             {
-                scanned = scanned.Where(o => string.Equals(o.Name, name, StringComparison.OrdinalIgnoreCase)).ToList();
+                scanned = scanned
+                    .Where(o => string.Equals(o.Name, name, StringComparison.OrdinalIgnoreCase))
+                    .ToList();
                 if (scanned.Count == 0)
                 {
                     throw new WorkerOperationException(
                         WorkerFailureCategories.TargetNotFound,
-                        $"No '{category}' object named '{name}' was found. Use the list operations to see the objects.");
+                        $"No '{category}' object named '{name}' was found. Use the list operations to see the objects."
+                    );
                 }
             }
 
@@ -43,7 +51,12 @@ public static class HmiValidationReader
         }
 
         var (items, page) = HmiPager.Page(
-            Scan, o => category == "all" ? KindOf(o.Item) + "\0" + o.Name : o.Name, paging, project, software);
+            Scan,
+            o => category == "all" ? KindOf(o.Item) + "\0" + o.Name : o.Name,
+            paging,
+            project,
+            software
+        );
         var info = new HmiValidationInfo { Page = page, Scanned = items.Count };
         var log = new HmiReadLog();
         var notValidatable = new SortedSet<string>(StringComparer.Ordinal);
@@ -73,7 +86,14 @@ public static class HmiValidationReader
             }
             else
             {
-                info.Findings.Add(new HmiValidationFindingInfo { ObjectKind = kind, Name = itemName, Results = results });
+                info.Findings.Add(
+                    new HmiValidationFindingInfo
+                    {
+                        ObjectKind = kind,
+                        Name = itemName,
+                        Results = results,
+                    }
+                );
             }
         }
 
@@ -87,7 +107,12 @@ public static class HmiValidationReader
     /// The results with an error or a warning; null when the object could not be fully validated (a recoverable
     /// failure, or a null result), so it is never reported clean.
     /// </summary>
-    private static List<HmiValidationResultInfo>? Validate(IValidator validator, string kind, string name, HmiReadLog log)
+    private static List<HmiValidationResultInfo>? Validate(
+        IValidator validator,
+        string kind,
+        string name,
+        HmiReadLog log
+    )
     {
         var what = $"Validation of {kind} '{name}'";
         var results = new List<HmiValidationResultInfo>();
@@ -112,12 +137,17 @@ public static class HmiValidationReader
 
                 if (errors.Count > 0 || warnings.Count > 0)
                 {
-                    results.Add(new HmiValidationResultInfo
-                    {
-                        PropertyName = log.Try(() => result!.PropertyName, $"The property name of a result of {what}"),
-                        Errors = errors,
-                        Warnings = warnings,
-                    });
+                    results.Add(
+                        new HmiValidationResultInfo
+                        {
+                            PropertyName = log.Try(
+                                () => result!.PropertyName,
+                                $"The property name of a result of {what}"
+                            ),
+                            Errors = errors,
+                            Warnings = warnings,
+                        }
+                    );
                 }
             }
         }
@@ -132,14 +162,25 @@ public static class HmiValidationReader
 
     private static string KindOf(object item) => item.GetType().Name;
 
-    private static readonly HashSet<string> NameScoped = new(StringComparer.Ordinal) { "memberTags", "loggingTags", "screenItems" };
+    private static readonly HashSet<string> NameScoped = new(StringComparer.Ordinal)
+    {
+        "memberTags",
+        "loggingTags",
+        "screenItems",
+    };
 
-    private static List<(object Item, string Name)> ScopedObjects(HmiSoftware software, string category, string? name)
+    private static List<(object Item, string Name)> ScopedObjects(
+        HmiSoftware software,
+        string category,
+        string? name
+    )
     {
         if (name is null)
         {
             throw new WorkerOperationException(
-                WorkerFailureCategories.ValidationError, $"Category '{category}' requires a name.");
+                WorkerFailureCategories.ValidationError,
+                $"Category '{category}' requires a name."
+            );
         }
 
         if (category == "screenItems")
@@ -149,25 +190,39 @@ public static class HmiValidationReader
 
         var tag = HmiTagLookup.FindUnique(software, name);
         var tagName = HmiReadLog.Guard(() => tag.Name, "A tag name");
-        return (category == "memberTags" ? HmiTagReader.MemberObjects(tag, tagName) : HmiTagReader.LoggingTagObjects(tag, tagName)).ToList();
+        return (
+            category == "memberTags"
+                ? HmiTagReader.MemberObjects(tag, tagName)
+                : HmiTagReader.LoggingTagObjects(tag, tagName)
+        ).ToList();
     }
 
-    private static List<(object Item, string Name)> Objects(HmiSoftware software, string category) => category switch
-    {
-        "tags" => HmiTagReader.NamedTags(software),
-        "alarms" => HmiAlarmReader.NamedAlarms(software),
-        "screens" => HmiScreenReader.NamedScreens(software),
-        "connections" => HmiConnectionReader.NamedConnections(software),
-        "logs" => HmiLogReader.NamedLogs(software),
-        "alarmClasses" => HmiAlarmReader.NamedAlarmClasses(software),
-        "all" => new[]
+    private static List<(object Item, string Name)> Objects(
+        HmiSoftware software,
+        string category
+    ) =>
+        category switch
+        {
+            "tags" => HmiTagReader.NamedTags(software),
+            "alarms" => HmiAlarmReader.NamedAlarms(software),
+            "screens" => HmiScreenReader.NamedScreens(software),
+            "connections" => HmiConnectionReader.NamedConnections(software),
+            "logs" => HmiLogReader.NamedLogs(software),
+            "alarmClasses" => HmiAlarmReader.NamedAlarmClasses(software),
+            "all" => new[]
             {
                 HmiTagReader.NamedTags(software),
-                HmiAlarmReader.NamedAlarms(software), HmiAlarmReader.NamedAlarmClasses(software),
-                HmiConnectionReader.NamedConnections(software), HmiLogReader.NamedLogs(software),
+                HmiAlarmReader.NamedAlarms(software),
+                HmiAlarmReader.NamedAlarmClasses(software),
+                HmiConnectionReader.NamedConnections(software),
+                HmiLogReader.NamedLogs(software),
                 HmiScreenReader.NamedScreens(software),
-            }.SelectMany(l => l).ToList(),
-        _ => throw new WorkerOperationException(
-            WorkerFailureCategories.ValidationError, $"'{category}' is not a validate category."),
-    };
+            }
+                .SelectMany(l => l)
+                .ToList(),
+            _ => throw new WorkerOperationException(
+                WorkerFailureCategories.ValidationError,
+                $"'{category}' is not a validate category."
+            ),
+        };
 }

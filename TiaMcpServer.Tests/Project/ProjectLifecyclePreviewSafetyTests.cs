@@ -1,6 +1,6 @@
-using TiaMcpServer.Contracts.Paths;
 using System.Text.Json;
 using ModelContextProtocol.Protocol;
+using TiaMcpServer.Contracts.Paths;
 using TiaMcpServer.Contracts.Project;
 using TiaMcpServer.Contracts.Safety;
 using TiaMcpServer.Contracts.Worker;
@@ -23,7 +23,9 @@ public sealed class ProjectLifecyclePreviewSafetyTests
     private sealed class Fixture : IDisposable
     {
         internal readonly TempAuditDirectory Audit = new();
-        internal readonly string Root = Directory.CreateTempSubdirectory("lifecycle-caller-").FullName;
+        internal readonly string Root = Directory
+            .CreateTempSubdirectory("lifecycle-caller-")
+            .FullName;
         internal string Source { get; private set; } = string.Empty;
         internal readonly ProjectSessionBinding Binding;
         internal readonly OpennessWorkerClient Client;
@@ -35,7 +37,11 @@ public sealed class ProjectLifecyclePreviewSafetyTests
             if (configured is not null)
                 _uiOpen = new FakeWorkerUiOpenProject(configured);
             Binding = new ProjectSessionBinding(configured);
-            Client = FakeWorkerClients.Create(McpAccessMode.Full, binding: Binding, workerPath: worker);
+            Client = FakeWorkerClients.Create(
+                McpAccessMode.Full,
+                binding: Binding,
+                workerPath: worker
+            );
             Execution = LifecycleTestCalls.Execution(Client, Audit);
         }
 
@@ -49,26 +55,38 @@ public sealed class ProjectLifecyclePreviewSafetyTests
 
         internal string Physical(string path)
         {
-            if (string.IsNullOrWhiteSpace(path)) return path;
-            var relative = WindowsPath.IsPathFullyQualified(path) ? path.Substring(WindowsPath.GetPathRoot(path)!.Length)
+            if (string.IsNullOrWhiteSpace(path))
+                return path;
+            var relative = WindowsPath.IsPathFullyQualified(path)
+                ? path.Substring(WindowsPath.GetPathRoot(path)!.Length)
                 : Path.Combine("FakeWorker", path + ".ap21");
             var result = WindowsPath.Combine(Root, relative);
             Directory.CreateDirectory(Path.GetDirectoryName(result)!);
-            if (!File.Exists(result)) File.WriteAllText(result, "scripted fixture");
+            if (!File.Exists(result))
+                File.WriteAllText(result, "scripted fixture");
             return result;
         }
 
-        internal Task<CallToolResult> Open(string destination = DestinationPath,
-            bool forceRebind = true, bool dryRun = true)
-            => ProjectWriteTools.OpenProject(Client, Execution, Physical(destination),
-                forceRebind: forceRebind, dryRun: dryRun);
+        internal Task<CallToolResult> Open(
+            string destination = DestinationPath,
+            bool forceRebind = true,
+            bool dryRun = true
+        ) =>
+            ProjectWriteTools.OpenProject(
+                Client,
+                Execution,
+                Physical(destination),
+                forceRebind: forceRebind,
+                dryRun: dryRun
+            );
 
         public void Dispose()
         {
             Client.Dispose();
             _uiOpen?.Dispose();
             Audit.Dispose();
-            if (Directory.Exists(Root)) Directory.Delete(Root, recursive: true);
+            if (Directory.Exists(Root))
+                Directory.Delete(Root, recursive: true);
         }
     }
 
@@ -83,34 +101,73 @@ public sealed class ProjectLifecyclePreviewSafetyTests
         {
             var calls = new[]
             {
-                await ProjectWriteTools.SaveProject(fixture.Client, fixture.Execution, dryRun: true),
-                await ProjectWriteTools.SaveProjectAs(fixture.Client, fixture.Execution,
-                    fixture.Root, "Copy", dryRun: true),
-                await ProjectWriteTools.ArchiveProject(fixture.Client, fixture.Execution,
-                    directory, "Backup", dryRun: true),
-                await ProjectWriteTools.CloseProject(fixture.Client, fixture.Execution, dryRun: true)
+                await ProjectWriteTools.SaveProject(
+                    fixture.Client,
+                    fixture.Execution,
+                    dryRun: true
+                ),
+                await ProjectWriteTools.SaveProjectAs(
+                    fixture.Client,
+                    fixture.Execution,
+                    fixture.Root,
+                    "Copy",
+                    dryRun: true
+                ),
+                await ProjectWriteTools.ArchiveProject(
+                    fixture.Client,
+                    fixture.Execution,
+                    directory,
+                    "Backup",
+                    dryRun: true
+                ),
+                await ProjectWriteTools.CloseProject(
+                    fixture.Client,
+                    fixture.Execution,
+                    dryRun: true
+                ),
             };
             foreach (var call in calls)
             {
                 var document = CanonicalToolDocument.Read(call);
                 LifecycleTestCalls.Phase(document, "preview");
-                Assert.Equal(source, document.GetProperty("effects").GetProperty("sourceProjectPath").GetString());
+                Assert.Equal(
+                    source,
+                    document.GetProperty("effects").GetProperty("sourceProjectPath").GetString()
+                );
             }
-            Assert.True(CanonicalToolDocument.Read(calls[2]).GetProperty("effects").GetProperty("savesSource").GetBoolean());
-            Assert.True(CanonicalToolDocument.Read(calls[3]).GetProperty("effects").GetProperty("savesSource").GetBoolean());
+            Assert.True(
+                CanonicalToolDocument
+                    .Read(calls[2])
+                    .GetProperty("effects")
+                    .GetProperty("savesSource")
+                    .GetBoolean()
+            );
+            Assert.True(
+                CanonicalToolDocument
+                    .Read(calls[3])
+                    .GetProperty("effects")
+                    .GetProperty("savesSource")
+                    .GetBoolean()
+            );
             Assert.Equal(4, LifecycleTestCalls.AuditCount(fixture.Audit));
 
             var applied = await ProjectWriteTools.SaveProject(fixture.Client, fixture.Execution);
             LifecycleTestCalls.Succeeded(CanonicalToolDocument.Read(applied));
         }
-        finally { if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true); }
+        finally
+        {
+            if (Directory.Exists(directory))
+                Directory.Delete(directory, recursive: true);
+        }
     }
 
     [Theory]
     [InlineData(DestinationPath, true)]
     [InlineData(@"C:\Lifecycle\B-ui-owned.ap21", false)]
     public async Task OpenProject_ForceRebindDryRun_ReportsSourceDestinationAndOwnership(
-        string destination, bool willCloseSource)
+        string destination,
+        bool willCloseSource
+    )
     {
         using var fixture = new Fixture();
         await fixture.Bind();
@@ -120,11 +177,19 @@ public sealed class ProjectLifecyclePreviewSafetyTests
         var effects = document.GetProperty("effects");
         LifecycleTestCalls.Phase(document, "preview");
         Assert.Equal(fixture.Source, effects.GetProperty("sourceProjectPath").GetString());
-        Assert.Equal(fixture.Physical(destination), effects.GetProperty("destinationProjectPath").GetString());
+        Assert.Equal(
+            fixture.Physical(destination),
+            effects.GetProperty("destinationProjectPath").GetString()
+        );
         Assert.Equal(willCloseSource, effects.GetProperty("willCloseSource").GetBoolean());
         Assert.Equal(willCloseSource, effects.GetProperty("sourceOpenedByWorker").GetBoolean());
-        Assert.Equal(willCloseSource, document.GetProperty("guards").EnumerateArray()
-            .Any(guard => guard.GetProperty("id").GetString() == "closes_source_project"));
+        Assert.Equal(
+            willCloseSource,
+            document
+                .GetProperty("guards")
+                .EnumerateArray()
+                .Any(guard => guard.GetProperty("id").GetString() == "closes_source_project")
+        );
         await AssertNoOpenProjectCallsAsync(fixture.Client, fixture.Source);
         Assert.Equal(1, LifecycleTestCalls.AuditCount(fixture.Audit));
     }
@@ -138,23 +203,47 @@ public sealed class ProjectLifecyclePreviewSafetyTests
         var directory = Directory.CreateTempSubdirectory("tia-archive-test-").FullName;
         try
         {
-            var archive = await ProjectWriteTools.ArchiveProject(fixture.Client, fixture.Execution,
-                directory, "Backup", saveBeforeArchive: false, dryRun: true);
-            var close = await ProjectWriteTools.CloseProject(fixture.Client, fixture.Execution,
-                saveBeforeClose: false, dryRun: true);
+            var archive = await ProjectWriteTools.ArchiveProject(
+                fixture.Client,
+                fixture.Execution,
+                directory,
+                "Backup",
+                saveBeforeArchive: false,
+                dryRun: true
+            );
+            var close = await ProjectWriteTools.CloseProject(
+                fixture.Client,
+                fixture.Execution,
+                saveBeforeClose: false,
+                dryRun: true
+            );
             foreach (var call in new[] { archive, close })
             {
                 var document = CanonicalToolDocument.Read(call);
                 LifecycleTestCalls.Phase(document, "preview");
-                Assert.Equal(fixture.Binding.CaptureSnapshot().ProjectPath,
-                    document.GetProperty("effects").GetProperty("sourceProjectPath").GetString());
-                Assert.False(document.GetProperty("effects").GetProperty("savesSource").GetBoolean());
+                Assert.Equal(
+                    fixture.Binding.CaptureSnapshot().ProjectPath,
+                    document.GetProperty("effects").GetProperty("sourceProjectPath").GetString()
+                );
+                Assert.False(
+                    document.GetProperty("effects").GetProperty("savesSource").GetBoolean()
+                );
                 Assert.False(document.TryGetProperty("requestedInputHash", out _));
             }
-            Assert.Equal(JsonValueKind.Object,
-                CanonicalToolDocument.Read(archive).GetProperty("effects").GetProperty("sourceStatus").ValueKind);
+            Assert.Equal(
+                JsonValueKind.Object,
+                CanonicalToolDocument
+                    .Read(archive)
+                    .GetProperty("effects")
+                    .GetProperty("sourceStatus")
+                    .ValueKind
+            );
         }
-        finally { if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true); }
+        finally
+        {
+            if (Directory.Exists(directory))
+                Directory.Delete(directory, recursive: true);
+        }
     }
 
     [Fact]
@@ -164,7 +253,10 @@ public sealed class ProjectLifecyclePreviewSafetyTests
         await fixture.Bind();
         var before = fixture.Binding.CaptureSnapshot();
 
-        LifecycleTestCalls.Rejected(await fixture.Open(forceRebind: false), WorkerFailureCategories.BindingConflict);
+        LifecycleTestCalls.Rejected(
+            await fixture.Open(forceRebind: false),
+            WorkerFailureCategories.BindingConflict
+        );
 
         Assert.True(before.SameBinding(fixture.Binding.CaptureSnapshot()));
         await AssertNoOpenProjectCallsAsync(fixture.Client, fixture.Source);
@@ -180,17 +272,30 @@ public sealed class ProjectLifecyclePreviewSafetyTests
         var directory = Directory.CreateTempSubdirectory("tia-archive-test-").FullName;
         try
         {
-            var preview = await ProjectWriteTools.ArchiveProject(fixture.Client, fixture.Execution,
-                directory, "Backup", dryRun: true);
+            var preview = await ProjectWriteTools.ArchiveProject(
+                fixture.Client,
+                fixture.Execution,
+                directory,
+                "Backup",
+                dryRun: true
+            );
             LifecycleTestCalls.Phase(CanonicalToolDocument.Read(preview), "preview");
             Directory.Delete(directory);
-            var result = await ProjectWriteTools.ArchiveProject(fixture.Client, fixture.Execution,
-                directory, "Backup");
+            var result = await ProjectWriteTools.ArchiveProject(
+                fixture.Client,
+                fixture.Execution,
+                directory,
+                "Backup"
+            );
             LifecycleTestCalls.Rejected(result, WorkerFailureCategories.ValidationError);
             Assert.False(Directory.Exists(directory));
             Assert.Equal(2, LifecycleTestCalls.AuditCount(fixture.Audit));
         }
-        finally { if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true); }
+        finally
+        {
+            if (Directory.Exists(directory))
+                Directory.Delete(directory, recursive: true);
+        }
     }
 
     [Fact]
@@ -198,10 +303,18 @@ public sealed class ProjectLifecyclePreviewSafetyTests
     {
         using var fixture = new Fixture();
         await fixture.Bind("lifecycle-probe-only");
-        var directory = Path.Combine(Path.GetTempPath(), "tia-archive-missing-" + Guid.NewGuid().ToString("N"));
+        var directory = Path.Combine(
+            Path.GetTempPath(),
+            "tia-archive-missing-" + Guid.NewGuid().ToString("N")
+        );
 
-        var result = await ProjectWriteTools.ArchiveProject(fixture.Client, fixture.Execution,
-            directory, "Backup", dryRun: true);
+        var result = await ProjectWriteTools.ArchiveProject(
+            fixture.Client,
+            fixture.Execution,
+            directory,
+            "Backup",
+            dryRun: true
+        );
         LifecycleTestCalls.Rejected(result, WorkerFailureCategories.ValidationError);
         Assert.False(Directory.Exists(directory));
     }
@@ -214,19 +327,19 @@ public sealed class ProjectLifecyclePreviewSafetyTests
             WorkerSessionId = "worker-A",
             SessionGeneration = 7,
             PortalProcessId = 4242,
-            ProjectPath = SourcePath
+            ProjectPath = SourcePath,
         };
         var request = new WorkerRequest
         {
             Method = "probe_open_project_rebind",
             ProjectPath = SourcePath,
             RebindDestinationProjectPath = DestinationPath,
-            ExpectedSessionIdentity = expectedIdentity
+            ExpectedSessionIdentity = expectedIdentity,
         };
 
-        using var json = JsonDocument.Parse(JsonSerializer.Serialize(
-            request,
-            new JsonSerializerOptions(JsonSerializerDefaults.Web)));
+        using var json = JsonDocument.Parse(
+            JsonSerializer.Serialize(request, new JsonSerializerOptions(JsonSerializerDefaults.Web))
+        );
         var root = json.RootElement;
         var identity = root.GetProperty("expectedSessionIdentity");
 
@@ -246,7 +359,9 @@ public sealed class ProjectLifecyclePreviewSafetyTests
         using var client = FakeWorkerClients.Create(McpAccessMode.Full, binding: binding);
         await FakeWorkerBinding.BindVerifiedAsync(client, binding, SourcePath);
         var bindingBefore = binding.CaptureSnapshot();
-        var expectedIdentity = Assert.IsType<WorkerSessionIdentity>(bindingBefore.ToWorkerIdentity());
+        var expectedIdentity = Assert.IsType<WorkerSessionIdentity>(
+            bindingBefore.ToWorkerIdentity()
+        );
 
         // The FakeWorker's lifecycle-rebind-probe scenario checks the method, source path,
         // destination field, and expected identity before returning this typed snapshot.
@@ -255,7 +370,8 @@ public sealed class ProjectLifecyclePreviewSafetyTests
         Assert.True(result.Success, result.Error);
         var state = JsonSerializer.Deserialize<ProjectRebindStateInfo>(
             result.Payload,
-            new JsonSerializerOptions(JsonSerializerDefaults.Web));
+            new JsonSerializerOptions(JsonSerializerDefaults.Web)
+        );
         Assert.NotNull(state);
         Assert.Equal(SourcePath, state.SourceProjectPath);
         Assert.Equal(DestinationPath, state.DestinationProjectPath);
@@ -275,7 +391,9 @@ public sealed class ProjectLifecyclePreviewSafetyTests
     [InlineData("lifecycle-rebind-probe-null-modified")]
     [InlineData("lifecycle-rebind-probe-wrong-destination")]
     [InlineData("lifecycle-rebind-probe-wrong-disposition")]
-    public async Task RebindProbe_InvalidSnapshot_IsProtocolErrorWithoutEchoingPayload(string scenario)
+    public async Task RebindProbe_InvalidSnapshot_IsProtocolErrorWithoutEchoingPayload(
+        string scenario
+    )
     {
         var sourcePath = $@"C:\FakeWorker\{scenario}.ap21";
         var binding = new ProjectSessionBinding(null);
@@ -312,8 +430,12 @@ public sealed class ProjectLifecyclePreviewSafetyTests
         await fixture.Bind();
         var before = requests.Methods().Length;
 
-        var result = await ProjectWriteTools.OpenProject(fixture.Client, fixture.Execution,
-            fixture.Physical(@"C:\Lifecycle\B-modified.ap21"), forceRebind: true);
+        var result = await ProjectWriteTools.OpenProject(
+            fixture.Client,
+            fixture.Execution,
+            fixture.Physical(@"C:\Lifecycle\B-modified.ap21"),
+            forceRebind: true
+        );
 
         LifecycleTestCalls.Rejected(result, WorkerFailureCategories.GuardBlocked);
         var document = CanonicalToolDocument.Read(result);
@@ -335,8 +457,10 @@ public sealed class ProjectLifecyclePreviewSafetyTests
         var result = await fixture.Open(destination, dryRun: false);
 
         LifecycleTestCalls.Rejected(result, "guard_blocked");
-        Assert.Contains(CanonicalToolDocument.Read(result).GetProperty("guards").EnumerateArray(),
-            guard => guard.GetProperty("id").GetString() == "discards_unsaved_source_changes");
+        Assert.Contains(
+            CanonicalToolDocument.Read(result).GetProperty("guards").EnumerateArray(),
+            guard => guard.GetProperty("id").GetString() == "discards_unsaved_source_changes"
+        );
         Assert.Equal(fixture.Source, fixture.Binding.CaptureSnapshot().ProjectPath);
         await AssertNoOpenProjectCallsAsync(fixture.Client, fixture.Source);
     }
@@ -355,8 +479,10 @@ public sealed class ProjectLifecyclePreviewSafetyTests
         LifecycleTestCalls.Succeeded(document);
         Assert.Equal(JsonValueKind.Null, document.GetProperty("effects").ValueKind);
         Assert.Empty(document.GetProperty("guards").EnumerateArray());
-        Assert.Equal(new[] { "probe_open_project_rebind", "open_project", "get_basic_project_status" },
-            requests.Methods().Skip(before));
+        Assert.Equal(
+            new[] { "probe_open_project_rebind", "open_project", "get_basic_project_status" },
+            requests.Methods().Skip(before)
+        );
         Assert.Equal(fixture.Physical(destination), fixture.Binding.CaptureSnapshot().ProjectPath);
     }
 
@@ -373,8 +499,17 @@ public sealed class ProjectLifecyclePreviewSafetyTests
         var document = CanonicalToolDocument.Read(result);
         LifecycleTestCalls.Succeeded(document);
         Assert.Equal(JsonValueKind.Null, document.GetProperty("effects").ValueKind);
-        Assert.True(document.GetProperty("verification").GetProperty("value").GetProperty("isModified").GetBoolean());
-        Assert.Equal(new[] { "open_project", "get_basic_project_status" }, requests.Methods().Skip(before));
+        Assert.True(
+            document
+                .GetProperty("verification")
+                .GetProperty("value")
+                .GetProperty("isModified")
+                .GetBoolean()
+        );
+        Assert.Equal(
+            new[] { "open_project", "get_basic_project_status" },
+            requests.Methods().Skip(before)
+        );
         Assert.Equal(fixture.Source, fixture.Binding.CaptureSnapshot().ProjectPath);
     }
 
@@ -397,7 +532,10 @@ public sealed class ProjectLifecyclePreviewSafetyTests
 
         LifecycleTestCalls.Rejected(await fixture.Open(), WorkerFailureCategories.ValidationError);
 
-        Assert.Equal(ProjectBindingSnapshot.ConfiguredUnverifiedState, fixture.Binding.CaptureSnapshot().State);
+        Assert.Equal(
+            ProjectBindingSnapshot.ConfiguredUnverifiedState,
+            fixture.Binding.CaptureSnapshot().State
+        );
     }
 
     [Fact]
@@ -409,7 +547,10 @@ public sealed class ProjectLifecyclePreviewSafetyTests
         var effects = CanonicalToolDocument.Read(result).GetProperty("effects");
 
         Assert.Equal(JsonValueKind.Null, effects.GetProperty("sourceProjectPath").ValueKind);
-        Assert.Equal(fixture.Physical(@"C:\open\Line.ap21"), effects.GetProperty("destinationProjectPath").GetString());
+        Assert.Equal(
+            fixture.Physical(@"C:\open\Line.ap21"),
+            effects.GetProperty("destinationProjectPath").GetString()
+        );
         Assert.True(before.SameBinding(fixture.Binding.CaptureSnapshot()));
     }
 
@@ -440,8 +581,10 @@ public sealed class ProjectLifecyclePreviewSafetyTests
         await fixture.Bind();
         fixture.Binding.Invalidate("Simulated stale binding");
 
-        LifecycleTestCalls.Rejected(await fixture.Open(@"C:\Lifecycle\B-modified.ap21", dryRun: false),
-            "guard_blocked");
+        LifecycleTestCalls.Rejected(
+            await fixture.Open(@"C:\Lifecycle\B-modified.ap21", dryRun: false),
+            "guard_blocked"
+        );
 
         Assert.True(fixture.Binding.IsVerified);
         Assert.Equal(fixture.Source, fixture.Binding.CaptureSnapshot().ProjectPath);
@@ -453,17 +596,27 @@ public sealed class ProjectLifecyclePreviewSafetyTests
     [InlineData(false, true)]
     [InlineData(true, false)]
     [InlineData(true, true)]
-    public async Task OpenProject_BlankPath_RejectsBeforeGrounding(bool invalidated, bool forceRebind)
+    public async Task OpenProject_BlankPath_RejectsBeforeGrounding(
+        bool invalidated,
+        bool forceRebind
+    )
     {
         using var fixture = new Fixture("worker-error-with-category", "worker-must-not-start.exe");
-        if (invalidated) fixture.Binding.Invalidate("Simulated stale binding");
+        if (invalidated)
+            fixture.Binding.Invalidate("Simulated stale binding");
         var before = fixture.Binding.CaptureSnapshot();
 
         var result = await fixture.Open("   ", forceRebind);
         LifecycleTestCalls.Rejected(result, WorkerFailureCategories.ValidationError);
-        Assert.Contains("path",
-            CanonicalToolDocument.Read(result).GetProperty("error").GetProperty("message").GetString(),
-            StringComparison.OrdinalIgnoreCase);
+        Assert.Contains(
+            "path",
+            CanonicalToolDocument
+                .Read(result)
+                .GetProperty("error")
+                .GetProperty("message")
+                .GetString(),
+            StringComparison.OrdinalIgnoreCase
+        );
         Assert.True(before.SameBinding(fixture.Binding.CaptureSnapshot()));
     }
 
@@ -473,7 +626,10 @@ public sealed class ProjectLifecyclePreviewSafetyTests
         using var fixture = new Fixture("worker-error-with-category", "worker-must-not-start.exe");
         var before = fixture.Binding.CaptureSnapshot();
 
-        LifecycleTestCalls.Rejected(await fixture.Open(forceRebind: false), WorkerFailureCategories.BindingConflict);
+        LifecycleTestCalls.Rejected(
+            await fixture.Open(forceRebind: false),
+            WorkerFailureCategories.BindingConflict
+        );
 
         Assert.True(before.SameBinding(fixture.Binding.CaptureSnapshot()));
     }
@@ -488,22 +644,39 @@ public sealed class ProjectLifecyclePreviewSafetyTests
         var result = await fixture.Open();
         LifecycleTestCalls.Rejected(result, WorkerFailureCategories.ValidationError);
 
-        Assert.Equal("invalid value",
-            CanonicalToolDocument.Read(result).GetProperty("error").GetProperty("message").GetString());
-        Assert.Equal(ProjectBindingSnapshot.InvalidatedState, fixture.Binding.CaptureSnapshot().State);
+        Assert.Equal(
+            "invalid value",
+            CanonicalToolDocument
+                .Read(result)
+                .GetProperty("error")
+                .GetProperty("message")
+                .GetString()
+        );
+        Assert.Equal(
+            ProjectBindingSnapshot.InvalidatedState,
+            fixture.Binding.CaptureSnapshot().State
+        );
         Assert.Equal(before.ProjectPath, fixture.Binding.CaptureSnapshot().ProjectPath);
     }
 
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task OpenProject_InvalidatedWithoutRecoveryAuthority_RejectsWithoutGrounding(bool retainSource)
+    public async Task OpenProject_InvalidatedWithoutRecoveryAuthority_RejectsWithoutGrounding(
+        bool retainSource
+    )
     {
-        using var fixture = new Fixture(retainSource ? SourcePath : null, "worker-must-not-start.exe");
+        using var fixture = new Fixture(
+            retainSource ? SourcePath : null,
+            "worker-must-not-start.exe"
+        );
         fixture.Binding.Invalidate("Simulated stale binding");
         var before = fixture.Binding.CaptureSnapshot();
 
-        LifecycleTestCalls.Rejected(await fixture.Open(forceRebind: !retainSource), WorkerFailureCategories.BindingConflict);
+        LifecycleTestCalls.Rejected(
+            await fixture.Open(forceRebind: !retainSource),
+            WorkerFailureCategories.BindingConflict
+        );
 
         Assert.True(before.SameBinding(fixture.Binding.CaptureSnapshot()));
     }
@@ -521,18 +694,27 @@ public sealed class ProjectLifecyclePreviewSafetyTests
         Assert.NotEqual(oldBinding.BindingId, fixture.Binding.CaptureSnapshot().BindingId);
         Assert.True(fixture.Binding.CaptureSnapshot().Revision > oldBinding.Revision);
         var dispatched = false;
-        var stale = await fixture.Client.ExecuteWithPinnedBindingAsync(oldBinding, async () =>
-        {
-            dispatched = true;
-            return await fixture.Client.OpenProjectAsync(fixture.Physical(DestinationPath), forceRebind: true);
-        });
+        var stale = await fixture.Client.ExecuteWithPinnedBindingAsync(
+            oldBinding,
+            async () =>
+            {
+                dispatched = true;
+                return await fixture.Client.OpenProjectAsync(
+                    fixture.Physical(DestinationPath),
+                    forceRebind: true
+                );
+            }
+        );
 
         Assert.False(dispatched);
         Assert.Equal(WorkerFailureCategories.BindingConflict, stale.Failure!.FailureCategory);
         await AssertNoOpenProjectCallsAsync(fixture.Client, fixture.Source);
     }
 
-    private static async Task AssertNoOpenProjectCallsAsync(OpennessWorkerClient client, string sourcePath)
+    private static async Task AssertNoOpenProjectCallsAsync(
+        OpennessWorkerClient client,
+        string sourcePath
+    )
     {
         var status = await client.GetProjectStatusAsync(sourcePath);
         Assert.True(status.Success, status.Error);

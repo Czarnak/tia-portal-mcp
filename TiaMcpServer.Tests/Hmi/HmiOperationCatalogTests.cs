@@ -40,7 +40,10 @@ public class HmiOperationCatalogTests
     [Fact]
     public void SharedReadAndWriteLists_AreDisjoint()
     {
-        Assert.Equal(29, HmiReadMethods.All.Concat(HmiWriteMethods.All).Distinct(StringComparer.Ordinal).Count());
+        Assert.Equal(
+            29,
+            HmiReadMethods.All.Concat(HmiWriteMethods.All).Distinct(StringComparer.Ordinal).Count()
+        );
     }
 
     // Wire field name -> setter. The same names the catalog and the tool schema use.
@@ -66,18 +69,30 @@ public class HmiOperationCatalogTests
     {
         ["list_hmi_devices"] = (new string[0], new string[0]),
         ["list_tag_tables"] = (new string[0], new[] { "hmiName", "groupPath" }),
-        ["list_tags"] = (new string[0], new[] { "hmiName", "tableName", "language", "offset", "limit" }),
+        ["list_tags"] = (
+            new string[0],
+            new[] { "hmiName", "tableName", "language", "offset", "limit" }
+        ),
         ["get_tag"] = (new[] { "tagName" }, new[] { "hmiName", "language" }),
         ["list_system_tags"] = (new string[0], new[] { "hmiName", "offset", "limit" }),
         ["list_connections"] = (new string[0], new[] { "hmiName" }),
-        ["list_alarms"] = (new string[0], new[] { "hmiName", "alarmKind", "language", "offset", "limit" }),
+        ["list_alarms"] = (
+            new string[0],
+            new[] { "hmiName", "alarmKind", "language", "offset", "limit" }
+        ),
         ["get_alarm"] = (new[] { "alarmName", "alarmKind" }, new[] { "hmiName", "language" }),
         ["list_alarm_classes"] = (new string[0], new[] { "hmiName" }),
         ["list_logs"] = (new string[0], new[] { "hmiName" }),
-        ["list_logging_tags"] = (new string[0], new[] { "hmiName", "dataLogName", "tagName", "offset", "limit" }),
+        ["list_logging_tags"] = (
+            new string[0],
+            new[] { "hmiName", "dataLogName", "tagName", "offset", "limit" }
+        ),
         ["list_screens"] = (new string[0], new[] { "hmiName", "groupPath", "language" }),
         ["list_screen_items"] = (new[] { "screenName" }, new[] { "hmiName", "offset", "limit" }),
-        ["list_faceplate_instances"] = (new string[0], new[] { "hmiName", "screenName", "offset", "limit" }),
+        ["list_faceplate_instances"] = (
+            new string[0],
+            new[] { "hmiName", "screenName", "offset", "limit" }
+        ),
         ["get_screen_navigation"] = (new string[0], new[] { "hmiName" }),
         ["get_runtime_settings"] = (new string[0], new[] { "hmiName" }),
         ["list_script_modules"] = (new string[0], new[] { "hmiName" }),
@@ -109,10 +124,11 @@ public class HmiOperationCatalogTests
     }
 
     [Fact]
-    public void CatalogDeclaresExactlyTheTwentySpecOperations()
-        => Assert.Equal(
+    public void CatalogDeclaresExactlyTheTwentySpecOperations() =>
+        Assert.Equal(
             Specs.Keys.OrderBy(k => k, StringComparer.Ordinal),
-            HmiOperationCatalog.OperationNames.OrderBy(k => k, StringComparer.Ordinal));
+            HmiOperationCatalog.OperationNames.OrderBy(k => k, StringComparer.Ordinal)
+        );
 
     [Theory]
     [MemberData(nameof(AllOperations))]
@@ -122,8 +138,13 @@ public class HmiOperationCatalogTests
 
         Assert.True(HmiOperationCatalog.ValidateRead(new[] { Build(operation, required) }).IsValid);
         Assert.True(
-            HmiOperationCatalog.ValidateRead(new[] { Build(operation, required.Concat(optional)) }).IsValid,
-            HmiOperationCatalog.ValidateRead(new[] { Build(operation, required.Concat(optional)) }).Error);
+            HmiOperationCatalog
+                .ValidateRead(new[] { Build(operation, required.Concat(optional)) })
+                .IsValid,
+            HmiOperationCatalog
+                .ValidateRead(new[] { Build(operation, required.Concat(optional)) })
+                .Error
+        );
     }
 
     [Theory]
@@ -133,7 +154,9 @@ public class HmiOperationCatalogTests
         var (required, optional) = Specs[operation];
         foreach (var undeclared in Setters.Keys.Except(required).Except(optional))
         {
-            var result = HmiOperationCatalog.ValidateRead(new[] { Build(operation, required.Append(undeclared)) });
+            var result = HmiOperationCatalog.ValidateRead(
+                new[] { Build(operation, required.Append(undeclared)) }
+            );
 
             Assert.False(result.IsValid, $"{operation} must reject '{undeclared}'.");
             Assert.Contains($"'{undeclared}' is not valid for {operation}", result.Error);
@@ -148,7 +171,8 @@ public class HmiOperationCatalogTests
         foreach (var missing in required)
         {
             var result = HmiOperationCatalog.ValidateRead(
-                new[] { Build(operation, required.Where(f => f != missing)) });
+                new[] { Build(operation, required.Where(f => f != missing)) }
+            );
 
             Assert.False(result.IsValid);
             Assert.Contains(missing, result.Error);
@@ -160,7 +184,9 @@ public class HmiOperationCatalogTests
     [InlineData("list_project_languages")]
     public void HmiNameIsRejectedOnListHmiDevicesAndListProjectLanguages(string operation)
     {
-        var result = HmiOperationCatalog.ValidateRead(new[] { Build(operation, new[] { "hmiName" }) });
+        var result = HmiOperationCatalog.ValidateRead(
+            new[] { Build(operation, new[] { "hmiName" }) }
+        );
 
         Assert.False(result.IsValid);
         Assert.Contains("'hmiName' is not valid", result.Error);
@@ -171,7 +197,9 @@ public class HmiOperationCatalogTests
     [InlineData("list_alarm_classes")]
     public void LanguageIsRejectedOnOperationsWithoutTexts(string operation)
     {
-        var result = HmiOperationCatalog.ValidateRead(new[] { Build(operation, new[] { "language" }) });
+        var result = HmiOperationCatalog.ValidateRead(
+            new[] { Build(operation, new[] { "language" }) }
+        );
 
         Assert.False(result.IsValid);
         Assert.Contains($"'language' is not valid for {operation}", result.Error);
@@ -314,8 +342,13 @@ public class HmiOperationCatalogTests
     [Fact]
     public void MoreThan50OrDuplicateIdsRejected()
     {
-        var tooMany = Enumerable.Range(0, 51)
-            .Select(i => new HmiOperationRequest { OperationId = $"id{i}", Operation = "list_hmi_devices" })
+        var tooMany = Enumerable
+            .Range(0, 51)
+            .Select(i => new HmiOperationRequest
+            {
+                OperationId = $"id{i}",
+                Operation = "list_hmi_devices",
+            })
             .ToArray();
         var duplicates = new[]
         {
@@ -327,17 +360,25 @@ public class HmiOperationCatalogTests
         var duplicate = HmiOperationCatalog.ValidateRead(duplicates);
         Assert.False(duplicate.IsValid);
         Assert.Contains("Duplicate operationId 'x'", duplicate.Error);
-        Assert.Equal("Batch must contain at least one operation.", HmiOperationCatalog.ValidateRead(null).Error);
         Assert.Equal(
             "Batch must contain at least one operation.",
-            HmiOperationCatalog.ValidateRead(Array.Empty<HmiOperationRequest>()).Error);
+            HmiOperationCatalog.ValidateRead(null).Error
+        );
+        Assert.Equal(
+            "Batch must contain at least one operation.",
+            HmiOperationCatalog.ValidateRead(Array.Empty<HmiOperationRequest>()).Error
+        );
     }
 
     [Fact]
     public void UnknownOperationNamesTheValidOnes()
     {
         var result = HmiOperationCatalog.ValidateRead(
-            new[] { new HmiOperationRequest { OperationId = "a", Operation = "create_tag" } });
+            new[]
+            {
+                new HmiOperationRequest { OperationId = "a", Operation = "create_tag" },
+            }
+        );
 
         Assert.False(result.IsValid);
         Assert.Contains("Unknown operation 'create_tag'", result.Error);
@@ -346,8 +387,8 @@ public class HmiOperationCatalogTests
 
     [Theory]
     [MemberData(nameof(AllOperations))]
-    public void WorkerMethodPrefixesHmi(string operation)
-        => Assert.Equal("hmi_" + operation, HmiOperationCatalog.WorkerMethod(operation));
+    public void WorkerMethodPrefixesHmi(string operation) =>
+        Assert.Equal("hmi_" + operation, HmiOperationCatalog.WorkerMethod(operation));
 
     [Theory]
     [MemberData(nameof(AllOperations))]
@@ -356,11 +397,22 @@ public class HmiOperationCatalogTests
         var method = HmiOperationCatalog.WorkerMethod(operation);
 
         Assert.Equal(OperationCapability.Observe, OperationPolicyCatalog.GetCapability(method));
-        foreach (var mode in new[] { McpAccessMode.ReadOnly, McpAccessMode.ReadWrite, McpAccessMode.Full })
+        foreach (
+            var mode in new[]
+            {
+                McpAccessMode.ReadOnly,
+                McpAccessMode.ReadWrite,
+                McpAccessMode.Full,
+            }
+        )
         {
             Assert.True(OperationPolicyCatalog.IsAllowed(mode, method));
-            Assert.Empty(HmiOperationCatalog.ValidateAccessMode(
-                new[] { Build(operation, Specs[operation].Required) }, mode));
+            Assert.Empty(
+                HmiOperationCatalog.ValidateAccessMode(
+                    new[] { Build(operation, Specs[operation].Required) },
+                    mode
+                )
+            );
         }
     }
 }

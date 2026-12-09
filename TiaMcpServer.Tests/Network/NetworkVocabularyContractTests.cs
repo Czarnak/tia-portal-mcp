@@ -9,7 +9,17 @@ public class NetworkVocabularyContractTests
     public void SettingKeys_HaveExactWireValues()
     {
         Assert.Equal(
-            new[] { "Address", "SubnetMask", "PnDeviceNameAutoGeneration", "PnDeviceName", "Subnet", "IoSystem", "IoSystemSubnet", "IoSystemNumber" },
+            new[]
+            {
+                "Address",
+                "SubnetMask",
+                "PnDeviceNameAutoGeneration",
+                "PnDeviceName",
+                "Subnet",
+                "IoSystem",
+                "IoSystemSubnet",
+                "IoSystemNumber",
+            },
             new[]
             {
                 NetworkSettingKeys.Address,
@@ -20,7 +30,8 @@ public class NetworkVocabularyContractTests
                 NetworkSettingKeys.IoSystem,
                 NetworkSettingKeys.IoSystemSubnet,
                 NetworkSettingKeys.IoSystemNumber,
-            });
+            }
+        );
     }
 
     [Theory]

@@ -1,8 +1,8 @@
 using System.Text.Json;
-using TiaMcpServer.Json;
-using TiaMcpServer.Worker;
 using TiaMcpServer.Contracts.Project;
 using TiaMcpServer.Contracts.Worker;
+using TiaMcpServer.Json;
+using TiaMcpServer.Worker;
 
 namespace TiaMcpServer.ProjectTree;
 
@@ -12,7 +12,8 @@ internal sealed record ProjectTreeObservation(
     int? Depth,
     IReadOnlyList<ProjectTreeNode> Roots,
     IReadOnlyList<ProjectTreeSkippedNodeInfo> Skipped,
-    IReadOnlyList<string> Warnings);
+    IReadOnlyList<string> Warnings
+);
 
 internal sealed class ProjectTreeProtocolException : Exception
 {
@@ -37,41 +38,51 @@ internal static class ProjectTreeWorkerPayloadContract
     internal static ProjectTreeObservation Decode(
         WorkerCallResult workerResult,
         IReadOnlyList<ProjectTreeSelectorSegment>? requestedSelector,
-        int? requestedDepth)
+        int? requestedDepth
+    )
     {
         if (!workerResult.Success)
         {
             throw new InvalidOperationException(
-                "Only successful worker results may enter the project-tree payload decoder.");
+                "Only successful worker results may enter the project-tree payload decoder."
+            );
         }
 
         try
         {
             var payload = CanonicalJson.DeserializeWorkerPayload<ProjectTreeBrowseResultInfo>(
-                workerResult.Payload);
+                workerResult.Payload
+            );
             Validate(payload, requestedSelector, requestedDepth);
-            var path = ProjectPathNormalization.Canonicalize(workerResult.ResolvedProjectPath)
-                ?? throw new JsonException("The worker did not report a canonical resolved project path.");
+            var path =
+                ProjectPathNormalization.Canonicalize(workerResult.ResolvedProjectPath)
+                ?? throw new JsonException(
+                    "The worker did not report a canonical resolved project path."
+                );
             return new ProjectTreeObservation(
                 path,
                 CopySelector(payload.StartSelector),
                 payload.Depth,
                 payload.Roots,
                 payload.Skipped,
-                workerResult.Warnings.ToArray());
+                workerResult.Warnings.ToArray()
+            );
         }
-        catch (Exception exception) when (exception is JsonException or ProjectTreeSelectionException)
+        catch (Exception exception)
+            when (exception is JsonException or ProjectTreeSelectionException)
         {
             throw new ProjectTreeProtocolException(
                 WorkerFailureCategories.ProtocolError,
-                RejectionMessage);
+                RejectionMessage
+            );
         }
     }
 
     private static void Validate(
         ProjectTreeBrowseResultInfo payload,
         IReadOnlyList<ProjectTreeSelectorSegment>? requestedSelector,
-        int? requestedDepth)
+        int? requestedDepth
+    )
     {
         if (payload.Roots is null)
         {
@@ -85,12 +96,16 @@ internal static class ProjectTreeWorkerPayloadContract
 
         foreach (var skippedNode in payload.Skipped)
         {
-            if (skippedNode is null
+            if (
+                skippedNode is null
                 || skippedNode.ParentPath is null
                 || skippedNode.Reason is null
-                || !IsKnownNodeType(skippedNode.NodeType))
+                || !IsKnownNodeType(skippedNode.NodeType)
+            )
             {
-                throw new JsonException("The project-tree payload contained an invalid skipped node.");
+                throw new JsonException(
+                    "The project-tree payload contained an invalid skipped node."
+                );
             }
 
             if (skippedNode.ParentPath.Count > 0)
@@ -116,14 +131,16 @@ internal static class ProjectTreeWorkerPayloadContract
 
     private static void ValidateEquivalentSelector(
         IReadOnlyList<ProjectTreeSelectorSegment>? observed,
-        IReadOnlyList<ProjectTreeSelectorSegment>? requested)
+        IReadOnlyList<ProjectTreeSelectorSegment>? requested
+    )
     {
         if (observed is null || requested is null)
         {
             if (observed is not null || requested is not null)
             {
                 throw new JsonException(
-                    "The worker-reported selector was not semantically equivalent to the request.");
+                    "The worker-reported selector was not semantically equivalent to the request."
+                );
             }
 
             return;
@@ -132,16 +149,28 @@ internal static class ProjectTreeWorkerPayloadContract
         if (observed.Count != requested.Count)
         {
             throw new JsonException(
-                "The worker-reported selector was not semantically equivalent to the request.");
+                "The worker-reported selector was not semantically equivalent to the request."
+            );
         }
 
         for (var index = 0; index < observed.Count; index++)
         {
-            if (!string.Equals(observed[index].NodeType, requested[index].NodeType, StringComparison.Ordinal)
-                || !string.Equals(observed[index].Name, requested[index].Name, StringComparison.OrdinalIgnoreCase))
+            if (
+                !string.Equals(
+                    observed[index].NodeType,
+                    requested[index].NodeType,
+                    StringComparison.Ordinal
+                )
+                || !string.Equals(
+                    observed[index].Name,
+                    requested[index].Name,
+                    StringComparison.OrdinalIgnoreCase
+                )
+            )
             {
                 throw new JsonException(
-                    "The worker-reported selector was not semantically equivalent to the request.");
+                    "The worker-reported selector was not semantically equivalent to the request."
+                );
             }
         }
     }
@@ -164,12 +193,16 @@ internal static class ProjectTreeWorkerPayloadContract
             {
                 if (string.Equals(detail.Key, "Path", StringComparison.OrdinalIgnoreCase))
                 {
-                    throw new JsonException("The project-tree payload contained a removed Path detail.");
+                    throw new JsonException(
+                        "The project-tree payload contained a removed Path detail."
+                    );
                 }
 
                 if (detail.Value is null)
                 {
-                    throw new JsonException("The project-tree payload contained a non-string detail value.");
+                    throw new JsonException(
+                        "The project-tree payload contained a non-string detail value."
+                    );
                 }
             }
         }
@@ -199,10 +232,13 @@ internal static class ProjectTreeWorkerPayloadContract
     }
 
     private static IReadOnlyList<ProjectTreeSelectorSegment>? CopySelector(
-        IReadOnlyList<ProjectTreeSelectorSegment>? selector)
-        => selector?.Select(segment => new ProjectTreeSelectorSegment
-        {
-            NodeType = segment.NodeType,
-            Name = segment.Name
-        }).ToArray();
+        IReadOnlyList<ProjectTreeSelectorSegment>? selector
+    ) =>
+        selector
+            ?.Select(segment => new ProjectTreeSelectorSegment
+            {
+                NodeType = segment.NodeType,
+                Name = segment.Name,
+            })
+            .ToArray();
 }

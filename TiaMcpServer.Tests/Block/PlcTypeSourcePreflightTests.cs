@@ -7,8 +7,8 @@ namespace TiaMcpServer.Tests.Block;
 
 public class PlcTypeSourcePreflightTests
 {
-    private static string FixturePath(string name)
-        => Path.Combine(AppContext.BaseDirectory, "Fixtures", name);
+    private static string FixturePath(string name) =>
+        Path.Combine(AppContext.BaseDirectory, "Fixtures", name);
 
     [Fact]
     public void Reads_the_type_name_from_a_real_V21_udt_export()
@@ -16,7 +16,12 @@ public class PlcTypeSourcePreflightTests
         var content = File.ReadAllText(FixturePath("AnalogInputSettings.udt"));
 
         var ok = PlcTypeSourcePreflight.TryReadDeclaredName(
-            content, SourceFormatNames.Source, SourceObjectKind.Type, out var name, out var error);
+            content,
+            SourceFormatNames.Source,
+            SourceObjectKind.Type,
+            out var name,
+            out var error
+        );
 
         Assert.True(ok, error);
         Assert.Equal("AnalogInputSettings", name);
@@ -28,7 +33,12 @@ public class PlcTypeSourcePreflightTests
         var content = File.ReadAllText(FixturePath("Simulation_DB.db"));
 
         var ok = PlcTypeSourcePreflight.TryReadDeclaredName(
-            content, SourceFormatNames.Source, SourceObjectKind.DataBlock, out var name, out var error);
+            content,
+            SourceFormatNames.Source,
+            SourceObjectKind.DataBlock,
+            out var name,
+            out var error
+        );
 
         Assert.True(ok, error);
         Assert.Equal("Simulation_DB", name);
@@ -40,7 +50,12 @@ public class PlcTypeSourcePreflightTests
         var content = File.ReadAllText(FixturePath("AnalogInputSettings.xml"));
 
         var ok = PlcTypeSourcePreflight.TryReadDeclaredName(
-            content, SourceFormatNames.Xml, SourceObjectKind.Type, out var name, out var error);
+            content,
+            SourceFormatNames.Xml,
+            SourceObjectKind.Type,
+            out var name,
+            out var error
+        );
 
         Assert.True(ok, error);
         Assert.Equal("AnalogInputSettings", name);
@@ -51,7 +66,11 @@ public class PlcTypeSourcePreflightTests
     {
         var ok = PlcTypeSourcePreflight.TryReadDeclaredName(
             "TYPE Foo\nSTRUCT\nEND_STRUCT;\nEND_TYPE\n",
-            SourceFormatNames.Source, SourceObjectKind.Type, out var name, out var error);
+            SourceFormatNames.Source,
+            SourceObjectKind.Type,
+            out var name,
+            out var error
+        );
 
         Assert.True(ok, error);
         Assert.Equal("Foo", name);
@@ -62,7 +81,11 @@ public class PlcTypeSourcePreflightTests
     {
         var ok = PlcTypeSourcePreflight.TryReadDeclaredName(
             "// generated\r\n\r\n(* banner *)\r\nTYPE \"Foo\"\r\nEND_TYPE\r\n",
-            SourceFormatNames.Source, SourceObjectKind.Type, out var name, out var error);
+            SourceFormatNames.Source,
+            SourceObjectKind.Type,
+            out var name,
+            out var error
+        );
 
         Assert.True(ok, error);
         Assert.Equal("Foo", name);
@@ -71,10 +94,16 @@ public class PlcTypeSourcePreflightTests
     [Fact]
     public void Skips_a_leading_attribute_block_before_DATA_BLOCK()
     {
-        var content = "{ DB_Accessible_From_OPC_UA := 'FALSE' }\r\nDATA_BLOCK \"Bar\"\r\nEND_DATA_BLOCK\r\n";
+        var content =
+            "{ DB_Accessible_From_OPC_UA := 'FALSE' }\r\nDATA_BLOCK \"Bar\"\r\nEND_DATA_BLOCK\r\n";
 
         var ok = PlcTypeSourcePreflight.TryReadDeclaredName(
-            content, SourceFormatNames.Source, SourceObjectKind.DataBlock, out var name, out var error);
+            content,
+            SourceFormatNames.Source,
+            SourceObjectKind.DataBlock,
+            out var name,
+            out var error
+        );
 
         Assert.True(ok, error);
         Assert.Equal("Bar", name);
@@ -84,7 +113,12 @@ public class PlcTypeSourcePreflightTests
     public void Empty_content_is_rejected()
     {
         var ok = PlcTypeSourcePreflight.TryReadDeclaredName(
-            "   ", SourceFormatNames.Source, SourceObjectKind.Type, out var name, out var error);
+            "   ",
+            SourceFormatNames.Source,
+            SourceObjectKind.Type,
+            out var name,
+            out var error
+        );
 
         Assert.False(ok);
         Assert.Equal(string.Empty, name);
@@ -96,7 +130,11 @@ public class PlcTypeSourcePreflightTests
     {
         var ok = PlcTypeSourcePreflight.TryReadDeclaredName(
             "<Document><SW.Types.PlcStruct /></Document>",
-            SourceFormatNames.Xml, SourceObjectKind.Type, out var name, out var error);
+            SourceFormatNames.Xml,
+            SourceObjectKind.Type,
+            out var name,
+            out var error
+        );
 
         Assert.False(ok);
         Assert.NotNull(error);
@@ -106,7 +144,12 @@ public class PlcTypeSourcePreflightTests
     public void Malformed_xml_is_rejected_without_throwing()
     {
         var ok = PlcTypeSourcePreflight.TryReadDeclaredName(
-            "<Document><unclosed>", SourceFormatNames.Xml, SourceObjectKind.Type, out var name, out var error);
+            "<Document><unclosed>",
+            SourceFormatNames.Xml,
+            SourceObjectKind.Type,
+            out var name,
+            out var error
+        );
 
         Assert.False(ok);
         Assert.NotNull(error);
@@ -117,7 +160,11 @@ public class PlcTypeSourcePreflightTests
     {
         var ok = PlcTypeSourcePreflight.TryReadDeclaredName(
             "FUNCTION_BLOCK \"Nope\"\r\nEND_FUNCTION_BLOCK\r\n",
-            SourceFormatNames.Source, SourceObjectKind.Type, out var name, out var error);
+            SourceFormatNames.Source,
+            SourceObjectKind.Type,
+            out var name,
+            out var error
+        );
 
         Assert.False(ok);
         Assert.Equal(string.Empty, name);
@@ -131,7 +178,11 @@ public class PlcTypeSourcePreflightTests
     {
         var ok = PlcTypeSourcePreflight.TryReadDeclaredName(
             "VAR\r\n  Foo : Bool;\r\nEND_VAR\r\n",
-            SourceFormatNames.Source, SourceObjectKind.Type, out var name, out var error);
+            SourceFormatNames.Source,
+            SourceObjectKind.Type,
+            out var name,
+            out var error
+        );
 
         Assert.False(ok);
         Assert.Equal(string.Empty, name);
@@ -146,7 +197,12 @@ public class PlcTypeSourcePreflightTests
         var content = File.ReadAllText(FixturePath("AnalogInput.scl"));
 
         var ok = PlcTypeSourcePreflight.TryReadDeclaredName(
-            content, SourceFormatNames.Source, SourceObjectKind.FunctionBlock, out var name, out var error);
+            content,
+            SourceFormatNames.Source,
+            SourceObjectKind.FunctionBlock,
+            out var name,
+            out var error
+        );
 
         Assert.False(ok);
         Assert.Equal(string.Empty, name);
@@ -162,7 +218,12 @@ public class PlcTypeSourcePreflightTests
         var content = File.ReadAllText(FixturePath("DamperAnalog.scl"));
 
         var ok = PlcTypeSourcePreflight.TryReadDeclaredName(
-            content, SourceFormatNames.Source, SourceObjectKind.FunctionBlock, out _, out var error);
+            content,
+            SourceFormatNames.Source,
+            SourceObjectKind.FunctionBlock,
+            out _,
+            out var error
+        );
 
         Assert.False(ok);
         Assert.Contains("4 objects", error);
@@ -176,7 +237,12 @@ public class PlcTypeSourcePreflightTests
         var content = File.ReadAllText(FixturePath("DamperDigital.scl"));
 
         var ok = PlcTypeSourcePreflight.TryReadDeclaredName(
-            content, SourceFormatNames.Source, SourceObjectKind.FunctionBlock, out var name, out var error);
+            content,
+            SourceFormatNames.Source,
+            SourceObjectKind.FunctionBlock,
+            out var name,
+            out var error
+        );
 
         Assert.True(ok, error);
         Assert.Equal("DamperDigital", name);
@@ -188,7 +254,12 @@ public class PlcTypeSourcePreflightTests
         var content = File.ReadAllText(FixturePath("AnalogInputSettings.xml"));
 
         var ok = PlcTypeSourcePreflight.TryReadDeclaredName(
-            content, SourceFormatNames.Xml, SourceObjectKind.FunctionBlock, out var name, out var error);
+            content,
+            SourceFormatNames.Xml,
+            SourceObjectKind.FunctionBlock,
+            out var name,
+            out var error
+        );
 
         Assert.True(ok, error);
         Assert.Equal("AnalogInputSettings", name);

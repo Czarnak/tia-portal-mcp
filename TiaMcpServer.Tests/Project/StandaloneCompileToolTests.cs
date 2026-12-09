@@ -23,7 +23,10 @@ public sealed class StandaloneCompileToolTests
         Directory.CreateDirectory(audit.Path);
         using var requests = new FakeWorkerRequestLog(audit.Path);
         using var uiOpen = new FakeWorkerUiOpenProject(scenario);
-        using var client = FakeWorkerClients.Create(mode, binding: new ProjectSessionBinding(scenario));
+        using var client = FakeWorkerClients.Create(
+            mode,
+            binding: new ProjectSessionBinding(scenario)
+        );
         Assert.True((await client.GetProjectStatusAsync(scenario)).Success);
         var beforeCompile = requests.Methods().Length;
 
@@ -39,7 +42,11 @@ public sealed class StandaloneCompileToolTests
     [InlineData("compile-errors", false, "Error")]
     [InlineData("compile-unavailable", false, "Error")]
     [InlineData("compile-unknown", false, "Cancelled")]
-    public async Task CompilationOutcome_RetainsTheTypedReport(string scenario, bool passed, string plcState)
+    public async Task CompilationOutcome_RetainsTheTypedReport(
+        string scenario,
+        bool passed,
+        string plcState
+    )
     {
         using var uiOpen = new FakeWorkerUiOpenProject(scenario);
         var binding = new ProjectSessionBinding(scenario);
@@ -52,9 +59,15 @@ public sealed class StandaloneCompileToolTests
         Assert.Equal(JsonValueKind.Null, root.GetProperty("error").ValueKind);
         var outcome = root.GetProperty("result");
         Assert.Equal(passed ? "succeeded" : "failed", outcome.GetProperty("status").GetString());
-        Assert.Equal(plcState, outcome.GetProperty("value").GetProperty("plcs")[0].GetProperty("state").GetString());
+        Assert.Equal(
+            plcState,
+            outcome.GetProperty("value").GetProperty("plcs")[0].GetProperty("state").GetString()
+        );
         Assert.Equal(JsonValueKind.Null, outcome.GetProperty("failure").ValueKind);
-        Assert.Equal(JsonValueKind.Null, outcome.GetProperty("value").GetProperty("blockPath").ValueKind);
+        Assert.Equal(
+            JsonValueKind.Null,
+            outcome.GetProperty("value").GetProperty("blockPath").ValueKind
+        );
     }
 
     [Theory]
@@ -62,7 +75,11 @@ public sealed class StandaloneCompileToolTests
     [InlineData("compile-malformed", "failed", "protocol_error")]
     [InlineData("compile-inconsistent", "failed", "protocol_error")]
     [InlineData("compile-oversized", "omitted", null)]
-    public async Task AttemptedFailuresAndOmission_AreNotToolRejections(string scenario, string status, string? category)
+    public async Task AttemptedFailuresAndOmission_AreNotToolRejections(
+        string scenario,
+        string status,
+        string? category
+    )
     {
         using var uiOpen = new FakeWorkerUiOpenProject(scenario);
         var binding = new ProjectSessionBinding(scenario);
@@ -76,18 +93,33 @@ public sealed class StandaloneCompileToolTests
         var outcome = root.GetProperty("result");
         Assert.Equal(status, outcome.GetProperty("status").GetString());
         Assert.Equal(JsonValueKind.Null, outcome.GetProperty("value").ValueKind);
-        if (category is not null) Assert.Equal(category, outcome.GetProperty("failure").GetProperty("category").GetString());
-        else Assert.Equal("compile_check", outcome.GetProperty("omission").GetProperty("retryTool").GetString());
+        if (category is not null)
+            Assert.Equal(
+                category,
+                outcome.GetProperty("failure").GetProperty("category").GetString()
+            );
+        else
+            Assert.Equal(
+                "compile_check",
+                outcome.GetProperty("omission").GetProperty("retryTool").GetString()
+            );
         Assert.DoesNotContain("PRIVATE_COMPILER_MARKER", root.GetRawText());
     }
 
     [Theory]
     [InlineData(McpAccessMode.ReadOnly, "access_denied")]
     [InlineData(McpAccessMode.ReadWrite, "binding_conflict")]
-    public async Task PreDispatchRejection_IsStructuredAndDoesNotStartWorker(McpAccessMode mode, string category)
+    public async Task PreDispatchRejection_IsStructuredAndDoesNotStartWorker(
+        McpAccessMode mode,
+        string category
+    )
     {
-        using var client = new OpennessWorkerClient(new ProjectSessionBinding(null), null,
-            workerExecutablePath: "worker-must-not-start.exe", accessPolicy: new OperationAccessPolicy(mode));
+        using var client = new OpennessWorkerClient(
+            new ProjectSessionBinding(null),
+            null,
+            workerExecutablePath: "worker-must-not-start.exe",
+            accessPolicy: new OperationAccessPolicy(mode)
+        );
         var response = await ProjectEngineeringTools.CompileCheck(client);
         var root = CanonicalToolDocument.Read(response);
         Assert.True(((CallToolResult)(object)response).IsError);
@@ -108,7 +140,10 @@ public sealed class StandaloneCompileToolTests
         Assert.False(response.IsError);
         Assert.False(root.GetProperty("success").GetBoolean());
         Assert.Equal(JsonValueKind.Null, root.GetProperty("error").ValueKind);
-        Assert.Equal("binding_conflict", root.GetProperty("result").GetProperty("failure").GetProperty("category").GetString());
+        Assert.Equal(
+            "binding_conflict",
+            root.GetProperty("result").GetProperty("failure").GetProperty("category").GetString()
+        );
         Assert.False(binding.IsVerified);
     }
 }

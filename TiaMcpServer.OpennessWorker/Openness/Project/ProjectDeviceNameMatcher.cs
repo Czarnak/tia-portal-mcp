@@ -8,7 +8,8 @@ internal static class ProjectDeviceNameMatcher
     internal static IReadOnlyList<(Device Device, string Name)> FindMatches(
         ProjectBase project,
         string? requestedName,
-        Action<EngineeringException>? onUnreadableName = null)
+        Action<EngineeringException>? onUnreadableName = null
+    )
     {
         var matches = new List<(Device Device, string Name)>();
         foreach (Device candidate in ProjectDeviceEnumerator.Enumerate(project))
@@ -16,9 +17,15 @@ internal static class ProjectDeviceNameMatcher
             try
             {
                 var candidateName = candidate.Name;
-                if (!string.IsNullOrWhiteSpace(candidateName)
+                if (
+                    !string.IsNullOrWhiteSpace(candidateName)
                     && !string.IsNullOrWhiteSpace(requestedName)
-                    && string.Equals(candidateName, requestedName, StringComparison.OrdinalIgnoreCase))
+                    && string.Equals(
+                        candidateName,
+                        requestedName,
+                        StringComparison.OrdinalIgnoreCase
+                    )
+                )
                 {
                     matches.Add((candidate, candidateName));
                 }

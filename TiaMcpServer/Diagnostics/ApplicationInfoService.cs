@@ -20,28 +20,28 @@ public sealed class ApplicationInfoService : IApplicationInfoService
             RegistryService.Instance,
             OperatingSystem.IsWindows,
             () => Environment.OSVersion.Version,
-            Assembly.GetEntryAssembly)
-    {
-    }
+            Assembly.GetEntryAssembly
+        ) { }
 
     public ApplicationInfoService(
         IRegistryService registry,
         Func<bool> isWindows,
-        Func<Version> getOsVersion)
-        : this(registry, isWindows, getOsVersion, Assembly.GetEntryAssembly)
-    {
-    }
+        Func<Version> getOsVersion
+    )
+        : this(registry, isWindows, getOsVersion, Assembly.GetEntryAssembly) { }
 
     public ApplicationInfoService(
         IRegistryService registry,
         Func<bool> isWindows,
         Func<Version> getOsVersion,
-        Func<Assembly?> getEntryAssembly)
+        Func<Assembly?> getEntryAssembly
+    )
     {
         _registry = registry ?? throw new ArgumentNullException(nameof(registry));
         _isWindows = isWindows ?? throw new ArgumentNullException(nameof(isWindows));
         _getOsVersion = getOsVersion ?? throw new ArgumentNullException(nameof(getOsVersion));
-        _getEntryAssembly = getEntryAssembly ?? throw new ArgumentNullException(nameof(getEntryAssembly));
+        _getEntryAssembly =
+            getEntryAssembly ?? throw new ArgumentNullException(nameof(getEntryAssembly));
     }
 
     public bool IsWindows => _isWindows();
@@ -68,9 +68,9 @@ public sealed class ApplicationInfoService : IApplicationInfoService
         get
         {
             var assembly = _getEntryAssembly();
-            var informationalVersion = assembly?
-                .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?
-                .InformationalVersion;
+            var informationalVersion = assembly
+                ?.GetCustomAttribute<AssemblyInformationalVersionAttribute>()
+                ?.InformationalVersion;
             if (!string.IsNullOrWhiteSpace(informationalVersion))
             {
                 return informationalVersion;
@@ -95,7 +95,8 @@ public sealed class ApplicationInfoService : IApplicationInfoService
                 RegistryHive.LocalMachine,
                 RegistryView.Registry64,
                 CurrentVersionKey,
-                "ProductName");
+                "ProductName"
+            );
             if (!string.IsNullOrWhiteSpace(productName))
             {
                 return NormalizeWindowsProductName(productName, version);
@@ -110,11 +111,12 @@ public sealed class ApplicationInfoService : IApplicationInfoService
         return IsWindows11OrLater(version) ? "Windows 11" : "Windows 10";
     }
 
-    private static string NormalizeWindowsProductName(string productName, Version version)
-        => IsWindows11OrLater(version) && !productName.Contains("Server", StringComparison.OrdinalIgnoreCase)
+    private static string NormalizeWindowsProductName(string productName, Version version) =>
+        IsWindows11OrLater(version)
+        && !productName.Contains("Server", StringComparison.OrdinalIgnoreCase)
             ? productName.Replace("Windows 10", "Windows 11", StringComparison.OrdinalIgnoreCase)
             : productName;
 
-    private static bool IsWindows11OrLater(Version version)
-        => version.Major > 10 || version.Major == 10 && version.Build >= 22000;
+    private static bool IsWindows11OrLater(Version version) =>
+        version.Major > 10 || version.Major == 10 && version.Build >= 22000;
 }

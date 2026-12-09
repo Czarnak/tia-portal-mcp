@@ -1,5 +1,5 @@
-using TiaMcpServer.Contracts.Paths;
 using TiaMcpServer.Contracts.Network;
+using TiaMcpServer.Contracts.Paths;
 using TiaMcpServer.Contracts.Project;
 using TiaMcpServer.Contracts.Worker;
 using TiaMcpServer.Json;
@@ -12,8 +12,10 @@ namespace TiaMcpServer.Tests.Network;
 public class HardwarePageProjectorTests
 {
     private const int ItemLimit = 60_000;
-    private const string QueryHash = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
-    private const string SnapshotHash = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+    private const string QueryHash =
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+    private const string SnapshotHash =
+        "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
 
     [Theory]
     [InlineData('\u2028', 200, 2, false)]
@@ -22,26 +24,47 @@ public class HardwarePageProjectorTests
     [InlineData('\u2028', 100, 2, false)]
     [InlineData('\u4e2d', 200, 2, false)]
     public void Project_PublishesOnlyResumableCursorsOrABoundedCursorOmission(
-        char pathCharacter, int pathCharacters, int totalDevices, bool oversizedWarnings)
+        char pathCharacter,
+        int pathCharacters,
+        int totalDevices,
+        bool oversizedWarnings
+    )
     {
         // U+2028 remains JSON-escaped and is valid inside a Windows filename.
         // The same length of CJK text now fits the UTF-8 cursor envelope.
         var pathSegment = new string(pathCharacter, pathCharacters);
-        var path = ProjectPathNormalization.Canonicalize(@"C:\Projects\" + pathSegment + @"\Sample.ap21")!;
-        Assert.Equal(WindowsPath.GetFullPath(@"C:\Projects\" + pathSegment + @"\Sample.ap21"), path);
+        var path = ProjectPathNormalization.Canonicalize(
+            @"C:\Projects\" + pathSegment + @"\Sample.ap21"
+        )!;
+        Assert.Equal(
+            WindowsPath.GetFullPath(@"C:\Projects\" + pathSegment + @"\Sample.ap21"),
+            path
+        );
         if (pathCharacter == '\u2028')
             Assert.Equal(2 + 6 * pathCharacters, CanonicalJson.Serialize(pathSegment).Length);
         var identity = Identity();
         identity.ProjectPath = path;
         var binding = new ProjectBindingSnapshot(
-            ProjectBindingSnapshot.VerifiedState, "binding-1", 7, path,
-            identity.WorkerSessionId, identity.SessionGeneration, identity.PortalProcessId, null);
+            ProjectBindingSnapshot.VerifiedState,
+            "binding-1",
+            7,
+            path,
+            identity.WorkerSessionId,
+            identity.SessionGeneration,
+            identity.PortalProcessId,
+            null
+        );
         var codec = Codec();
         var warnings = new[] { oversizedWarnings ? new string('w', ItemLimit) : "public warning" };
 
         var item = new HardwarePageProjector(codec).Project(
-            Operation(), Payload(totalDevices, 0, devices: new[] { DeviceCandidate(0, "device") }),
-            path, identity, binding, warnings);
+            Operation(),
+            Payload(totalDevices, 0, devices: new[] { DeviceCandidate(0, "device") }),
+            path,
+            identity,
+            binding,
+            warnings
+        );
 
         Assert.True(CanonicalJson.Serialize(item).Length <= ItemLimit);
         if (pathCharacter == '\u2028' && pathCharacters == 200 && totalDevices > 1)
@@ -54,7 +77,10 @@ public class HardwarePageProjectorTests
             Assert.True(item.Omission.OriginalChars > 4096);
             Assert.Null(item.Omission.Subject);
             Assert.Equal("network_read", item.Omission.RetryTool);
-            Assert.Equal("The hardware-page continuation cursor exceeds its character limit. Shorten the project path and start a new sequence, or retry without pagination if the result fits the item limit.", item.Omission.Guidance);
+            Assert.Equal(
+                "The hardware-page continuation cursor exceeds its character limit. Shorten the project path and start a new sequence, or retry without pagination if the result fits the item limit.",
+                item.Omission.Guidance
+            );
             if (oversizedWarnings)
                 Assert.Empty(item.Warnings);
             else
@@ -63,7 +89,9 @@ public class HardwarePageProjectorTests
         else
         {
             Assert.Equal(OperationBatchStatus.Succeeded, item.Status);
-            var result = CanonicalJson.Deserialize<HardwareConfigInfo>(item.Result!.Value.GetRawText());
+            var result = CanonicalJson.Deserialize<HardwareConfigInfo>(
+                item.Result!.Value.GetRawText()
+            );
             Assert.Single(result.Devices);
             if (totalDevices == 1)
                 Assert.Null(result.Pagination!.NextCursor);
@@ -84,7 +112,8 @@ public class HardwarePageProjectorTests
         var baselinePayload = Payload(
             totalDevices: 1,
             totalSubnets: 0,
-            devices: new[] { DeviceCandidate(0, "d") });
+            devices: new[] { DeviceCandidate(0, "d") }
+        );
         var baseline = Project(projector, baselinePayload);
         var padding = ItemLimit - CanonicalJson.Serialize(baseline).Length;
         Assert.True(padding > 0);
@@ -94,7 +123,9 @@ public class HardwarePageProjectorTests
             Payload(
                 totalDevices: 1,
                 totalSubnets: 0,
-                devices: new[] { DeviceCandidate(0, "d" + new string('x', padding)) }));
+                devices: new[] { DeviceCandidate(0, "d" + new string('x', padding)) }
+            )
+        );
 
         Assert.Equal(OperationBatchStatus.Succeeded, exact.Status);
         Assert.Equal(ItemLimit, CanonicalJson.Serialize(exact).Length);
@@ -112,7 +143,8 @@ public class HardwarePageProjectorTests
                 DeviceCandidate(0, "first-" + new string('a', 28_000), "first-message"),
                 DeviceCandidate(1, "second-" + new string('b', 35_000), "trimmed-message"),
             },
-            pageMessages: new[] { "page-first" });
+            pageMessages: new[] { "page-first" }
+        );
 
         var item = Project(projector, payload);
 
@@ -137,7 +169,8 @@ public class HardwarePageProjectorTests
             totalSubnets: 1,
             devices: new[] { DeviceCandidate(0, "device", "device-message") },
             subnets: new[] { SubnetCandidate(1, "subnet", "subnet-message") },
-            pageMessages: new[] { "page-1", "page-2" });
+            pageMessages: new[] { "page-1", "page-2" }
+        );
 
         var item = Project(projector, payload);
         var result = CanonicalJson.Deserialize<HardwareConfigInfo>(item.Result!.Value.GetRawText());
@@ -146,7 +179,8 @@ public class HardwarePageProjectorTests
         Assert.Equal(new[] { "subnet" }, result.Subnets.Select(subnet => subnet.Name));
         Assert.Equal(
             new[] { "page-1", "page-2", "device-message", "subnet-message" },
-            result.Messages);
+            result.Messages
+        );
         Assert.Equal(1, result.Pagination!.ReturnedDevices);
         Assert.Equal(1, result.Pagination.ReturnedSubnets);
         Assert.Null(result.Pagination.NextCursor);
@@ -160,7 +194,8 @@ public class HardwarePageProjectorTests
             totalDevices: 1,
             totalSubnets: 0,
             devices: new[] { DeviceCandidate(0, "device") },
-            pageMessages: new[] { new string('m', ItemLimit) });
+            pageMessages: new[] { new string('m', ItemLimit) }
+        );
 
         var item = Project(projector, payload);
 
@@ -179,7 +214,8 @@ public class HardwarePageProjectorTests
         var payload = Payload(
             totalDevices: 1,
             totalSubnets: 0,
-            devices: new[] { DeviceCandidate(0, DeviceName + new string('x', ItemLimit)) });
+            devices: new[] { DeviceCandidate(0, DeviceName + new string('x', ItemLimit)) }
+        );
 
         var item = Project(projector, payload);
 
@@ -197,7 +233,8 @@ public class HardwarePageProjectorTests
         var payload = Payload(
             totalDevices: 0,
             totalSubnets: 1,
-            subnets: new[] { SubnetCandidate(0, SubnetName + new string('x', ItemLimit)) });
+            subnets: new[] { SubnetCandidate(0, SubnetName + new string('x', ItemLimit)) }
+        );
 
         var item = Project(projector, payload);
         var serialized = CanonicalJson.Serialize(item);
@@ -222,8 +259,10 @@ public class HardwarePageProjectorTests
             Payload(
                 totalDevices: 1,
                 totalSubnets: 0,
-                devices: new[] { DeviceCandidate(0, subjectName, new string('m', ItemLimit)) }),
-            warnings);
+                devices: new[] { DeviceCandidate(0, subjectName, new string('m', ItemLimit)) }
+            ),
+            warnings
+        );
 
         Assert.Equal(OperationBatchStatus.Omitted, item.Status);
         Assert.Equal(subjectName, item.Omission!.Subject!.Name);
@@ -241,8 +280,10 @@ public class HardwarePageProjectorTests
             Payload(
                 totalDevices: 1,
                 totalSubnets: 0,
-                devices: new[] { DeviceCandidate(0, oversizedName, new string('m', ItemLimit)) }),
-            warnings);
+                devices: new[] { DeviceCandidate(0, oversizedName, new string('m', ItemLimit)) }
+            ),
+            warnings
+        );
 
         Assert.Equal(OperationBatchStatus.Omitted, item.Status);
         Assert.Equal(HardwarePageProjector.EntityLimitReason, item.Omission!.Reason);
@@ -261,8 +302,10 @@ public class HardwarePageProjectorTests
             Payload(
                 totalDevices: 1,
                 totalSubnets: 0,
-                devices: new[] { DeviceCandidate(0, new string('d', ItemLimit)) }),
-            warnings);
+                devices: new[] { DeviceCandidate(0, new string('d', ItemLimit)) }
+            ),
+            warnings
+        );
 
         Assert.Equal(OperationBatchStatus.Omitted, item.Status);
         Assert.Equal(HardwarePageProjector.DiagnosticsLimitReason, item.Omission!.Reason);
@@ -281,31 +324,58 @@ public class HardwarePageProjectorTests
             PageSize = 1,
         };
 
-        var exception = Assert.Throws<InvalidOperationException>(() => Projector().Project(
-            operation,
-            Payload(totalDevices: 1, totalSubnets: 0, devices: new[] { DeviceCandidate(0, "d") }),
-            ResolvedPath(),
-            Identity(),
-            Unbound(),
-            Array.Empty<string>(),
-            maxItemChars: ItemLimit));
+        var exception = Assert.Throws<InvalidOperationException>(() =>
+            Projector()
+                .Project(
+                    operation,
+                    Payload(
+                        totalDevices: 1,
+                        totalSubnets: 0,
+                        devices: new[] { DeviceCandidate(0, "d") }
+                    ),
+                    ResolvedPath(),
+                    Identity(),
+                    Unbound(),
+                    Array.Empty<string>(),
+                    maxItemChars: ItemLimit
+                )
+        );
 
-        Assert.Contains("minimal hardware-page omission", exception.Message, StringComparison.Ordinal);
+        Assert.Contains(
+            "minimal hardware-page omission",
+            exception.Message,
+            StringComparison.Ordinal
+        );
     }
 
     [Fact]
     public void Project_OversizedCursor_ReturnsCursorLimitOmission()
     {
-        var path = ProjectPathNormalization.Canonicalize(@"C:\Projects\" + new string('\u4e2d', 400) + @"\Sample.ap21")!;
+        var path = ProjectPathNormalization.Canonicalize(
+            @"C:\Projects\" + new string('\u4e2d', 400) + @"\Sample.ap21"
+        )!;
         var identity = Identity();
         identity.ProjectPath = path;
         var binding = new ProjectBindingSnapshot(
-            ProjectBindingSnapshot.VerifiedState, "binding-1", 7, path,
-            identity.WorkerSessionId, identity.SessionGeneration, identity.PortalProcessId, null);
+            ProjectBindingSnapshot.VerifiedState,
+            "binding-1",
+            7,
+            path,
+            identity.WorkerSessionId,
+            identity.SessionGeneration,
+            identity.PortalProcessId,
+            null
+        );
 
-        var item = Projector().Project(
-            Operation(), Payload(2, 0, devices: new[] { DeviceCandidate(0, "device") }),
-            path, identity, binding, Array.Empty<string>());
+        var item = Projector()
+            .Project(
+                Operation(),
+                Payload(2, 0, devices: new[] { DeviceCandidate(0, "device") }),
+                path,
+                identity,
+                binding,
+                Array.Empty<string>()
+            );
 
         Assert.Equal(OperationBatchStatus.Omitted, item.Status);
         Assert.Equal(HardwarePageProjector.CursorLimitReason, item.Omission!.Reason);
@@ -315,20 +385,23 @@ public class HardwarePageProjectorTests
 
     private static HardwarePageProjector Projector() => new(Codec());
 
-    private static HardwarePageCursorCodec Codec() => new(new TiaMcpServer.Cursors.AuthenticatedCursorProtector(new byte[32], "test-process"));
+    private static HardwarePageCursorCodec Codec() =>
+        new(new TiaMcpServer.Cursors.AuthenticatedCursorProtector(new byte[32], "test-process"));
 
     private static StructuredOperationItem Project(
         HardwarePageProjector projector,
         HardwarePageCandidateResultInfo payload,
-        IReadOnlyList<string>? warnings = null)
-        => projector.Project(
+        IReadOnlyList<string>? warnings = null
+    ) =>
+        projector.Project(
             Operation(),
             payload,
             ResolvedPath(),
             Identity(),
             Unbound(),
             warnings ?? Array.Empty<string>(),
-            maxItemChars: ItemLimit);
+            maxItemChars: ItemLimit
+        );
 
     private static string EntitySubjectNameAtExactLimit(IReadOnlyList<string> warnings)
     {
@@ -345,9 +418,11 @@ public class HardwarePageProjectorTests
                 ItemLimit * 2,
                 "network_read",
                 HardwarePageProjector.RetryGuidance,
-                new StructuredOperationOmissionSubject("device", string.Empty, Identifier: null)),
+                new StructuredOperationOmissionSubject("device", string.Empty, Identifier: null)
+            ),
             SkipReason: null,
-            warnings);
+            warnings
+        );
         var nameChars = ItemLimit - CanonicalJson.Serialize(emptyNameOmission).Length;
         Assert.True(nameChars > 0);
         return new string('n', nameChars);
@@ -359,8 +434,9 @@ public class HardwarePageProjectorTests
         IReadOnlyList<HardwareDevicePageCandidateInfo>? devices = null,
         IReadOnlyList<HardwareSubnetPageCandidateInfo>? subnets = null,
         IReadOnlyList<string>? pageMessages = null,
-        int startOffset = 0)
-        => new(
+        int startOffset = 0
+    ) =>
+        new(
             OrderingVersion: 1,
             QueryHash,
             SnapshotHash,
@@ -369,44 +445,49 @@ public class HardwarePageProjectorTests
             TotalSubnets: totalSubnets,
             Messages: pageMessages ?? Array.Empty<string>(),
             DeviceCandidates: devices ?? Array.Empty<HardwareDevicePageCandidateInfo>(),
-            SubnetCandidates: subnets ?? Array.Empty<HardwareSubnetPageCandidateInfo>());
+            SubnetCandidates: subnets ?? Array.Empty<HardwareSubnetPageCandidateInfo>()
+        );
 
     private static HardwareDevicePageCandidateInfo DeviceCandidate(
         int offset,
         string name,
-        params string[] messages)
-        => new(offset, HardwarePagePayloadContractTests.Device(name), messages);
+        params string[] messages
+    ) => new(offset, HardwarePagePayloadContractTests.Device(name), messages);
 
     private static HardwareSubnetPageCandidateInfo SubnetCandidate(
         int offset,
         string name,
-        params string[] messages)
-        => new(offset, HardwarePagePayloadContractTests.Subnet(name), messages);
+        params string[] messages
+    ) => new(offset, HardwarePagePayloadContractTests.Subnet(name), messages);
 
-    private static NetworkOperationRequest Operation() => new()
-    {
-        OperationId = "hardware",
-        Operation = "read_hardware_config",
-        PageSize = 2,
-    };
+    private static NetworkOperationRequest Operation() =>
+        new()
+        {
+            OperationId = "hardware",
+            Operation = "read_hardware_config",
+            PageSize = 2,
+        };
 
     private static string ResolvedPath() => @"C:\Projects\Paged.ap21";
 
-    private static WorkerSessionIdentity Identity() => new()
-    {
-        WorkerSessionId = "worker-session",
-        SessionGeneration = 3,
-        PortalProcessId = 42,
-        ProjectPath = ResolvedPath(),
-    };
+    private static WorkerSessionIdentity Identity() =>
+        new()
+        {
+            WorkerSessionId = "worker-session",
+            SessionGeneration = 3,
+            PortalProcessId = 42,
+            ProjectPath = ResolvedPath(),
+        };
 
-    private static ProjectBindingSnapshot Unbound() => new(
-        ProjectBindingSnapshot.UnboundState,
-        "unbound-binding",
-        0,
-        projectPath: null,
-        workerSessionId: null,
-        sessionGeneration: null,
-        portalProcessId: null,
-        invalidatedReason: null);
+    private static ProjectBindingSnapshot Unbound() =>
+        new(
+            ProjectBindingSnapshot.UnboundState,
+            "unbound-binding",
+            0,
+            projectPath: null,
+            workerSessionId: null,
+            sessionGeneration: null,
+            portalProcessId: null,
+            invalidatedReason: null
+        );
 }

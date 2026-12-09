@@ -21,11 +21,14 @@ public class NetworkStructuredProtocolTests
     [Fact]
     public async Task ReadEnvelope_IsVersionedAndCanonical()
     {
-        await using var harness = await McpProtocolTestHarness.StartAsync<NetworkReadTools>(startupProjectPath: "network-roundtrip");
+        await using var harness = await McpProtocolTestHarness.StartAsync<NetworkReadTools>(
+            startupProjectPath: "network-roundtrip"
+        );
 
         var tool = Assert.Single(
             await harness.Client.ListToolsAsync(),
-            candidate => candidate.Name == "network_read");
+            candidate => candidate.Name == "network_read"
+        );
         Assert.NotNull(tool.ProtocolTool.OutputSchema);
 
         var result = await harness.Client.CallToolAsync(
@@ -34,13 +37,10 @@ public class NetworkStructuredProtocolTests
             {
                 ["operations"] = new[]
                 {
-                    new
-                    {
-                        operationId = "hardware",
-                        operation = "read_hardware_config",
-                    }
-                }
-            });
+                    new { operationId = "hardware", operation = "read_hardware_config" },
+                },
+            }
+        );
 
         var structured = CanonicalToolDocument.Read(result);
         Assert.False(result.IsError);
@@ -52,9 +52,12 @@ public class NetworkStructuredProtocolTests
         Assert.Equal(textDocument, structuredDocument);
         Assert.Equal(
             JsonValueKind.Object,
-            structured.GetProperty("batch")
+            structured
+                .GetProperty("batch")
                 .GetProperty("operations")[0]
-                .GetProperty("result").ValueKind);
+                .GetProperty("result")
+                .ValueKind
+        );
     }
 
     [Fact]
@@ -64,7 +67,8 @@ public class NetworkStructuredProtocolTests
 
         var result = await harness.Client.CallToolAsync(
             "network_read",
-            new Dictionary<string, object?> { ["operations"] = Array.Empty<object>() });
+            new Dictionary<string, object?> { ["operations"] = Array.Empty<object>() }
+        );
 
         var rejected = CanonicalToolDocument.Read(result);
         var rejectedIsError = result.IsError == true;
@@ -72,14 +76,18 @@ public class NetworkStructuredProtocolTests
         Assert.Equal(JsonValueKind.Null, rejected.GetProperty("batch").ValueKind);
         Assert.Equal("1.0", rejected.GetProperty("contractVersion").GetString());
         Assert.Equal(JsonValueKind.Array, rejected.GetProperty("warnings").ValueKind);
-        Assert.Equal(WorkerFailureCategories.ValidationError,
-            rejected.GetProperty("error").GetProperty("category").GetString());
+        Assert.Equal(
+            WorkerFailureCategories.ValidationError,
+            rejected.GetProperty("error").GetProperty("category").GetString()
+        );
     }
 
     [Fact]
     public async Task NetworkRead_MixesPhase2AndPhase3ReadsInRequestOrder()
     {
-        await using var harness = await McpProtocolTestHarness.StartAsync<NetworkReadTools>(startupProjectPath: "network-roundtrip");
+        await using var harness = await McpProtocolTestHarness.StartAsync<NetworkReadTools>(
+            startupProjectPath: "network-roundtrip"
+        );
 
         var result = await harness.Client.CallToolAsync(
             "network_read",
@@ -87,11 +95,7 @@ public class NetworkStructuredProtocolTests
             {
                 ["operations"] = new object[]
                 {
-                    new
-                    {
-                        operationId = "phase2-hardware",
-                        operation = "read_hardware_config",
-                    },
+                    new { operationId = "phase2-hardware", operation = "read_hardware_config" },
                     new
                     {
                         operationId = "phase3-list",
@@ -103,22 +107,44 @@ public class NetworkStructuredProtocolTests
                     {
                         operationId = "phase3-inspect",
                         operation = "inspect_network_object",
-                        target = new { kind = "node", deviceName = "PLC_1", nodeId = "node-1" },
+                        target = new
+                        {
+                            kind = "node",
+                            deviceName = "PLC_1",
+                            nodeId = "node-1",
+                        },
                         attributeNames = new[] { "stringAttribute" },
                     },
                 },
-            });
+            }
+        );
 
         var root = CanonicalToolDocument.Read(result);
         Assert.False(result.IsError);
         var items = root.GetProperty("batch").GetProperty("operations");
         Assert.Equal(
             new[] { "phase2-hardware", "phase3-list", "phase3-inspect" },
-            items.EnumerateArray().Select(item => item.GetProperty("operationId").GetString()).ToArray());
-        Assert.All(items.EnumerateArray(), item => Assert.Equal("succeeded", item.GetProperty("status").GetString()));
-        Assert.Equal(JsonValueKind.Array, items[0].GetProperty("result").GetProperty("devices").ValueKind);
-        Assert.Equal(JsonValueKind.Array, items[1].GetProperty("result").GetProperty("items").ValueKind);
-        Assert.Equal(JsonValueKind.Array, items[2].GetProperty("result").GetProperty("attributes").ValueKind);
+            items
+                .EnumerateArray()
+                .Select(item => item.GetProperty("operationId").GetString())
+                .ToArray()
+        );
+        Assert.All(
+            items.EnumerateArray(),
+            item => Assert.Equal("succeeded", item.GetProperty("status").GetString())
+        );
+        Assert.Equal(
+            JsonValueKind.Array,
+            items[0].GetProperty("result").GetProperty("devices").ValueKind
+        );
+        Assert.Equal(
+            JsonValueKind.Array,
+            items[1].GetProperty("result").GetProperty("items").ValueKind
+        );
+        Assert.Equal(
+            JsonValueKind.Array,
+            items[2].GetProperty("result").GetProperty("attributes").ValueKind
+        );
     }
 
     [Fact]
@@ -127,11 +153,13 @@ public class NetworkStructuredProtocolTests
         using var audit = new TempAuditDirectory();
         await using var harness = await McpProtocolTestHarness.StartAsync<NetworkWriteTools>(
             audit.Path,
-            startupProjectPath: "network-roundtrip");
+            startupProjectPath: "network-roundtrip"
+        );
 
         var tool = Assert.Single(
             await harness.Client.ListToolsAsync(),
-            candidate => candidate.Name == "network_write");
+            candidate => candidate.Name == "network_write"
+        );
         Assert.NotNull(tool.ProtocolTool.OutputSchema);
 
         var error = await CallWriteAsync(harness, Array.Empty<object>());
@@ -145,8 +173,7 @@ public class NetworkStructuredProtocolTests
         AssertOnlyPopulated(previewRoot, "preview", "none");
         Assert.NotEmpty(previewRoot.GetProperty("effects").EnumerateArray());
 
-        var applied = await CallWriteAsync(
-            harness, WriteOperations(), dryRun: false);
+        var applied = await CallWriteAsync(harness, WriteOperations(), dryRun: false);
         var appliedRoot = CanonicalToolDocument.Read(applied);
         Assert.False(applied.IsError);
         AssertOnlyPopulated(appliedRoot, "applied", "batch");
@@ -159,14 +186,12 @@ public class NetworkStructuredProtocolTests
         using var audit = new TempAuditDirectory();
         await using var harness = await McpProtocolTestHarness.StartAsync<NetworkWriteTools>(
             audit.Path,
-            startupProjectPath: "network-write-item-failure");
+            startupProjectPath: "network-write-item-failure"
+        );
         var operations = WriteOperations();
 
         var preview = CanonicalToolDocument.Read(await CallWriteAsync(harness, operations));
-        var applied = await CallWriteAsync(
-            harness,
-            operations,
-            dryRun: false);
+        var applied = await CallWriteAsync(harness, operations, dryRun: false);
 
         var root = CanonicalToolDocument.Read(applied);
 
@@ -174,7 +199,10 @@ public class NetworkStructuredProtocolTests
         Assert.False(applied.IsError);
         AssertOnlyPopulated(root, "applied", "batch");
         Assert.False(root.GetProperty("success").GetBoolean());
-        Assert.Equal("failed", root.GetProperty("batch").GetProperty("operations")[0].GetProperty("status").GetString());
+        Assert.Equal(
+            "failed",
+            root.GetProperty("batch").GetProperty("operations")[0].GetProperty("status").GetString()
+        );
     }
 
     /// <summary>
@@ -191,9 +219,10 @@ public class NetworkStructuredProtocolTests
     {
         using var audit = new TempAuditDirectory();
         const string scenario = "multi-homed-network";
-        await using var harness = await McpProtocolTestHarness.StartAsync<NetworkReadTools, NetworkWriteTools>(
-            audit.Path,
-            startupProjectPath: scenario);
+        await using var harness = await McpProtocolTestHarness.StartAsync<
+            NetworkReadTools,
+            NetworkWriteTools
+        >(audit.Path, startupProjectPath: scenario);
 
         var before = await ReadHardwareConfigAsync(harness);
         var beforePlc = FindNodeByNodeId(before, "node-plc");
@@ -216,7 +245,10 @@ public class NetworkStructuredProtocolTests
 
         // The preview's own resolved target evidence already proves node-plc (not node-db, not a
         // guess) is what was matched, before anything is applied.
-        var previewTarget = preview.GetProperty("effects")[0].GetProperty("effect").GetProperty("target");
+        var previewTarget = preview
+            .GetProperty("effects")[0]
+            .GetProperty("effect")
+            .GetProperty("target");
         Assert.Equal("node-plc", previewTarget.GetProperty("nodeId").GetString());
         Assert.Equal("PC_1", previewTarget.GetProperty("deviceName").GetString());
 
@@ -226,7 +258,12 @@ public class NetworkStructuredProtocolTests
         Assert.True(appliedRoot.GetProperty("success").GetBoolean());
         Assert.Equal(
             "succeeded",
-            appliedRoot.GetProperty("batch").GetProperty("operations")[0].GetProperty("status").GetString());
+            appliedRoot
+                .GetProperty("batch")
+                .GetProperty("operations")[0]
+                .GetProperty("status")
+                .GetString()
+        );
 
         var after = await ReadHardwareConfigAsync(harness);
         var afterPlc = FindNodeByNodeId(after, "node-plc");
@@ -237,7 +274,6 @@ public class NetworkStructuredProtocolTests
         Assert.True(JsonElement.DeepEquals(beforeDb, afterDb));
     }
 
-
     /// <summary>
     /// A worker success envelope whose payload fails its declared contract must not silently stop a
     /// read batch: reads are independent, so a later operation still runs.
@@ -245,7 +281,9 @@ public class NetworkStructuredProtocolTests
     [Fact]
     public async Task NetworkRead_InvalidSuccessPayloadBecomesProtocolErrorAndLaterOperationsStillRun()
     {
-        await using var harness = await McpProtocolTestHarness.StartAsync<NetworkReadTools>(startupProjectPath: "invalid-network-success-payload");
+        await using var harness = await McpProtocolTestHarness.StartAsync<NetworkReadTools>(
+            startupProjectPath: "invalid-network-success-payload"
+        );
 
         var result = await harness.Client.CallToolAsync(
             "network_read",
@@ -259,13 +297,10 @@ public class NetworkStructuredProtocolTests
                         operation = "search_equipment_catalog",
                         query = "OrderNumber:TEST",
                     },
-                    new
-                    {
-                        operationId = "good-hardware",
-                        operation = "read_hardware_config",
-                    },
+                    new { operationId = "good-hardware", operation = "read_hardware_config" },
                 },
-            });
+            }
+        );
 
         var root = CanonicalToolDocument.Read(result);
         Assert.False(result.IsError);
@@ -274,9 +309,12 @@ public class NetworkStructuredProtocolTests
         Assert.Equal("failed", items[0].GetProperty("status").GetString());
         Assert.Equal(
             WorkerFailureCategories.ProtocolError,
-            items[0].GetProperty("failure").GetProperty("category").GetString());
+            items[0].GetProperty("failure").GetProperty("category").GetString()
+        );
         Assert.DoesNotContain(
-            "unexpectedShape", items[0].GetProperty("failure").GetProperty("message").GetString());
+            "unexpectedShape",
+            items[0].GetProperty("failure").GetProperty("message").GetString()
+        );
 
         // The later, independent read still ran despite the earlier protocol_error.
         Assert.Equal("succeeded", items[1].GetProperty("status").GetString());
@@ -294,7 +332,8 @@ public class NetworkStructuredProtocolTests
         using var audit = new TempAuditDirectory();
         await using var harness = await McpProtocolTestHarness.StartAsync<NetworkWriteTools>(
             audit.Path,
-            startupProjectPath: "invalid-network-success-payload");
+            startupProjectPath: "invalid-network-success-payload"
+        );
         var operations = new object[]
         {
             new
@@ -327,14 +366,18 @@ public class NetworkStructuredProtocolTests
         Assert.Equal("failed", items[0].GetProperty("status").GetString());
         Assert.Equal(
             WorkerFailureCategories.ProtocolError,
-            items[0].GetProperty("failure").GetProperty("category").GetString());
+            items[0].GetProperty("failure").GetProperty("category").GetString()
+        );
         Assert.DoesNotContain(
-            "unexpectedShape", items[0].GetProperty("failure").GetProperty("message").GetString());
+            "unexpectedShape",
+            items[0].GetProperty("failure").GetProperty("message").GetString()
+        );
 
         Assert.Equal("skipped", items[1].GetProperty("status").GetString());
         Assert.Equal(
             StructuredOperationSkipReasons.EarlierOperationFailed,
-            items[1].GetProperty("skipReason").GetString());
+            items[1].GetProperty("skipReason").GetString()
+        );
 
         var warning = items[0].GetProperty("warnings")[0].GetString();
         Assert.Contains("may already have changed", warning);
@@ -345,11 +388,14 @@ public class NetworkStructuredProtocolTests
     public async Task NetworkWrite_InputSchemaDoesNotAdvertiseLegacyFlatConfigureFields()
     {
         using var audit = new TempAuditDirectory();
-        await using var harness = await McpProtocolTestHarness.StartAsync<NetworkWriteTools>(audit.Path);
+        await using var harness = await McpProtocolTestHarness.StartAsync<NetworkWriteTools>(
+            audit.Path
+        );
 
         var tool = Assert.Single(
             await harness.Client.ListToolsAsync(),
-            candidate => candidate.Name == "network_write");
+            candidate => candidate.Name == "network_write"
+        );
         var schema = tool.ProtocolTool.InputSchema.GetRawText();
 
         // The legacy flat configure fields are gone from the operation object. ioSystemName may
@@ -357,9 +403,11 @@ public class NetworkStructuredProtocolTests
         Assert.DoesNotContain("\"subnetName\"", schema, StringComparison.Ordinal);
         using var schemaDocument = JsonDocument.Parse(schema);
         var operationProperties = EnumerateSchemaObjects(schemaDocument.RootElement)
-            .Where(candidate => candidate.TryGetProperty("properties", out var properties)
+            .Where(candidate =>
+                candidate.TryGetProperty("properties", out var properties)
                 && properties.TryGetProperty("operationId", out _)
-                && properties.TryGetProperty("operation", out _))
+                && properties.TryGetProperty("operation", out _)
+            )
             .Select(candidate => candidate.GetProperty("properties"))
             .ToArray();
         Assert.NotEmpty(operationProperties);
@@ -377,7 +425,16 @@ public class NetworkStructuredProtocolTests
 
         // Finally, the nested selectors are advertised closed, so an unknown member is not merely
         // rejected at runtime but never offered.
-        foreach (var member in new[] { "\"target\"", "\"changes\"", "\"nodeId\"", "\"subnet\"", "\"ioSystem\"" })
+        foreach (
+            var member in new[]
+            {
+                "\"target\"",
+                "\"changes\"",
+                "\"nodeId\"",
+                "\"subnet\"",
+                "\"ioSystem\"",
+            }
+        )
         {
             Assert.Contains(member, schema, StringComparison.Ordinal);
         }
@@ -386,21 +443,31 @@ public class NetworkStructuredProtocolTests
     }
 
     [Theory]
-    [InlineData("target", """{"deviceName":"PLC_1","nodeId":"node-1","unknownSelector":true}""", "$[0].target.unknownSelector")]
+    [InlineData(
+        "target",
+        """{"deviceName":"PLC_1","nodeId":"node-1","unknownSelector":true}""",
+        "$[0].target.unknownSelector"
+    )]
     [InlineData("subnetName", "\"PN/IE_1\"", "$[0].subnetName")]
     [InlineData("target", "\"PLC_1\"", "$[0].target")]
-    [InlineData("changes", """{"ipAddress":"192.168.0.10","ioSystem":{"subnetId":"S1","number":"first"}}""",
-        "$[0].changes.ioSystem.number")]
+    [InlineData(
+        "changes",
+        """{"ipAddress":"192.168.0.10","ioSystem":{"subnetId":"S1","number":"first"}}""",
+        "$[0].changes.ioSystem.number"
+    )]
     public async Task NetworkWrite_RejectsMalformedOperationInputAtTheProtocolBoundary(
         string member,
         string json,
-        string expectedPath)
+        string expectedPath
+    )
     {
         using var audit = new TempAuditDirectory();
         Directory.CreateDirectory(audit.Path);
         using var requests = new FakeWorkerRequestLog(audit.Path);
         await using var harness = await McpProtocolTestHarness.StartAsync<NetworkWriteTools>(
-            audit.Path, startupProjectPath: "network-roundtrip");
+            audit.Path,
+            startupProjectPath: "network-roundtrip"
+        );
         Assert.True(harness.WorkerClient.BindingSnapshot.IsVerified);
         var before = requests.Methods();
 
@@ -419,8 +486,10 @@ public class NetworkStructuredProtocolTests
         var rejection = result.StructuredContent!.Value;
         Assert.Equal("error", rejection.GetProperty("phase").GetString());
         Assert.Equal("network_write", rejection.GetProperty("tool").GetString());
-        Assert.Contains($"argument 'operations' is malformed at {expectedPath}.",
-            rejection.GetProperty("error").GetProperty("message").GetString());
+        Assert.Contains(
+            $"argument 'operations' is malformed at {expectedPath}.",
+            rejection.GetProperty("error").GetProperty("message").GetString()
+        );
         Assert.Equal(before, requests.Methods());
         Assert.Empty(NetworkGuardedWriteMcpTests.AuditLines(audit.Path));
     }
@@ -428,14 +497,14 @@ public class NetworkStructuredProtocolTests
     private static ValueTask<CallToolResult> CallWriteAsync(
         McpProtocolTestHarness harness,
         object operations,
-        bool dryRun = true)
+        bool dryRun = true
+    )
     {
         var arguments = new Dictionary<string, object?>
         {
             ["operations"] = operations,
             ["dryRun"] = dryRun,
         };
-
 
         return harness.Client.CallToolAsync("network_write", arguments);
     }
@@ -452,41 +521,45 @@ public class NetworkStructuredProtocolTests
                 {
                     new { operationId = "read", operation = "read_hardware_config" },
                 },
-            });
+            }
+        );
 
         Assert.False(result.IsError);
-        return CanonicalToolDocument.Read(result)
+        return CanonicalToolDocument
+            .Read(result)
             .GetProperty("batch")
             .GetProperty("operations")[0]
             .GetProperty("result");
     }
 
     /// <summary>Walks every device/item/interface to find the one node reporting <paramref name="nodeId"/>.</summary>
-    private static JsonElement FindNodeByNodeId(JsonElement hardwareConfig, string nodeId)
-        => hardwareConfig.GetProperty("devices")
+    private static JsonElement FindNodeByNodeId(JsonElement hardwareConfig, string nodeId) =>
+        hardwareConfig
+            .GetProperty("devices")
             .EnumerateArray()
             .SelectMany(device => device.GetProperty("items").EnumerateArray())
             .SelectMany(item => item.GetProperty("networkInterfaces").EnumerateArray())
             .SelectMany(networkInterface => networkInterface.GetProperty("nodes").EnumerateArray())
             .Single(node => node.GetProperty("nodeId").GetString() == nodeId);
 
-    private static object[] WriteOperations() => new object[]
-    {
-        new
+    private static object[] WriteOperations() =>
+        new object[]
         {
-            operationId = "add",
-            operation = "add_network_device",
-            typeIdentifier = "OrderNumber:TEST",
-            deviceName = "AddedPLC"
-        },
-        new
-        {
-            operationId = "configure",
-            operation = "configure_network_device",
-            target = new { deviceName = "PLC_1", nodeId = "node-1" },
-            changes = new { ipAddress = "192.168.0.10" }
-        },
-    };
+            new
+            {
+                operationId = "add",
+                operation = "add_network_device",
+                typeIdentifier = "OrderNumber:TEST",
+                deviceName = "AddedPLC",
+            },
+            new
+            {
+                operationId = "configure",
+                operation = "configure_network_device",
+                target = new { deviceName = "PLC_1", nodeId = "node-1" },
+                changes = new { ipAddress = "192.168.0.10" },
+            },
+        };
 
     /// <summary>Asserts the discriminated envelope reports <paramref name="phase"/> and populates only
     /// <paramref name="populated"/> out of preview/batch/error.</summary>
@@ -497,10 +570,10 @@ public class NetworkStructuredProtocolTests
         {
             Assert.Equal(
                 member == populated ? JsonValueKind.Object : JsonValueKind.Null,
-                root.GetProperty(member).ValueKind);
+                root.GetProperty(member).ValueKind
+            );
         }
     }
-
 
     private static IEnumerable<JsonElement> EnumerateSchemaObjects(JsonElement element)
     {

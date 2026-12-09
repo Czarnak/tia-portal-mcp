@@ -6,7 +6,8 @@ public static partial class BlockExporter
         string resolvedTargetDocumentName,
         string primaryDocumentName,
         Func<DirectoryInfo, string, bool> exportDocuments,
-        Action<string>? cleanupDirectory = null)
+        Action<string>? cleanupDirectory = null
+    )
     {
         string? verificationDirectory = null;
         var warnings = new List<string>();
@@ -17,30 +18,47 @@ public static partial class BlockExporter
         {
             if (string.IsNullOrWhiteSpace(resolvedTargetDocumentName))
             {
-                throw new ArgumentException("A resolved target document name is required.", nameof(resolvedTargetDocumentName));
+                throw new ArgumentException(
+                    "A resolved target document name is required.",
+                    nameof(resolvedTargetDocumentName)
+                );
             }
 
             if (string.IsNullOrWhiteSpace(primaryDocumentName))
             {
-                throw new ArgumentException("A primary document name is required.", nameof(primaryDocumentName));
+                throw new ArgumentException(
+                    "A primary document name is required.",
+                    nameof(primaryDocumentName)
+                );
             }
 
-            if (exportDocuments is null) throw new ArgumentNullException(nameof(exportDocuments));
+            if (exportDocuments is null)
+                throw new ArgumentNullException(nameof(exportDocuments));
 
-            verificationDirectory = Path.Combine(Path.GetTempPath(), "tia-mcp-verify-" + Guid.NewGuid().ToString("N"));
+            verificationDirectory = Path.Combine(
+                Path.GetTempPath(),
+                "tia-mcp-verify-" + Guid.NewGuid().ToString("N")
+            );
             Directory.CreateDirectory(verificationDirectory);
-            reExportSucceeded = exportDocuments(new DirectoryInfo(verificationDirectory), resolvedTargetDocumentName);
+            reExportSucceeded = exportDocuments(
+                new DirectoryInfo(verificationDirectory),
+                resolvedTargetDocumentName
+            );
             diagnosticMessage = reExportSucceeded
                 ? "Verified."
                 : "Re-export did not produce a non-empty primary document.";
         }
         catch (Exception exception)
         {
-            diagnosticMessage = "Re-export could not complete after block import: " + exception.Message;
+            diagnosticMessage =
+                "Re-export could not complete after block import: " + exception.Message;
         }
         finally
         {
-            if (!string.IsNullOrEmpty(verificationDirectory) && Directory.Exists(verificationDirectory))
+            if (
+                !string.IsNullOrEmpty(verificationDirectory)
+                && Directory.Exists(verificationDirectory)
+            )
             {
                 try
                 {
@@ -58,7 +76,8 @@ public static partial class BlockExporter
             compileSucceeded: true,
             reExportSucceeded: reExportSucceeded,
             diagnosticMessage: diagnosticMessage,
-            warnings: warnings);
+            warnings: warnings
+        );
     }
 
     private static void DeleteVerificationDirectory(string path)

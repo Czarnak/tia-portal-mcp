@@ -21,11 +21,18 @@ namespace TiaMcpServer.Tests.Worker;
 
 public sealed class PlcLibraryInstanceImporterTests
 {
-    public static TheoryData<string, string> Routes => new()
-    {
-        { "FB", "xml" }, { "FC", "xml" }, { "FB", "simaticSd" }, { "FC", "simaticSd" },
-        { "FB", "source" }, { "FC", "source" }, { "UDT", "xml" }, { "UDT", "source" }
-    };
+    public static TheoryData<string, string> Routes =>
+        new()
+        {
+            { "FB", "xml" },
+            { "FC", "xml" },
+            { "FB", "simaticSd" },
+            { "FC", "simaticSd" },
+            { "FB", "source" },
+            { "FC", "source" },
+            { "UDT", "xml" },
+            { "UDT", "source" },
+        };
 
     public static IEnumerable<object[]> LinkedRoutes =>
         from route in Routes
@@ -44,14 +51,19 @@ public sealed class PlcLibraryInstanceImporterTests
     [InlineData("FC", "source")]
     [InlineData("UDT", "source")]
     [InlineData("UDT", "xml")]
-    public void EmptyCurrentExportCannotAuthorizeReplacementEvenWithItsMatchingHash(string kind, string route)
+    public void EmptyCurrentExportCannotAuthorizeReplacementEvenWithItsMatchingHash(
+        string kind,
+        string route
+    )
     {
         var fixture = new Fixture(kind, route, nested: true);
         // Keep the submitted replacement valid; only the fresh native export becomes empty.
         fixture.ReplaceExportedText(string.Empty);
         Assert.Empty(fixture.FreshExport());
         var matchingEmptyHash = ContentHashRules.Compute(route, string.Empty);
-        using var scope = new PlcWriteExecutionScope(fixture.IsType ? "update_type_content" : "update_block_logic");
+        using var scope = new PlcWriteExecutionScope(
+            fixture.IsType ? "update_type_content" : "update_block_logic"
+        );
 
         var failure = Record.Exception(() => fixture.ImportWithExpectedHash(matchingEmptyHash));
 
@@ -64,14 +76,33 @@ public sealed class PlcLibraryInstanceImporterTests
 
     [Theory]
     [MemberData(nameof(Routes))]
-    public void ExecutionEvidence_UsesResolvedOwnerAndNestedPathForLegacyAlias(string kind, string route)
+    public void ExecutionEvidence_UsesResolvedOwnerAndNestedPathForLegacyAlias(
+        string kind,
+        string route
+    )
     {
         var fixture = new Fixture(kind, route, nested: true);
-        fixture.Plc.BlockGroup.Groups.Items.Add(new PlcBlockUserGroup
-            { Name = "Unrelated", NameFailure = new EngineeringException("unrelated folder name is not target evidence") });
-        fixture.Plc.TypeGroup.Groups.Items.Add(new PlcTypeUserGroup
-            { Name = "Unrelated", NameFailure = new EngineeringException("unrelated folder name is not target evidence") });
-        using var scope = new PlcWriteExecutionScope(fixture.IsType ? "update_type_content" : "update_block_logic");
+        fixture.Plc.BlockGroup.Groups.Items.Add(
+            new PlcBlockUserGroup
+            {
+                Name = "Unrelated",
+                NameFailure = new EngineeringException(
+                    "unrelated folder name is not target evidence"
+                ),
+            }
+        );
+        fixture.Plc.TypeGroup.Groups.Items.Add(
+            new PlcTypeUserGroup
+            {
+                Name = "Unrelated",
+                NameFailure = new EngineeringException(
+                    "unrelated folder name is not target evidence"
+                ),
+            }
+        );
+        using var scope = new PlcWriteExecutionScope(
+            fixture.IsType ? "update_type_content" : "update_block_logic"
+        );
 
         fixture.ImportAtPath("Station/Object");
 
@@ -82,13 +113,21 @@ public sealed class PlcLibraryInstanceImporterTests
 
     [Theory]
     [MemberData(nameof(Routes))]
-    public void ExecutionEvidence_StaleHashRetainsTargetWithoutPossibleMutation(string kind, string route)
+    public void ExecutionEvidence_StaleHashRetainsTargetWithoutPossibleMutation(
+        string kind,
+        string route
+    )
     {
         var fixture = new Fixture(kind, route, nested: true);
         fixture.CommitRequestedMarker();
-        using var scope = new PlcWriteExecutionScope(fixture.IsType ? "update_type_content" : "update_block_logic");
+        using var scope = new PlcWriteExecutionScope(
+            fixture.IsType ? "update_type_content" : "update_block_logic"
+        );
 
-        fixture.AssertPreMutationFailure(Record.Exception(fixture.Import), WorkerFailureCategories.StateChanged);
+        fixture.AssertPreMutationFailure(
+            Record.Exception(fixture.Import),
+            WorkerFailureCategories.StateChanged
+        );
 
         AssertExecutionTarget(scope, fixture.IsType, PlcWriteMutationStates.None, nested: true);
         Assert.Equal(0, fixture.SourceCreateCalls);
@@ -98,13 +137,20 @@ public sealed class PlcLibraryInstanceImporterTests
     [Theory]
     [InlineData("FB")]
     [InlineData("UDT")]
-    public void ExecutionEvidence_CleanedSourceStillRecordsPossibleMutationAfterLateRefusal(string kind)
+    public void ExecutionEvidence_CleanedSourceStillRecordsPossibleMutationAfterLateRefusal(
+        string kind
+    )
     {
         var fixture = new Fixture(kind, "source", nested: true);
         fixture.AfterSourceCreated = fixture.RemoveTarget;
-        using var scope = new PlcWriteExecutionScope(fixture.IsType ? "update_type_content" : "update_block_logic");
+        using var scope = new PlcWriteExecutionScope(
+            fixture.IsType ? "update_type_content" : "update_block_logic"
+        );
 
-        fixture.AssertPreMutationFailure(Record.Exception(fixture.Import), WorkerFailureCategories.TargetNotFound);
+        fixture.AssertPreMutationFailure(
+            Record.Exception(fixture.Import),
+            WorkerFailureCategories.TargetNotFound
+        );
 
         AssertExecutionTarget(scope, fixture.IsType, PlcWriteMutationStates.Possible, nested: true);
         Assert.Equal(1, fixture.SourceCreateCalls);
@@ -115,17 +161,25 @@ public sealed class PlcLibraryInstanceImporterTests
     [Theory]
     [InlineData("FB")]
     [InlineData("UDT")]
-    public void ExecutionEvidence_ThrowingSourceRegistrationRetainsPossibleMutationAndTarget(string kind)
+    public void ExecutionEvidence_ThrowingSourceRegistrationRetainsPossibleMutationAndTarget(
+        string kind
+    )
     {
         var fixture = new Fixture(kind, "source", nested: true);
-        var nativeFailure = new EngineeringTargetInvocationException("source registration did not return");
+        var nativeFailure = new EngineeringTargetInvocationException(
+            "source registration did not return"
+        );
         fixture.AfterSourceCreated = () => throw nativeFailure;
-        using var scope = new PlcWriteExecutionScope(fixture.IsType ? "update_type_content" : "update_block_logic");
+        using var scope = new PlcWriteExecutionScope(
+            fixture.IsType ? "update_type_content" : "update_block_logic"
+        );
 
         var error = Record.Exception(fixture.Import);
 
-        if (fixture.IsType) Assert.Same(nativeFailure, error);
-        else Assert.IsType<WorkerOperationException>(error);
+        if (fixture.IsType)
+            Assert.Same(nativeFailure, error);
+        else
+            Assert.IsType<WorkerOperationException>(error);
         AssertExecutionTarget(scope, fixture.IsType, PlcWriteMutationStates.Possible, nested: true);
         Assert.Equal(1, fixture.SourceCreateCalls);
         Assert.Equal(0, fixture.NativeMutationCalls);
@@ -134,17 +188,24 @@ public sealed class PlcLibraryInstanceImporterTests
     [Theory]
     [InlineData("FB")]
     [InlineData("UDT")]
-    public void ExecutionEvidence_LateSourceRefusalWithCleanupResidueRetainsPossibleMutation(string kind)
+    public void ExecutionEvidence_LateSourceRefusalWithCleanupResidueRetainsPossibleMutation(
+        string kind
+    )
     {
         var fixture = new Fixture(kind, "source", nested: true);
         fixture.AfterSourceCreated = fixture.RemoveTarget;
         fixture.SourceDeleteFailure = new EngineeringException("source cleanup refused");
-        using var scope = new PlcWriteExecutionScope(fixture.IsType ? "update_type_content" : "update_block_logic");
+        using var scope = new PlcWriteExecutionScope(
+            fixture.IsType ? "update_type_content" : "update_block_logic"
+        );
 
         var failure = Assert.IsType<WorkerOperationException>(Record.Exception(fixture.Import));
 
         Assert.Equal(WorkerFailureCategories.WorkerOperationFailed, failure.FailureCategory);
-        Assert.Contains(BlockImportDiagnosticSanitizer.SourceNodeCleanupWarning(), failure.Warnings);
+        Assert.Contains(
+            BlockImportDiagnosticSanitizer.SourceNodeCleanupWarning(),
+            failure.Warnings
+        );
         AssertExecutionTarget(scope, fixture.IsType, PlcWriteMutationStates.Possible, nested: true);
         Assert.Equal(1, fixture.SourceCreateCalls);
         Assert.Equal(0, fixture.NativeMutationCalls);
@@ -154,16 +215,23 @@ public sealed class PlcLibraryInstanceImporterTests
 
     [Theory]
     [MemberData(nameof(Routes))]
-    public void ExecutionEvidence_NativeFailureRetainsPossibleMutationAndCanonicalTarget(string kind, string route)
+    public void ExecutionEvidence_NativeFailureRetainsPossibleMutationAndCanonicalTarget(
+        string kind,
+        string route
+    )
     {
         var fixture = new Fixture(kind, route, nested: true);
-        var nativeFailure = new EngineeringTargetInvocationException("native call failed after possible change");
+        var nativeFailure = new EngineeringTargetInvocationException(
+            "native call failed after possible change"
+        );
         fixture.AtNativeMutation = () =>
         {
             fixture.CommitRequestedMarker();
             throw nativeFailure;
         };
-        using var scope = new PlcWriteExecutionScope(fixture.IsType ? "update_type_content" : "update_block_logic");
+        using var scope = new PlcWriteExecutionScope(
+            fixture.IsType ? "update_type_content" : "update_block_logic"
+        );
 
         fixture.AssertNativeFailure(Record.Exception(fixture.Import), nativeFailure);
 
@@ -178,14 +246,24 @@ public sealed class PlcLibraryInstanceImporterTests
     public void ExecutionEvidence_DisabledForReadsDoesNotDemandLegacyAncestorNames(bool isType)
     {
         var fixture = new Fixture(isType ? "UDT" : "FB", "xml", nested: true);
-        var unreadable = new EngineeringException("legacy reads did not need the selected ancestor name");
-        if (isType) fixture.Plc.TypeGroup.Groups.Single().NameFailure = unreadable;
-        else fixture.Plc.BlockGroup.Groups.Single().NameFailure = unreadable;
-        using var scope = new PlcWriteExecutionScope(isType ? "get_type_content" : "get_block_content");
+        var unreadable = new EngineeringException(
+            "legacy reads did not need the selected ancestor name"
+        );
+        if (isType)
+            fixture.Plc.TypeGroup.Groups.Single().NameFailure = unreadable;
+        else
+            fixture.Plc.BlockGroup.Groups.Single().NameFailure = unreadable;
+        using var scope = new PlcWriteExecutionScope(
+            isType ? "get_type_content" : "get_block_content"
+        );
 
         NamedObject actual = isType
-            ? PlcTypeTargetResolver.ResolveForExport(fixture.Project, PlcTypeAddress.Parse("Station/Object")).Type!
-            : BlockTargetResolver.ResolveForExport(fixture.Project, BlockAddress.Parse("Station/Object")).Block!;
+            ? PlcTypeTargetResolver
+                .ResolveForExport(fixture.Project, PlcTypeAddress.Parse("Station/Object"))
+                .Type!
+            : BlockTargetResolver
+                .ResolveForExport(fixture.Project, BlockAddress.Parse("Station/Object"))
+                .Block!;
 
         Assert.Same(fixture.Target, actual);
         Assert.Null(scope.Snapshot());
@@ -197,7 +275,10 @@ public sealed class PlcLibraryInstanceImporterTests
     [InlineData(false, true)]
     [InlineData(true, false)]
     [InlineData(true, true)]
-    public void ExecutionEvidence_ResolverRetainsActualSoftwareUnitPlacement(bool isType, bool deterministic)
+    public void ExecutionEvidence_ResolverRetainsActualSoftwareUnitPlacement(
+        bool isType,
+        bool deterministic
+    )
     {
         var fixture = new Fixture(isType ? "UDT" : "FB", "xml", nested: true);
         var unit = new Siemens.Engineering.SW.Units.PlcUnit { Name = "UnitA" };
@@ -207,7 +288,9 @@ public sealed class PlcLibraryInstanceImporterTests
         fixture.Plc.BlockGroup.Groups.Items.Clear();
         unit.TypeGroup.Groups.Items.Add(fixture.Plc.TypeGroup.Groups.Single());
         fixture.Plc.TypeGroup.Groups.Items.Clear();
-        using var scope = new PlcWriteExecutionScope(isType ? "update_type_content" : "update_block_logic");
+        using var scope = new PlcWriteExecutionScope(
+            isType ? "update_type_content" : "update_block_logic"
+        );
         var targetPath = deterministic
             ? "station/Units/unita/" + (isType ? "Types/" : "Blocks/") + "nested/Object"
             : "station/Object";
@@ -215,25 +298,39 @@ public sealed class PlcLibraryInstanceImporterTests
 
         if (isType)
         {
-            var target = PlcTypeTargetResolver.ResolveForImport(fixture.Project, PlcTypeAddress.Parse(targetPath));
+            var target = PlcTypeTargetResolver.ResolveForImport(
+                fixture.Project,
+                PlcTypeAddress.Parse(targetPath)
+            );
             Assert.Same(fixture.Target, target.Type);
             actual = (target.DeviceName, target.PlcName, target.CanonicalGroupPath);
         }
         else
         {
-            var target = BlockTargetResolver.ResolveForImport(fixture.Project, BlockAddress.Parse(targetPath));
+            var target = BlockTargetResolver.ResolveForImport(
+                fixture.Project,
+                BlockAddress.Parse(targetPath)
+            );
             Assert.Same(fixture.Target, target.Block);
             actual = (target.DeviceName, target.PlcName, target.CanonicalGroupPath);
         }
 
         Assert.Equal("Station", actual.DeviceName);
         Assert.Equal("PLC", actual.PlcName);
-        Assert.Equal("PLC/Units/UnitA/" + (isType ? "Types/" : "Blocks/") + "Nested", actual.GroupPath);
+        Assert.Equal(
+            "PLC/Units/UnitA/" + (isType ? "Types/" : "Blocks/") + "Nested",
+            actual.GroupPath
+        );
         Assert.Equal(PlcWriteMutationStates.None, scope.Snapshot()!.MutationState);
         Assert.Equal(0, fixture.NativeMutationCalls);
     }
 
-    private static void AssertExecutionTarget(PlcWriteExecutionScope scope, bool isType, string mutationState, bool nested)
+    private static void AssertExecutionTarget(
+        PlcWriteExecutionScope scope,
+        bool isType,
+        string mutationState,
+        bool nested
+    )
     {
         var execution = Assert.IsType<PlcWriteExecutionInfo>(scope.Snapshot());
         Assert.Equal(mutationState, execution.MutationState);
@@ -242,7 +339,8 @@ public sealed class PlcLibraryInstanceImporterTests
         Assert.Equal("PLC", target.PlcName);
         Assert.Equal(isType ? "Type" : "Block", target.Kind);
         Assert.Equal("Object", target.Name);
-        var expected = "PLC/" + (isType ? "Types/" : "Blocks/") + (nested ? "Nested/" : "") + "Object";
+        var expected =
+            "PLC/" + (isType ? "Types/" : "Blocks/") + (nested ? "Nested/" : "") + "Object";
         Assert.Equal(expected, isType ? target.TypePath : target.BlockPath);
     }
 
@@ -263,26 +361,38 @@ public sealed class PlcLibraryInstanceImporterTests
     [Theory]
     [MemberData(nameof(LinkedRoutes))]
     public void LinkedInWorkAndCommittedDeferAcceptanceToRealNativeMutation(
-        string kind, string route, LibraryTypeVersionState state, bool nativeRefuses)
+        string kind,
+        string route,
+        LibraryTypeVersionState state,
+        bool nativeRefuses
+    )
     {
         var fixture = new Fixture(kind, route);
         fixture.Link(state);
-        var nativeFailure = new EngineeringException("Native mutation refused this library instance.");
-        if (nativeRefuses) fixture.AtNativeMutation = () => throw nativeFailure;
+        var nativeFailure = new EngineeringException(
+            "Native mutation refused this library instance."
+        );
+        if (nativeRefuses)
+            fixture.AtNativeMutation = () => throw nativeFailure;
 
         var error = Record.Exception(fixture.Import);
 
         Assert.Equal(1, fixture.NativeMutationCalls);
         Assert.Equal(route == "source" ? 1 : 0, fixture.SourceCreateCalls);
         Assert.Equal(0, fixture.Target.LibraryTypeInstanceInfoRequests);
-        if (nativeRefuses) fixture.AssertNativeFailure(error, nativeFailure);
-        else Assert.Null(error);
+        if (nativeRefuses)
+            fixture.AssertNativeFailure(error, nativeFailure);
+        else
+            Assert.Null(error);
         fixture.AssertSourcesRemoved();
     }
 
     [Theory]
     [MemberData(nameof(Routes))]
-    public void LinkAppearingDuringFreshExportDoesNotPreventNativeDispatch(string kind, string route)
+    public void LinkAppearingDuringFreshExportDoesNotPreventNativeDispatch(
+        string kind,
+        string route
+    )
     {
         var fixture = new Fixture(kind, route);
         fixture.AfterExport = () => fixture.Link(LibraryTypeVersionState.InWork);
@@ -297,7 +407,10 @@ public sealed class PlcLibraryInstanceImporterTests
 
     [Theory]
     [MemberData(nameof(Routes))]
-    public void MissingAfterFreshExportNeverCreatesThroughImportOrGeneration(string kind, string route)
+    public void MissingAfterFreshExportNeverCreatesThroughImportOrGeneration(
+        string kind,
+        string route
+    )
     {
         var fixture = new Fixture(kind, route);
         fixture.AfterExport = fixture.RemoveTarget;
@@ -312,7 +425,11 @@ public sealed class PlcLibraryInstanceImporterTests
 
     [Theory]
     [MemberData(nameof(XmlIdentityCases))]
-    public void XmlTargetOrOwnerDriftAfterExportRefusesBothNativeImportRoutes(string kind, string route, string drift)
+    public void XmlTargetOrOwnerDriftAfterExportRefusesBothNativeImportRoutes(
+        string kind,
+        string route,
+        string drift
+    )
     {
         var fixture = new Fixture(kind, route, nested: true);
         fixture.AssertXmlRouteShape();
@@ -320,7 +437,7 @@ public sealed class PlcLibraryInstanceImporterTests
         {
             "target" => fixture.ReplaceTarget,
             "group" => fixture.ReplaceBlockGroup,
-            _ => fixture.ReplaceOwner
+            _ => fixture.ReplaceOwner,
         };
 
         var error = Record.Exception(fixture.Import);
@@ -336,7 +453,11 @@ public sealed class PlcLibraryInstanceImporterTests
     [InlineData("FC", "source", true)]
     [InlineData("UDT", "xml", false)]
     [InlineData("UDT", "source", true)]
-    public void ReplacementAfterFreshExportIsRefusedBeforeStaging(string kind, string route, bool nested)
+    public void ReplacementAfterFreshExportIsRefusedBeforeStaging(
+        string kind,
+        string route,
+        bool nested
+    )
     {
         var fixture = new Fixture(kind, route, nested);
         fixture.AfterExport = fixture.ReplaceTarget;
@@ -353,7 +474,11 @@ public sealed class PlcLibraryInstanceImporterTests
     [InlineData("FC", "source", true)]
     [InlineData("UDT", "xml", false)]
     [InlineData("UDT", "source", true)]
-    public void OwnerDriftAfterFreshExportIsRefusedBeforeStaging(string kind, string route, bool nested)
+    public void OwnerDriftAfterFreshExportIsRefusedBeforeStaging(
+        string kind,
+        string route,
+        bool nested
+    )
     {
         var fixture = new Fixture(kind, route, nested);
         fixture.AfterExport = fixture.ReplaceOwner;
@@ -372,22 +497,30 @@ public sealed class PlcLibraryInstanceImporterTests
     [InlineData("UDT", true, "replacement")]
     [InlineData("FB", true, "owner")]
     [InlineData("UDT", true, "owner")]
-    public void DriftAfterSourceRegistrationRefusesGenerationAndCleansUp(string kind, bool nested, string drift)
+    public void DriftAfterSourceRegistrationRefusesGenerationAndCleansUp(
+        string kind,
+        bool nested,
+        string drift
+    )
     {
         var fixture = new Fixture(kind, "source", nested);
         fixture.AfterSourceCreated = drift switch
         {
             "missing" => fixture.RemoveTarget,
             "replacement" => fixture.ReplaceTarget,
-            _ => fixture.ReplaceOwner
+            _ => fixture.ReplaceOwner,
         };
 
         var error = Record.Exception(fixture.Import);
 
         Assert.Equal(1, fixture.SourceCreateCalls);
         Assert.Equal(0, fixture.NativeMutationCalls);
-        fixture.AssertPreMutationFailure(error, drift == "missing"
-            ? WorkerFailureCategories.TargetNotFound : WorkerFailureCategories.StateChanged);
+        fixture.AssertPreMutationFailure(
+            error,
+            drift == "missing"
+                ? WorkerFailureCategories.TargetNotFound
+                : WorkerFailureCategories.StateChanged
+        );
         fixture.AssertSourcesRemoved();
     }
 
@@ -396,12 +529,16 @@ public sealed class PlcLibraryInstanceImporterTests
     [InlineData("FB", "replacement")]
     [InlineData("UDT", "missing")]
     [InlineData("UDT", "replacement")]
-    public void LateRefusalWithFailedSourceCleanupIsNotReportedAsUnmutated(string kind, string drift)
+    public void LateRefusalWithFailedSourceCleanupIsNotReportedAsUnmutated(
+        string kind,
+        string drift
+    )
     {
         // A precondition refusal tells the host this item changed nothing. A temporary source
         // node that could not be removed is a change, so the refusal must not keep that category.
         var fixture = new Fixture(kind, "source");
-        fixture.AfterSourceCreated = drift == "missing" ? fixture.RemoveTarget : fixture.ReplaceTarget;
+        fixture.AfterSourceCreated =
+            drift == "missing" ? fixture.RemoveTarget : fixture.ReplaceTarget;
         fixture.SourceDeleteFailure = new EngineeringException("Source cleanup refused.");
 
         var error = Record.Exception(fixture.Import);
@@ -409,7 +546,10 @@ public sealed class PlcLibraryInstanceImporterTests
         Assert.Equal(0, fixture.NativeMutationCalls);
         var failure = Assert.IsType<WorkerOperationException>(error);
         Assert.Equal(WorkerFailureCategories.WorkerOperationFailed, failure.FailureCategory);
-        Assert.Contains(BlockImportDiagnosticSanitizer.SourceNodeCleanupWarning(), failure.Warnings);
+        Assert.Contains(
+            BlockImportDiagnosticSanitizer.SourceNodeCleanupWarning(),
+            failure.Warnings
+        );
         if (!fixture.IsType)
         {
             Assert.Equal("not_started", failure.BlockImportOutcome!.ImportStage);
@@ -422,11 +562,16 @@ public sealed class PlcLibraryInstanceImporterTests
 
     [Theory]
     [MemberData(nameof(Routes))]
-    public void NativeThrowAfterRequestedMarkerBecomesExportableRemainsFailed(string kind, string route)
+    public void NativeThrowAfterRequestedMarkerBecomesExportableRemainsFailed(
+        string kind,
+        string route
+    )
     {
         var fixture = new Fixture(kind, route);
         fixture.RequestMarker();
-        var nativeFailure = new EngineeringException("Native mutation threw after an observable change.");
+        var nativeFailure = new EngineeringException(
+            "Native mutation threw after an observable change."
+        );
         fixture.AtNativeMutation = () =>
         {
             fixture.CommitRequestedMarker();
@@ -458,7 +603,11 @@ public sealed class PlcLibraryInstanceImporterTests
     [InlineData("FB", "source", true)]
     [InlineData("UDT", "xml", true)]
     [InlineData("UDT", "source", true)]
-    public void InitialTargetReadFatalLossEscapesOriginalBeforeMutation(string kind, string route, bool wrapped)
+    public void InitialTargetReadFatalLossEscapesOriginalBeforeMutation(
+        string kind,
+        string route,
+        bool wrapped
+    )
     {
         var fixture = new Fixture(kind, route);
         var failure = Fatal(wrapped);
@@ -476,7 +625,10 @@ public sealed class PlcLibraryInstanceImporterTests
     [InlineData("UDT", false)]
     [InlineData("FB", true)]
     [InlineData("UDT", true)]
-    public void AdjacentSourceTargetReadFatalLossEscapesOriginalAfterCleanup(string kind, bool wrapped)
+    public void AdjacentSourceTargetReadFatalLossEscapesOriginalAfterCleanup(
+        string kind,
+        bool wrapped
+    )
     {
         var fixture = new Fixture(kind, "source");
         var failure = Fatal(wrapped);
@@ -498,19 +650,32 @@ public sealed class PlcLibraryInstanceImporterTests
         var failure = Fatal(wrapped);
         string? staging = null;
 
-        var actual = Record.Exception(() => BlockImportCoordinator.Execute("Object.xml", "<Document />",
-            (_, _, _) => throw failure,
-            _ => throw new InvalidOperationException("A refused import must not verify."),
-            createStagingDirectory: path => { staging = path; Directory.CreateDirectory(path); }));
+        var actual = Record.Exception(() =>
+            BlockImportCoordinator.Execute(
+                "Object.xml",
+                "<Document />",
+                (_, _, _) => throw failure,
+                _ => throw new InvalidOperationException("A refused import must not verify."),
+                createStagingDirectory: path =>
+                {
+                    staging = path;
+                    Directory.CreateDirectory(path);
+                }
+            )
+        );
 
         Assert.NotNull(staging);
         Assert.False(Directory.Exists(staging));
         Assert.Same(failure, actual);
     }
 
-    private static Exception Fatal(bool wrapped) => wrapped
-        ? new WorkerOperationException(WorkerFailureCategories.PortalLost, "Portal lost during target access.")
-        : new NonRecoverableException("Portal lost during target access.");
+    private static Exception Fatal(bool wrapped) =>
+        wrapped
+            ? new WorkerOperationException(
+                WorkerFailureCategories.PortalLost,
+                "Portal lost during target access."
+            )
+            : new NonRecoverableException("Portal lost during target access.");
 
     private sealed class SuccessCompiler : ICompilable
     {
@@ -533,8 +698,10 @@ public sealed class PlcLibraryInstanceImporterTests
         private readonly List<PlcBlockGroup> blockGroups = new();
         private readonly List<PlcTypeGroup> typeGroups = new();
         private readonly List<PlcExternalSourceSystemGroup> sourceGroups = new();
-        public SiemensProject Project { get; } = new() { Path = new FileInfo(@"C:\fixture\fixture.ap21") };
-        public PlcSoftware Plc { get; } = new() { Name = "PLC", CompilerService = new SuccessCompiler() };
+        public SiemensProject Project { get; } =
+            new() { Path = new FileInfo(@"C:\fixture\fixture.ap21") };
+        public PlcSoftware Plc { get; } =
+            new() { Name = "PLC", CompilerService = new SuccessCompiler() };
         public NamedObject Target { get; }
         public bool IsType => kind == "UDT";
         public Action? AfterExport { get; set; }
@@ -543,9 +710,14 @@ public sealed class PlcLibraryInstanceImporterTests
         public Exception? SourceDeleteFailure { get; set; }
         public List<PlcExternalSource> Sources { get; } = new();
         public int FinalExportReads { get; private set; }
-        public int SourceCreateCalls => sourceGroups.Sum(group => group.ExternalSources.CreateFromFileCalls.Count);
-        public int NativeMutationCalls => blockGroups.Sum(group => group.Blocks.ImportCalls.Count + group.Blocks.ImportFromDocumentsCalls.Count)
-            + typeGroups.Sum(group => group.Types.ImportCalls.Count) + Sources.Sum(source => source.GenerateCalls);
+        public int SourceCreateCalls =>
+            sourceGroups.Sum(group => group.ExternalSources.CreateFromFileCalls.Count);
+        public int NativeMutationCalls =>
+            blockGroups.Sum(group =>
+                group.Blocks.ImportCalls.Count + group.Blocks.ImportFromDocumentsCalls.Count
+            )
+            + typeGroups.Sum(group => group.Types.ImportCalls.Count)
+            + Sources.Sum(source => source.GenerateCalls);
 
         public Fixture(string kind, string route, bool nested = false)
         {
@@ -559,50 +731,75 @@ public sealed class PlcLibraryInstanceImporterTests
             Project.Devices.Items.Add(device);
             blockGroup = nested ? Plc.BlockGroup.Groups.Create("Nested") : Plc.BlockGroup;
             var typeChild = new PlcTypeUserGroup { Name = "Nested" };
-            if (nested) Plc.TypeGroup.Groups.Items.Add(typeChild);
+            if (nested)
+                Plc.TypeGroup.Groups.Items.Add(typeChild);
             typeGroup = nested ? typeChild : Plc.TypeGroup;
             RegisterGroups(blockGroup, typeGroup, Plc.ExternalSourceGroup);
             path = "PLC/" + (IsType ? "Types/" : "Blocks/") + (nested ? "Nested/" : "") + "Object";
             var xmlKind = IsType ? "SW.Types.PlcStruct" : "SW.Blocks." + kind;
-            xml = $"<Document><{xmlKind}><AttributeList><Name>Object</Name></AttributeList></{xmlKind}></Document>";
+            xml =
+                $"<Document><{xmlKind}><AttributeList><Name>Object</Name></AttributeList></{xmlKind}></Document>";
             sourceText = kind switch
             {
                 "FB" => "FUNCTION_BLOCK \"Object\"\nBEGIN\nEND_FUNCTION_BLOCK",
                 "FC" => "FUNCTION \"Object\" : Void\nBEGIN\nEND_FUNCTION",
-                _ => "TYPE \"Object\"\nSTRUCT\nField : Bool;\nEND_STRUCT;\nEND_TYPE"
+                _ => "TYPE \"Object\"\nSTRUCT\nField : Bool;\nEND_STRUCT;\nEND_TYPE",
             };
             ConfigureExports(Target, Plc.ExternalSourceGroup);
-            if (IsType) typeGroup.Types.Items.Add((PlcType)Target);
-            else blockGroup.Blocks.Items.Add((PlcBlock)Target);
+            if (IsType)
+                typeGroup.Types.Items.Add((PlcType)Target);
+            else
+                blockGroup.Blocks.Items.Add((PlcBlock)Target);
             content = FreshExport();
             expectedHash = ContentHashRules.Compute(route == "source" ? "source" : "xml", content);
         }
 
-        private NamedObject CreateTarget()
-            => kind switch { "FB" => new FB { Name = "Object" }, "FC" => new FC { Name = "Object" }, _ => new PlcType { Name = "Object" } };
+        private NamedObject CreateTarget() =>
+            kind switch
+            {
+                "FB" => new FB { Name = "Object" },
+                "FC" => new FC { Name = "Object" },
+                _ => new PlcType { Name = "Object" },
+            };
 
-        private void RegisterGroups(PlcBlockGroup blocks, PlcTypeGroup types, PlcExternalSourceSystemGroup sources)
+        private void RegisterGroups(
+            PlcBlockGroup blocks,
+            PlcTypeGroup types,
+            PlcExternalSourceSystemGroup sources
+        )
         {
             blockGroups.Add(blocks);
             typeGroups.Add(types);
             sourceGroups.Add(sources);
-            blocks.Blocks.ImportAction = (_, _) => { AtNativeMutation?.Invoke(); return blocks.Blocks.Items.ToList(); };
+            blocks.Blocks.ImportAction = (_, _) =>
+            {
+                AtNativeMutation?.Invoke();
+                return blocks.Blocks.Items.ToList();
+            };
             blocks.Blocks.ImportFromDocumentsAction = (_, _, _) =>
             {
                 AtNativeMutation?.Invoke();
                 return new() { State = DocumentResultState.Success };
             };
-            types.Types.ImportAction = (_, _) => { AtNativeMutation?.Invoke(); return types.Types.Items.ToList(); };
+            types.Types.ImportAction = (_, _) =>
+            {
+                AtNativeMutation?.Invoke();
+                return types.Types.Items.ToList();
+            };
             sources.ExternalSources.CreateFromFileAction = (_, _) =>
             {
-                var source = new PlcExternalSource { GenerateAction = (_, _) =>
+                var source = new PlcExternalSource
                 {
-                    AtNativeMutation?.Invoke();
-                    return new List<IEngineeringObject> { Target };
-                } };
+                    GenerateAction = (_, _) =>
+                    {
+                        AtNativeMutation?.Invoke();
+                        return new List<IEngineeringObject> { Target };
+                    },
+                };
                 source.DeleteAction = () =>
                 {
-                    if (SourceDeleteFailure is not null) throw SourceDeleteFailure;
+                    if (SourceDeleteFailure is not null)
+                        throw SourceDeleteFailure;
                     sources.ExternalSources.Items.Remove(source);
                 };
                 Sources.Add(source);
@@ -613,34 +810,52 @@ public sealed class PlcLibraryInstanceImporterTests
 
         private void ConfigureExports(NamedObject target, PlcExternalSourceSystemGroup sources)
         {
-            sources.GenerateSourceAction = (_, file, _) => { File.WriteAllText(file.FullName, sourceText); OnExport(); };
+            sources.GenerateSourceAction = (_, file, _) =>
+            {
+                File.WriteAllText(file.FullName, sourceText);
+                OnExport();
+            };
             if (target is PlcType type)
             {
-                type.ExportAction = (file, _) => { File.WriteAllText(file.FullName, xml); OnExport(); };
+                type.ExportAction = (file, _) =>
+                {
+                    File.WriteAllText(file.FullName, xml);
+                    OnExport();
+                };
                 return;
             }
             var block = (PlcBlock)target;
             block.CompilerService = new SuccessCompiler();
             block.ExportAction = (file, _) =>
             {
-                if (route == "simaticSd") throw new EngineeringNotSupportedException("Companion-only export.");
+                if (route == "simaticSd")
+                    throw new EngineeringNotSupportedException("Companion-only export.");
                 File.WriteAllText(file.FullName, xml);
                 OnExport();
             };
             block.ExportAsDocumentsAction = (directory, name) =>
             {
                 if (route == "xmlOnly")
-                    return new() { State = DocumentResultState.Success, ExportedDocuments = new List<FileInfo>() };
+                    return new()
+                    {
+                        State = DocumentResultState.Success,
+                        ExportedDocuments = new List<FileInfo>(),
+                    };
                 var document = new FileInfo(Path.Combine(directory.FullName, name + ".s7dcl"));
                 File.WriteAllText(document.FullName, sourceText);
                 OnExport();
-                return new() { State = DocumentResultState.Success, ExportedDocuments = new List<FileInfo> { document } };
+                return new()
+                {
+                    State = DocumentResultState.Success,
+                    ExportedDocuments = new List<FileInfo> { document },
+                };
             };
         }
 
         private void OnExport()
         {
-            if (NativeMutationCalls > 0) FinalExportReads++;
+            if (NativeMutationCalls > 0)
+                FinalExportReads++;
             var action = AfterExport;
             AfterExport = null;
             action?.Invoke();
@@ -657,14 +872,22 @@ public sealed class PlcLibraryInstanceImporterTests
             RemoveTarget();
             var replacement = CreateTarget();
             ConfigureExports(replacement, Plc.ExternalSourceGroup);
-            if (IsType) typeGroup.Types.Items.Add((PlcType)replacement);
-            else blockGroup.Blocks.Items.Add((PlcBlock)replacement);
+            if (IsType)
+                typeGroup.Types.Items.Add((PlcType)replacement);
+            else
+                blockGroup.Blocks.Items.Add((PlcBlock)replacement);
         }
 
         public void ReplaceOwner()
         {
-            var replacement = new PlcSoftware { Name = "PLC", CompilerService = new SuccessCompiler() };
-            PlcBlockGroup blocks = nested ? replacement.BlockGroup.Groups.Create("Nested") : replacement.BlockGroup;
+            var replacement = new PlcSoftware
+            {
+                Name = "PLC",
+                CompilerService = new SuccessCompiler(),
+            };
+            PlcBlockGroup blocks = nested
+                ? replacement.BlockGroup.Groups.Create("Nested")
+                : replacement.BlockGroup;
             var types = (PlcTypeGroup)replacement.TypeGroup;
             if (nested)
             {
@@ -673,14 +896,19 @@ public sealed class PlcLibraryInstanceImporterTests
             }
             RegisterGroups(blocks, types, replacement.ExternalSourceGroup);
             ConfigureExports(Target, replacement.ExternalSourceGroup);
-            if (IsType) types.Types.Items.Add((PlcType)Target);
-            else blocks.Blocks.Items.Add((PlcBlock)Target);
+            if (IsType)
+                types.Types.Items.Add((PlcType)Target);
+            else
+                blocks.Blocks.Items.Add((PlcBlock)Target);
             ownerItem.Container!.Software = replacement;
         }
 
         public void ReplaceBlockGroup()
         {
-            if (!nested || IsType) throw new InvalidOperationException("A block group replacement requires a nested block fixture.");
+            if (!nested || IsType)
+                throw new InvalidOperationException(
+                    "A block group replacement requires a nested block fixture."
+                );
             Plc.BlockGroup.Groups.Items.Remove(blockGroup);
             var replacement = Plc.BlockGroup.Groups.Create("Nested");
             RegisterGroups(replacement, typeGroup, Plc.ExternalSourceGroup);
@@ -690,32 +918,54 @@ public sealed class PlcLibraryInstanceImporterTests
         public void AssertXmlRouteShape()
         {
             var bundle = BlockImportBundleParser.Parse("Object.xml", content);
-            Assert.Equal(route == "simaticSd" ? BlockImportRoute.SimaticSd : BlockImportRoute.SimaticMl,
-                BlockImportRouting.SelectRoute(bundle));
+            Assert.Equal(
+                route == "simaticSd" ? BlockImportRoute.SimaticSd : BlockImportRoute.SimaticMl,
+                BlockImportRouting.SelectRoute(bundle)
+            );
             Assert.Equal(route == "xml" ? 2 : 1, bundle.Documents.Count);
         }
 
         public void RequestMarker()
         {
-            content = route == "source"
-                ? content + "\n// ProbeAdded"
+            content =
+                route == "source" ? content + "\n// ProbeAdded"
                 : route == "simaticSd"
-                    ? content.Replace(sourceText, sourceText + "\n// ProbeAdded", StringComparison.Ordinal)
-                    : content.Replace(xml, xml.Replace("</Document>", "<!-- ProbeAdded --></Document>", StringComparison.Ordinal), StringComparison.Ordinal);
+                    ? content.Replace(
+                        sourceText,
+                        sourceText + "\n// ProbeAdded",
+                        StringComparison.Ordinal
+                    )
+                : content.Replace(
+                    xml,
+                    xml.Replace(
+                        "</Document>",
+                        "<!-- ProbeAdded --></Document>",
+                        StringComparison.Ordinal
+                    ),
+                    StringComparison.Ordinal
+                );
         }
 
         public void CommitRequestedMarker()
         {
-            xml = xml.Replace("</Document>", "<!-- ProbeAdded --></Document>", StringComparison.Ordinal);
+            xml = xml.Replace(
+                "</Document>",
+                "<!-- ProbeAdded --></Document>",
+                StringComparison.Ordinal
+            );
             sourceText += "\n// ProbeAdded";
         }
 
-        public void Link(LibraryTypeVersionState state)
-            => Target.LibraryTypeInstanceInfo = new LibraryTypeInstanceInfo { LibraryTypeVersion = new LibraryTypeVersion { State = state } };
+        public void Link(LibraryTypeVersionState state) =>
+            Target.LibraryTypeInstanceInfo = new LibraryTypeInstanceInfo
+            {
+                LibraryTypeVersion = new LibraryTypeVersion { State = state },
+            };
 
-        public string FreshExport() => IsType
-            ? PlcTypeExporter.Export(Project, path, route == "source" ? "source" : "xml")
-            : BlockExporter.Export(Project, path, route == "source" ? "source" : "xml");
+        public string FreshExport() =>
+            IsType
+                ? PlcTypeExporter.Export(Project, path, route == "source" ? "source" : "xml")
+                : BlockExporter.Export(Project, path, route == "source" ? "source" : "xml");
 
         public void Import() => ImportAtPath(path);
 
@@ -731,8 +981,22 @@ public sealed class PlcLibraryInstanceImporterTests
 
         private void ImportAtPath(string targetPath, string suppliedHash)
         {
-            if (IsType) PlcTypeImporter.Import(Project, targetPath, content, route == "source" ? "source" : "xml", suppliedHash);
-            else BlockImporter.Import(Project, targetPath, content, route == "source" ? "source" : "xml", suppliedHash);
+            if (IsType)
+                PlcTypeImporter.Import(
+                    Project,
+                    targetPath,
+                    content,
+                    route == "source" ? "source" : "xml",
+                    suppliedHash
+                );
+            else
+                BlockImporter.Import(
+                    Project,
+                    targetPath,
+                    content,
+                    route == "source" ? "source" : "xml",
+                    suppliedHash
+                );
         }
 
         public WorkerOperationException AssertPreMutationFailure(Exception? error, string category)
@@ -747,7 +1011,10 @@ public sealed class PlcLibraryInstanceImporterTests
             return failure;
         }
 
-        public WorkerOperationException? AssertNativeFailure(Exception? error, Exception nativeFailure)
+        public WorkerOperationException? AssertNativeFailure(
+            Exception? error,
+            Exception nativeFailure
+        )
         {
             if (IsType)
             {
@@ -765,7 +1032,10 @@ public sealed class PlcLibraryInstanceImporterTests
         {
             Assert.All(Sources, source => Assert.Equal(1, source.DeleteCalls));
             Assert.All(sourceGroups, group => Assert.Empty(group.ExternalSources.Items));
-            Assert.All(sourceGroups.SelectMany(group => group.ExternalSources.CreateFromFileCalls), call => Assert.False(File.Exists(call.Path)));
+            Assert.All(
+                sourceGroups.SelectMany(group => group.ExternalSources.CreateFromFileCalls),
+                call => Assert.False(File.Exists(call.Path))
+            );
         }
     }
 }

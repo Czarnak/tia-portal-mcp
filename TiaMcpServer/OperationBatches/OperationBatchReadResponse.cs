@@ -10,4 +10,5 @@ public sealed record OperationBatchReadResponse(
     bool Success,
     OperationBatchReadError? Error,
     IReadOnlyList<string> Warnings,
-    StructuredOperationBatch? Batch);
+    StructuredOperationBatch? Batch
+);

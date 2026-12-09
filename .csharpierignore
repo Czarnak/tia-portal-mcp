@@ -1,0 +1,18 @@
+# Byte-pinned inputs: the reference verifier hashes raw source bytes (see .gitattributes).
+reference-stubs/
+Directory.Build.props
+
+# Fixtures byte-compared against real V21 exports.
+TiaMcpServer.Tests/Fixtures/
+
+# Executed probe sources and kept evidence stay exactly as they ran.
+docs/
+scripts/probes/
+
+# C# only: XML project and data files are not formatted.
+**/*.xml
+**/*.config
+**/*.csproj
+**/*.props
+**/*.targets
+**/*.slnx

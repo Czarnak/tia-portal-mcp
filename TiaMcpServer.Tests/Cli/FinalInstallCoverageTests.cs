@@ -10,30 +10,22 @@ public sealed class FinalInstallCoverageTests
     {
         public Task<NativeCommandResult> RunAsync(
             NativeCommand command,
-            CancellationToken cancellationToken)
-            => Task.FromResult(new NativeCommandResult(0, string.Empty, string.Empty));
+            CancellationToken cancellationToken
+        ) => Task.FromResult(new NativeCommandResult(0, string.Empty, string.Empty));
     }
 
-    private static string? ResolveServerExecutable(string? path)
-        => path ?? @"C:\tools\tia-mcp.exe";
+    private static string? ResolveServerExecutable(string? path) => path ?? @"C:\tools\tia-mcp.exe";
 
-    private static ExecutableResolutionResult ResolveCommandScript(string executable)
-        => new(
-            true,
-            executable,
-            $@"C:\npm\{executable}.cmd",
-            ExecutableKind.CommandScript,
-            null);
+    private static ExecutableResolutionResult ResolveCommandScript(string executable) =>
+        new(true, executable, $@"C:\npm\{executable}.cmd", ExecutableKind.CommandScript, null);
 
     [Fact]
     public void RunWhereAll_ProcessStartFailure_ReturnsEmptyResult()
     {
-        Process? ThrowingStarter(ProcessStartInfo _)
-            => throw new InvalidOperationException("process start failed");
+        Process? ThrowingStarter(ProcessStartInfo _) =>
+            throw new InvalidOperationException("process start failed");
 
-        var results = ExecutableResolver.RunWhereAll(
-            "client",
-            ThrowingStarter);
+        var results = ExecutableResolver.RunWhereAll("client", ThrowingStarter);
 
         Assert.Empty(results);
     }
@@ -50,11 +42,10 @@ public sealed class FinalInstallCoverageTests
             output,
             error,
             ResolveServerExecutable,
-            ResolveCommandScript);
+            ResolveCommandScript
+        );
 
         Assert.Equal(0, exitCode);
-        Assert.Contains(
-            "\"clientExecutableKind\":\"command_script\"",
-            output.ToString());
+        Assert.Contains("\"clientExecutableKind\":\"command_script\"", output.ToString());
     }
 }

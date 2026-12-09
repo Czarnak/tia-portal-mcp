@@ -9,7 +9,8 @@ internal static class ProjectRebindCloseGuard
     internal static void CloseBeforeRebind(
         Func<bool> isCurrentModified,
         Action closeCurrent,
-        Action openReplacement)
+        Action openReplacement
+    )
     {
         bool isModified;
         try
@@ -21,7 +22,8 @@ internal static class ProjectRebindCloseGuard
             throw new WorkerOperationException(
                 WorkerFailureCategories.WorkerOperationFailed,
                 "Could not verify whether the current worker-owned project has unsaved changes. "
-                + "No project was closed; inspect its state before requesting a fresh preview.");
+                    + "No project was closed; inspect its state before requesting a fresh preview."
+            );
         }
 
         if (isModified)
@@ -29,7 +31,8 @@ internal static class ProjectRebindCloseGuard
             throw new WorkerOperationException(
                 WorkerFailureCategories.StateChanged,
                 "The current worker-owned project has unsaved changes. "
-                + "Save it explicitly and request a fresh preview before rebinding.");
+                    + "Save it explicitly and request a fresh preview before rebinding."
+            );
         }
 
         try
@@ -38,7 +41,10 @@ internal static class ProjectRebindCloseGuard
         }
         catch (Exception ex)
         {
-            throw new InvalidOperationException($"Could not close the previous worker-owned project: {ex.Message}", ex);
+            throw new InvalidOperationException(
+                $"Could not close the previous worker-owned project: {ex.Message}",
+                ex
+            );
         }
 
         openReplacement();

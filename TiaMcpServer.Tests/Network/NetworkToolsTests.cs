@@ -1,3 +1,8 @@
+using System.ComponentModel;
+using System.Reflection;
+using System.Text.Json;
+using ModelContextProtocol.Protocol;
+using ModelContextProtocol.Server;
 using TiaMcpServer.Contracts.Project;
 using TiaMcpServer.Contracts.Safety;
 using TiaMcpServer.Contracts.Worker;
@@ -10,11 +15,6 @@ using TiaMcpServer.Safety.Pipeline;
 using TiaMcpServer.Tests.TestSupport;
 using TiaMcpServer.Tests.Worker;
 using TiaMcpServer.Worker;
-using System.ComponentModel;
-using System.Reflection;
-using System.Text.Json;
-using ModelContextProtocol.Protocol;
-using ModelContextProtocol.Server;
 using Xunit;
 
 namespace TiaMcpServer.Tests.Network;
@@ -26,7 +26,9 @@ public class NetworkToolsTests
     [InlineData(256)]
     [InlineData(257)]
     [InlineData(200000)]
-    public async Task NetworkRead_OperationNameDiagnosticLimitRejectsBeforeWorkerDispatch(int length)
+    public async Task NetworkRead_OperationNameDiagnosticLimitRejectsBeforeWorkerDispatch(
+        int length
+    )
     {
         using var audit = new TempAuditDirectory();
         Directory.CreateDirectory(audit.Path);
@@ -41,9 +43,13 @@ public class NetworkToolsTests
         var text = ReadText(result);
         var root = CanonicalToolDocument.Read(result);
         Assert.Equal(CanonicalJson.Serialize(root), text);
-        Assert.Equal("validation_error", root.GetProperty("error").GetProperty("category").GetString());
+        Assert.Equal(
+            "validation_error",
+            root.GetProperty("error").GetProperty("category").GetString()
+        );
         Assert.True(text.Length < 6000);
-        if (length <= 256) Assert.Contains(name, text);
+        if (length <= 256)
+            Assert.Contains(name, text);
         else
         {
             Assert.Contains("Each operation name must be at most 256 characters.", text);
@@ -69,35 +75,45 @@ public class NetworkToolsTests
 
     private static MethodInfo RequiredToolMethod(string typeName, string methodName)
     {
-        var method = RequiredToolType(typeName).GetMethod(methodName, BindingFlags.Public | BindingFlags.Static);
+        var method = RequiredToolType(typeName)
+            .GetMethod(methodName, BindingFlags.Public | BindingFlags.Static);
         Assert.NotNull(method);
         return method!;
     }
 
     private static async Task<CallToolResult> NetworkRead(
         OpennessWorkerClient? client,
-        NetworkOperationRequest[] operations)
+        NetworkOperationRequest[] operations
+    )
     {
         using var protector = AuthenticatedCursorProtector.CreateProcessScoped();
         var executor = NetworkReadTestFactory.Create(client!, protector);
-        var task = RequiredToolMethod("NetworkReadTools", "NetworkRead")
-            .Invoke(null, new object?[] { client, executor, operations, CancellationToken.None }) as Task<CallToolResult>;
+        var task =
+            RequiredToolMethod("NetworkReadTools", "NetworkRead")
+                .Invoke(
+                    null,
+                    new object?[] { client, executor, operations, CancellationToken.None }
+                ) as Task<CallToolResult>;
         Assert.NotNull(task);
         return await task!;
     }
 
-    private static string ReadText(CallToolResult result)
-        => Assert.IsType<TextContentBlock>(Assert.Single(result.Content)).Text;
-
+    private static string ReadText(CallToolResult result) =>
+        Assert.IsType<TextContentBlock>(Assert.Single(result.Content)).Text;
 
     private static async Task<CallToolResult> NetworkWrite(
         OpennessWorkerClient? client,
         WriteExecution safety,
         NetworkOperationRequest[] operations,
-        bool dryRun = true)
+        bool dryRun = true
+    )
     {
-        var task = RequiredToolMethod("NetworkWriteTools", "NetworkWrite")
-            .Invoke(null, new object?[] { client, safety, operations, dryRun, CancellationToken.None }) as Task<CallToolResult>;
+        var task =
+            RequiredToolMethod("NetworkWriteTools", "NetworkWrite")
+                .Invoke(
+                    null,
+                    new object?[] { client, safety, operations, dryRun, CancellationToken.None }
+                ) as Task<CallToolResult>;
         Assert.NotNull(task);
         return await task!;
     }
@@ -113,44 +129,52 @@ public class NetworkToolsTests
     private static OpennessWorkerClient CreateWriteClient(
         TempAuditDirectory audit,
         out WriteExecution safety,
-        string projectPath = StableScenario)
+        string projectPath = StableScenario
+    )
     {
         var binding = new ProjectSessionBinding(null);
         var client = FakeWorkerClients.Create(binding: binding);
-        NetworkVerifiedWriteFixture.VerifyAsync(client, binding, projectPath).GetAwaiter().GetResult();
+        NetworkVerifiedWriteFixture
+            .VerifyAsync(client, binding, projectPath)
+            .GetAwaiter()
+            .GetResult();
         safety = NetworkGuardedWriteFixture.CreateRunner(client, audit.Path);
         return client;
     }
 
-    private static NetworkOperationRequest ReadHardware(string id, string? deviceName = null) => new()
-    {
-        OperationId = id,
-        Operation = "read_hardware_config",
-        DeviceName = deviceName,
-    };
+    private static NetworkOperationRequest ReadHardware(string id, string? deviceName = null) =>
+        new()
+        {
+            OperationId = id,
+            Operation = "read_hardware_config",
+            DeviceName = deviceName,
+        };
 
     private static NetworkOperationRequest AddDevice(
         string id,
         string deviceName = "AddedPLC",
-        string? deviceItemName = null) => new()
-    {
-        OperationId = id,
-        Operation = "add_network_device",
-        TypeIdentifier = "OrderNumber:6ES7 510-1DJ01-0AB0/V2.0",
-        DeviceName = deviceName,
-        DeviceItemName = deviceItemName,
-    };
+        string? deviceItemName = null
+    ) =>
+        new()
+        {
+            OperationId = id,
+            Operation = "add_network_device",
+            TypeIdentifier = "OrderNumber:6ES7 510-1DJ01-0AB0/V2.0",
+            DeviceName = deviceName,
+            DeviceItemName = deviceItemName,
+        };
 
     private static NetworkOperationRequest ConfigureDevice(
         string id,
-        string deviceName = "PLC_1") => new()
-    {
-        OperationId = id,
-        Operation = "configure_network_device",
-        Target = new NetworkObjectTarget { DeviceName = deviceName, NodeId = "node-1" },
-        Changes = new NetworkDeviceChanges { IpAddress = "192.168.0.10" },
-    };
-
+        string deviceName = "PLC_1"
+    ) =>
+        new()
+        {
+            OperationId = id,
+            Operation = "configure_network_device",
+            Target = new NetworkObjectTarget { DeviceName = deviceName, NodeId = "node-1" },
+            Changes = new NetworkDeviceChanges { IpAddress = "192.168.0.10" },
+        };
 
     [Fact]
     public void DedicatedNetworkTools_HaveExactMcpMetadataAndDescriptions()
@@ -167,10 +191,17 @@ public class NetworkToolsTests
         Assert.True(readAttribute.ReadOnly);
         Assert.False(readAttribute.Destructive);
         Assert.False(readAttribute.OpenWorld);
-        Assert.False(string.IsNullOrWhiteSpace(read.GetCustomAttribute<DescriptionAttribute>()?.Description));
-        Assert.False(string.IsNullOrWhiteSpace(
-            read.GetParameters().Single(parameter => parameter.Name == "operations")
-                .GetCustomAttribute<DescriptionAttribute>()?.Description));
+        Assert.False(
+            string.IsNullOrWhiteSpace(read.GetCustomAttribute<DescriptionAttribute>()?.Description)
+        );
+        Assert.False(
+            string.IsNullOrWhiteSpace(
+                read.GetParameters()
+                    .Single(parameter => parameter.Name == "operations")
+                    .GetCustomAttribute<DescriptionAttribute>()
+                    ?.Description
+            )
+        );
 
         var write = RequiredToolMethod("NetworkWriteTools", "NetworkWrite");
         var writeAttribute = write.GetCustomAttribute<McpServerToolAttribute>();
@@ -181,12 +212,20 @@ public class NetworkToolsTests
         Assert.False(writeAttribute.OpenWorld);
         Assert.True(writeAttribute.UseStructuredContent);
         Assert.Equal(typeof(NetworkGuardedWriteResponse), writeAttribute.OutputSchemaType);
-        Assert.False(string.IsNullOrWhiteSpace(write.GetCustomAttribute<DescriptionAttribute>()?.Description));
+        Assert.False(
+            string.IsNullOrWhiteSpace(write.GetCustomAttribute<DescriptionAttribute>()?.Description)
+        );
         foreach (var parameterName in new[] { "operations", "dryRun" })
         {
-            Assert.False(string.IsNullOrWhiteSpace(
-                write.GetParameters().Single(parameter => parameter.Name == parameterName)
-                    .GetCustomAttribute<DescriptionAttribute>()?.Description));
+            Assert.False(
+                string.IsNullOrWhiteSpace(
+                    write
+                        .GetParameters()
+                        .Single(parameter => parameter.Name == parameterName)
+                        .GetCustomAttribute<DescriptionAttribute>()
+                        ?.Description
+                )
+            );
         }
     }
 
@@ -194,7 +233,8 @@ public class NetworkToolsTests
     public void NetworkRead_DescriptionExplainsTheHardwarePaginationContract()
     {
         var description = RequiredToolMethod("NetworkReadTools", "NetworkRead")
-            .GetCustomAttribute<DescriptionAttribute>()?.Description;
+            .GetCustomAttribute<DescriptionAttribute>()
+            ?.Description;
 
         Assert.NotNull(description);
         Assert.Contains("pageSize", description, StringComparison.Ordinal);
@@ -266,7 +306,6 @@ public class NetworkToolsTests
         var operations = new[]
         {
             ReadHardware("worker-failure", "worker-failure"),
-
             // The worker reports success, but its payload is not a HardwareConfigInfo: a
             // contract violation must fail the item instead of publishing unusable data.
             ReadHardware("contract-failure", "contract-failure"),
@@ -283,20 +322,31 @@ public class NetworkToolsTests
         Assert.Equal("failed", items[0].GetProperty("status").GetString());
         Assert.Equal(
             WorkerFailureCategories.WorkerOperationFailed,
-            items[0].GetProperty("failure").GetProperty("category").GetString());
+            items[0].GetProperty("failure").GetProperty("category").GetString()
+        );
 
         Assert.Equal("failed", items[1].GetProperty("status").GetString());
         Assert.Equal(
             WorkerFailureCategories.ProtocolError,
-            items[1].GetProperty("failure").GetProperty("category").GetString());
+            items[1].GetProperty("failure").GetProperty("category").GetString()
+        );
         Assert.Equal(JsonValueKind.Null, items[1].GetProperty("result").ValueKind);
 
         // The rejected payload must never be echoed back; "seq" is the only field it contained.
-        Assert.DoesNotContain("seq", items[1].GetProperty("failure").GetProperty("message").GetString());
+        Assert.DoesNotContain(
+            "seq",
+            items[1].GetProperty("failure").GetProperty("message").GetString()
+        );
 
         Assert.Equal("succeeded", items[2].GetProperty("status").GetString());
-        Assert.Equal(2, root.GetProperty("batch").GetProperty("counts").GetProperty("failed").GetInt32());
-        Assert.Equal(1, root.GetProperty("batch").GetProperty("counts").GetProperty("succeeded").GetInt32());
+        Assert.Equal(
+            2,
+            root.GetProperty("batch").GetProperty("counts").GetProperty("failed").GetInt32()
+        );
+        Assert.Equal(
+            1,
+            root.GetProperty("batch").GetProperty("counts").GetProperty("succeeded").GetInt32()
+        );
     }
 
     // Explicit dryRun:true selects the ordinary nonmutating preview; omitted dryRun executes.
@@ -322,7 +372,10 @@ public class NetworkToolsTests
         Assert.False(preview.IsError, ReadText(preview));
         Assert.Equal("network_write", root.GetProperty("tool").GetString());
         Assert.Equal("preview", root.GetProperty("phase").GetString());
-        var target = root.GetProperty("effects").EnumerateArray().Select(e => e.GetProperty("effect").GetProperty("target")).ToArray();
+        var target = root.GetProperty("effects")
+            .EnumerateArray()
+            .Select(e => e.GetProperty("effect").GetProperty("target"))
+            .ToArray();
         Assert.Equal("first", target[0].GetProperty("operationId").GetString());
         Assert.Equal("add_network_device", target[0].GetProperty("operation").GetString());
         Assert.Equal("AddedPLC", target[0].GetProperty("deviceName").GetString());
@@ -335,7 +388,9 @@ public class NetworkToolsTests
         // the "network-roundtrip" fixture models for PLC_1's node.
         Assert.Equal("node-1", target[1].GetProperty("nodeId").GetString());
         Assert.False(string.IsNullOrWhiteSpace(target[1].GetProperty("nodeName").GetString()));
-        Assert.False(string.IsNullOrWhiteSpace(target[1].GetProperty("networkInterfaceName").GetString()));
+        Assert.False(
+            string.IsNullOrWhiteSpace(target[1].GetProperty("networkInterfaceName").GetString())
+        );
         Assert.NotEmpty(target[1].GetProperty("deviceItemPath").EnumerateArray());
 
         // Request 1 verifies the configured project, request 2 is the preview snapshot, and this
@@ -351,10 +406,7 @@ public class NetworkToolsTests
         using var audit = new TempAuditDirectory();
         using var client = CreateWriteClient(audit, out var safety, "network-unresolvable-target");
 
-        var result = await NetworkWrite(
-            client,
-            safety,
-            new[] { ConfigureDevice("configure") });
+        var result = await NetworkWrite(client, safety, new[] { ConfigureDevice("configure") });
 
         var root = CanonicalToolDocument.Read(result);
         Assert.True(result.IsError);
@@ -362,10 +414,9 @@ public class NetworkToolsTests
         Assert.False(root.GetProperty("success").GetBoolean());
         Assert.Equal(
             WorkerFailureCategories.TargetNotFound,
-            root.GetProperty("error").GetProperty("category").GetString());
+            root.GetProperty("error").GetProperty("category").GetString()
+        );
     }
-
-
 
     [Fact]
     public async Task NetworkWrite_ReadOnlyDefenseRejectsBeforeSnapshot()
@@ -373,15 +424,23 @@ public class NetworkToolsTests
         using var audit = new TempAuditDirectory();
         using var client = FakeWorkerClients.Create(McpAccessMode.ReadOnly);
 
-        var result = await NetworkWrite(client, NetworkGuardedWriteFixture.CreateRunner(client, audit.Path), new[] { AddDevice("w1") });
+        var result = await NetworkWrite(
+            client,
+            NetworkGuardedWriteFixture.CreateRunner(client, audit.Path),
+            new[] { AddDevice("w1") }
+        );
 
         Assert.True(result.IsError);
         Assert.Contains("read-only mode", ReadText(result));
         Assert.Equal(
             WorkerFailureCategories.AccessDenied,
-            CanonicalToolDocument.Read(result).GetProperty("error").GetProperty("category").GetString());
+            CanonicalToolDocument
+                .Read(result)
+                .GetProperty("error")
+                .GetProperty("category")
+                .GetString()
+        );
     }
-
 
     [Fact]
     public async Task NetworkWrite_SnapshotFailureReturnsErrorWithoutWriting()
@@ -389,10 +448,7 @@ public class NetworkToolsTests
         using var audit = new TempAuditDirectory();
         using var client = CreateWriteClient(audit, out var safety, "worker-error");
 
-        var result = await NetworkWrite(
-            client,
-            safety,
-            new[] { AddDevice("w1") });
+        var result = await NetworkWrite(client, safety, new[] { AddDevice("w1") });
 
         var root = CanonicalToolDocument.Read(result);
         Assert.True(result.IsError);
@@ -416,7 +472,8 @@ public class NetworkToolsTests
         Assert.Equal("error", root.GetProperty("phase").GetString());
         Assert.Equal(
             WorkerFailureCategories.ProtocolError,
-            root.GetProperty("error").GetProperty("category").GetString());
+            root.GetProperty("error").GetProperty("category").GetString()
+        );
         Assert.DoesNotContain("seq", ReadText(result));
     }
 
@@ -439,7 +496,10 @@ public class NetworkToolsTests
         var record = JsonDocument.Parse(Assert.Single(File.ReadLines(auditFile)));
 
         // The audit entry carries the exact canonical response document that was returned.
-        Assert.Equal(CanonicalJson.Serialize(root), record.RootElement.GetProperty("responseText").GetString());
+        Assert.Equal(
+            CanonicalJson.Serialize(root),
+            record.RootElement.GetProperty("responseText").GetString()
+        );
     }
 
     [Fact]
@@ -447,11 +507,7 @@ public class NetworkToolsTests
     {
         using var audit = new TempAuditDirectory();
         using var client = CreateWriteClient(audit, out var safety, "network-write-item-failure");
-        var operations = new[]
-        {
-            AddDevice("first"),
-            ConfigureDevice("second"),
-        };
+        var operations = new[] { AddDevice("first"), ConfigureDevice("second") };
 
         var result = await NetworkWrite(client, safety, operations, dryRun: false);
 
@@ -464,7 +520,8 @@ public class NetworkToolsTests
         Assert.Equal("skipped", items[1].GetProperty("status").GetString());
         Assert.Equal(
             StructuredOperationSkipReasons.EarlierOperationFailed,
-            items[1].GetProperty("skipReason").GetString());
+            items[1].GetProperty("skipReason").GetString()
+        );
 
         var warning = items[0].GetProperty("warnings")[0].GetString();
         Assert.Contains("may already have changed", warning);
@@ -477,10 +534,11 @@ public class NetworkToolsTests
         // The worker reports SUCCESS; only projecting its payload reveals the contract violation.
         // WriteRun stops the batch on the projected status, so this item halts later writes.
         var item = NetworkPayloadContract.Project(
-            AddDevice("first"), WorkerCallResult.Ok("""{"unexpected":true}"""));
+            AddDevice("first"),
+            WorkerCallResult.Ok("""{"unexpected":true}""")
+        );
 
         Assert.Equal(OperationBatchStatus.Failed, item.Status);
         Assert.Equal(WorkerFailureCategories.ProtocolError, item.Failure!.Category);
     }
-
 }

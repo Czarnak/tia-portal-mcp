@@ -26,7 +26,8 @@ internal static class ObNumberScanner
         {
             throw new WorkerOperationException(
                 WorkerFailureCategories.WorkerOperationFailed,
-                $"The OB numbers of PLC '{plc.Name}' could not be read: {ex.Message}");
+                $"The OB numbers of PLC '{plc.Name}' could not be read: {ex.Message}"
+            );
         }
 
         return numbers;

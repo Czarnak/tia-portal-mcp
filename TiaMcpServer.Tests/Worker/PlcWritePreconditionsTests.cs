@@ -17,11 +17,17 @@ namespace TiaMcpServer.Tests.Worker;
 
 public sealed class PlcWritePreconditionsTests
 {
-    private static PlcSoftware AddPlc(Composition<Device> devices, string deviceName, string plcName)
+    private static PlcSoftware AddPlc(
+        Composition<Device> devices,
+        string deviceName,
+        string plcName
+    )
     {
         var plc = new PlcSoftware { Name = plcName };
         var device = new Device { Name = deviceName };
-        device.DeviceItems.Items.Add(new DeviceItem { Container = new SoftwareContainer { Software = plc } });
+        device.DeviceItems.Items.Add(
+            new DeviceItem { Container = new SoftwareContainer { Software = plc } }
+        );
         devices.Items.Add(device);
         return plc;
     }
@@ -49,8 +55,14 @@ public sealed class PlcWritePreconditionsTests
         var project = new SiemensProject();
         AddPlc(project.Devices, "A", "Same");
         AddPlc(project.Devices, "B", "same");
-        Fails(() => PlcSoftwareLocator.FindUnique(project, null), WorkerFailureCategories.TargetAmbiguous);
-        Fails(() => PlcSoftwareLocator.FindUnique(project, "SAME"), WorkerFailureCategories.TargetAmbiguous);
+        Fails(
+            () => PlcSoftwareLocator.FindUnique(project, null),
+            WorkerFailureCategories.TargetAmbiguous
+        );
+        Fails(
+            () => PlcSoftwareLocator.FindUnique(project, "SAME"),
+            WorkerFailureCategories.TargetAmbiguous
+        );
     }
 
     [Fact]
@@ -60,7 +72,10 @@ public sealed class PlcWritePreconditionsTests
         var group = new DeviceUserGroup { Name = "Line" };
         AddPlc(group.Devices, "GroupedDevice", "GroupedPlc");
         project.DeviceGroups.Items.Add(group);
-        Assert.Equal("GroupedPlc", PlcSoftwareLocator.FindUnique(project, "groupeddevice").Software.Name);
+        Assert.Equal(
+            "GroupedPlc",
+            PlcSoftwareLocator.FindUnique(project, "groupeddevice").Software.Name
+        );
     }
 
     [Fact]
@@ -68,7 +83,10 @@ public sealed class PlcWritePreconditionsTests
     {
         var project = new SiemensProject();
         AddPlc(project.Devices, "A", "One");
-        Fails(() => PlcSoftwareLocator.FindUnique(project, "Missing"), WorkerFailureCategories.TargetNotFound);
+        Fails(
+            () => PlcSoftwareLocator.FindUnique(project, "Missing"),
+            WorkerFailureCategories.TargetNotFound
+        );
     }
 
     [Fact]
@@ -76,9 +94,13 @@ public sealed class PlcWritePreconditionsTests
     {
         var project = new SiemensProject();
         var device = new Device { Name = "A" };
-        device.DeviceItems.Items.Add(new DeviceItem { ServiceFailure = new EngineeringException("hidden") });
+        device.DeviceItems.Items.Add(
+            new DeviceItem { ServiceFailure = new EngineeringException("hidden") }
+        );
         project.Devices.Items.Add(device);
-        var ex = Assert.Throws<WorkerOperationException>(() => PlcSoftwareLocator.FindUnique(project, null));
+        var ex = Assert.Throws<WorkerOperationException>(() =>
+            PlcSoftwareLocator.FindUnique(project, null)
+        );
         Assert.Equal(WorkerFailureCategories.WorkerOperationFailed, ex.FailureCategory);
         Assert.Contains("A device item could not be read while locating PLC software", ex.Message);
         Assert.Contains("hidden", ex.Message);
@@ -100,9 +122,29 @@ public sealed class PlcWritePreconditionsTests
 
         foreach (var name in new[] { "CONST", "main" })
             TagMutationService.CreateTag(project, "PLC_1", "Default", null, name, "Bool", null);
-        TagMutationService.CreateUserConstant(project, "PLC_1", "Default", null, "motor", "Int", "1");
+        TagMutationService.CreateUserConstant(
+            project,
+            "PLC_1",
+            "Default",
+            null,
+            "motor",
+            "Int",
+            "1"
+        );
         TagMutationService.CreateTagTable(project, "PLC_1", "SHARED", null);
-        TagMutationService.UpdateTag(project, "PLC_1", "Default", null, "Motor", "VALVE", null, null, null, null, null);
+        TagMutationService.UpdateTag(
+            project,
+            "PLC_1",
+            "Default",
+            null,
+            "Motor",
+            "VALVE",
+            null,
+            null,
+            null,
+            null,
+            null
+        );
 
         Assert.Equal(new[] { "VALVE", "CONST", "main" }, table.Tags.Select(t => t.Name));
         Assert.Equal(new[] { "Const", "motor" }, table.UserConstants.Select(c => c.Name));
@@ -156,8 +198,21 @@ public sealed class PlcWritePreconditionsTests
         var tag = table.Tags.Create("Motor", "Bool", "%I0.0");
         tag.ExternalVisibleFailure = new EngineeringNotSupportedException("no such attribute");
 
-        var exception = Record.Exception(() => TagMutationService.UpdateTag(project, "PLC_1", "Default", null, "Motor", null,
-            null, null, null, true, null));
+        var exception = Record.Exception(() =>
+            TagMutationService.UpdateTag(
+                project,
+                "PLC_1",
+                "Default",
+                null,
+                "Motor",
+                null,
+                null,
+                null,
+                null,
+                true,
+                null
+            )
+        );
 
         Assert.Null(exception);
     }
@@ -181,8 +236,23 @@ public sealed class PlcWritePreconditionsTests
         var tag = table.Tags.Create("TagB", "Bool", "%I0.1");
         tag.IgnoreNameWrites = true;
 
-        var ex = Fails(() => TagMutationService.UpdateTag(project, "PLC_1", "Default", null, "TagB", "TagA",
-            "Int", "%IW2", true, true, true), WorkerFailureCategories.PostconditionFailed);
+        var ex = Fails(
+            () =>
+                TagMutationService.UpdateTag(
+                    project,
+                    "PLC_1",
+                    "Default",
+                    null,
+                    "TagB",
+                    "TagA",
+                    "Int",
+                    "%IW2",
+                    true,
+                    true,
+                    true
+                ),
+            WorkerFailureCategories.PostconditionFailed
+        );
 
         Assert.Contains("'TagB'", ex.Message);
         Assert.Contains("'TagA'", ex.Message);
@@ -200,8 +270,19 @@ public sealed class PlcWritePreconditionsTests
         var (project, _, table) = Single();
         table.Tags.Create("TagB", "Bool", "%I0.1");
 
-        var result = TagMutationService.UpdateTag(project, "PLC_1", "Default", null, "TagB", "TagC",
-            null, null, null, null, true);
+        var result = TagMutationService.UpdateTag(
+            project,
+            "PLC_1",
+            "Default",
+            null,
+            "TagB",
+            "TagC",
+            null,
+            null,
+            null,
+            null,
+            true
+        );
 
         Assert.Equal("TagC", result.TagName);
         Assert.True(table.Tags.Single().ExternalWritable);
@@ -211,20 +292,54 @@ public sealed class PlcWritePreconditionsTests
     public void UpdateTag_HasNoIsSafetyParameterOrWorkerField()
     {
         Assert.Null(typeof(WorkerRequest).GetProperty("IsSafety"));
-        Assert.DoesNotContain(typeof(TagMutationService).GetMethod("UpdateTag")!.GetParameters(), p => p.Name == "isSafety");
+        Assert.DoesNotContain(
+            typeof(TagMutationService).GetMethod("UpdateTag")!.GetParameters(),
+            p => p.Name == "isSafety"
+        );
     }
 
     [Fact]
     public void MissingTargetsAreTargetNotFound()
     {
         var (project, _, _) = Single();
-        Fails(() => TagMutationService.DeleteTag(project, "PLC_1", "Default", null, "Nope"), WorkerFailureCategories.TargetNotFound);
-        Fails(() => TagMutationService.DeleteTag(project, "PLC_1", "NoTable", null, "Nope"), WorkerFailureCategories.TargetNotFound);
-        Fails(() => TagMutationService.DeleteTag(project, "PLC_1", "Default", "/NoFolder", "Nope"), WorkerFailureCategories.TargetNotFound);
-        Fails(() => TagMutationService.DeleteUserConstant(project, "PLC_1", "Default", null, "Nope"), WorkerFailureCategories.TargetNotFound);
-        Fails(() => TagMutationService.UpdateTag(project, "PLC_1", "Default", null, "Nope", null, null, null, null, null, null),
-            WorkerFailureCategories.TargetNotFound);
-        Fails(() => TagMutationService.CreateTag(project, "Ghost", "Default", null, "X", "Bool", null), WorkerFailureCategories.TargetNotFound);
+        Fails(
+            () => TagMutationService.DeleteTag(project, "PLC_1", "Default", null, "Nope"),
+            WorkerFailureCategories.TargetNotFound
+        );
+        Fails(
+            () => TagMutationService.DeleteTag(project, "PLC_1", "NoTable", null, "Nope"),
+            WorkerFailureCategories.TargetNotFound
+        );
+        Fails(
+            () => TagMutationService.DeleteTag(project, "PLC_1", "Default", "/NoFolder", "Nope"),
+            WorkerFailureCategories.TargetNotFound
+        );
+        Fails(
+            () => TagMutationService.DeleteUserConstant(project, "PLC_1", "Default", null, "Nope"),
+            WorkerFailureCategories.TargetNotFound
+        );
+        Fails(
+            () =>
+                TagMutationService.UpdateTag(
+                    project,
+                    "PLC_1",
+                    "Default",
+                    null,
+                    "Nope",
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null
+                ),
+            WorkerFailureCategories.TargetNotFound
+        );
+        Fails(
+            () =>
+                TagMutationService.CreateTag(project, "Ghost", "Default", null, "X", "Bool", null),
+            WorkerFailureCategories.TargetNotFound
+        );
     }
 
     // ---- Blocks and groups
@@ -254,21 +369,31 @@ public sealed class PlcWritePreconditionsTests
         var area = new PlcBlockUserGroup { Name = "Area" };
         plc.BlockGroup.Groups.Items.Add(area);
 
-        Assert.Same(plc.BlockGroup,
-            BlockMutationService.ResolveGroupFromAddress(plc, BlockAddress.Parse("PLC_1/Main")));
-        Assert.Same(area,
-            BlockMutationService.ResolveGroupFromAddress(plc, BlockAddress.Parse("PLC_1/Blocks/Area/Main")));
-        Fails(() => BlockMutationService.ResolveGroupFromAddress(plc, BlockAddress.Parse("Main")),
-            WorkerFailureCategories.ValidationError);
+        Assert.Same(
+            plc.BlockGroup,
+            BlockMutationService.ResolveGroupFromAddress(plc, BlockAddress.Parse("PLC_1/Main"))
+        );
+        Assert.Same(
+            area,
+            BlockMutationService.ResolveGroupFromAddress(
+                plc,
+                BlockAddress.Parse("PLC_1/Blocks/Area/Main")
+            )
+        );
+        Fails(
+            () => BlockMutationService.ResolveGroupFromAddress(plc, BlockAddress.Parse("Main")),
+            WorkerFailureCategories.ValidationError
+        );
     }
 
     private sealed class SuccessCompiler : Siemens.Engineering.Compiler.ICompilable
     {
-        public Siemens.Engineering.Compiler.CompilerResult Compile()
-            => new() { State = Siemens.Engineering.Compiler.CompilerResultState.Success };
+        public Siemens.Engineering.Compiler.CompilerResult Compile() =>
+            new() { State = Siemens.Engineering.Compiler.CompilerResultState.Success };
     }
 
-    private static T Imported<T>(PlcSoftware plc, T block) where T : PlcBlock
+    private static T Imported<T>(PlcSoftware plc, T block)
+        where T : PlcBlock
     {
         block.CompilerService = new SuccessCompiler();
         plc.BlockGroup.Blocks.ImportResult.Add(block);
@@ -285,8 +410,14 @@ public sealed class PlcWritePreconditionsTests
 
         var result = BlockMutationService.CreateBlock(project, "PLC_1/NewOb", "OB", "SCL", null);
 
-        Assert.Contains("<Number>123</Number>", Assert.Single(plc.BlockGroup.Blocks.ImportedDocuments));
-        Assert.Contains("<SecondaryType>ProgramCycle</SecondaryType>", plc.BlockGroup.Blocks.ImportedDocuments[0]);
+        Assert.Contains(
+            "<Number>123</Number>",
+            Assert.Single(plc.BlockGroup.Blocks.ImportedDocuments)
+        );
+        Assert.Contains(
+            "<SecondaryType>ProgramCycle</SecondaryType>",
+            plc.BlockGroup.Blocks.ImportedDocuments[0]
+        );
         Assert.Equal(124, result.Number);
         Assert.Equal("ProgramCycle", result.ObEventClass);
     }
@@ -298,10 +429,19 @@ public sealed class PlcWritePreconditionsTests
         plc.BlockGroup.Blocks.Items.Add(new OB { Name = "Diag", Number = 82 });
         Imported(plc, new OB { Name = "NewOb", Number = 82 });
 
-        var result = BlockMutationService.CreateBlock(project, "PLC_1/NewOb", "OB", "SCL", "DiagnosticErrorInterrupt");
+        var result = BlockMutationService.CreateBlock(
+            project,
+            "PLC_1/NewOb",
+            "OB",
+            "SCL",
+            "DiagnosticErrorInterrupt"
+        );
 
         Assert.Equal(ImportOptions.None, Assert.Single(plc.BlockGroup.Blocks.ImportCalls));
-        Assert.Contains("<Number>82</Number>", Assert.Single(plc.BlockGroup.Blocks.ImportedDocuments));
+        Assert.Contains(
+            "<Number>82</Number>",
+            Assert.Single(plc.BlockGroup.Blocks.ImportedDocuments)
+        );
         Assert.Equal(82, result.Number);
         Assert.Equal("DiagnosticErrorInterrupt", result.ObEventClass);
     }
@@ -313,9 +453,18 @@ public sealed class PlcWritePreconditionsTests
         plc.BlockGroup.Blocks.Items.Add(new OB { Name = "Cyclic", Number = 30 });
         Imported(plc, new OB { Name = "NewOb", Number = 123 });
 
-        var result = BlockMutationService.CreateBlock(project, "PLC_1/NewOb", "OB", "SCL", "CyclicInterrupt");
+        var result = BlockMutationService.CreateBlock(
+            project,
+            "PLC_1/NewOb",
+            "OB",
+            "SCL",
+            "CyclicInterrupt"
+        );
 
-        Assert.Contains("<Number>123</Number>", Assert.Single(plc.BlockGroup.Blocks.ImportedDocuments));
+        Assert.Contains(
+            "<Number>123</Number>",
+            Assert.Single(plc.BlockGroup.Blocks.ImportedDocuments)
+        );
         Assert.Equal(123, result.Number);
         Assert.Equal("CyclicInterrupt", result.ObEventClass);
     }
@@ -325,8 +474,17 @@ public sealed class PlcWritePreconditionsTests
     {
         var (project, plc, _) = Single();
 
-        Fails(() => BlockMutationService.CreateBlock(project, "PLC_1/NewOb", "OB", "SCL", "programcycle"),
-            WorkerFailureCategories.ValidationError);
+        Fails(
+            () =>
+                BlockMutationService.CreateBlock(
+                    project,
+                    "PLC_1/NewOb",
+                    "OB",
+                    "SCL",
+                    "programcycle"
+                ),
+            WorkerFailureCategories.ValidationError
+        );
 
         Assert.Empty(plc.BlockGroup.Blocks.ImportCalls);
     }
@@ -374,7 +532,9 @@ public sealed class PlcWritePreconditionsTests
         var (project, plc, _) = Single();
         var area = new PlcBlockUserGroup { Name = "Area" };
         var nested = new PlcBlockUserGroup { Name = "Nested" };
-        nested.Blocks.Items.Add(new FB { Name = "Hidden", NameFailure = new EngineeringException("unreadable") });
+        nested.Blocks.Items.Add(
+            new FB { Name = "Hidden", NameFailure = new EngineeringException("unreadable") }
+        );
         area.Groups.Items.Add(nested);
         plc.BlockGroup.Groups.Items.Add(area);
 
@@ -402,7 +562,10 @@ public sealed class PlcWritePreconditionsTests
     public void DeleteBlock_MissingTargetIsTargetNotFound(string path)
     {
         var (project, _, _) = Single();
-        Fails(() => BlockMutationService.DeleteBlock(project, path), WorkerFailureCategories.TargetNotFound);
+        Fails(
+            () => BlockMutationService.DeleteBlock(project, path),
+            WorkerFailureCategories.TargetNotFound
+        );
     }
 
     [Fact]
@@ -413,15 +576,24 @@ public sealed class PlcWritePreconditionsTests
         var area = new PlcBlockUserGroup { Name = "Area" };
         area.Blocks.Items.Add(new FB { Name = "Dup" });
         plc.BlockGroup.Groups.Items.Add(area);
-        Fails(() => BlockMutationService.DeleteBlock(project, "PLC_1/Dup"), WorkerFailureCategories.TargetAmbiguous);
+        Fails(
+            () => BlockMutationService.DeleteBlock(project, "PLC_1/Dup"),
+            WorkerFailureCategories.TargetAmbiguous
+        );
     }
 
     [Fact]
     public void DeleteBlockGroup_MissingGroupIsTargetNotFound()
     {
         var (project, _, _) = Single();
-        Fails(() => BlockMutationService.DeleteBlockGroup(project, "PLC_1/Ghost"), WorkerFailureCategories.TargetNotFound);
-        Fails(() => BlockMutationService.DeleteBlockGroup(project, "PLC_1/Blocks/NoFolder/Ghost"), WorkerFailureCategories.TargetNotFound);
+        Fails(
+            () => BlockMutationService.DeleteBlockGroup(project, "PLC_1/Ghost"),
+            WorkerFailureCategories.TargetNotFound
+        );
+        Fails(
+            () => BlockMutationService.DeleteBlockGroup(project, "PLC_1/Blocks/NoFolder/Ghost"),
+            WorkerFailureCategories.TargetNotFound
+        );
     }
 
     // ---- Content hash
@@ -440,8 +612,10 @@ public sealed class PlcWritePreconditionsTests
     {
         var matchingHash = ContentHashRules.Compute(format, string.Empty);
 
-        Fails(() => PlcWritePreconditions.RequireContentHash(matchingHash, format, string.Empty),
-            WorkerFailureCategories.WorkerOperationFailed);
+        Fails(
+            () => PlcWritePreconditions.RequireContentHash(matchingHash, format, string.Empty),
+            WorkerFailureCategories.WorkerOperationFailed
+        );
     }
 
     [Theory]
@@ -456,22 +630,37 @@ public sealed class PlcWritePreconditionsTests
     }
 
     [Fact]
-    public void RequireContentHash_EmptyCurrentExportDoesNotHideMalformedHash()
-        => Fails(() => PlcWritePreconditions.RequireContentHash("not-a-hash", "xml", string.Empty),
-            WorkerFailureCategories.ValidationError);
+    public void RequireContentHash_EmptyCurrentExportDoesNotHideMalformedHash() =>
+        Fails(
+            () => PlcWritePreconditions.RequireContentHash("not-a-hash", "xml", string.Empty),
+            WorkerFailureCategories.ValidationError
+        );
 
     [Fact]
-    public void RequireContentHash_EmptyCurrentExportDoesNotHideWrongFormatHash()
-        => Fails(() => PlcWritePreconditions.RequireContentHash(
-            ContentHashRules.Compute("source", string.Empty), "xml", string.Empty),
-            WorkerFailureCategories.ValidationError);
+    public void RequireContentHash_EmptyCurrentExportDoesNotHideWrongFormatHash() =>
+        Fails(
+            () =>
+                PlcWritePreconditions.RequireContentHash(
+                    ContentHashRules.Compute("source", string.Empty),
+                    "xml",
+                    string.Empty
+                ),
+            WorkerFailureCategories.ValidationError
+        );
 
     [Fact]
     public void RequireContentHash_DifferentContentIsStateChanged()
     {
         var hash = ContentHashRules.Compute(SourceFormatNames.Xml, "<doc/>");
-        Fails(() => PlcWritePreconditions.RequireContentHash(hash, SourceFormatNames.Xml, "<doc changed/>"),
-            WorkerFailureCategories.StateChanged);
+        Fails(
+            () =>
+                PlcWritePreconditions.RequireContentHash(
+                    hash,
+                    SourceFormatNames.Xml,
+                    "<doc changed/>"
+                ),
+            WorkerFailureCategories.StateChanged
+        );
     }
 
     [Theory]
@@ -479,16 +668,20 @@ public sealed class PlcWritePreconditionsTests
     [InlineData("not-a-hash")]
     public void RequireContentHash_MissingOrMalformedIsValidationError(string? hash)
     {
-        Fails(() => PlcWritePreconditions.RequireContentHash(hash, SourceFormatNames.Xml, "<doc/>"),
-            WorkerFailureCategories.ValidationError);
+        Fails(
+            () => PlcWritePreconditions.RequireContentHash(hash, SourceFormatNames.Xml, "<doc/>"),
+            WorkerFailureCategories.ValidationError
+        );
     }
 
     [Fact]
     public void RequireContentHash_FormatTagMismatchIsValidationError()
     {
         var hash = ContentHashRules.Compute(SourceFormatNames.Source, "text");
-        Fails(() => PlcWritePreconditions.RequireContentHash(hash, SourceFormatNames.Xml, "text"),
-            WorkerFailureCategories.ValidationError);
+        Fails(
+            () => PlcWritePreconditions.RequireContentHash(hash, SourceFormatNames.Xml, "text"),
+            WorkerFailureCategories.ValidationError
+        );
     }
 
     // ---- Result
@@ -497,9 +690,25 @@ public sealed class PlcWritePreconditionsTests
     public void TagMutationResult_CarriesResolvedPlcName()
     {
         var (project, _, _) = Single();
-        var result = TagMutationService.CreateTag(project, "device", "Default", null, "Motor", "Bool", null);
+        var result = TagMutationService.CreateTag(
+            project,
+            "device",
+            "Default",
+            null,
+            "Motor",
+            "Bool",
+            null
+        );
         Assert.Equal("PLC_1", result.PlcName);
-        result = TagMutationService.CreateTag(project, null, "Default", null, "Valve", "Bool", null);
+        result = TagMutationService.CreateTag(
+            project,
+            null,
+            "Default",
+            null,
+            "Valve",
+            "Bool",
+            null
+        );
         Assert.Equal("PLC_1", result.PlcName);
     }
 
@@ -511,7 +720,9 @@ public sealed class PlcWritePreconditionsTests
         var project = new SiemensProject();
         AddPlc(project.Devices, "A", "One");
         var hidden = new Device { Name = "B" };
-        hidden.DeviceItems.Items.Add(new DeviceItem { ServiceFailure = new EngineeringException("hidden") });
+        hidden.DeviceItems.Items.Add(
+            new DeviceItem { ServiceFailure = new EngineeringException("hidden") }
+        );
         project.Devices.Items.Add(hidden);
 
         var inventory = TagTableReader.ReadInventory(project, null);
@@ -526,6 +737,9 @@ public sealed class PlcWritePreconditionsTests
     {
         var project = new SiemensProject();
         AddPlc(project.Devices, "A", "One");
-        Fails(() => TagTableReader.ReadInventory(project, "Missing"), WorkerFailureCategories.TargetNotFound);
+        Fails(
+            () => TagTableReader.ReadInventory(project, "Missing"),
+            WorkerFailureCategories.TargetNotFound
+        );
     }
 }

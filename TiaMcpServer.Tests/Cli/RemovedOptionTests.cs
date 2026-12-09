@@ -4,7 +4,8 @@ namespace TiaMcpServer.Tests.Cli;
 
 public class RemovedOptionTests
 {
-    private const string MigrationMessage = "--confirm-with-user was removed. Confirmation follows the access mode: read-write asks for every lifecycle call; use --access-mode full to run lifecycle tools without prompts.";
+    private const string MigrationMessage =
+        "--confirm-with-user was removed. Confirmation follows the access mode: read-write asks for every lifecycle call; use --access-mode full to run lifecycle tools without prompts.";
 
     [Theory]
     [InlineData("--confirm-with-user")]
@@ -40,6 +41,10 @@ public class RemovedOptionTests
 
         Assert.Equal(0, result.ExitCode);
         Assert.Contains("TIA MCP access mode: FULL", result.StandardError);
-        Assert.DoesNotContain("confirm with user", result.StandardError, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(
+            "confirm with user",
+            result.StandardError,
+            StringComparison.OrdinalIgnoreCase
+        );
     }
 }

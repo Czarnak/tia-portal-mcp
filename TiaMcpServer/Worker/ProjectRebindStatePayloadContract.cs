@@ -1,7 +1,7 @@
-using TiaMcpServer.Contracts.Paths;
 using System.Text.Json;
-using TiaMcpServer.Json;
+using TiaMcpServer.Contracts.Paths;
 using TiaMcpServer.Contracts.Project;
+using TiaMcpServer.Json;
 
 namespace TiaMcpServer.Worker;
 
@@ -16,23 +16,33 @@ internal static class ProjectRebindStatePayloadContract
     {
         var state = CanonicalJson.DeserializeWorkerPayload<ProjectRebindStateInfo>(payload);
         ProjectContextPayloadContract.Validate(state.SourceContext, source);
-        var willCloseSource = state.SourceOpenedByWorker && state.SourceContext is null
-            && string.Equals(WindowsPath.GetExtension(source), ".ap21", StringComparison.OrdinalIgnoreCase)
+        var willCloseSource =
+            state.SourceOpenedByWorker
+            && state.SourceContext is null
+            && string.Equals(
+                WindowsPath.GetExtension(source),
+                ".ap21",
+                StringComparison.OrdinalIgnoreCase
+            )
             && !SamePath(source, destination);
-        if (state.SourceProjectPath is null
+        if (
+            state.SourceProjectPath is null
             || state.SourceIsModified is null
             || !SamePath(state.SourceProjectPath, source)
             || !SamePath(state.DestinationProjectPath, destination)
-            || state.SourceContext?.OpenedByWorker != (state.SourceContext is null ? null : state.SourceOpenedByWorker)
-            || state.WillCloseSource != willCloseSource)
+            || state.SourceContext?.OpenedByWorker
+                != (state.SourceContext is null ? null : state.SourceOpenedByWorker)
+            || state.WillCloseSource != willCloseSource
+        )
         {
             throw new JsonException(
-                "The rebind-state payload does not describe the pinned source and destination.");
+                "The rebind-state payload does not describe the pinned source and destination."
+            );
         }
 
         return state;
     }
 
-    private static bool SamePath(string first, string second)
-        => string.Equals(first, second, StringComparison.OrdinalIgnoreCase);
+    private static bool SamePath(string first, string second) =>
+        string.Equals(first, second, StringComparison.OrdinalIgnoreCase);
 }

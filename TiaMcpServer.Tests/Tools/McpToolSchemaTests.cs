@@ -1,18 +1,18 @@
 using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.AI;
+using Microsoft.Extensions.DependencyInjection;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Server;
 using TiaMcpServer.Contracts.Project;
 using TiaMcpServer.Contracts.Safety;
-using TiaMcpServer.Tests.TestSupport;
 using TiaMcpServer.Cursors;
 using TiaMcpServer.Network;
 using TiaMcpServer.ProjectLifecycle;
 using TiaMcpServer.ProjectTree;
 using TiaMcpServer.Safety.Pipeline;
+using TiaMcpServer.Tests.TestSupport;
 using TiaMcpServer.Tools;
 using TiaMcpServer.Worker;
 using Xunit;
@@ -52,20 +52,45 @@ public class McpToolSchemaTests
             cursorCodec,
             store,
             projector,
-            TimeProvider.System);
-        var execution = new WriteExecution(new OpennessWriteBindingGate(workerClient),
-            new JsonlWriteAuditSink(Path.Combine(Path.GetTempPath(), "tia-schema-" + Guid.NewGuid().ToString("N"))),
-            LifecycleWriteDomain.Catalog, TimeProvider.System);
+            TimeProvider.System
+        );
+        var execution = new WriteExecution(
+            new OpennessWriteBindingGate(workerClient),
+            new JsonlWriteAuditSink(
+                Path.Combine(Path.GetTempPath(), "tia-schema-" + Guid.NewGuid().ToString("N"))
+            ),
+            LifecycleWriteDomain.Catalog,
+            TimeProvider.System
+        );
         var hardwareCodec = new HardwarePageCursorCodec(protector);
         var objectCodec = new NetworkObjectPageCursorCodec(protector);
         var hardwareProjector = new HardwarePageProjector(hardwareCodec);
-        var hardwareCoordinator = new HardwarePaginationCoordinator(workerClient, hardwareCodec, hardwareProjector);
+        var hardwareCoordinator = new HardwarePaginationCoordinator(
+            workerClient,
+            hardwareCodec,
+            hardwareProjector
+        );
         var objectCoordinator = new NetworkObjectPaginationCoordinator(workerClient, objectCodec);
-        var networkExecutor = new NetworkReadOperationExecutor(workerClient, hardwareCoordinator, objectCoordinator);
-        return new FakeServiceProvider(binding, workerClient, coordinator, execution,
-            protector, hardwareCodec, objectCodec, hardwareProjector, hardwareCoordinator, objectCoordinator, networkExecutor,
+        var networkExecutor = new NetworkReadOperationExecutor(
+            workerClient,
+            hardwareCoordinator,
+            objectCoordinator
+        );
+        return new FakeServiceProvider(
+            binding,
+            workerClient,
+            coordinator,
+            execution,
+            protector,
+            hardwareCodec,
+            objectCodec,
+            hardwareProjector,
+            hardwareCoordinator,
+            objectCoordinator,
+            networkExecutor,
             new TiaMcpServer.Hmi.HmiPageCursorCodec(protector),
-            new TiaMcpServer.Library.LibraryPageCursorCodec(protector));
+            new TiaMcpServer.Library.LibraryPageCursorCodec(protector)
+        );
     }
 
     private static string[] SchemaPropertyNames(Type toolType, string methodName)
@@ -76,7 +101,8 @@ public class McpToolSchemaTests
         var tool = McpServerTool.Create(
             method!,
             target: null,
-            options: new McpServerToolCreateOptions { Services = Services });
+            options: new McpServerToolCreateOptions { Services = Services }
+        );
 
         var inputSchema = tool.ProtocolTool.InputSchema;
         var names = inputSchema.TryGetProperty("properties", out var properties)
@@ -108,7 +134,8 @@ public class McpToolSchemaTests
         var tool = McpServerTool.Create(
             method!,
             target: null,
-            options: new McpServerToolCreateOptions { Services = Services });
+            options: new McpServerToolCreateOptions { Services = Services }
+        );
 
         return tool.ProtocolTool.InputSchema.GetRawText();
     }
@@ -130,22 +157,35 @@ public class McpToolSchemaTests
                         DisallowAdditionalProperties = true,
                     },
                 },
-            });
+            }
+        );
     }
 
     // Exact sets: any extra public input, including a retired confirmation argument, fails here.
     [Theory]
     [InlineData(nameof(ProjectWriteTools.OpenProject), "dryRun,forceRebind,projectPath")]
-    [InlineData(nameof(ProjectWriteTools.CreateProject), "author,comment,dryRun,projectDirectory,projectName")]
+    [InlineData(
+        nameof(ProjectWriteTools.CreateProject),
+        "author,comment,dryRun,projectDirectory,projectName"
+    )]
     [InlineData(nameof(ProjectWriteTools.SaveProject), "dryRun")]
-    [InlineData(nameof(ProjectWriteTools.SaveProjectAs), "dryRun,rebind,targetDirectory,targetName")]
-    [InlineData(nameof(ProjectWriteTools.ArchiveProject), "archiveDirectory,archiveName,dryRun,mode,saveBeforeArchive")]
+    [InlineData(
+        nameof(ProjectWriteTools.SaveProjectAs),
+        "dryRun,rebind,targetDirectory,targetName"
+    )]
+    [InlineData(
+        nameof(ProjectWriteTools.ArchiveProject),
+        "archiveDirectory,archiveName,dryRun,mode,saveBeforeArchive"
+    )]
     [InlineData(nameof(ProjectWriteTools.CloseProject), "dryRun,saveBeforeClose")]
     public void LifecycleSchemas_ExposeExactlyModelInputs(string methodName, string expected)
     {
         var properties = SchemaPropertyNames(typeof(ProjectWriteTools), methodName);
 
-        Assert.Equal(expected.Split(','), properties.OrderBy(name => name, StringComparer.Ordinal).ToArray());
+        Assert.Equal(
+            expected.Split(','),
+            properties.OrderBy(name => name, StringComparer.Ordinal).ToArray()
+        );
     }
 
     /// <summary>
@@ -161,12 +201,14 @@ public class McpToolSchemaTests
     [Fact]
     public void McpToolSurface_ExposesExactlyTwentyOneApprovedTools()
     {
-        var toolTypes = typeof(ProjectWriteTools).Assembly
-            .GetTypes()
+        var toolTypes = typeof(ProjectWriteTools)
+            .Assembly.GetTypes()
             .Where(t => t.GetCustomAttribute<McpServerToolTypeAttribute>() is not null);
 
         var toolNames = toolTypes
-            .SelectMany(t => t.GetMethods(BindingFlags.Public | BindingFlags.Static | BindingFlags.Instance))
+            .SelectMany(t =>
+                t.GetMethods(BindingFlags.Public | BindingFlags.Static | BindingFlags.Instance)
+            )
             .Select(m => m.GetCustomAttribute<McpServerToolAttribute>())
             .Where(a => a is not null)
             .Select(a => a!.Name)
@@ -179,7 +221,7 @@ public class McpToolSchemaTests
             "get_project_status",
             "hmi_read",
             "browse_project_tree",
-                "compile_check",
+            "compile_check",
             "open_project",
             "create_project",
             "save_project",
@@ -191,7 +233,11 @@ public class McpToolSchemaTests
             "plc_read",
             "plc_write",
             "hmi_write",
-            "read_cross_references", "vci_read", "vci_write", "library_read", "library_write"
+            "read_cross_references",
+            "vci_read",
+            "vci_write",
+            "library_read",
+            "library_write",
         };
 
         Assert.Equal(expected.OrderBy(name => name), toolNames);
@@ -212,7 +258,9 @@ public class McpToolSchemaTests
             typeof(TiaMcpServer.Vci.VciReadTools),
             typeof(TiaMcpServer.Library.LibraryReadTools),
         }
-            .SelectMany(type => type.GetMethods(BindingFlags.Public | BindingFlags.Static | BindingFlags.Instance))
+            .SelectMany(type =>
+                type.GetMethods(BindingFlags.Public | BindingFlags.Static | BindingFlags.Instance)
+            )
             .Select(method => method.GetCustomAttribute<McpServerToolAttribute>())
             .Where(attribute => attribute is not null)
             .Select(attribute => attribute!.Name)
@@ -220,8 +268,20 @@ public class McpToolSchemaTests
             .ToArray();
 
         Assert.Equal(
-            new[] { "bind_project", "browse_project_tree", "get_project_status", "hmi_read", "library_read", "network_read", "plc_read", "read_cross_references", "vci_read" },
-            toolNames);
+            new[]
+            {
+                "bind_project",
+                "browse_project_tree",
+                "get_project_status",
+                "hmi_read",
+                "library_read",
+                "network_read",
+                "plc_read",
+                "read_cross_references",
+                "vci_read",
+            },
+            toolNames
+        );
         Assert.DoesNotContain("probe_network_object_attributes", toolNames);
     }
 
@@ -243,11 +303,10 @@ public class McpToolSchemaTests
     {
         var properties = SchemaPropertyNames(
             RequiredNetworkToolType("NetworkWriteTools"),
-            "NetworkWrite");
+            "NetworkWrite"
+        );
 
-        Assert.Equal(
-            new[] { "dryRun", "operations" },
-            properties.OrderBy(name => name).ToArray());
+        Assert.Equal(new[] { "dryRun", "operations" }, properties.OrderBy(name => name).ToArray());
         Assert.DoesNotContain("workerClient", properties);
         Assert.DoesNotContain("safety", properties);
     }
@@ -263,14 +322,16 @@ public class McpToolSchemaTests
         }
 
         // The exact nested request fields for the three lifecycle operations are advertised...
-        foreach (var member in new[]
-        {
-            "\"subnet\"",
-            "\"subnetChanges\"",
-            "\"networkType\"",
-            "\"highestAddress\"",
-            "\"transmissionSpeed\"",
-        })
+        foreach (
+            var member in new[]
+            {
+                "\"subnet\"",
+                "\"subnetChanges\"",
+                "\"networkType\"",
+                "\"highestAddress\"",
+                "\"transmissionSpeed\"",
+            }
+        )
         {
             Assert.Contains(member, schema, StringComparison.Ordinal);
         }
@@ -297,18 +358,29 @@ public class McpToolSchemaTests
     [Fact]
     public void NetworkSelectorDescriptions_StateTheLockedRequiredAndOptionalRules()
     {
-        static string DescriptionOf(string propertyName)
-            => typeof(NetworkObjectTarget).GetProperty(propertyName)!
-                .GetCustomAttribute<System.ComponentModel.DescriptionAttribute>()!.Description;
+        static string DescriptionOf(string propertyName) =>
+            typeof(NetworkObjectTarget)
+                .GetProperty(propertyName)!
+                .GetCustomAttribute<System.ComponentModel.DescriptionAttribute>()!
+                .Description;
 
-        Assert.Contains("deviceItem, networkInterface, and communicationConnection", DescriptionOf("ItemPath"));
+        Assert.Contains(
+            "deviceItem, networkInterface, and communicationConnection",
+            DescriptionOf("ItemPath")
+        );
         var interfaceNameDescription = DescriptionOf("InterfaceName");
         Assert.Contains("Optional", interfaceNameDescription);
         Assert.Contains("exact interface-name constraint", interfaceNameDescription);
-        Assert.Contains("networkInterface kind or node kind with an owner path", interfaceNameDescription);
+        Assert.Contains(
+            "networkInterface kind or node kind with an owner path",
+            interfaceNameDescription
+        );
         Assert.Contains("must be nonblank when supplied", interfaceNameDescription);
         Assert.Contains("Required for communicationConnection", DescriptionOf("ConnectionType"));
-        Assert.Contains("Required for communicationConnection", DescriptionOf("LocalConnectionName"));
+        Assert.Contains(
+            "Required for communicationConnection",
+            DescriptionOf("LocalConnectionName")
+        );
         Assert.Contains("Required for S7Connection", DescriptionOf("LocalConnectionId"));
         Assert.Contains("not applicable to HmiConnection", DescriptionOf("LocalConnectionId"));
     }
@@ -322,8 +394,8 @@ public class McpToolSchemaTests
     {
         private readonly Dictionary<Type, object> _services;
 
-        public FakeServiceProvider(params object[] services)
-            => _services = services.ToDictionary(s => s.GetType(), s => s);
+        public FakeServiceProvider(params object[] services) =>
+            _services = services.ToDictionary(s => s.GetType(), s => s);
 
         public object? GetService(Type serviceType)
         {
@@ -356,7 +428,8 @@ public class McpToolSchemaTests
 
         Assert.Equal(
             new[] { "cursor", "depth", "pageSize", "startSelector" },
-            properties.EnumerateObject().Select(property => property.Name).Order().ToArray());
+            properties.EnumerateObject().Select(property => property.Name).Order().ToArray()
+        );
         Assert.False(schema.GetProperty("additionalProperties").GetBoolean());
         Assert.False(properties.TryGetProperty("startPath", out _));
         Assert.False(properties.TryGetProperty("deviceName", out _));
@@ -366,12 +439,22 @@ public class McpToolSchemaTests
         Assert.False(selectorItems.GetProperty("additionalProperties").GetBoolean());
         Assert.Equal(
             new[] { "name", "nodeType" },
-            selectorItems.GetProperty("properties").EnumerateObject()
-                .Select(property => property.Name).Order().ToArray());
+            selectorItems
+                .GetProperty("properties")
+                .EnumerateObject()
+                .Select(property => property.Name)
+                .Order()
+                .ToArray()
+        );
         Assert.Equal(
             new[] { "name", "nodeType" },
-            selectorItems.GetProperty("required").EnumerateArray()
-                .Select(item => item.GetString()).Order().ToArray());
+            selectorItems
+                .GetProperty("required")
+                .EnumerateArray()
+                .Select(item => item.GetString())
+                .Order()
+                .ToArray()
+        );
 
         Assert.NotNull(tool.ProtocolTool.OutputSchema);
         var method = typeof(ProjectReadTools).GetMethod(nameof(ProjectReadTools.BrowseProjectTree));
@@ -383,10 +466,15 @@ public class McpToolSchemaTests
     [Fact]
     public async Task OnlyBindAndOpenAcceptProjectPath()
     {
-        await using var harness = await McpProtocolTestHarness.StartProductionSurfaceAsync(McpAccessMode.Full);
+        await using var harness = await McpProtocolTestHarness.StartProductionSurfaceAsync(
+            McpAccessMode.Full
+        );
 
         var withPath = (await harness.Client.ListToolsAsync())
-            .Where(tool => tool.ProtocolTool.InputSchema.GetProperty("properties").TryGetProperty("projectPath", out _))
+            .Where(tool =>
+                tool.ProtocolTool.InputSchema.GetProperty("properties")
+                    .TryGetProperty("projectPath", out _)
+            )
             .Select(tool => tool.Name)
             .Order()
             .ToArray();
@@ -399,11 +487,10 @@ public class McpToolSchemaTests
     {
         var properties = SchemaPropertyNames(
             typeof(ProjectEngineeringTools),
-            nameof(ProjectEngineeringTools.CompileCheck));
+            nameof(ProjectEngineeringTools.CompileCheck)
+        );
 
-        Assert.Equal(
-            new[] { "blockPath", "plcName" },
-            properties.OrderBy(name => name).ToArray());
+        Assert.Equal(new[] { "blockPath", "plcName" }, properties.OrderBy(name => name).ToArray());
         Assert.DoesNotContain("workerClient", properties);
         Assert.DoesNotContain("confirm", properties);
     }
@@ -411,10 +498,17 @@ public class McpToolSchemaTests
     [Fact]
     public async Task EveryRegisteredToolSchemaIsClosed()
     {
-        await using var harness = await McpProtocolTestHarness.StartProductionSurfaceAsync(McpAccessMode.Full);
+        await using var harness = await McpProtocolTestHarness.StartProductionSurfaceAsync(
+            McpAccessMode.Full
+        );
         var open = (await harness.Client.ListToolsAsync())
-            .Where(tool => !tool.ProtocolTool.InputSchema.TryGetProperty("additionalProperties", out var closed)
-                || closed.ValueKind != JsonValueKind.False)
+            .Where(tool =>
+                !tool.ProtocolTool.InputSchema.TryGetProperty(
+                    "additionalProperties",
+                    out var closed
+                )
+                || closed.ValueKind != JsonValueKind.False
+            )
             .Select(tool => tool.Name)
             .ToArray();
         Assert.True(open.Length == 0, "Open input schemas: " + string.Join(", ", open));
@@ -423,18 +517,43 @@ public class McpToolSchemaTests
     [Fact]
     public void LibraryMetadataSchemas_ExposeAuthorAndMetadataWritesAndKeepOperationsClosed()
     {
-        var read = Tool(typeof(TiaMcpServer.Library.LibraryReadTools), "LibraryRead").ProtocolTool.InputSchema;
-        var readItem = read.GetProperty("properties").GetProperty("operations").GetProperty("items");
+        var read = Tool(
+            typeof(TiaMcpServer.Library.LibraryReadTools),
+            "LibraryRead"
+        ).ProtocolTool.InputSchema;
+        var readItem = read.GetProperty("properties")
+            .GetProperty("operations")
+            .GetProperty("items");
         Assert.False(readItem.GetProperty("additionalProperties").GetBoolean());
-        Assert.Equal("boolean", readItem.GetProperty("properties").GetProperty("includeMetadata")
-            .GetProperty("type")[0].GetString());
-        var write = Tool(typeof(TiaMcpServer.Library.LibraryWriteTools), "LibraryWrite").ProtocolTool.InputSchema;
-        var writeItem = write.GetProperty("properties").GetProperty("operations").GetProperty("items");
+        Assert.Equal(
+            "boolean",
+            readItem
+                .GetProperty("properties")
+                .GetProperty("includeMetadata")
+                .GetProperty("type")[0]
+                .GetString()
+        );
+        var write = Tool(
+            typeof(TiaMcpServer.Library.LibraryWriteTools),
+            "LibraryWrite"
+        ).ProtocolTool.InputSchema;
+        var writeItem = write
+            .GetProperty("properties")
+            .GetProperty("operations")
+            .GetProperty("items");
         Assert.False(writeItem.GetProperty("additionalProperties").GetBoolean());
         var properties = writeItem.GetProperty("properties");
         Assert.True(properties.TryGetProperty("author", out var author));
         Assert.Contains("255 UTF-16 code units", author.GetProperty("description").GetString());
-        foreach (var name in new[] { "comments", "activateLanguages", "editingLanguage", "referenceLanguage" })
+        foreach (
+            var name in new[]
+            {
+                "comments",
+                "activateLanguages",
+                "editingLanguage",
+                "referenceLanguage",
+            }
+        )
             Assert.True(properties.TryGetProperty(name, out _), name);
         Assert.False(properties.TryGetProperty("creationLanguage", out _));
         Assert.False(properties.TryGetProperty("metadataChange", out _));
@@ -443,74 +562,186 @@ public class McpToolSchemaTests
     [Theory]
     [InlineData(null)]
     [InlineData("2025-11-25")]
-    public async Task PlcWrite_OutputSchema_RequiresSharedCompilationMembers(string? protocolVersion)
+    public async Task PlcWrite_OutputSchema_RequiresSharedCompilationMembers(
+        string? protocolVersion
+    )
     {
-        await using var harness = await McpProtocolTestHarness.StartProductionSurfaceAsync(McpAccessMode.Full,
-            clientOptions: new McpClientOptions { ProtocolVersion = protocolVersion });
+        await using var harness = await McpProtocolTestHarness.StartProductionSurfaceAsync(
+            McpAccessMode.Full,
+            clientOptions: new McpClientOptions { ProtocolVersion = protocolVersion }
+        );
         var tools = await harness.Client.ListToolsAsync();
-        var schema = tools.Single(tool => tool.Name == "plc_write").ProtocolTool.OutputSchema!.Value;
-        var required = schema.GetProperty("required").EnumerateArray().Select(member => member.GetString()).ToArray();
+        var schema = tools
+            .Single(tool => tool.Name == "plc_write")
+            .ProtocolTool.OutputSchema!.Value;
+        var required = schema
+            .GetProperty("required")
+            .EnumerateArray()
+            .Select(member => member.GetString())
+            .ToArray();
         Assert.Contains("compilationMode", required);
         Assert.Contains("sharedCompilations", required);
         var properties = schema.GetProperty("properties");
-        Assert.Equal("string", properties.GetProperty("compilationMode").GetProperty("type").GetString());
+        Assert.Equal(
+            "string",
+            properties.GetProperty("compilationMode").GetProperty("type").GetString()
+        );
         var compilations = properties.GetProperty("sharedCompilations");
-        Assert.Equal(new[] { "array", "null" }, compilations.GetProperty("type").EnumerateArray().Select(type => type.GetString()));
-        Assert.Equal(new[] { "plcName", "operationIds", "stage", "report", "failure", "omission" },
-            compilations.GetProperty("items").GetProperty("required").EnumerateArray().Select(member => member.GetString()));
-        Assert.Equal("string", compilations.GetProperty("items").GetProperty("properties").GetProperty("stage").GetProperty("type").GetString());
-
+        Assert.Equal(
+            new[] { "array", "null" },
+            compilations.GetProperty("type").EnumerateArray().Select(type => type.GetString())
+        );
+        Assert.Equal(
+            new[] { "plcName", "operationIds", "stage", "report", "failure", "omission" },
+            compilations
+                .GetProperty("items")
+                .GetProperty("required")
+                .EnumerateArray()
+                .Select(member => member.GetString())
+        );
+        Assert.Equal(
+            "string",
+            compilations
+                .GetProperty("items")
+                .GetProperty("properties")
+                .GetProperty("stage")
+                .GetProperty("type")
+                .GetString()
+        );
     }
 
     [Theory]
     [InlineData(null)]
     [InlineData("2025-11-25")]
-    public async Task PlcWrite_OutputSchema_DescribesOptionalReadBackEvidence(string? protocolVersion)
+    public async Task PlcWrite_OutputSchema_DescribesOptionalReadBackEvidence(
+        string? protocolVersion
+    )
     {
-        await using var harness = await McpProtocolTestHarness.StartProductionSurfaceAsync(McpAccessMode.Full,
-            clientOptions: new McpClientOptions { ProtocolVersion = protocolVersion });
+        await using var harness = await McpProtocolTestHarness.StartProductionSurfaceAsync(
+            McpAccessMode.Full,
+            clientOptions: new McpClientOptions { ProtocolVersion = protocolVersion }
+        );
         var tools = await harness.Client.ListToolsAsync();
-        var schema = tools.Single(tool => tool.Name == "plc_write").ProtocolTool.OutputSchema!.Value;
-        var entry = schema.GetProperty("properties").GetProperty("verification")
-            .GetProperty("properties").GetProperty("operations").GetProperty("items");
-        Assert.DoesNotContain("readBack", entry.GetProperty("required").EnumerateArray()
-            .Select(member => member.GetString()));
-        var comparison = ResolveSchemaReference(schema, entry.GetProperty("properties").GetProperty("readBack"));
-        Assert.Equal(new[] { "object", "null" }, comparison.GetProperty("type")
-            .EnumerateArray().Select(type => type.GetString()));
-        Assert.Equal(new[]
-        {
-            "budgetExhausted", "comparisonScope", "lineEndingOnly", "normalizedLinesEqual", "observed",
-            "observedChangedSpanLineCount", "omission", "rawTextEqual", "submitted", "submittedChangedSpanLineCount"
-        }, comparison.GetProperty("required").EnumerateArray().Select(member => member.GetString()).Order());
+        var schema = tools
+            .Single(tool => tool.Name == "plc_write")
+            .ProtocolTool.OutputSchema!.Value;
+        var entry = schema
+            .GetProperty("properties")
+            .GetProperty("verification")
+            .GetProperty("properties")
+            .GetProperty("operations")
+            .GetProperty("items");
+        Assert.DoesNotContain(
+            "readBack",
+            entry.GetProperty("required").EnumerateArray().Select(member => member.GetString())
+        );
+        var comparison = ResolveSchemaReference(
+            schema,
+            entry.GetProperty("properties").GetProperty("readBack")
+        );
+        Assert.Equal(
+            new[] { "object", "null" },
+            comparison.GetProperty("type").EnumerateArray().Select(type => type.GetString())
+        );
+        Assert.Equal(
+            new[]
+            {
+                "budgetExhausted",
+                "comparisonScope",
+                "lineEndingOnly",
+                "normalizedLinesEqual",
+                "observed",
+                "observedChangedSpanLineCount",
+                "omission",
+                "rawTextEqual",
+                "submitted",
+                "submittedChangedSpanLineCount",
+            },
+            comparison
+                .GetProperty("required")
+                .EnumerateArray()
+                .Select(member => member.GetString())
+                .Order()
+        );
         var properties = comparison.GetProperty("properties");
-        Assert.Equal("string", properties.GetProperty("comparisonScope").GetProperty("type").GetString());
-        foreach (var name in new[] { "rawTextEqual", "normalizedLinesEqual", "lineEndingOnly", "budgetExhausted" })
+        Assert.Equal(
+            "string",
+            properties.GetProperty("comparisonScope").GetProperty("type").GetString()
+        );
+        foreach (
+            var name in new[]
+            {
+                "rawTextEqual",
+                "normalizedLinesEqual",
+                "lineEndingOnly",
+                "budgetExhausted",
+            }
+        )
             Assert.Equal("boolean", properties.GetProperty(name).GetProperty("type").GetString());
-        foreach (var name in new[] { "submittedChangedSpanLineCount", "observedChangedSpanLineCount" })
+        foreach (
+            var name in new[] { "submittedChangedSpanLineCount", "observedChangedSpanLineCount" }
+        )
             Assert.Equal("integer", properties.GetProperty(name).GetProperty("type").GetString());
         foreach (var name in new[] { "submitted", "observed" })
         {
             var side = ResolveSchemaReference(schema, properties.GetProperty(name));
             Assert.Equal("object", side.GetProperty("type").GetString());
-            Assert.Equal(new[] { "characterCount", "excerpt", "lineCount", "sha256" },
-                side.GetProperty("required").EnumerateArray().Select(member => member.GetString()).Order());
+            Assert.Equal(
+                new[] { "characterCount", "excerpt", "lineCount", "sha256" },
+                side.GetProperty("required")
+                    .EnumerateArray()
+                    .Select(member => member.GetString())
+                    .Order()
+            );
             var sideProperties = side.GetProperty("properties");
-            Assert.Equal("string", sideProperties.GetProperty("sha256").GetProperty("type").GetString());
-            Assert.Equal("integer", sideProperties.GetProperty("characterCount").GetProperty("type").GetString());
-            Assert.Equal("integer", sideProperties.GetProperty("lineCount").GetProperty("type").GetString());
+            Assert.Equal(
+                "string",
+                sideProperties.GetProperty("sha256").GetProperty("type").GetString()
+            );
+            Assert.Equal(
+                "integer",
+                sideProperties.GetProperty("characterCount").GetProperty("type").GetString()
+            );
+            Assert.Equal(
+                "integer",
+                sideProperties.GetProperty("lineCount").GetProperty("type").GetString()
+            );
             var excerpt = ResolveSchemaReference(schema, sideProperties.GetProperty("excerpt"));
-            Assert.Equal(new[] { "budgetExhausted", "lines", "omittedCharacterCount", "omittedLineCount" },
-                excerpt.GetProperty("required").EnumerateArray().Select(member => member.GetString()).Order());
-            Assert.Equal("array", excerpt.GetProperty("properties").GetProperty("lines").GetProperty("type").GetString());
+            Assert.Equal(
+                new[] { "budgetExhausted", "lines", "omittedCharacterCount", "omittedLineCount" },
+                excerpt
+                    .GetProperty("required")
+                    .EnumerateArray()
+                    .Select(member => member.GetString())
+                    .Order()
+            );
+            Assert.Equal(
+                "array",
+                excerpt
+                    .GetProperty("properties")
+                    .GetProperty("lines")
+                    .GetProperty("type")
+                    .GetString()
+            );
         }
         var omission = ResolveSchemaReference(schema, properties.GetProperty("omission"));
-        Assert.Equal(new[] { "object", "null" }, omission.GetProperty("type")
-            .EnumerateArray().Select(type => type.GetString()));
-        Assert.Contains("originalChars", omission.GetProperty("required").EnumerateArray()
-            .Select(member => member.GetString()));
-        Assert.All(tools.Where(tool => tool.Name != "plc_write"), tool =>
-            Assert.False(tool.ProtocolTool.OutputSchema is { } other && ContainsSchemaProperty(other, "readBack"), tool.Name));
+        Assert.Equal(
+            new[] { "object", "null" },
+            omission.GetProperty("type").EnumerateArray().Select(type => type.GetString())
+        );
+        Assert.Contains(
+            "originalChars",
+            omission.GetProperty("required").EnumerateArray().Select(member => member.GetString())
+        );
+        Assert.All(
+            tools.Where(tool => tool.Name != "plc_write"),
+            tool =>
+                Assert.False(
+                    tool.ProtocolTool.OutputSchema is { } other
+                        && ContainsSchemaProperty(other, "readBack"),
+                    tool.Name
+                )
+        );
     }
 
     private static JsonElement ResolveSchemaReference(JsonElement root, JsonElement schema)
@@ -525,13 +756,19 @@ public class McpToolSchemaTests
         return schema;
     }
 
-    private static bool ContainsSchemaProperty(JsonElement schema, string name)
-        => schema.ValueKind switch
+    private static bool ContainsSchemaProperty(JsonElement schema, string name) =>
+        schema.ValueKind switch
         {
-            JsonValueKind.Object => (schema.TryGetProperty("properties", out var properties)
-                && properties.TryGetProperty(name, out _))
-                || schema.EnumerateObject().Any(property => ContainsSchemaProperty(property.Value, name)),
-            JsonValueKind.Array => schema.EnumerateArray().Any(value => ContainsSchemaProperty(value, name)),
+            JsonValueKind.Object => (
+                schema.TryGetProperty("properties", out var properties)
+                && properties.TryGetProperty(name, out _)
+            )
+                || schema
+                    .EnumerateObject()
+                    .Any(property => ContainsSchemaProperty(property.Value, name)),
+            JsonValueKind.Array => schema
+                .EnumerateArray()
+                .Any(value => ContainsSchemaProperty(value, name)),
             _ => false,
         };
 
@@ -545,24 +782,49 @@ public class McpToolSchemaTests
     [InlineData("2025-11-25")]
     public async Task OutputSchemasMatchMain(string? protocolVersion)
     {
-        var snapshot = JsonNode.Parse(File.ReadAllText(
-            Path.Combine(AppContext.BaseDirectory, "Tools", "Snapshots", "output-schemas.json")))!.AsObject();
-        await using var harness = await McpProtocolTestHarness.StartProductionSurfaceAsync(McpAccessMode.Full,
-            clientOptions: new McpClientOptions { ProtocolVersion = protocolVersion });
+        var snapshot = JsonNode
+            .Parse(
+                File.ReadAllText(
+                    Path.Combine(
+                        AppContext.BaseDirectory,
+                        "Tools",
+                        "Snapshots",
+                        "output-schemas.json"
+                    )
+                )
+            )!
+            .AsObject();
+        await using var harness = await McpProtocolTestHarness.StartProductionSurfaceAsync(
+            McpAccessMode.Full,
+            clientOptions: new McpClientOptions { ProtocolVersion = protocolVersion }
+        );
         var tools = await harness.Client.ListToolsAsync();
 
-        Assert.Equal(snapshot.Select(entry => entry.Key).Order(StringComparer.Ordinal),
-            tools.Select(tool => tool.Name).Order(StringComparer.Ordinal));
+        Assert.Equal(
+            snapshot.Select(entry => entry.Key).Order(StringComparer.Ordinal),
+            tools.Select(tool => tool.Name).Order(StringComparer.Ordinal)
+        );
         var previewTools = new HashSet<string>(StringComparer.Ordinal)
         {
-            "archive_project", "close_project", "create_project", "hmi_write", "library_write", "network_write",
-            "open_project", "plc_write", "save_project", "save_project_as", "vci_write",
+            "archive_project",
+            "close_project",
+            "create_project",
+            "hmi_write",
+            "library_write",
+            "network_write",
+            "open_project",
+            "plc_write",
+            "save_project",
+            "save_project_as",
+            "vci_write",
         };
         var differing = new List<string>();
         foreach (var tool in tools)
         {
             var baseline = snapshot[tool.Name];
-            var actual = tool.ProtocolTool.OutputSchema is { } schema ? JsonNode.Parse(schema.GetRawText()) : null;
+            var actual = tool.ProtocolTool.OutputSchema is { } schema
+                ? JsonNode.Parse(schema.GetRawText())
+                : null;
             if (previewTools.Contains(tool.Name))
             {
                 Assert.NotNull(actual);
@@ -573,7 +835,10 @@ public class McpToolSchemaTests
             if (!JsonNode.DeepEquals(baseline, actual))
                 differing.Add(tool.Name);
         }
-        Assert.True(differing.Count == 0, "Output schemas differ from main: " + string.Join(", ", differing));
+        Assert.True(
+            differing.Count == 0,
+            "Output schemas differ from main: " + string.Join(", ", differing)
+        );
     }
 
     private static void RemoveCheckedPreviewId(JsonObject schema, string tool, bool mustAdvertise)
@@ -586,8 +851,14 @@ public class McpToolSchemaTests
         }
 
         var expected = new JsonObject { ["type"] = new JsonArray("string", "null") };
-        Assert.True(JsonNode.DeepEquals(expected, previewId), $"{tool} has an unexpected previewId schema: {previewId}");
-        Assert.DoesNotContain(schema["required"]!.AsArray(), property => property?.GetValue<string>() == "previewId");
+        Assert.True(
+            JsonNode.DeepEquals(expected, previewId),
+            $"{tool} has an unexpected previewId schema: {previewId}"
+        );
+        Assert.DoesNotContain(
+            schema["required"]!.AsArray(),
+            property => property?.GetValue<string>() == "previewId"
+        );
         properties.Remove("previewId");
     }
 }

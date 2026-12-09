@@ -1,9 +1,9 @@
-using TiaMcpServer.Contracts.Hmi;
-using TiaMcpServer.Contracts.Network;
 using TiaMcpServer.Contracts.Block;
-using TiaMcpServer.Contracts.Worker;
-using TiaMcpServer.Contracts.Vci;
+using TiaMcpServer.Contracts.Hmi;
 using TiaMcpServer.Contracts.Library;
+using TiaMcpServer.Contracts.Network;
+using TiaMcpServer.Contracts.Vci;
+using TiaMcpServer.Contracts.Worker;
 
 namespace TiaMcpServer.OpennessWorker.Worker;
 
@@ -46,18 +46,22 @@ public sealed class WorkerOperationException : Exception
         VciWriteOutcomeInfo? vciWriteOutcome = null,
         EngineeringErrorInfo? engineeringError = null,
         ConfigureNetworkDeviceResultInfo? configureNetworkDeviceOutcome = null,
-        LibraryWriteOutcomeInfo? libraryWriteOutcome = null)
+        LibraryWriteOutcomeInfo? libraryWriteOutcome = null
+    )
         : base(message)
     {
         if (!WorkerFailureCategories.IsKnown(failureCategory))
         {
             throw new ArgumentException(
                 $"'{failureCategory}' is not an approved WorkerFailureCategories value.",
-                nameof(failureCategory));
+                nameof(failureCategory)
+            );
         }
 
         FailureCategory = failureCategory;
-        Warnings = warnings is null ? Array.Empty<string>() : new List<string>(warnings).AsReadOnly();
+        Warnings = warnings is null
+            ? Array.Empty<string>()
+            : new List<string>(warnings).AsReadOnly();
         BlockImportOutcome = blockImportOutcome;
         HmiWriteOutcome = hmiWriteOutcome;
         VciWriteOutcome = vciWriteOutcome;

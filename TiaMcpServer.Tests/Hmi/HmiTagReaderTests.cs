@@ -1,7 +1,7 @@
 using Siemens.Engineering;
 using Siemens.Engineering.HmiUnified;
-using Siemens.Engineering.HmiUnified.HmiTags;
 using Siemens.Engineering.HmiUnified.HmiLogging;
+using Siemens.Engineering.HmiUnified.HmiTags;
 using Siemens.Engineering.HmiUnified.LoggingTags;
 using TiaMcpServer.Contracts.Hmi;
 using TiaMcpServer.Contracts.Worker;
@@ -35,7 +35,9 @@ public class HmiTagReaderTests
     {
         var tag = Tag("T1");
         tag.PlcName = "PLC_1";
-        tag.DisplayName = new MultilingualText().With("en-US", "Temperature").With("pl-PL", "Temperatura");
+        tag.DisplayName = new MultilingualText()
+            .With("en-US", "Temperature")
+            .With("pl-PL", "Temperatura");
         var software = SoftwareWith(Table("T1", tag));
 
         var row = HmiTagReader.GetTag(software, "T1", null).Tag;
@@ -43,25 +45,31 @@ public class HmiTagReaderTests
         Assert.Equal("PLC_1", row.PlcName);
         Assert.Equal(new[] { "en-US", "pl-PL" }, row.DisplayName!.Select(t => t.Culture));
         Assert.Equal(new[] { "Temperature", "Temperatura" }, row.DisplayName!.Select(t => t.Text));
-        Assert.Equal("Temperatura", Assert.Single(HmiTagReader.GetTag(software, "T1", "pl-PL").Tag.DisplayName!).Text);
+        Assert.Equal(
+            "Temperatura",
+            Assert.Single(HmiTagReader.GetTag(software, "T1", "pl-PL").Tag.DisplayName!).Text
+        );
     }
 
-    private static HmiTag Tag(string name, string table = "T1", string dataType = "Int") => new()
-    {
-        Name = name,
-        TagTableName = table,
-        DataType = dataType,
-        Connection = "Conn",
-        PlcTag = "plc_" + name,
-        HmiDataType = "Int16",
-        Address = "%DB1.DBW0",
-        AcquisitionMode = HmiAcquisitionMode.CyclicContinuous,
-        AcquisitionCycle = "1 s",
-        AccessMode = HmiAccessMode.SymbolicAccess,
-        Persistent = true,
-        LinearScaling = false,
-        Comment = new MultilingualText().With("en-US", "<body><p>c</p></body>").With("pl-PL", "k"),
-    };
+    private static HmiTag Tag(string name, string table = "T1", string dataType = "Int") =>
+        new()
+        {
+            Name = name,
+            TagTableName = table,
+            DataType = dataType,
+            Connection = "Conn",
+            PlcTag = "plc_" + name,
+            HmiDataType = "Int16",
+            Address = "%DB1.DBW0",
+            AcquisitionMode = HmiAcquisitionMode.CyclicContinuous,
+            AcquisitionCycle = "1 s",
+            AccessMode = HmiAccessMode.SymbolicAccess,
+            Persistent = true,
+            LinearScaling = false,
+            Comment = new MultilingualText()
+                .With("en-US", "<body><p>c</p></body>")
+                .With("pl-PL", "k"),
+        };
 
     private static HmiTagTable Table(string name, params HmiTag[] tags)
     {
@@ -127,7 +135,9 @@ public class HmiTagReaderTests
         Assert.Equal("deep", Assert.Single(narrowed.Tables).Name);
         Assert.Empty(narrowed.Groups);
 
-        var ex = Assert.Throws<WorkerOperationException>(() => HmiTagReader.ListTagTables(software, "Outer/inner"));
+        var ex = Assert.Throws<WorkerOperationException>(() =>
+            HmiTagReader.ListTagTables(software, "Outer/inner")
+        );
         Assert.Equal(WorkerFailureCategories.TargetNotFound, ex.FailureCategory);
         Assert.Throws<WorkerOperationException>(() => HmiTagReader.ListTagTables(software, "Nope"));
     }
@@ -135,7 +145,10 @@ public class HmiTagReaderTests
     [Fact]
     public void ListTagsPagesByNameAcrossAllTables()
     {
-        var software = SoftwareWith(Table("T1", Tag("c"), Tag("a")), Table("T2", Tag("b", "T2"), Tag("D", "T2")));
+        var software = SoftwareWith(
+            Table("T1", Tag("c"), Tag("a")),
+            Table("T2", Tag("b", "T2"), Tag("D", "T2"))
+        );
 
         var first = HmiTagReader.ListTags(software, null, null, Paged(0, 3), TestProject);
         var second = HmiTagReader.ListTags(software, null, null, Paged(3, 3), TestProject);
@@ -167,7 +180,9 @@ public class HmiTagReaderTests
     {
         var software = SoftwareWith(Table("T1", Tag("a")));
 
-        var row = Assert.Single(HmiTagReader.ListTags(software, null, "pl-PL", Paged(0, 10), TestProject).Tags);
+        var row = Assert.Single(
+            HmiTagReader.ListTags(software, null, "pl-PL", Paged(0, 10), TestProject).Tags
+        );
 
         Assert.Equal("k", Assert.Single(row.Comment).Text);
     }
@@ -185,7 +200,9 @@ public class HmiTagReaderTests
 
         Assert.Equal(new[] { "z" }, inGroup.Tags.Select(t => t.Name));
         Assert.Equal(new[] { "a" }, root.Tags.Select(t => t.Name));
-        var ex = Assert.Throws<WorkerOperationException>(() => HmiTagReader.ListTags(software, "nope", null, Paged(0, 10), TestProject));
+        var ex = Assert.Throws<WorkerOperationException>(() =>
+            HmiTagReader.ListTags(software, "nope", null, Paged(0, 10), TestProject)
+        );
         Assert.Equal(WorkerFailureCategories.TargetNotFound, ex.FailureCategory);
     }
 
@@ -193,7 +210,9 @@ public class HmiTagReaderTests
     public void UnreadablePropertyNullsFieldAndMarksIncomplete()
     {
         var bad = Tag("b");
-        bad.Failures["Connection"] = new EngineeringTargetInvocationException("no connection on this device");
+        bad.Failures["Connection"] = new EngineeringTargetInvocationException(
+            "no connection on this device"
+        );
         var software = SoftwareWith(Table("T1", Tag("a"), bad, Tag("c")));
 
         var info = HmiTagReader.ListTags(software, null, null, Paged(0, 10), TestProject);
@@ -210,7 +229,12 @@ public class HmiTagReaderTests
     public void ListTags_SkippedCommentText_MarksIncomplete()
     {
         var tag = Tag("a");
-        tag.Comment.Items.Items.Add(new MultilingualTextItem { TextFailure = new EngineeringTargetInvocationException("text unavailable") });
+        tag.Comment.Items.Items.Add(
+            new MultilingualTextItem
+            {
+                TextFailure = new EngineeringTargetInvocationException("text unavailable"),
+            }
+        );
         var software = SoftwareWith(Table("T1", tag));
 
         var info = HmiTagReader.ListTags(software, null, null, Paged(0, 10), TestProject);
@@ -254,10 +278,14 @@ public class HmiTagReaderTests
     public void DisposedObjectDuringARowReadFailsTheItem()
     {
         var bad = Tag("b");
-        bad.Failures["Address"] = new EngineeringObjectDisposedException("TIA Portal has been disposed.");
+        bad.Failures["Address"] = new EngineeringObjectDisposedException(
+            "TIA Portal has been disposed."
+        );
         var software = SoftwareWith(Table("T1", bad));
 
-        var ex = Assert.Throws<WorkerOperationException>(() => HmiTagReader.ListTags(software, null, null, Paged(0, 10), TestProject));
+        var ex = Assert.Throws<WorkerOperationException>(() =>
+            HmiTagReader.ListTags(software, null, null, Paged(0, 10), TestProject)
+        );
 
         Assert.Equal(WorkerFailureCategories.WorkerOperationFailed, ex.FailureCategory);
     }
@@ -272,7 +300,10 @@ public class HmiTagReaderTests
 
         Assert.Empty(info.Messages);
         Assert.Equal(tag.Reads.Count, tag.Reads.Distinct().Count());
-        Assert.DoesNotContain(tag.Reads, r => r is "ConfirmationType" or "GmpRelevant" or "MandatoryCommenting");
+        Assert.DoesNotContain(
+            tag.Reads,
+            r => r is "ConfirmationType" or "GmpRelevant" or "MandatoryCommenting"
+        );
     }
 
     [Fact]
@@ -280,7 +311,9 @@ public class HmiTagReaderTests
     {
         var software = SoftwareWith(Table("T1", Tag("a")));
 
-        var ex = Assert.Throws<WorkerOperationException>(() => HmiTagReader.GetTag(software, "nope", null));
+        var ex = Assert.Throws<WorkerOperationException>(() =>
+            HmiTagReader.GetTag(software, "nope", null)
+        );
 
         Assert.Equal(WorkerFailureCategories.TargetNotFound, ex.FailureCategory);
         Assert.Equal("a", HmiTagReader.GetTag(software, "A", null).Tag.Name);
@@ -311,7 +344,9 @@ public class HmiTagReaderTests
     {
         var software = SoftwareWith(Table("T1", Tag("Ab")), Table("T2", Tag("AB", "T2")));
 
-        var ex = Assert.Throws<WorkerOperationException>(() => HmiTagReader.GetTag(software, "aB", null));
+        var ex = Assert.Throws<WorkerOperationException>(() =>
+            HmiTagReader.GetTag(software, "aB", null)
+        );
 
         Assert.Equal(WorkerFailureCategories.TargetAmbiguous, ex.FailureCategory);
     }
@@ -334,7 +369,8 @@ public class HmiTagReaderTests
             return top;
         }
 
-        int Depth(IReadOnlyList<HmiTagMemberInfo> members) => members.Count == 0 ? 0 : 1 + Depth(members[0].Members);
+        int Depth(IReadOnlyList<HmiTagMemberInfo> members) =>
+            members.Count == 0 ? 0 : 1 + Depth(members[0].Members);
 
         var exact = HmiTagReader.GetTag(SoftwareWith(Table("T1", Chain(8))), "top", null);
         var tooDeep = HmiTagReader.GetTag(SoftwareWith(Table("T1", Chain(10))), "top", null);
@@ -389,14 +425,37 @@ public class HmiTagReaderTests
         tag.PlcStartValue = 0.0;
         tag.PlcEndValue = 10.0;
         tag.InitialMaxValue = new UpperRange { Value = "", ValueType = HmiLimitValueType.None };
-        tag.InitialMinValue = new LowerRange { Value = 5.0, ValueType = HmiLimitValueType.Constant };
-        tag.SubstituteValue = new HmiSubstituteValue { SubstituteValueUsage = HmiSubstituteValueUsage.InvalidValue, Value = "x" };
-        tag.Thresholds.Items.Add(new HmiThreshold { Name = "Hi", Mode = HmiThresholdMode.Upper, Value = 90.0, ValueType = HmiLimitValueType.Constant });
-        tag.LoggingTags.Items.Add(new HmiLoggingTag
+        tag.InitialMinValue = new LowerRange
         {
-            Name = "a_log", DataLog = "Log1", LoggingMode = HmiLoggingMode.Cyclic, Cycle = "1 s",
-            TriggerMode = HmiTriggerMode.None, HighLimit = "", LowLimit = "",
-        });
+            Value = 5.0,
+            ValueType = HmiLimitValueType.Constant,
+        };
+        tag.SubstituteValue = new HmiSubstituteValue
+        {
+            SubstituteValueUsage = HmiSubstituteValueUsage.InvalidValue,
+            Value = "x",
+        };
+        tag.Thresholds.Items.Add(
+            new HmiThreshold
+            {
+                Name = "Hi",
+                Mode = HmiThresholdMode.Upper,
+                Value = 90.0,
+                ValueType = HmiLimitValueType.Constant,
+            }
+        );
+        tag.LoggingTags.Items.Add(
+            new HmiLoggingTag
+            {
+                Name = "a_log",
+                DataLog = "Log1",
+                LoggingMode = HmiLoggingMode.Cyclic,
+                Cycle = "1 s",
+                TriggerMode = HmiTriggerMode.None,
+                HighLimit = "",
+                LowLimit = "",
+            }
+        );
 
         var info = HmiTagReader.GetTag(SoftwareWith(Table("T1", tag)), "a", null);
 
@@ -410,17 +469,25 @@ public class HmiTagReaderTests
         Assert.Equal("InvalidValue", info.SubstituteValue!.Usage);
         Assert.Equal("x", info.SubstituteValue.Value!.Value!.Value.GetString());
         var threshold = Assert.Single(info.Thresholds);
-        Assert.Equal(("Hi", "Upper", "Constant"), (threshold.Name, threshold.Mode, threshold.ValueType));
+        Assert.Equal(
+            ("Hi", "Upper", "Constant"),
+            (threshold.Name, threshold.Mode, threshold.ValueType)
+        );
         Assert.Equal(90, threshold.Value!.Value!.Value.GetDouble());
         var logging = Assert.Single(info.LoggingTags);
-        Assert.Equal(("a_log", "a", "Log1", "Cyclic"), (logging.Name, logging.Tag, logging.DataLog, logging.LoggingMode));
+        Assert.Equal(
+            ("a_log", "a", "Log1", "Cyclic"),
+            (logging.Name, logging.Tag, logging.DataLog, logging.LoggingMode)
+        );
     }
 
     [Fact]
     public void GetTagUnreadableVariantIsNullWithMessage()
     {
         var tag = Tag("a");
-        tag.Failures["PlcStartValue"] = new EngineeringTargetInvocationException("no plc start value");
+        tag.Failures["PlcStartValue"] = new EngineeringTargetInvocationException(
+            "no plc start value"
+        );
 
         var info = HmiTagReader.GetTag(SoftwareWith(Table("T1", tag)), "a", null);
 
@@ -434,10 +501,13 @@ public class HmiTagReaderTests
     public void UnreadableMembersCompositionFailsTheItem()
     {
         var tag = Tag("a");
-        tag.Members.EnumerationFailure = new EngineeringTargetInvocationException("members unavailable");
+        tag.Members.EnumerationFailure = new EngineeringTargetInvocationException(
+            "members unavailable"
+        );
 
-        var ex = Assert.Throws<WorkerOperationException>(
-            () => HmiTagReader.GetTag(SoftwareWith(Table("T1", tag)), "a", null));
+        var ex = Assert.Throws<WorkerOperationException>(() =>
+            HmiTagReader.GetTag(SoftwareWith(Table("T1", tag)), "a", null)
+        );
 
         Assert.Equal(WorkerFailureCategories.WorkerOperationFailed, ex.FailureCategory);
         Assert.Contains("members unavailable", ex.Message);
@@ -450,7 +520,9 @@ public class HmiTagReaderTests
         software.DataLogs.Items.Add(new HmiDataLog { Name = "Log1" });
 
         var known = HmiTagReader.ListLoggingTags(software, "log1", null, Paged(0, 10), TestProject);
-        var ex = Assert.Throws<WorkerOperationException>(() => HmiTagReader.ListLoggingTags(software, "Nope", null, Paged(0, 10), TestProject));
+        var ex = Assert.Throws<WorkerOperationException>(() =>
+            HmiTagReader.ListLoggingTags(software, "Nope", null, Paged(0, 10), TestProject)
+        );
 
         Assert.Empty(known.LoggingTags);
         Assert.Equal(WorkerFailureCategories.TargetNotFound, ex.FailureCategory);
@@ -461,10 +533,37 @@ public class HmiTagReaderTests
     public void LoggingTagsFilterByDataLogAndTag()
     {
         var a = Tag("a");
-        a.LoggingTags.Items.Add(new HmiLoggingTag { Name = "a_l1", DataLog = "Log1", LoggingMode = HmiLoggingMode.OnChange, Cycle = "1 s", TriggerMode = HmiTriggerMode.None });
-        a.LoggingTags.Items.Add(new HmiLoggingTag { Name = "a_l2", DataLog = "Log2", LoggingMode = HmiLoggingMode.Cyclic, Cycle = "5 s", TriggerMode = HmiTriggerMode.RisingEdge });
+        a.LoggingTags.Items.Add(
+            new HmiLoggingTag
+            {
+                Name = "a_l1",
+                DataLog = "Log1",
+                LoggingMode = HmiLoggingMode.OnChange,
+                Cycle = "1 s",
+                TriggerMode = HmiTriggerMode.None,
+            }
+        );
+        a.LoggingTags.Items.Add(
+            new HmiLoggingTag
+            {
+                Name = "a_l2",
+                DataLog = "Log2",
+                LoggingMode = HmiLoggingMode.Cyclic,
+                Cycle = "5 s",
+                TriggerMode = HmiTriggerMode.RisingEdge,
+            }
+        );
         var b = Tag("b");
-        b.LoggingTags.Items.Add(new HmiLoggingTag { Name = "b_l1", DataLog = "log1", LoggingMode = HmiLoggingMode.OnDemand, Cycle = "1 s", TriggerMode = HmiTriggerMode.None });
+        b.LoggingTags.Items.Add(
+            new HmiLoggingTag
+            {
+                Name = "b_l1",
+                DataLog = "log1",
+                LoggingMode = HmiLoggingMode.OnDemand,
+                Cycle = "1 s",
+                TriggerMode = HmiTriggerMode.None,
+            }
+        );
         var software = SoftwareWith(Table("T1", a, b, Tag("c")));
         software.DataLogs.Items.Add(new HmiDataLog { Name = "Log1" });
         software.DataLogs.Items.Add(new HmiDataLog { Name = "Log2" });
@@ -481,10 +580,15 @@ public class HmiTagReaderTests
         Assert.Equal(new[] { "a_l1", "a_l2" }, byTag.LoggingTags.Select(l => l.Name));
         Assert.Equal("a_l2", Assert.Single(both.LoggingTags).Name);
         var row = both.LoggingTags[0];
-        Assert.Equal(("a", "Log2", "Cyclic", "5 s", "RisingEdge"), (row.Tag, row.DataLog, row.LoggingMode, row.Cycle, row.TriggerMode));
+        Assert.Equal(
+            ("a", "Log2", "Cyclic", "5 s", "RisingEdge"),
+            (row.Tag, row.DataLog, row.LoggingMode, row.Cycle, row.TriggerMode)
+        );
         Assert.Equal("a_l2", Assert.Single(paged.LoggingTags).Name);
         Assert.Equal(2, paged.Page.NextOffset);
-        var ex = Assert.Throws<WorkerOperationException>(() => HmiTagReader.ListLoggingTags(software, null, "nope", Paged(0, 10), TestProject));
+        var ex = Assert.Throws<WorkerOperationException>(() =>
+            HmiTagReader.ListLoggingTags(software, null, "nope", Paged(0, 10), TestProject)
+        );
         Assert.Equal(WorkerFailureCategories.TargetNotFound, ex.FailureCategory);
     }
 
@@ -511,12 +615,23 @@ public class HmiTagReaderTests
     {
         var software = SoftwareWith(Table("T1", Tag("a")));
         var project = ProjectWith(DeviceWith("Panel", software));
-        var query = new HmiQueryInfo { TagName = "a", Offset = 0, Limit = 5 };
+        var query = new HmiQueryInfo
+        {
+            TagName = "a",
+            Offset = 0,
+            Limit = 5,
+        };
 
-        Assert.IsType<HmiTagTableTreeInfo>(HmiReadDispatch.Read(project, "hmi_list_tag_tables", query));
+        Assert.IsType<HmiTagTableTreeInfo>(
+            HmiReadDispatch.Read(project, "hmi_list_tag_tables", query)
+        );
         Assert.IsType<HmiTagListInfo>(HmiReadDispatch.Read(project, "hmi_list_tags", query));
         Assert.IsType<HmiTagDetailInfo>(HmiReadDispatch.Read(project, "hmi_get_tag", query));
-        Assert.IsType<HmiSystemTagListInfo>(HmiReadDispatch.Read(project, "hmi_list_system_tags", query));
-        Assert.IsType<HmiLoggingTagListInfo>(HmiReadDispatch.Read(project, "hmi_list_logging_tags", query));
+        Assert.IsType<HmiSystemTagListInfo>(
+            HmiReadDispatch.Read(project, "hmi_list_system_tags", query)
+        );
+        Assert.IsType<HmiLoggingTagListInfo>(
+            HmiReadDispatch.Read(project, "hmi_list_logging_tags", query)
+        );
     }
 }

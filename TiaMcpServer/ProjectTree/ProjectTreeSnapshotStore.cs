@@ -1,11 +1,12 @@
-using TiaMcpServer.Cursors;
 using TiaMcpServer.Contracts.Project;
+using TiaMcpServer.Cursors;
 
 namespace TiaMcpServer.ProjectTree;
 
 internal sealed record ProjectTreeSnapshotContent(
     ProjectTreeQuery Query,
-    IReadOnlyList<ProjectTreeFlatNode> Nodes);
+    IReadOnlyList<ProjectTreeFlatNode> Nodes
+);
 
 internal sealed record ProjectTreeSnapshotCandidate(
     string SnapshotId,
@@ -14,7 +15,8 @@ internal sealed record ProjectTreeSnapshotCandidate(
     ProjectTreeSnapshotContent Content,
     IReadOnlyList<string> Warnings,
     int SerializedChars,
-    ProjectBindingSnapshot HostBinding);
+    ProjectBindingSnapshot HostBinding
+);
 
 internal sealed record ProjectTreeSnapshotAccess<T>(bool Found, T? Value);
 
@@ -26,7 +28,8 @@ internal sealed record ProjectTreeSnapshotView(
     ProjectTreeSnapshotContent Content,
     IReadOnlyList<string> Warnings,
     int SerializedChars,
-    ProjectBindingSnapshot HostBinding);
+    ProjectBindingSnapshot HostBinding
+);
 
 internal sealed class ProjectTreeSnapshotStore : IDisposable
 {
@@ -36,7 +39,9 @@ internal sealed class ProjectTreeSnapshotStore : IDisposable
     private static readonly TimeSpan DefaultSlidingTtl = TimeSpan.FromMinutes(10);
 
     private readonly object _gate = new();
-    private readonly Dictionary<string, ProjectTreeSnapshotEntry> _entries = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, ProjectTreeSnapshotEntry> _entries = new(
+        StringComparer.Ordinal
+    );
     private readonly TimeProvider _timeProvider;
     private readonly int _maxSnapshots;
     private readonly int _maxSnapshotChars;
@@ -52,7 +57,8 @@ internal sealed class ProjectTreeSnapshotStore : IDisposable
         int maxSnapshotChars = DefaultMaxSnapshotChars,
         int maxAggregateChars = DefaultMaxAggregateChars,
         TimeSpan? slidingTtl = null,
-        Func<string>? snapshotIdFactory = null)
+        Func<string>? snapshotIdFactory = null
+    )
     {
         _timeProvider = timeProvider ?? TimeProvider.System;
         _maxSnapshots = RequirePositive(maxSnapshots, nameof(maxSnapshots));
@@ -75,7 +81,9 @@ internal sealed class ProjectTreeSnapshotStore : IDisposable
             var snapshotId = _snapshotIdFactory();
             if (!CursorStateRules.IsValidSnapshotId(snapshotId))
             {
-                throw new InvalidOperationException("The snapshot ID factory returned an invalid ID.");
+                throw new InvalidOperationException(
+                    "The snapshot ID factory returned an invalid ID."
+                );
             }
 
             return snapshotId;
@@ -85,7 +93,8 @@ internal sealed class ProjectTreeSnapshotStore : IDisposable
     internal T ProjectInitial<T>(
         ProjectTreeSnapshotCandidate candidate,
         Func<ProjectTreeSnapshotView, T> project,
-        Predicate<T> shouldCache)
+        Predicate<T> shouldCache
+    )
     {
         ArgumentNullException.ThrowIfNull(candidate);
         ArgumentNullException.ThrowIfNull(project);
@@ -112,7 +121,8 @@ internal sealed class ProjectTreeSnapshotStore : IDisposable
     internal ProjectTreeSnapshotAccess<T> Access<T>(
         string snapshotId,
         Func<ProjectTreeSnapshotView, T> project,
-        Predicate<T> renewOnSuccess)
+        Predicate<T> renewOnSuccess
+    )
     {
         ArgumentNullException.ThrowIfNull(project);
         ArgumentNullException.ThrowIfNull(renewOnSuccess);
@@ -155,11 +165,11 @@ internal sealed class ProjectTreeSnapshotStore : IDisposable
 
     private void InsertAndEvict(ProjectTreeSnapshotEntry entry, DateTimeOffset now)
     {
-        if (entry.SerializedChars > _maxSnapshotChars
-            || entry.SerializedChars > _maxAggregateChars)
+        if (entry.SerializedChars > _maxSnapshotChars || entry.SerializedChars > _maxAggregateChars)
         {
             throw new InvalidOperationException(
-                "The project-tree snapshot exceeds a configured snapshot or aggregate character limit.");
+                "The project-tree snapshot exceeds a configured snapshot or aggregate character limit."
+            );
         }
 
         RemoveExpired(now);
@@ -168,8 +178,10 @@ internal sealed class ProjectTreeSnapshotStore : IDisposable
             throw new InvalidOperationException("A snapshot with the same ID is already cached.");
         }
 
-        while (_entries.Count >= _maxSnapshots
-            || _aggregateChars > _maxAggregateChars - entry.SerializedChars)
+        while (
+            _entries.Count >= _maxSnapshots
+            || _aggregateChars > _maxAggregateChars - entry.SerializedChars
+        )
         {
             Remove(OldestEntry());
         }
@@ -178,19 +190,21 @@ internal sealed class ProjectTreeSnapshotStore : IDisposable
         _aggregateChars += entry.SerializedChars;
     }
 
-    private ProjectTreeSnapshotEntry OldestEntry()
-        => _entries.Values
-            .OrderBy(entry => entry.LastSuccessfulAccess)
+    private ProjectTreeSnapshotEntry OldestEntry() =>
+        _entries
+            .Values.OrderBy(entry => entry.LastSuccessfulAccess)
             .ThenBy(entry => entry.CreatedAt)
             .ThenBy(entry => entry.SnapshotId, StringComparer.Ordinal)
             .First();
 
     private void RemoveExpired(DateTimeOffset now)
     {
-        foreach (var snapshotId in _entries.Values
-                     .Where(entry => entry.IdleExpiresAt <= now)
-                     .Select(entry => entry.SnapshotId)
-                     .ToArray())
+        foreach (
+            var snapshotId in _entries
+                .Values.Where(entry => entry.IdleExpiresAt <= now)
+                .Select(entry => entry.SnapshotId)
+                .ToArray()
+        )
         {
             Remove(_entries[snapshotId]);
         }
@@ -204,28 +218,35 @@ internal sealed class ProjectTreeSnapshotStore : IDisposable
 
     private void ValidateCandidate(ProjectTreeSnapshotCandidate candidate)
     {
-        if (!CursorStateRules.IsValidSnapshotId(candidate.SnapshotId)
+        if (
+            !CursorStateRules.IsValidSnapshotId(candidate.SnapshotId)
             || !CursorStateRules.IsLowerSha256(candidate.QueryHash)
             || candidate.Content is null
             || candidate.Content.Query is null
             || candidate.Content.Nodes is null
             || candidate.Warnings is null
             || candidate.HostBinding is null
-            || candidate.SerializedChars < 0)
+            || candidate.SerializedChars < 0
+        )
         {
-            throw new ArgumentException("The project-tree snapshot candidate is internally inconsistent.", nameof(candidate));
+            throw new ArgumentException(
+                "The project-tree snapshot candidate is internally inconsistent.",
+                nameof(candidate)
+            );
         }
     }
 
-    private static int RequirePositive(int value, string parameterName)
-        => value > 0 ? value : throw new ArgumentOutOfRangeException(parameterName);
+    private static int RequirePositive(int value, string parameterName) =>
+        value > 0 ? value : throw new ArgumentOutOfRangeException(parameterName);
 
-    private void ThrowIfDisposed()
-        => ObjectDisposedException.ThrowIf(_disposed, this);
+    private void ThrowIfDisposed() => ObjectDisposedException.ThrowIf(_disposed, this);
 
     private sealed class ProjectTreeSnapshotEntry
     {
-        private ProjectTreeSnapshotEntry(ProjectTreeSnapshotCandidate candidate, DateTimeOffset idleExpiresAt)
+        private ProjectTreeSnapshotEntry(
+            ProjectTreeSnapshotCandidate candidate,
+            DateTimeOffset idleExpiresAt
+        )
         {
             SnapshotId = candidate.SnapshotId;
             CreatedAt = candidate.CreatedAt;
@@ -248,11 +269,13 @@ internal sealed class ProjectTreeSnapshotStore : IDisposable
         internal DateTimeOffset IdleExpiresAt { get; private set; }
         internal DateTimeOffset LastSuccessfulAccess { get; private set; }
 
-        internal static ProjectTreeSnapshotEntry From(ProjectTreeSnapshotCandidate candidate, DateTimeOffset idleExpiresAt)
-            => new(candidate, idleExpiresAt);
+        internal static ProjectTreeSnapshotEntry From(
+            ProjectTreeSnapshotCandidate candidate,
+            DateTimeOffset idleExpiresAt
+        ) => new(candidate, idleExpiresAt);
 
-        internal ProjectTreeSnapshotView View(DateTimeOffset? idleExpiresAt = null)
-            => new(
+        internal ProjectTreeSnapshotView View(DateTimeOffset? idleExpiresAt = null) =>
+            new(
                 SnapshotId,
                 CreatedAt,
                 idleExpiresAt ?? IdleExpiresAt,
@@ -260,7 +283,8 @@ internal sealed class ProjectTreeSnapshotStore : IDisposable
                 Content,
                 Warnings,
                 SerializedChars,
-                HostBinding);
+                HostBinding
+            );
 
         internal void MarkSuccessfulAccess(DateTimeOffset now, DateTimeOffset idleExpiresAt)
         {

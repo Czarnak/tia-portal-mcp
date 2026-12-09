@@ -95,8 +95,10 @@ public sealed class CanonicalToolDocumentTests
     public void Read_RequiresExactlyOneContentBlock(int count)
     {
         var result = Result(CanonicalJson.ToElement(new { }), "{}");
-        result.Content = Enumerable.Range(0, count)
-            .Select(_ => (ContentBlock)new TextContentBlock { Text = "{}" }).ToList();
+        result.Content = Enumerable
+            .Range(0, count)
+            .Select(_ => (ContentBlock)new TextContentBlock { Text = "{}" })
+            .ToList();
 
         Assert.ThrowsAny<XunitException>(() => CanonicalToolDocument.Read(result));
     }
@@ -105,14 +107,14 @@ public sealed class CanonicalToolDocumentTests
     public void Read_RequiresTheSingleBlockToBeText()
     {
         var result = Result(CanonicalJson.ToElement(new { }), "{}");
-        result.Content = [new ImageContentBlock { Data = new byte[] { 0 }, MimeType = "image/png" }];
+        result.Content =
+        [
+            new ImageContentBlock { Data = new byte[] { 0 }, MimeType = "image/png" },
+        ];
 
         Assert.ThrowsAny<XunitException>(() => CanonicalToolDocument.Read(result));
     }
 
-    private static CallToolResult Result(JsonElement? structured, string text) => new()
-    {
-        StructuredContent = structured,
-        Content = [new TextContentBlock { Text = text }]
-    };
+    private static CallToolResult Result(JsonElement? structured, string text) =>
+        new() { StructuredContent = structured, Content = [new TextContentBlock { Text = text }] };
 }

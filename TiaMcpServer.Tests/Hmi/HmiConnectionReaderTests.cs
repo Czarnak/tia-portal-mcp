@@ -14,7 +14,10 @@ public class HmiConnectionReaderTests
 {
     private const string Address = "Version=16.0.0.0;HostAddress=1.2.3.4;PlcAddress=1.2.3.5;";
 
-    private static HmiConnection Connection(string name, params (string Name, string Value, string Info)[] driverProperties)
+    private static HmiConnection Connection(
+        string name,
+        params (string Name, string Value, string Info)[] driverProperties
+    )
     {
         var connection = new HmiConnection
         {
@@ -29,7 +32,14 @@ public class HmiConnectionReaderTests
         };
         foreach (var (propertyName, value, info) in driverProperties)
         {
-            connection.DriverProperties.Items.Add(new DriverProperty { PropertyName = propertyName, Value = value, Info = info });
+            connection.DriverProperties.Items.Add(
+                new DriverProperty
+                {
+                    PropertyName = propertyName,
+                    Value = value,
+                    Info = info,
+                }
+            );
         }
 
         return connection;
@@ -47,7 +57,13 @@ public class HmiConnectionReaderTests
     {
         var software = SoftwareWith(
             Connection("zeta"),
-            Connection("Alpha", ("Timeout", "5", "ms"), ("alias", "x", "i1"), ("Baud", "9600", "i2")));
+            Connection(
+                "Alpha",
+                ("Timeout", "5", "ms"),
+                ("alias", "x", "i1"),
+                ("Baud", "9600", "i2")
+            )
+        );
 
         var info = HmiConnectionReader.ListConnections(software);
 
@@ -55,7 +71,10 @@ public class HmiConnectionReaderTests
         Assert.Empty(info.Messages);
         Assert.Equal(new[] { "Alpha", "zeta" }, info.Connections.Select(c => c.Name));
         var alpha = info.Connections[0];
-        Assert.Equal(new[] { "alias", "Baud", "Timeout" }, alpha.DriverProperties.Select(p => p.PropertyName));
+        Assert.Equal(
+            new[] { "alias", "Baud", "Timeout" },
+            alpha.DriverProperties.Select(p => p.PropertyName)
+        );
         Assert.Equal("9600", alpha.DriverProperties[1].Value);
         Assert.Equal("i2", alpha.DriverProperties[1].Info);
         Assert.Empty(info.Connections[1].DriverProperties);
@@ -64,31 +83,49 @@ public class HmiConnectionReaderTests
     [Fact]
     public void DriverPropertyNamedPasswordIsNeverEmitted()
     {
-        var connection = Connection("c",
-            ("Protocol.Password", "s3cret", "i"), ("password", "s3cret", "i"), ("PASSWORD_hash", "s3cret", "i"), ("Baud", "9600", "i"));
+        var connection = Connection(
+            "c",
+            ("Protocol.Password", "s3cret", "i"),
+            ("password", "s3cret", "i"),
+            ("PASSWORD_hash", "s3cret", "i"),
+            ("Baud", "9600", "i")
+        );
 
         var info = HmiConnectionReader.ListConnections(SoftwareWith(connection));
 
         var property = Assert.Single(Assert.Single(info.Connections).DriverProperties);
         Assert.Equal("Baud", property.PropertyName);
         Assert.DoesNotContain("s3cret", System.Text.Json.JsonSerializer.Serialize(info));
-        Assert.Equal(1, connection.DriverProperties.Items.Sum(p => p.Reads.Count(r => r == "Value")));
+        Assert.Equal(
+            1,
+            connection.DriverProperties.Items.Sum(p => p.Reads.Count(r => r == "Value"))
+        );
     }
 
     [Fact]
     public void DriverPropertyWithAnySecretLikeNameIsNeverEmittedOrRead()
     {
-        var connection = Connection("c",
-            ("passwd", "s3cret", "i"), ("Passphrase", "s3cret", "i"), ("UserPwd", "s3cret", "i"),
-            ("ClientSecret", "s3cret", "i"), ("AuthToken", "s3cret", "i"), ("Credential.User", "s3cret", "i"),
-            ("PRIVATEKEY", "s3cret", "i"), ("Baud", "9600", "i"));
+        var connection = Connection(
+            "c",
+            ("passwd", "s3cret", "i"),
+            ("Passphrase", "s3cret", "i"),
+            ("UserPwd", "s3cret", "i"),
+            ("ClientSecret", "s3cret", "i"),
+            ("AuthToken", "s3cret", "i"),
+            ("Credential.User", "s3cret", "i"),
+            ("PRIVATEKEY", "s3cret", "i"),
+            ("Baud", "9600", "i")
+        );
 
         var info = HmiConnectionReader.ListConnections(SoftwareWith(connection));
 
         var property = Assert.Single(Assert.Single(info.Connections).DriverProperties);
         Assert.Equal("Baud", property.PropertyName);
         Assert.DoesNotContain("s3cret", System.Text.Json.JsonSerializer.Serialize(info));
-        Assert.Equal(1, connection.DriverProperties.Items.Sum(p => p.Reads.Count(r => r == "Value")));
+        Assert.Equal(
+            1,
+            connection.DriverProperties.Items.Sum(p => p.Reads.Count(r => r == "Value"))
+        );
     }
 
     [Fact]
@@ -115,7 +152,9 @@ public class HmiConnectionReaderTests
         var connection = Connection("c");
         connection.InitialAddress = "Host=1.2.3.4;password s3cret";
 
-        var address = Assert.Single(HmiConnectionReader.ListConnections(SoftwareWith(connection)).Connections).InitialAddress!;
+        var address = Assert
+            .Single(HmiConnectionReader.ListConnections(SoftwareWith(connection)).Connections)
+            .InitialAddress!;
 
         Assert.Null(address.Raw);
         Assert.Empty(address.Parsed);
@@ -125,7 +164,8 @@ public class HmiConnectionReaderTests
     public void DriverPropertyValueIsNeverReadWhenItsNameIsUnreadable()
     {
         var connection = Connection("c", ("Protocol.Password", "s3cret", "i"));
-        connection.DriverProperties.Items[0].Failures["PropertyName"] = new EngineeringTargetInvocationException("no name");
+        connection.DriverProperties.Items[0].Failures["PropertyName"] =
+            new EngineeringTargetInvocationException("no name");
 
         var info = HmiConnectionReader.ListConnections(SoftwareWith(connection));
 
@@ -139,11 +179,18 @@ public class HmiConnectionReaderTests
     [Fact]
     public void DuplicateDriverPropertiesAreCollapsed()
     {
-        var software = SoftwareWith(Connection("c", ("Baud", "9600", "i"), ("Baud", "9600", "i"), ("Baud", "19200", "i")));
+        var software = SoftwareWith(
+            Connection("c", ("Baud", "9600", "i"), ("Baud", "9600", "i"), ("Baud", "19200", "i"))
+        );
 
-        var properties = Assert.Single(HmiConnectionReader.ListConnections(software).Connections).DriverProperties;
+        var properties = Assert
+            .Single(HmiConnectionReader.ListConnections(software).Connections)
+            .DriverProperties;
 
-        Assert.Equal(new[] { "9600", "19200" }, properties.Select(p => p.Value).OrderBy(v => v.Length));
+        Assert.Equal(
+            new[] { "9600", "19200" },
+            properties.Select(p => p.Value).OrderBy(v => v.Length)
+        );
         Assert.Equal(2, properties.Count);
     }
 
@@ -169,7 +216,9 @@ public class HmiConnectionReaderTests
         var connection = Connection("c");
         connection.InitialAddress = "opc.tcp://host:4840";
 
-        var row = Assert.Single(HmiConnectionReader.ListConnections(SoftwareWith(connection)).Connections);
+        var row = Assert.Single(
+            HmiConnectionReader.ListConnections(SoftwareWith(connection)).Connections
+        );
 
         Assert.Equal("opc.tcp://host:4840", row.InitialAddress!.Raw);
         Assert.Empty(row.InitialAddress.Parsed);
@@ -208,9 +257,13 @@ public class HmiConnectionReaderTests
     public void UnreadableDriverPropertiesFailTheItem()
     {
         var connection = Connection("c", ("a", "1", "i"));
-        connection.Failures["DriverProperties"] = new EngineeringTargetInvocationException("no drivers");
+        connection.Failures["DriverProperties"] = new EngineeringTargetInvocationException(
+            "no drivers"
+        );
 
-        var ex = Assert.Throws<WorkerOperationException>(() => HmiConnectionReader.ListConnections(SoftwareWith(connection)));
+        var ex = Assert.Throws<WorkerOperationException>(() =>
+            HmiConnectionReader.ListConnections(SoftwareWith(connection))
+        );
 
         Assert.Equal(WorkerFailureCategories.WorkerOperationFailed, ex.FailureCategory);
     }
@@ -219,7 +272,8 @@ public class HmiConnectionReaderTests
     public void UnreadableDriverPropertyScalarIsNullWithMessageAndIncomplete()
     {
         var connection = Connection("c", ("a", "1", "i"));
-        connection.DriverProperties.Items[0].Failures["Value"] = new EngineeringTargetInvocationException("no value");
+        connection.DriverProperties.Items[0].Failures["Value"] =
+            new EngineeringTargetInvocationException("no value");
 
         var info = HmiConnectionReader.ListConnections(SoftwareWith(connection));
 
@@ -233,9 +287,13 @@ public class HmiConnectionReaderTests
     public void NonRecoverablePropertyFailureFailsTheItem()
     {
         var connection = Connection("c");
-        connection.Failures["Partner"] = new EngineeringObjectDisposedException("TIA Portal has been disposed.");
+        connection.Failures["Partner"] = new EngineeringObjectDisposedException(
+            "TIA Portal has been disposed."
+        );
 
-        var ex = Assert.Throws<WorkerOperationException>(() => HmiConnectionReader.ListConnections(SoftwareWith(connection)));
+        var ex = Assert.Throws<WorkerOperationException>(() =>
+            HmiConnectionReader.ListConnections(SoftwareWith(connection))
+        );
 
         Assert.Equal(WorkerFailureCategories.WorkerOperationFailed, ex.FailureCategory);
     }
@@ -244,9 +302,13 @@ public class HmiConnectionReaderTests
     public void UnreadableCompositionFailsTheItem()
     {
         var software = SoftwareWith(Connection("c"));
-        software.Connections.EnumerationFailure = new EngineeringTargetInvocationException("connections unavailable");
+        software.Connections.EnumerationFailure = new EngineeringTargetInvocationException(
+            "connections unavailable"
+        );
 
-        var ex = Assert.Throws<WorkerOperationException>(() => HmiConnectionReader.ListConnections(software));
+        var ex = Assert.Throws<WorkerOperationException>(() =>
+            HmiConnectionReader.ListConnections(software)
+        );
 
         Assert.Equal(WorkerFailureCategories.WorkerOperationFailed, ex.FailureCategory);
     }

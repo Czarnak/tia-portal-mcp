@@ -9,18 +9,25 @@ namespace TiaMcpServer.Tests.Hmi;
 
 public class HmiReadBudgetTests
 {
-    private static StructuredOperationItem TagPage(string id, int nameChars)
-        => HmiPayloadContract.Project(
+    private static StructuredOperationItem TagPage(string id, int nameChars) =>
+        HmiPayloadContract.Project(
             new HmiOperationRequest { OperationId = id, Operation = "list_tags" },
-            WorkerCallResult.Ok(WorkerJson.SerializePayload(new HmiTagListInfo
-            {
-                Tags = { new HmiTagRowInfo { Name = new string('t', nameChars) } },
-            })));
+            WorkerCallResult.Ok(
+                WorkerJson.SerializePayload(
+                    new HmiTagListInfo
+                    {
+                        Tags = { new HmiTagRowInfo { Name = new string('t', nameChars) } },
+                    }
+                )
+            )
+        );
 
     [Fact]
     public void OversizedItemOmittedWithLimitGuidance()
     {
-        var batch = StructuredOperationBatch.FromItems(new[] { TagPage("big", 70_000), TagPage("small", 10) });
+        var batch = StructuredOperationBatch.FromItems(
+            new[] { TagPage("big", 70_000), TagPage("small", 10) }
+        );
 
         var bounded = HmiReadTools.ApplyBudget(batch);
 
@@ -34,10 +41,15 @@ public class HmiReadBudgetTests
     [Fact]
     public void DocumentOverBudgetOmitsLargestItemsFirst()
     {
-        var batch = StructuredOperationBatch.FromItems(new[]
-        {
-            TagPage("a", 40_000), TagPage("b", 55_000), TagPage("c", 50_000), TagPage("d", 45_000),
-        });
+        var batch = StructuredOperationBatch.FromItems(
+            new[]
+            {
+                TagPage("a", 40_000),
+                TagPage("b", 55_000),
+                TagPage("c", 50_000),
+                TagPage("d", 45_000),
+            }
+        );
 
         var bounded = HmiReadTools.ApplyBudget(batch);
 
@@ -50,7 +62,9 @@ public class HmiReadBudgetTests
     [Fact]
     public void RetryToolIsHmiRead()
     {
-        var bounded = HmiReadTools.ApplyBudget(StructuredOperationBatch.FromItems(new[] { TagPage("big", 70_000) }));
+        var bounded = HmiReadTools.ApplyBudget(
+            StructuredOperationBatch.FromItems(new[] { TagPage("big", 70_000) })
+        );
 
         var omission = bounded.Operations[0].Omission!;
         Assert.Equal("hmi_read", omission.RetryTool);
@@ -62,12 +76,28 @@ public class HmiReadBudgetTests
     {
         var item = HmiPayloadContract.Project(
             new HmiOperationRequest { OperationId = "dev", Operation = "list_hmi_devices" },
-            WorkerCallResult.Ok(WorkerJson.SerializePayload(new HmiDeviceListInfo
-            {
-                Devices = { new HmiDeviceInfo { DeviceName = new string('d', 70_000), SoftwareName = "S", Kind = "unified" } },
-            })));
+            WorkerCallResult.Ok(
+                WorkerJson.SerializePayload(
+                    new HmiDeviceListInfo
+                    {
+                        Devices =
+                        {
+                            new HmiDeviceInfo
+                            {
+                                DeviceName = new string('d', 70_000),
+                                SoftwareName = "S",
+                                Kind = "unified",
+                            },
+                        },
+                    }
+                )
+            )
+        );
 
-        var guidance = HmiReadTools.ApplyBudget(StructuredOperationBatch.FromItems(new[] { item })).Operations[0].Omission!.Guidance;
+        var guidance = HmiReadTools
+            .ApplyBudget(StructuredOperationBatch.FromItems(new[] { item }))
+            .Operations[0]
+            .Omission!.Guidance;
 
         Assert.StartsWith("Split the batch", guidance);
     }

@@ -1,9 +1,8 @@
-using TiaMcpServer.Contracts.Paths;
 using Microsoft.Win32;
+using TiaMcpServer.Contracts.Paths;
 using TiaMcpServer.Diagnostics;
 
 namespace TiaMcpServer.Worker;
-
 
 public sealed record TiaPortalCandidate(
     string Path,
@@ -12,7 +11,8 @@ public sealed record TiaPortalCandidate(
     bool InstallationPresent,
     bool DirectoryPresent,
     bool AssembliesPresent,
-    IReadOnlyList<string> MissingAssemblies);
+    IReadOnlyList<string> MissingAssemblies
+);
 
 public sealed record TiaPortalInstallationResult(
     bool Found,
@@ -22,7 +22,8 @@ public sealed record TiaPortalInstallationResult(
     bool OpennessFound,
     string? SelectedOpennessPath,
     string? OpennessSource,
-    IReadOnlyList<TiaPortalCandidate> Candidates);
+    IReadOnlyList<TiaPortalCandidate> Candidates
+);
 
 /// <summary>
 /// Locates the TIA Portal V21 Openness API folder from the host (.NET 10) process.
@@ -40,7 +41,7 @@ public static class TiaPortalInstallationLocator
     public static readonly string[] RequiredAssemblies =
     {
         "Siemens.Engineering.Base.dll",
-        "Siemens.Engineering.Step7.dll"
+        "Siemens.Engineering.Step7.dll",
     };
 
     private const string TiaPortalV21DirEnvironmentVariable = "TiaPortalV21Dir";
@@ -55,7 +56,8 @@ public static class TiaPortalInstallationLocator
     public static TiaPortalInstallationResult Locate(
         IEnvironmentVariableService env,
         IRegistryService registry,
-        IFileSystemService fileSystem)
+        IFileSystemService fileSystem
+    )
     {
         var candidates = new List<TiaPortalCandidate>();
 
@@ -63,7 +65,13 @@ public static class TiaPortalInstallationLocator
         if (!string.IsNullOrWhiteSpace(envV21Dir))
         {
             var path = envV21Dir!.Trim().Trim('"');
-            AddCandidate(candidates, fileSystem, path, path, $"env:{TiaPortalV21DirEnvironmentVariable}");
+            AddCandidate(
+                candidates,
+                fileSystem,
+                path,
+                path,
+                $"env:{TiaPortalV21DirEnvironmentVariable}"
+            );
         }
 
         var envLocation = env.Get(TiaPortalLocationEnvironmentVariable);
@@ -71,7 +79,13 @@ public static class TiaPortalInstallationLocator
         {
             var root = envLocation!.Trim().Trim('"');
             var path = WindowsPath.Combine(root, PublicApiSuffix);
-            AddCandidate(candidates, fileSystem, root, path, $"env:{TiaPortalLocationEnvironmentVariable}");
+            AddCandidate(
+                candidates,
+                fileSystem,
+                root,
+                path,
+                $"env:{TiaPortalLocationEnvironmentVariable}"
+            );
         }
 
         if (OperatingSystem.IsWindows())
@@ -82,7 +96,8 @@ public static class TiaPortalInstallationLocator
                     RegistryHive.LocalMachine,
                     view,
                     TiaPortalV21RegistrySubKey,
-                    RegistryInstallValueName);
+                    RegistryInstallValueName
+                );
 
                 if (!string.IsNullOrWhiteSpace(installPath))
                 {
@@ -98,7 +113,8 @@ public static class TiaPortalInstallationLocator
             fileSystem,
             StandardPortalInstallPath,
             WindowsPath.Combine(StandardPortalInstallPath, PublicApiSuffix),
-            "default");
+            "default"
+        );
 
         var selected = candidates.FirstOrDefault(c => c.InstallationPresent);
         var selectedOpenness = candidates.FirstOrDefault(c => c.AssembliesPresent);
@@ -110,7 +126,8 @@ public static class TiaPortalInstallationLocator
             selectedOpenness is not null,
             selectedOpenness?.Path,
             selectedOpenness?.Source,
-            candidates);
+            candidates
+        );
     }
 
     private static void AddCandidate(
@@ -118,7 +135,8 @@ public static class TiaPortalInstallationLocator
         IFileSystemService fileSystem,
         string installationPath,
         string apiPath,
-        string source)
+        string source
+    )
     {
         var missing = new List<string>();
         var installationPresent = fileSystem.DirectoryExists(installationPath);
@@ -140,13 +158,16 @@ public static class TiaPortalInstallationLocator
             missing.AddRange(RequiredAssemblies);
         }
 
-        candidates.Add(new TiaPortalCandidate(
-            apiPath,
-            installationPath,
-            source,
-            installationPresent,
-            directoryPresent,
-            assembliesPresent,
-            missing));
+        candidates.Add(
+            new TiaPortalCandidate(
+                apiPath,
+                installationPath,
+                source,
+                installationPresent,
+                directoryPresent,
+                assembliesPresent,
+                missing
+            )
+        );
     }
 }

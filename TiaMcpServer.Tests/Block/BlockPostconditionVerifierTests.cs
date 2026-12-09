@@ -16,7 +16,10 @@ public class BlockPostconditionVerifierTests
         var evidence = BlockPostconditionEvidence.Import(compile, "succeeded", targetPresent: true);
 
         var outcome = BlockPostconditionVerifier.VerifyImport(
-            evidence, CompletedBoundary().Snapshot(), temporarySourceState: "removed");
+            evidence,
+            CompletedBoundary().Snapshot(),
+            temporarySourceState: "removed"
+        );
 
         Assert.Equal("deferred", compile.Stage);
         Assert.Null(compile.Report);
@@ -39,12 +42,14 @@ public class BlockPostconditionVerifierTests
         var evidence = BlockPostconditionEvidence.Import(
             BlockCompileObservation.FromReport(report),
             finalReadStage: "succeeded",
-            targetPresent: true);
+            targetPresent: true
+        );
 
         var outcome = BlockPostconditionVerifier.VerifyImport(
             evidence,
             boundary.Snapshot(),
-            temporarySourceState: "not_applicable");
+            temporarySourceState: "not_applicable"
+        );
 
         Assert.Equal("succeeded", outcome.CompileStage);
         Assert.Same(report, evidence.CompileObservation.Report);
@@ -60,12 +65,14 @@ public class BlockPostconditionVerifierTests
         var evidence = BlockPostconditionEvidence.Import(
             BlockCompileObservation.Unavailable(report: null),
             finalReadStage: "succeeded",
-            targetPresent: true);
+            targetPresent: true
+        );
 
         var outcome = BlockPostconditionVerifier.VerifyImport(
             evidence,
             CompletedBoundary().Snapshot(),
-            temporarySourceState: "not_applicable");
+            temporarySourceState: "not_applicable"
+        );
 
         Assert.Equal("unavailable", outcome.CompileStage);
         Assert.Null(outcome.CompileReport);
@@ -78,12 +85,14 @@ public class BlockPostconditionVerifierTests
         var evidence = BlockPostconditionEvidence.Import(
             BlockCompileObservation.FromReport(Report("Error", errors: 2, warnings: 1)),
             finalReadStage: "succeeded",
-            targetPresent: true);
+            targetPresent: true
+        );
 
         var outcome = BlockPostconditionVerifier.VerifyImport(
             evidence,
             CompletedBoundary().Snapshot(),
-            temporarySourceState: "removed");
+            temporarySourceState: "removed"
+        );
 
         Assert.Equal("completed", outcome.ImportStage);
         Assert.Equal("success", outcome.ImportResultState);
@@ -98,16 +107,23 @@ public class BlockPostconditionVerifierTests
     [Fact]
     public void VerifyImport_LostCompileSessionStillFailsAndPreservesCommittedImport()
     {
-        var compile = BlockCompileObservation.Observe(new CompileObservationInput(
-            report: null,
-            targetSelectionAvailable: true,
-            sessionAvailable: false,
-            allInvocationsAvailable: false));
+        var compile = BlockCompileObservation.Observe(
+            new CompileObservationInput(
+                report: null,
+                targetSelectionAvailable: true,
+                sessionAvailable: false,
+                allInvocationsAvailable: false
+            )
+        );
         var evidence = BlockPostconditionEvidence.Import(compile, "succeeded", targetPresent: true);
 
         var exception = Assert.Throws<WorkerOperationException>(() =>
             BlockPostconditionVerifier.VerifyImport(
-                evidence, CompletedBoundary().Snapshot(), "not_applicable"));
+                evidence,
+                CompletedBoundary().Snapshot(),
+                "not_applicable"
+            )
+        );
 
         Assert.Equal(WorkerFailureCategories.PortalLost, exception.FailureCategory);
         Assert.True(exception.BlockImportOutcome!.TargetMutationCommitted);
@@ -123,9 +139,12 @@ public class BlockPostconditionVerifierTests
                 BlockPostconditionEvidence.Import(
                     BlockCompileObservation.FromReport(Report("Success", 0, 0)),
                     finalReadStage: "succeeded",
-                    targetPresent: false),
+                    targetPresent: false
+                ),
                 CompletedBoundary().Snapshot(),
-                temporarySourceState: "not_applicable"));
+                temporarySourceState: "not_applicable"
+            )
+        );
 
         Assert.Equal("succeeded", exception.BlockImportOutcome!.FinalReadStage);
         Assert.False(exception.BlockImportOutcome.TargetPresent);
@@ -135,16 +154,21 @@ public class BlockPostconditionVerifierTests
     [Theory]
     [InlineData(null)]
     [InlineData(true)]
-    public void VerifyImport_ReadFailureIsUnavailableAndPreservesOnlyReliablePresence(bool? targetPresent)
+    public void VerifyImport_ReadFailureIsUnavailableAndPreservesOnlyReliablePresence(
+        bool? targetPresent
+    )
     {
         var exception = Assert.Throws<WorkerOperationException>(() =>
             BlockPostconditionVerifier.VerifyImport(
                 BlockPostconditionEvidence.Import(
                     BlockCompileObservation.FromReport(Report("Success", 0, 0)),
                     finalReadStage: "unavailable",
-                    targetPresent: targetPresent),
+                    targetPresent: targetPresent
+                ),
                 CompletedBoundary().Snapshot(),
-                temporarySourceState: "not_applicable"));
+                temporarySourceState: "not_applicable"
+            )
+        );
 
         Assert.Equal("unavailable", exception.BlockImportOutcome!.FinalReadStage);
         Assert.Equal(targetPresent, exception.BlockImportOutcome.TargetPresent);
@@ -154,20 +178,29 @@ public class BlockPostconditionVerifierTests
     [Fact]
     public void Verify_AcceptsSuccessfulCompileAndNonEmptyReExport()
     {
-        BlockPostconditionVerifier.Verify(new BlockPostconditionEvidence(
-            compileSucceeded: true,
-            reExportSucceeded: true,
-            diagnosticMessage: "Verified."), "update");
+        BlockPostconditionVerifier.Verify(
+            new BlockPostconditionEvidence(
+                compileSucceeded: true,
+                reExportSucceeded: true,
+                diagnosticMessage: "Verified."
+            ),
+            "update"
+        );
     }
 
     [Fact]
     public void Verify_RejectsCompileFailureAsPostconditionFailed()
     {
         var exception = Assert.Throws<WorkerOperationException>(() =>
-            BlockPostconditionVerifier.Verify(new BlockPostconditionEvidence(
-                compileSucceeded: false,
-                reExportSucceeded: true,
-                diagnosticMessage: "Compilation reported errors."), "update"));
+            BlockPostconditionVerifier.Verify(
+                new BlockPostconditionEvidence(
+                    compileSucceeded: false,
+                    reExportSucceeded: true,
+                    diagnosticMessage: "Compilation reported errors."
+                ),
+                "update"
+            )
+        );
 
         Assert.Equal(WorkerFailureCategories.PostconditionFailed, exception.FailureCategory);
         Assert.StartsWith("Block update postcondition failed:", exception.Message);
@@ -177,10 +210,15 @@ public class BlockPostconditionVerifierTests
     public void Verify_RejectsMissingReExportAsPostconditionFailed()
     {
         var exception = Assert.Throws<WorkerOperationException>(() =>
-            BlockPostconditionVerifier.Verify(new BlockPostconditionEvidence(
-                compileSucceeded: true,
-                reExportSucceeded: false,
-                diagnosticMessage: "Re-exported primary document was missing."), "update"));
+            BlockPostconditionVerifier.Verify(
+                new BlockPostconditionEvidence(
+                    compileSucceeded: true,
+                    reExportSucceeded: false,
+                    diagnosticMessage: "Re-exported primary document was missing."
+                ),
+                "update"
+            )
+        );
 
         Assert.Equal(WorkerFailureCategories.PostconditionFailed, exception.FailureCategory);
     }
@@ -188,32 +226,58 @@ public class BlockPostconditionVerifierTests
     [Fact]
     public void Verify_RedactsDiagnosticMessageFromCallerVisibleError()
     {
-        const string rawDiagnostic = "RAW_INTERNAL_TIA_EXCEPTION: C:\\Users\\operator\\secret-project.ap21";
+        const string rawDiagnostic =
+            "RAW_INTERNAL_TIA_EXCEPTION: C:\\Users\\operator\\secret-project.ap21";
 
         var exception = Assert.Throws<WorkerOperationException>(() =>
-            BlockPostconditionVerifier.Verify(new BlockPostconditionEvidence(
-                compileSucceeded: true,
-                reExportSucceeded: false,
-                diagnosticMessage: rawDiagnostic), "update"));
+            BlockPostconditionVerifier.Verify(
+                new BlockPostconditionEvidence(
+                    compileSucceeded: true,
+                    reExportSucceeded: false,
+                    diagnosticMessage: rawDiagnostic
+                ),
+                "update"
+            )
+        );
 
         Assert.Equal(WorkerFailureCategories.PostconditionFailed, exception.FailureCategory);
-        Assert.Equal("Block update postcondition failed: verification did not complete.", exception.Message);
+        Assert.Equal(
+            "Block update postcondition failed: verification did not complete.",
+            exception.Message
+        );
         Assert.DoesNotContain(rawDiagnostic, exception.Message, StringComparison.Ordinal);
-        Assert.Contains(exception.Warnings, warning =>
-            warning.Contains("project state may have changed", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains(
+            exception.Warnings,
+            warning =>
+                warning.Contains(
+                    "project state may have changed",
+                    StringComparison.OrdinalIgnoreCase
+                )
+        );
     }
 
     [Fact]
     public void Verify_FailureCarriesUncertainStateWarning()
     {
         var exception = Assert.Throws<WorkerOperationException>(() =>
-            BlockPostconditionVerifier.Verify(new BlockPostconditionEvidence(
-                compileSucceeded: false,
-                reExportSucceeded: false,
-                diagnosticMessage: "Compilation failed."), "update"));
+            BlockPostconditionVerifier.Verify(
+                new BlockPostconditionEvidence(
+                    compileSucceeded: false,
+                    reExportSucceeded: false,
+                    diagnosticMessage: "Compilation failed."
+                ),
+                "update"
+            )
+        );
 
-        Assert.Contains(exception.Warnings, warning =>
-            warning.Contains("project state may have changed", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains(
+            exception.Warnings,
+            warning =>
+                warning.Contains(
+                    "project state may have changed",
+                    StringComparison.OrdinalIgnoreCase
+                )
+        );
     }
 
     private static BlockImportInvocationBoundary CompletedBoundary()
@@ -225,23 +289,23 @@ public class BlockPostconditionVerifierTests
         return boundary;
     }
 
-    private static CompileCheckReport Report(string state, int errors, int warnings) => new()
-    {
-        Scope = "block",
-        BlockPath = "PLC/Blocks/Main",
-        OverallState = state,
-        TotalErrorCount = errors,
-        TotalWarningCount = warnings,
-        Plcs =
+    private static CompileCheckReport Report(string state, int errors, int warnings) =>
+        new()
         {
-            new PlcCompileInfo
+            Scope = "block",
+            BlockPath = "PLC/Blocks/Main",
+            OverallState = state,
+            TotalErrorCount = errors,
+            TotalWarningCount = warnings,
+            Plcs =
             {
-                PlcName = "PLC",
-                State = state,
-                ErrorCount = errors,
-                WarningCount = warnings
-            }
-        }
-    };
-
+                new PlcCompileInfo
+                {
+                    PlcName = "PLC",
+                    State = state,
+                    ErrorCount = errors,
+                    WarningCount = warnings,
+                },
+            },
+        };
 }

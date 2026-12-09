@@ -18,50 +18,69 @@ public sealed class ProjectTreeStructuredProtocolTests
         await using var harness = await McpProtocolTestHarness.StartAsync<ProjectReadTools>();
         var tool = Assert.Single(
             await harness.Client.ListToolsAsync(),
-            candidate => candidate.Name == "browse_project_tree");
-        var selector = tool.ProtocolTool.InputSchema
-            .GetProperty("properties")
+            candidate => candidate.Name == "browse_project_tree"
+        );
+        var selector = tool
+            .ProtocolTool.InputSchema.GetProperty("properties")
             .GetProperty("startSelector");
 
         Assert.Equal(new[] { "array", "null" }, SchemaTypes(selector));
 
         var selectorItems = selector.GetProperty("items");
         Assert.Equal(new[] { "object" }, SchemaTypes(selectorItems));
-        Assert.Equal(new[] { "string" }, SchemaTypes(selectorItems.GetProperty("properties").GetProperty("nodeType")));
-        Assert.Equal(new[] { "string" }, SchemaTypes(selectorItems.GetProperty("properties").GetProperty("name")));
+        Assert.Equal(
+            new[] { "string" },
+            SchemaTypes(selectorItems.GetProperty("properties").GetProperty("nodeType"))
+        );
+        Assert.Equal(
+            new[] { "string" },
+            SchemaTypes(selectorItems.GetProperty("properties").GetProperty("name"))
+        );
     }
 
     [Fact]
     public async Task BrowseProjectTree_AdvertisesOutputSchemaAndUsesOneCanonicalDocument()
     {
-        await using var harness = await McpProtocolTestHarness.StartAsync<ProjectReadTools>(startupProjectPath: "project-tree-v3-small");
+        await using var harness = await McpProtocolTestHarness.StartAsync<ProjectReadTools>(
+            startupProjectPath: "project-tree-v3-small"
+        );
         var tool = Assert.Single(
             await harness.Client.ListToolsAsync(),
-            candidate => candidate.Name == "browse_project_tree");
+            candidate => candidate.Name == "browse_project_tree"
+        );
         Assert.NotNull(tool.ProtocolTool.OutputSchema);
         var inputSchema = tool.ProtocolTool.InputSchema;
         Assert.False(inputSchema.GetProperty("additionalProperties").GetBoolean());
-        var selectorItems = inputSchema.GetProperty("properties").GetProperty("startSelector").GetProperty("items");
+        var selectorItems = inputSchema
+            .GetProperty("properties")
+            .GetProperty("startSelector")
+            .GetProperty("items");
         Assert.False(selectorItems.GetProperty("additionalProperties").GetBoolean());
         Assert.Equal(
             new[] { "name", "nodeType" },
-            selectorItems.GetProperty("required").EnumerateArray()
-                .Select(item => item.GetString()).Order().ToArray());
+            selectorItems
+                .GetProperty("required")
+                .EnumerateArray()
+                .Select(item => item.GetString())
+                .Order()
+                .ToArray()
+        );
 
-        var result = await CallAsync(harness, new Dictionary<string, object?>
-        {
-            ["pageSize"] = 4,
-        });
+        var result = await CallAsync(harness, new Dictionary<string, object?> { ["pageSize"] = 4 });
 
         var structured = CanonicalToolDocument.Read(result);
         Assert.False(result.IsError, structured.GetRawText());
         Assert.Equal(JsonValueKind.Object, structured.GetProperty("result").ValueKind);
         Assert.Equal(JsonValueKind.Null, structured.GetProperty("failure").ValueKind);
-        Assert.Equal(JsonValueKind.Array, structured.GetProperty("result").GetProperty("nodes").ValueKind);
+        Assert.Equal(
+            JsonValueKind.Array,
+            structured.GetProperty("result").GetProperty("nodes").ValueKind
+        );
         var nodes = structured.GetProperty("result").GetProperty("nodes");
         var block = Assert.Single(
             nodes.EnumerateArray(),
-            node => node.GetProperty("nodeType").GetString() == ProjectTreeNodeTypes.Fb);
+            node => node.GetProperty("nodeType").GetString() == ProjectTreeNodeTypes.Fb
+        );
         Assert.Equal("Main", block.GetProperty("name").GetString());
         var details = block.GetProperty("details");
         Assert.Equal("Fake Vendor", details.GetProperty("HeaderAuthor").GetString());
@@ -83,13 +102,16 @@ public sealed class ProjectTreeStructuredProtocolTests
         Assert.Equal(JsonValueKind.Object, structured.GetProperty("failure").ValueKind);
         Assert.Equal(
             WorkerFailureCategories.ValidationError,
-            structured.GetProperty("failure").GetProperty("category").GetString());
+            structured.GetProperty("failure").GetProperty("category").GetString()
+        );
     }
 
     [Fact]
     public async Task BrowseProjectTree_MalformedWorkerPayloadIsNeverEchoed()
     {
-        await using var harness = await McpProtocolTestHarness.StartAsync<ProjectReadTools>(startupProjectPath: "project-tree-v3-malformed");
+        await using var harness = await McpProtocolTestHarness.StartAsync<ProjectReadTools>(
+            startupProjectPath: "project-tree-v3-malformed"
+        );
 
         var result = await CallAsync(harness, new Dictionary<string, object?>());
 
@@ -98,7 +120,8 @@ public sealed class ProjectTreeStructuredProtocolTests
         Assert.True(result.IsError);
         Assert.Equal(
             WorkerFailureCategories.ProtocolError,
-            structured.GetProperty("failure").GetProperty("category").GetString());
+            structured.GetProperty("failure").GetProperty("category").GetString()
+        );
         Assert.DoesNotContain("PROJECT_TREE_SECRET_MARKER", text, StringComparison.Ordinal);
     }
 
@@ -108,7 +131,8 @@ public sealed class ProjectTreeStructuredProtocolTests
     [InlineData("plcName")]
     [InlineData("unexpected")]
     public async Task BrowseProjectTree_UnknownTopLevelArgumentReturnsCanonicalValidationFailure(
-        string unknownArgument)
+        string unknownArgument
+    )
     {
         await using var harness = await McpProtocolTestHarness.StartAsync<ProjectReadTools>();
         var arguments = new Dictionary<string, object?>
@@ -129,43 +153,57 @@ public sealed class ProjectTreeStructuredProtocolTests
 
         Assert.StartsWith(
             "browse_project_tree arguments do not match its input schema: unknown argument 'extra'",
-            FailureMessage(result), StringComparison.Ordinal);
+            FailureMessage(result),
+            StringComparison.Ordinal
+        );
     }
 
     [Fact]
     public async Task WrongRootType_UsesGenericValidationMessage()
     {
         await using var harness = await McpProtocolTestHarness.StartAsync<ProjectReadTools>();
-        var result = await CallAsync(harness, new Dictionary<string, object?> { ["pageSize"] = "x" });
+        var result = await CallAsync(
+            harness,
+            new Dictionary<string, object?> { ["pageSize"] = "x" }
+        );
 
         AssertValidationFailure(result);
         Assert.StartsWith(
             "browse_project_tree arguments do not match its input schema: argument 'pageSize' is malformed",
-            FailureMessage(result), StringComparison.Ordinal);
+            FailureMessage(result),
+            StringComparison.Ordinal
+        );
     }
 
     private static string FailureMessage(CallToolResult result)
     {
         AssertValidationFailure(result);
-        return CanonicalToolDocument.Read(result).GetProperty("failure").GetProperty("message").GetString()!;
+        return CanonicalToolDocument
+            .Read(result)
+            .GetProperty("failure")
+            .GetProperty("message")
+            .GetString()!;
     }
 
     [Fact]
     public async Task BrowseProjectTree_UnknownSelectorMemberReturnsCanonicalSelectorFailure()
     {
         await using var harness = await McpProtocolTestHarness.StartAsync<ProjectReadTools>();
-        var result = await CallAsync(harness, new Dictionary<string, object?>
-        {
-            ["startSelector"] = new[]
+        var result = await CallAsync(
+            harness,
+            new Dictionary<string, object?>
             {
-                new Dictionary<string, object?>
+                ["startSelector"] = new[]
                 {
-                    ["nodeType"] = ProjectTreeNodeTypes.Device,
-                    ["name"] = "PLC_1",
-                    ["unexpected"] = "must-not-be-ignored",
+                    new Dictionary<string, object?>
+                    {
+                        ["nodeType"] = ProjectTreeNodeTypes.Device,
+                        ["name"] = "PLC_1",
+                        ["unexpected"] = "must-not-be-ignored",
+                    },
                 },
-            },
-        });
+            }
+        );
 
         AssertValidationFailure(result, WorkerFailureCategories.InvalidSelector);
     }
@@ -180,20 +218,27 @@ public sealed class ProjectTreeStructuredProtocolTests
     [InlineData("cursor", "\" \"", "invalid_cursor")]
     [InlineData("cursor", "123", "invalid_cursor")]
     [InlineData("depth", "\"two\"", "validation_error")]
-    public async Task BrowseProjectTree_RawArgumentDefectsKeepTheirDomainCategory(string argument, string json, string category)
+    public async Task BrowseProjectTree_RawArgumentDefectsKeepTheirDomainCategory(
+        string argument,
+        string json,
+        string category
+    )
     {
         await using var harness = await McpProtocolTestHarness.StartAsync<ProjectReadTools>();
-        var result = await CallAsync(harness, new Dictionary<string, object?>
-        {
-            [argument] = JsonSerializer.Deserialize<JsonElement>(json),
-        });
+        var result = await CallAsync(
+            harness,
+            new Dictionary<string, object?>
+            {
+                [argument] = JsonSerializer.Deserialize<JsonElement>(json),
+            }
+        );
         AssertValidationFailure(result, category);
     }
 
     private static ValueTask<CallToolResult> CallAsync(
         McpProtocolTestHarness harness,
-        IReadOnlyDictionary<string, object?> arguments)
-        => harness.Client.CallToolAsync("browse_project_tree", arguments);
+        IReadOnlyDictionary<string, object?> arguments
+    ) => harness.Client.CallToolAsync("browse_project_tree", arguments);
 
     private static string[] SchemaTypes(JsonElement schema)
     {
@@ -203,14 +248,17 @@ public sealed class ProjectTreeStructuredProtocolTests
             : new[] { type.GetString()! };
     }
 
-
-    private static void AssertValidationFailure(CallToolResult result, string category = WorkerFailureCategories.ValidationError)
+    private static void AssertValidationFailure(
+        CallToolResult result,
+        string category = WorkerFailureCategories.ValidationError
+    )
     {
         var structured = CanonicalToolDocument.Read(result);
         Assert.True(result.IsError);
         Assert.Equal(JsonValueKind.Null, structured.GetProperty("result").ValueKind);
         Assert.Equal(
             category,
-            structured.GetProperty("failure").GetProperty("category").GetString());
+            structured.GetProperty("failure").GetProperty("category").GetString()
+        );
     }
 }

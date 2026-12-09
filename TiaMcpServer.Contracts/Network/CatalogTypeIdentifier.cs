@@ -2,12 +2,7 @@ namespace TiaMcpServer.Contracts.Network;
 
 public static class CatalogTypeIdentifier
 {
-    private static readonly string[] CreatablePrefixes =
-    {
-        "OrderNumber:",
-        "GSD:",
-        "System:"
-    };
+    private static readonly string[] CreatablePrefixes = { "OrderNumber:", "GSD:", "System:" };
 
     public static bool IsCreatable(string? typeIdentifier)
     {

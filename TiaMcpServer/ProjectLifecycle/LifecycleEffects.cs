@@ -16,34 +16,39 @@ public sealed record LifecycleEffects(
     bool TargetExists,
     string? ArchiveMode,
     string? ArchivePath,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ProjectContextInfo? SourceContext = null)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        ProjectContextInfo? SourceContext = null
+)
 {
     internal LifecycleEffects ForConsequenceComparison()
     {
         static ProjectContextInfo? Stable(ProjectContextInfo? source)
         {
-            if (source is null) return null;
+            if (source is null)
+                return null;
             var copy = source.DeepCopy();
             copy.ConnectionObservation = null;
             copy.Capabilities = new();
             return copy;
         }
 
-        var status = SourceStatus is null ? null : new ProjectStatusInfo
-        {
-            IsOpen = SourceStatus.IsOpen,
-            Path = SourceStatus.Path,
-            Name = SourceStatus.Name,
-            Author = SourceStatus.Author,
-            IsModified = SourceStatus.IsModified,
-            Version = SourceStatus.Version,
-            Size = SourceStatus.Size,
-            CreationTime = SourceStatus.CreationTime,
-            LastModified = SourceStatus.LastModified,
-            LastModifiedBy = SourceStatus.LastModifiedBy,
-            Metadata = SourceStatus.Metadata,
-            Context = Stable(SourceStatus.Context)
-        };
+        var status = SourceStatus is null
+            ? null
+            : new ProjectStatusInfo
+            {
+                IsOpen = SourceStatus.IsOpen,
+                Path = SourceStatus.Path,
+                Name = SourceStatus.Name,
+                Author = SourceStatus.Author,
+                IsModified = SourceStatus.IsModified,
+                Version = SourceStatus.Version,
+                Size = SourceStatus.Size,
+                CreationTime = SourceStatus.CreationTime,
+                LastModified = SourceStatus.LastModified,
+                LastModifiedBy = SourceStatus.LastModifiedBy,
+                Metadata = SourceStatus.Metadata,
+                Context = Stable(SourceStatus.Context),
+            };
         return this with { SourceContext = Stable(SourceContext), SourceStatus = status };
     }
 }

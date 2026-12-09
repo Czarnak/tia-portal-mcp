@@ -15,10 +15,14 @@ public static class CompileChecker
 {
     private static readonly JsonSerializerOptions ObservationJson = new JsonSerializerOptions
     {
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
     };
 
-    public static CompileCheckReport Compile(ProjectBase project, string? plcName, string? blockPath)
+    public static CompileCheckReport Compile(
+        ProjectBase project,
+        string? plcName,
+        string? blockPath
+    )
     {
         var report = CompileCore(project, plcName, blockPath, out _, out _);
         CompileReportProjection.BoundSerializedReport(report);
@@ -28,7 +32,8 @@ public static class CompileChecker
     internal static CompileObservationInput CompileObserved(
         ProjectBase project,
         string? plcName,
-        string? blockPath)
+        string? blockPath
+    )
     {
         try
         {
@@ -37,7 +42,8 @@ public static class CompileChecker
                 plcName,
                 blockPath,
                 out var allInvocationsAvailable,
-                out var detailsOmitted);
+                out var detailsOmitted
+            );
             detailsOmitted |= JsonSerializer.Serialize(report, ObservationJson).Length >= 60_000;
             CompileReportProjection.BoundSerializedReport(report);
             return new CompileObservationInput(
@@ -45,7 +51,8 @@ public static class CompileChecker
                 targetSelectionAvailable: true,
                 sessionAvailable: true,
                 allInvocationsAvailable,
-                detailsOmitted);
+                detailsOmitted
+            );
         }
         catch (NonRecoverableException)
         {
@@ -53,7 +60,8 @@ public static class CompileChecker
                 report: null,
                 targetSelectionAvailable: true,
                 sessionAvailable: false,
-                allInvocationsAvailable: false);
+                allInvocationsAvailable: false
+            );
         }
         catch (Exception)
         {
@@ -61,7 +69,8 @@ public static class CompileChecker
                 report: null,
                 targetSelectionAvailable: false,
                 sessionAvailable: true,
-                allInvocationsAvailable: false);
+                allInvocationsAvailable: false
+            );
         }
     }
 
@@ -70,26 +79,25 @@ public static class CompileChecker
         string? plcName,
         string? blockPath,
         out bool allInvocationsAvailable,
-        out bool detailsOmitted) =>
+        out bool detailsOmitted
+    ) =>
         !string.IsNullOrWhiteSpace(blockPath)
             ? CompileBlock(
                 project,
                 plcName,
                 blockPath!,
                 out allInvocationsAvailable,
-                out detailsOmitted)
-            : CompilePlcSoftware(
-                project,
-                plcName,
-                out allInvocationsAvailable,
-                out detailsOmitted);
+                out detailsOmitted
+            )
+            : CompilePlcSoftware(project, plcName, out allInvocationsAvailable, out detailsOmitted);
 
     private static CompileCheckReport CompileBlock(
         ProjectBase project,
         string? plcName,
         string blockPath,
         out bool allInvocationsAvailable,
-        out bool detailsOmitted)
+        out bool detailsOmitted
+    )
     {
         var address = BlockAddress.Parse(blockPath);
         if (address.PlcName == null && !string.IsNullOrWhiteSpace(plcName))
@@ -107,7 +115,8 @@ public static class CompileChecker
             target.Block!,
             new CompileReportProjection.Budget(),
             out allInvocationsAvailable,
-            out detailsOmitted);
+            out detailsOmitted
+        );
 
         var report = new CompileCheckReport
         {
@@ -115,7 +124,7 @@ public static class CompileChecker
             BlockPath = blockPath,
             TotalErrorCount = plc.ErrorCount,
             TotalWarningCount = plc.WarningCount,
-            OverallState = plc.State
+            OverallState = plc.State,
         };
 
         report.Plcs.Add(plc);
@@ -126,13 +135,10 @@ public static class CompileChecker
         ProjectBase project,
         string? plcName,
         out bool allInvocationsAvailable,
-        out bool detailsOmitted)
+        out bool detailsOmitted
+    )
     {
-        var report = new CompileCheckReport
-        {
-            Scope = "plc",
-            OverallState = "Success"
-        };
+        var report = new CompileCheckReport { Scope = "plc", OverallState = "Success" };
         var budget = new CompileReportProjection.Budget();
         allInvocationsAvailable = true;
         detailsOmitted = false;
@@ -144,17 +150,21 @@ public static class CompileChecker
         {
             throw new WorkerOperationException(
                 WorkerFailureCategories.WorkerOperationFailed,
-                discoveryFailures[0] + " Nothing was compiled.");
+                discoveryFailures[0] + " Nothing was compiled."
+            );
         }
 
         foreach (var plc in plcs)
         {
-            report.Plcs.Add(CompileTarget(
-                plc,
-                plc.Software,
-                budget,
-                out var invocationAvailable,
-                out var plcDetailsOmitted));
+            report.Plcs.Add(
+                CompileTarget(
+                    plc,
+                    plc.Software,
+                    budget,
+                    out var invocationAvailable,
+                    out var plcDetailsOmitted
+                )
+            );
             allInvocationsAvailable &= invocationAvailable;
             detailsOmitted |= plcDetailsOmitted;
         }
@@ -162,8 +172,10 @@ public static class CompileChecker
         if (report.Plcs.Count == 0)
         {
             var detail = plcName is null ? string.Empty : $" named '{plcName}'";
-            throw new WorkerOperationException(WorkerFailureCategories.TargetNotFound,
-                $"No PLC software{detail} was found in the project.");
+            throw new WorkerOperationException(
+                WorkerFailureCategories.TargetNotFound,
+                $"No PLC software{detail} was found in the project."
+            );
         }
 
         foreach (var plc in report.Plcs)
@@ -176,11 +188,13 @@ public static class CompileChecker
         return report;
     }
 
-    private static PlcCompileInfo CompileTarget(PlcSoftwareLocator.DiscoveredPlcSoftware selectedPlc,
+    private static PlcCompileInfo CompileTarget(
+        PlcSoftwareLocator.DiscoveredPlcSoftware selectedPlc,
         object target,
         CompileReportProjection.Budget budget,
         out bool invocationAvailable,
-        out bool detailsOmitted)
+        out bool detailsOmitted
+    )
     {
         CompilerResult? result;
         invocationAvailable = true;
@@ -202,13 +216,18 @@ public static class CompileChecker
 
     private static bool IsExpectedCompileFailure(Exception exception) =>
         // Session loss must propagate even if Siemens derives it from EngineeringException.
-        exception is not NonRecoverableException &&
-        (exception is EngineeringException || exception.GetType() == typeof(InvalidOperationException));
+        exception is not NonRecoverableException
+        && (
+            exception is EngineeringException
+            || exception.GetType() == typeof(InvalidOperationException)
+        );
 
-    private static PlcCompileInfo BuildPlcCompileInfo(PlcSoftwareLocator.DiscoveredPlcSoftware selectedPlc,
+    private static PlcCompileInfo BuildPlcCompileInfo(
+        PlcSoftwareLocator.DiscoveredPlcSoftware selectedPlc,
         CompilerResult? result,
         CompileReportProjection.Budget budget,
-        out bool detailsOmitted)
+        out bool detailsOmitted
+    )
     {
         detailsOmitted = false;
         var plc = new PlcCompileInfo
@@ -217,7 +236,7 @@ public static class CompileChecker
             DeviceName = selectedPlc.DeviceName,
             State = result == null ? "Error" : MapState(result.State),
             ErrorCount = result?.ErrorCount ?? 0,
-            WarningCount = result?.WarningCount ?? 0
+            WarningCount = result?.WarningCount ?? 0,
         };
         if (result == null)
         {
@@ -238,12 +257,14 @@ public static class CompileChecker
             return plc;
         }
 
-        var projection = CompileReportProjection.Flatten(messages,
+        var projection = CompileReportProjection.Flatten(
+            messages,
             message => message.Description,
             ReadMessagePath,
             MapMessageSeverity,
             message => message.Messages,
-            budget);
+            budget
+        );
         plc.Messages = projection.Messages;
         if (projection.WasTruncated)
         {
@@ -271,7 +292,9 @@ public static class CompileChecker
         var compileMethod = FindCompileMethod(compilable.GetType());
         if (compileMethod == null)
         {
-            throw new InvalidOperationException($"Object '{compilable.GetType().Name}' does not expose a Compile method.");
+            throw new InvalidOperationException(
+                $"Object '{compilable.GetType().Name}' does not expose a Compile method."
+            );
         }
 
         try
@@ -295,7 +318,10 @@ public static class CompileChecker
 
         foreach (var interfaceType in type.GetInterfaces())
         {
-            compileMethod = interfaceType.GetMethod("Compile", BindingFlags.Instance | BindingFlags.Public);
+            compileMethod = interfaceType.GetMethod(
+                "Compile",
+                BindingFlags.Instance | BindingFlags.Public
+            );
             if (compileMethod != null)
             {
                 return compileMethod;
@@ -324,16 +350,20 @@ public static class CompileChecker
     {
         // Counts may include child messages. The row's own State is authoritative.
         // Resolve reflectively because the compile-time stubs may omit this property.
-        var property = message.GetType().GetProperty("State")
+        var property =
+            message.GetType().GetProperty("State")
             ?? throw new InvalidOperationException("Compiler message state is unavailable.");
         var state = ReadMessageProperty(property, message)?.ToString();
-        return state == "Error" ? "Error" : state == "Warning" ? "Warning" : "Information";
+        return state == "Error" ? "Error"
+            : state == "Warning" ? "Warning"
+            : "Information";
     }
 
     private static string ReadMessagePath(CompilerResultMessage message)
     {
         // Path is not declared on the compile-time Openness stub; resolved at runtime from the full V21 assembly.
-        var property = message.GetType().GetProperty("Path")
+        var property =
+            message.GetType().GetProperty("Path")
             ?? throw new InvalidOperationException("Compiler message path is unavailable.");
         return ReadMessageProperty(property, message)?.ToString() ?? string.Empty;
     }
@@ -347,7 +377,9 @@ public static class CompileChecker
         catch (TargetInvocationException ex) when (ex.InnerException != null)
         {
             Exception failure = ex.InnerException;
-            while (failure is TargetInvocationException reflection && reflection.InnerException != null)
+            while (
+                failure is TargetInvocationException reflection && reflection.InnerException != null
+            )
                 failure = reflection.InnerException;
             ExceptionDispatchInfo.Capture(failure).Throw();
             throw;

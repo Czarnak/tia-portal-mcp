@@ -20,8 +20,11 @@ public static class StructuredOperationSkipReasons
 public sealed record StructuredOperationFailure(
     string Category,
     string Message,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] BlockImportOutcomeInfo? BlockImportOutcome = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] EngineeringErrorInfo? EngineeringError = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        BlockImportOutcomeInfo? BlockImportOutcome = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        EngineeringErrorInfo? EngineeringError = null
+);
 
 /// <summary>Why one operation's result was withheld, and how to retrieve it.</summary>
 public sealed record StructuredOperationOmission(
@@ -30,13 +33,16 @@ public sealed record StructuredOperationOmission(
     int OriginalChars,
     string RetryTool,
     string Guidance,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] StructuredOperationOmissionSubject? Subject = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        StructuredOperationOmissionSubject? Subject = null
+);
 
 /// <summary>Identifies the omitted result without changing existing omission wire shapes.</summary>
 public sealed record StructuredOperationOmissionSubject(
     string Kind,
     string Name,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Identifier);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Identifier
+);
 
 /// <summary>
 /// One operation's outcome. <see cref="Result"/> is always a detached <see cref="JsonElement"/>
@@ -50,15 +56,17 @@ public sealed record StructuredOperationItem(
     StructuredOperationFailure? Failure,
     StructuredOperationOmission? Omission,
     string? SkipReason,
-    IReadOnlyList<string> Warnings)
+    IReadOnlyList<string> Warnings
+)
 {
     public static StructuredOperationItem Failed(
         IOperationBatchItem item,
         string category,
         string message,
         IReadOnlyList<string> warnings,
-        BlockImportOutcomeInfo? blockImportOutcome = null)
-        => new(
+        BlockImportOutcomeInfo? blockImportOutcome = null
+    ) =>
+        new(
             item.OperationId,
             item.Operation,
             OperationBatchStatus.Failed,
@@ -66,14 +74,11 @@ public sealed record StructuredOperationItem(
             new StructuredOperationFailure(category, message, blockImportOutcome),
             Omission: null,
             SkipReason: null,
-            warnings);
+            warnings
+        );
 }
 
-public sealed record StructuredOperationCounts(
-    int Succeeded,
-    int Failed,
-    int Omitted,
-    int Skipped);
+public sealed record StructuredOperationCounts(int Succeeded, int Failed, int Omitted, int Skipped);
 
 public sealed record StructuredBatchTruncation(
     bool Truncated,
@@ -81,13 +86,15 @@ public sealed record StructuredBatchTruncation(
     int PresentedChars,
     int OmittedResultCount,
     int OmittedWarningCount,
-    IReadOnlyList<string> AffectedOperationIds);
+    IReadOnlyList<string> AffectedOperationIds
+);
 
 public sealed record StructuredOperationBatch(
     int OperationCount,
     StructuredOperationCounts Counts,
     IReadOnlyList<StructuredOperationItem> Operations,
-    StructuredBatchTruncation? Truncation)
+    StructuredBatchTruncation? Truncation
+)
 {
     /// <summary>
     /// Builds a batch whose counts are derived from the FINAL item statuses. Counting anywhere
@@ -96,16 +103,19 @@ public sealed record StructuredOperationBatch(
     /// </summary>
     public static StructuredOperationBatch FromItems(
         IReadOnlyList<StructuredOperationItem> items,
-        StructuredBatchTruncation? truncation = null)
-        => new(
+        StructuredBatchTruncation? truncation = null
+    ) =>
+        new(
             items.Count,
             new StructuredOperationCounts(
                 Count(items, OperationBatchStatus.Succeeded),
                 Count(items, OperationBatchStatus.Failed),
                 Count(items, OperationBatchStatus.Omitted),
-                Count(items, OperationBatchStatus.Skipped)),
+                Count(items, OperationBatchStatus.Skipped)
+            ),
             items,
-            truncation);
+            truncation
+        );
 
     /// <summary>
     /// True only when every operation completed and delivered its result. Host-side only: it is
@@ -113,9 +123,9 @@ public sealed record StructuredOperationBatch(
     /// declared output schema does not describe.
     /// </summary>
     [JsonIgnore]
-    public bool IsFullySuccessful
-        => Counts.Failed == 0 && Counts.Omitted == 0 && Counts.Skipped == 0;
+    public bool IsFullySuccessful =>
+        Counts.Failed == 0 && Counts.Omitted == 0 && Counts.Skipped == 0;
 
-    private static int Count(IReadOnlyList<StructuredOperationItem> items, string status)
-        => items.Count(item => string.Equals(item.Status, status, StringComparison.Ordinal));
+    private static int Count(IReadOnlyList<StructuredOperationItem> items, string status) =>
+        items.Count(item => string.Equals(item.Status, status, StringComparison.Ordinal));
 }

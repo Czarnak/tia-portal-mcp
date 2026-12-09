@@ -32,7 +32,8 @@ internal sealed class ExternalSourceScope : IDisposable
         string tempDirectory,
         PlcExternalSource source,
         string filePath,
-        BlockSourceArtifactTracker? observer)
+        BlockSourceArtifactTracker? observer
+    )
     {
         _tempDirectory = tempDirectory;
         _source = source;
@@ -57,13 +58,18 @@ internal sealed class ExternalSourceScope : IDisposable
         PlcExternalSourceSystemGroup externalSourceGroup,
         string fileName,
         string content,
-        BlockSourceArtifactTracker? observer = null)
+        BlockSourceArtifactTracker? observer = null
+    )
     {
-        if (externalSourceGroup is null) throw new ArgumentNullException(nameof(externalSourceGroup));
-        if (string.IsNullOrWhiteSpace(fileName)) throw new ArgumentException("A file name is required.", nameof(fileName));
+        if (externalSourceGroup is null)
+            throw new ArgumentNullException(nameof(externalSourceGroup));
+        if (string.IsNullOrWhiteSpace(fileName))
+            throw new ArgumentException("A file name is required.", nameof(fileName));
 
         var tempDirectory = Path.Combine(
-            Path.GetTempPath(), "tia-mcp-source-" + Guid.NewGuid().ToString("N"));
+            Path.GetTempPath(),
+            "tia-mcp-source-" + Guid.NewGuid().ToString("N")
+        );
         Directory.CreateDirectory(tempDirectory);
 
         try
@@ -71,8 +77,10 @@ internal sealed class ExternalSourceScope : IDisposable
             var filePath = Path.Combine(tempDirectory, fileName);
             File.WriteAllBytes(filePath, SourceTextEncoding.ForFile(content));
 
-            var sourceName = Path.GetFileNameWithoutExtension(fileName)
-                + "_tiamcp_" + Guid.NewGuid().ToString("N").Substring(0, 8);
+            var sourceName =
+                Path.GetFileNameWithoutExtension(fileName)
+                + "_tiamcp_"
+                + Guid.NewGuid().ToString("N").Substring(0, 8);
 
             observer?.BeforeCreateFromFile();
             PlcWriteExecutionScope.MarkPossible();
@@ -90,7 +98,9 @@ internal sealed class ExternalSourceScope : IDisposable
                     TiaMcpServer.Contracts.Worker.WorkerFailureCategories.WorkerOperationFailed,
                     BlockImportDiagnosticSanitizer.Failure(
                         BlockImportDiagnosticContext.SourceNodeCreation,
-                        exception));
+                        exception
+                    )
+                );
             }
             throw;
         }
@@ -108,14 +118,18 @@ internal sealed class ExternalSourceScope : IDisposable
     /// </summary>
     public T RecheckAfterRegistration<T>(Func<T> recheck)
     {
-        if (recheck is null) throw new ArgumentNullException(nameof(recheck));
+        if (recheck is null)
+            throw new ArgumentNullException(nameof(recheck));
 
         try
         {
             return recheck();
         }
         catch (WorkerOperationException refusal)
-            when (TiaMcpServer.Contracts.Worker.WorkerFailureCategories.IsPreconditionRefusal(refusal.FailureCategory))
+            when (TiaMcpServer.Contracts.Worker.WorkerFailureCategories.IsPreconditionRefusal(
+                    refusal.FailureCategory
+                )
+            )
         {
             Dispose();
             if (ProjectNodeRemoved)
@@ -123,8 +137,10 @@ internal sealed class ExternalSourceScope : IDisposable
 
             throw new WorkerOperationException(
                 TiaMcpServer.Contracts.Worker.WorkerFailureCategories.WorkerOperationFailed,
-                refusal.Message + " The temporary external source registered for this write could not be removed.",
-                new[] { BlockImportDiagnosticSanitizer.SourceNodeCleanupWarning() });
+                refusal.Message
+                    + " The temporary external source registered for this write could not be removed.",
+                new[] { BlockImportDiagnosticSanitizer.SourceNodeCleanupWarning() }
+            );
         }
     }
 
@@ -146,11 +162,14 @@ internal sealed class ExternalSourceScope : IDisposable
         {
             // Surfaced as a worker warning rather than swallowed: a surviving node is a real,
             // user-visible change to their project that they need to know about.
-            Console.Error.WriteLine(_observer is null
-                ? $"Failed to remove the temporary external source node from the project: {ex.Message}"
-                : BlockImportDiagnosticSanitizer.Failure(
-                    BlockImportDiagnosticContext.SourceNodeDeletion,
-                    ex));
+            Console.Error.WriteLine(
+                _observer is null
+                    ? $"Failed to remove the temporary external source node from the project: {ex.Message}"
+                    : BlockImportDiagnosticSanitizer.Failure(
+                        BlockImportDiagnosticContext.SourceNodeDeletion,
+                        ex
+                    )
+            );
         }
         finally
         {

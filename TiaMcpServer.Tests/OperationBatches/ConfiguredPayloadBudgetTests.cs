@@ -20,13 +20,21 @@ public class ConfiguredPayloadBudgetTests
     public void RaisedItemLimitReturnsLargeBlockWithContentHash()
     {
         var item = PlcPayloadContract.Project(
-            new PlcOperationRequest { OperationId = "big", Operation = "get_block_content", BlockPath = "PLC_1/big" },
-            WorkerCallResult.Ok(new string('x', 70_000)));
+            new PlcOperationRequest
+            {
+                OperationId = "big",
+                Operation = "get_block_content",
+                BlockPath = "PLC_1/big",
+            },
+            WorkerCallResult.Ok(new string('x', 70_000))
+        );
         try
         {
             StructuredOperationBatchPayloadBudget.Configure(100_000, 300_000);
 
-            var bounded = PlcReadTools.ApplyBudget(StructuredOperationBatch.FromItems(new[] { item }));
+            var bounded = PlcReadTools.ApplyBudget(
+                StructuredOperationBatch.FromItems(new[] { item })
+            );
 
             Assert.Equal(100_000, StructuredOperationBatchPayloadBudget.MaxItemChars);
             Assert.Equal(OperationBatchStatus.Succeeded, bounded.Operations[0].Status);
@@ -37,7 +45,8 @@ public class ConfiguredPayloadBudgetTests
         {
             StructuredOperationBatchPayloadBudget.Configure(
                 StructuredOperationBatchPayloadBudget.DefaultItemChars,
-                StructuredOperationBatchPayloadBudget.DefaultDocumentChars);
+                StructuredOperationBatchPayloadBudget.DefaultDocumentChars
+            );
         }
     }
 }

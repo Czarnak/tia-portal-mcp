@@ -10,75 +10,141 @@ public sealed class NetworkDeviceCreatorWorkerContractTests
     [Fact]
     public void Preflight_AllDependencySelectorsPrecedeFirstScalarSetter()
     {
-        var source = RepositoryFiles.ReadSource("TiaMcpServer.OpennessWorker", "Openness", "Network", "NetworkDeviceConfigurator.cs");
-        var firstSetter = source.IndexOf("ApplyNodeAttribute(node,", StringComparison.Ordinal);
+        var source = SourcePins.Read(
+            "TiaMcpServer.OpennessWorker",
+            "Openness",
+            "Network",
+            "NetworkDeviceConfigurator.cs"
+        );
+        var firstSetter = SourcePins.IndexOf(source, "ApplyNodeAttribute(node,");
         var preflight = source[..firstSetter];
-        Assert.Contains("var prepared = ResolveConfiguration(", preflight);
-        Assert.Contains("var current = RecheckConfiguration(", preflight);
-        Assert.Contains("NetworkSubnetSelection.Resolve(project, subnetId!)", source);
-        Assert.Contains("FindExactlyOneIoSystem(subnet, number)", source);
-        Assert.Contains("resolved.OwningInterface!.IoConnectors", source);
+        SourcePins.Contains("var prepared = ResolveConfiguration(", preflight);
+        SourcePins.Contains("var current = RecheckConfiguration(", preflight);
+        SourcePins.Contains("NetworkSubnetSelection.Resolve(project, subnetId!)", source);
+        SourcePins.Contains("FindExactlyOneIoSystem(subnet, number)", source);
+        SourcePins.Contains("resolved.OwningInterface!.IoConnectors", source);
     }
 
     [Fact]
     public void Preflight_NativeDependencyErrorsEscapeAndMissingConnectorFailsBeforeMutation()
     {
-        var source = RepositoryFiles.ReadSource("TiaMcpServer.OpennessWorker", "Openness", "Network", "NetworkDeviceConfigurator.cs");
-        var preflight = source[source.IndexOf("private static ConfigurationSelection ResolveConfiguration(", StringComparison.Ordinal)
-            ..source.IndexOf("private static ConfigurationSelection RecheckConfiguration(", StringComparison.Ordinal)];
-        Assert.DoesNotContain("catch (EngineeringException", preflight);
-        Assert.DoesNotContain("Requested network dependency discovery was unreadable.", preflight);
-        Assert.Contains("if (ioConnector is null)", preflight);
-        Assert.Contains("WorkerFailureCategories.TargetNotFound", preflight);
-        Assert.Contains("the selected network interface exposes no IO connector, so ioSystem cannot be attached. No configuration was attempted.", preflight);
-        Assert.True(preflight.IndexOf("FindExactlyOneIoSystem(", StringComparison.Ordinal)
-            < preflight.IndexOf("resolved.OwningInterface!.IoConnectors", StringComparison.Ordinal));
+        var source = SourcePins.Read(
+            "TiaMcpServer.OpennessWorker",
+            "Openness",
+            "Network",
+            "NetworkDeviceConfigurator.cs"
+        );
+        var preflight = source[
+            SourcePins.IndexOf(
+                source,
+                "private static ConfigurationSelection ResolveConfiguration("
+            )..SourcePins.IndexOf(
+                source,
+                "private static ConfigurationSelection RecheckConfiguration("
+            )
+        ];
+        SourcePins.DoesNotContain("catch (EngineeringException", preflight);
+        SourcePins.DoesNotContain(
+            "Requested network dependency discovery was unreadable.",
+            preflight
+        );
+        SourcePins.Contains("if (ioConnector is null)", preflight);
+        SourcePins.Contains("WorkerFailureCategories.TargetNotFound", preflight);
+        SourcePins.Contains(
+            "the selected network interface exposes no IO connector, so ioSystem cannot be attached. No configuration was attempted.",
+            preflight
+        );
+        Assert.True(
+            SourcePins.IndexOf(preflight, "FindExactlyOneIoSystem(")
+                < SourcePins.IndexOf(preflight, "resolved.OwningInterface!.IoConnectors")
+        );
     }
 
     [Fact]
     public void Rejection_StopsAtFirstSiemensExceptionAndCarriesAppliedSubset()
     {
-        var source = RepositoryFiles.ReadSource("TiaMcpServer.OpennessWorker", "Openness", "Network", "NetworkDeviceConfigurator.cs");
-        Assert.Contains("WorkerExecution.Classify(", source);
-        Assert.Contains("configureNetworkDeviceOutcome: result", source);
-        Assert.DoesNotContain("IoSystemSkipReason", source);
+        var source = SourcePins.Read(
+            "TiaMcpServer.OpennessWorker",
+            "Openness",
+            "Network",
+            "NetworkDeviceConfigurator.cs"
+        );
+        SourcePins.Contains("WorkerExecution.Classify(", source);
+        SourcePins.Contains("configureNetworkDeviceOutcome: result", source);
+        SourcePins.DoesNotContain("IoSystemSkipReason", source);
     }
 
     [Fact]
     public void SelectionCertainty_DeviceAndInterfaceDiscoveryCannotDropUnreadableCandidates()
     {
-        var source = RepositoryFiles.ReadSource("TiaMcpServer.OpennessWorker", "Openness", "Network", "NetworkDeviceConfigurator.cs");
-        Assert.Contains("NetworkObjectSelectorResolver.ResolveNode(project, target)", source);
-        Assert.Contains("if (!selection.Success) throw new WorkerOperationException(selection.FailureCategory!, selection.Error!);", source);
+        var source = SourcePins.Read(
+            "TiaMcpServer.OpennessWorker",
+            "Openness",
+            "Network",
+            "NetworkDeviceConfigurator.cs"
+        );
+        SourcePins.Contains("NetworkObjectSelectorResolver.ResolveNode(project, target)", source);
+        SourcePins.Contains(
+            "if (!selection.Success) throw new WorkerOperationException(selection.FailureCategory!, selection.Error!);",
+            source
+        );
 
         // Selection certainty now belongs to the shared resolver, including bare requests.
-        var resolver = RepositoryFiles.ReadSource("TiaMcpServer.OpennessWorker", "Openness", "Network", "NetworkObjectSelectorResolver.cs");
-        Assert.Contains("string.IsNullOrWhiteSpace(candidate.Name)", resolver);
-        Assert.Contains("The device-name namespace has unreadable required identity evidence.", resolver);
-        Assert.Contains("The device-name namespace could not be read completely.", resolver);
-        Assert.Contains("NetworkNodeReadSelectorBuilder.MatchNode(EnumerateNodes(deviceMatch.Value!), target.NodeId,", resolver);
-        Assert.Contains("The device's full node namespace could not be read completely.", resolver);
-        Assert.Contains("The selected owner's network interface could not be read.", resolver);
-        Assert.Contains("The selected interface node collection could not be read.", resolver);
-        Assert.DoesNotContain("Skipping network interface lookup", resolver);
-        var matcher = RepositoryFiles.ReadSource("TiaMcpServer.OpennessWorker", "Openness", "Network", "NetworkNodeReadSelectorBuilder.cs");
-        Assert.Contains("Node namespace has unreadable identity evidence.", matcher);
-        Assert.Contains("Node namespace could not be read completely.", matcher);
-        var subnet = RepositoryFiles.ReadSource("TiaMcpServer.OpennessWorker", "Openness", "Network", "NetworkSubnetSelection.cs");
-        Assert.Contains("NetworkPostconditionChecks.ClassifySelection(matches.Count, complete)", subnet);
-        Assert.Contains("string.IsNullOrWhiteSpace(candidateId)", subnet);
+        var resolver = SourcePins.Read(
+            "TiaMcpServer.OpennessWorker",
+            "Openness",
+            "Network",
+            "NetworkObjectSelectorResolver.cs"
+        );
+        SourcePins.Contains("string.IsNullOrWhiteSpace(candidate.Name)", resolver);
+        SourcePins.Contains(
+            "The device-name namespace has unreadable required identity evidence.",
+            resolver
+        );
+        SourcePins.Contains("The device-name namespace could not be read completely.", resolver);
+        SourcePins.Contains(
+            "NetworkNodeReadSelectorBuilder.MatchNode(EnumerateNodes(deviceMatch.Value!), target.NodeId,",
+            resolver
+        );
+        SourcePins.Contains(
+            "The device's full node namespace could not be read completely.",
+            resolver
+        );
+        SourcePins.Contains("The selected owner's network interface could not be read.", resolver);
+        SourcePins.Contains("The selected interface node collection could not be read.", resolver);
+        SourcePins.DoesNotContain("Skipping network interface lookup", resolver);
+        var matcher = SourcePins.Read(
+            "TiaMcpServer.OpennessWorker",
+            "Openness",
+            "Network",
+            "NetworkNodeReadSelectorBuilder.cs"
+        );
+        SourcePins.Contains("Node namespace has unreadable identity evidence.", matcher);
+        SourcePins.Contains("Node namespace could not be read completely.", matcher);
+        var subnet = SourcePins.Read(
+            "TiaMcpServer.OpennessWorker",
+            "Openness",
+            "Network",
+            "NetworkSubnetSelection.cs"
+        );
+        SourcePins.Contains(
+            "NetworkPostconditionChecks.ClassifySelection(matches.Count, complete)",
+            subnet
+        );
+        SourcePins.Contains("string.IsNullOrWhiteSpace(candidateId)", subnet);
     }
 
     [Fact]
     public void Create_UsesTypeItemNameThenDeviceNameForCreateWithItem()
     {
-        var source = RepositoryFiles.ReadSource(
+        var source = SourcePins.Read(
             "TiaMcpServer.OpennessWorker",
             "Openness",
             "Network",
-            "NetworkDeviceCreator.cs");
+            "NetworkDeviceCreator.cs"
+        );
         var normalizedSource = Regex.Replace(source, @"\s+", " ");
-        Assert.Contains("var devices = project.Devices;", normalizedSource);
+        SourcePins.Contains("var devices = project.Devices;", normalizedSource);
         const string expectedCall =
             @"devices\s*\.\s*CreateWithItem\s*\(\s*typeIdentifier\s*,\s*deviceItemName\s*,\s*deviceName\s*\)";
         const string reversedCall =
@@ -91,8 +157,16 @@ public sealed class NetworkDeviceCreatorWorkerContractTests
     [Fact]
     public void Creator_SelectsCreatedItemAmongTopLevelItemsOnly()
     {
-        var source = RepositoryFiles.ReadSource("TiaMcpServer.OpennessWorker", "Openness", "Network", "NetworkDeviceCreator.cs");
-        Assert.Contains("NetworkPostconditionChecks.SelectCreatedItem(device.DeviceItems.Cast<DeviceItem>()", source);
+        var source = SourcePins.Read(
+            "TiaMcpServer.OpennessWorker",
+            "Openness",
+            "Network",
+            "NetworkDeviceCreator.cs"
+        );
+        SourcePins.Contains(
+            "NetworkPostconditionChecks.SelectCreatedItem(device.DeviceItems.Cast<DeviceItem>()",
+            source
+        );
     }
 
     [Fact]
@@ -101,7 +175,10 @@ public sealed class NetworkDeviceCreatorWorkerContractTests
         // ET200SP shape: the child sub-item repeats the head module name; children are never searched.
         var head = new TopLevelItem("MCP_Test_IM");
         var selected = NetworkPostconditionChecks.SelectCreatedItem(
-            new[] { new TopLevelItem("Rack_0"), head }, item => item.Name, "MCP_Test_IM");
+            new[] { new TopLevelItem("Rack_0"), head },
+            item => item.Name,
+            "MCP_Test_IM"
+        );
         Assert.Same(head, selected);
     }
 
@@ -109,7 +186,10 @@ public sealed class NetworkDeviceCreatorWorkerContractTests
     public void SelectCreatedItem_DuplicateTopLevelName_IsNotUnique()
     {
         var selected = NetworkPostconditionChecks.SelectCreatedItem(
-            new[] { new TopLevelItem("IM"), new TopLevelItem("IM") }, item => item.Name, "IM");
+            new[] { new TopLevelItem("IM"), new TopLevelItem("IM") },
+            item => item.Name,
+            "IM"
+        );
         Assert.Null(selected);
     }
 
@@ -121,10 +201,12 @@ public sealed class NetworkDeviceCreatorWorkerContractTests
     {
         var head = new TopLevelItem("IM");
         var selected = NetworkPostconditionChecks.SelectCreatedItem(
-            new[] { new TopLevelItem(siblingName), head }, item => item.Name, "IM");
+            new[] { new TopLevelItem(siblingName), head },
+            item => item.Name,
+            "IM"
+        );
         Assert.Same(head, selected);
     }
 
     private sealed record TopLevelItem(string? Name);
-
 }

@@ -54,7 +54,10 @@ public sealed class FakeWorkerClientsTests
         using var client = await FakeWorkerClients.CreateBoundAsync("echo", McpAccessMode.ReadOnly);
 
         Assert.True(client.BindingSnapshot.IsVerified);
-        Assert.Equal(ProjectPathNormalization.Canonicalize("echo"), client.BindingSnapshot.ProjectPath);
+        Assert.Equal(
+            ProjectPathNormalization.Canonicalize("echo"),
+            client.BindingSnapshot.ProjectPath
+        );
         Assert.Equal(McpAccessMode.ReadOnly, client.AccessPolicy.Mode);
     }
 }

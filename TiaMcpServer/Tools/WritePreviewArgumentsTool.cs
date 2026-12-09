@@ -10,9 +10,18 @@ namespace TiaMcpServer.Tools;
 
 internal interface IWritePreviewInvocation
 {
-    ValueTask<CallToolResult> InvokeAsync(string toolName, IReadOnlyDictionary<string, JsonElement> arguments,
-        string? previewId, Func<IDictionary<string, JsonElement>, CancellationToken, ValueTask<CallToolResult>> invokeWrite,
-        Func<WriteToolError, CallToolResult> rejectWrite, CancellationToken cancellationToken);
+    ValueTask<CallToolResult> InvokeAsync(
+        string toolName,
+        IReadOnlyDictionary<string, JsonElement> arguments,
+        string? previewId,
+        Func<
+            IDictionary<string, JsonElement>,
+            CancellationToken,
+            ValueTask<CallToolResult>
+        > invokeWrite,
+        Func<WriteToolError, CallToolResult> rejectWrite,
+        CancellationToken cancellationToken
+    );
 }
 
 /// <summary>Exposes the reference form while keeping the existing SDK binding and validation for direct inputs.</summary>
@@ -28,11 +37,17 @@ internal sealed class WritePreviewArgumentsTool : DelegatingMcpServerTool
     private readonly IWritePreviewInvocation _invocation;
     private readonly Func<WriteToolError, CallToolResult> _reject;
 
-    public WritePreviewArgumentsTool(McpServerTool inner, IWritePreviewInvocation invocation,
-        Func<WriteToolError, CallToolResult> reject) : base(inner)
+    public WritePreviewArgumentsTool(
+        McpServerTool inner,
+        IWritePreviewInvocation invocation,
+        Func<WriteToolError, CallToolResult> reject
+    )
+        : base(inner)
     {
         _protocolTool = AddReferenceSchema(inner.ProtocolTool);
-        _acceptedKeys = _protocolTool.InputSchema.GetProperty("properties").EnumerateObject()
+        _acceptedKeys = _protocolTool
+            .InputSchema.GetProperty("properties")
+            .EnumerateObject()
             .Select(property => property.Name)
             .ToHashSet(StringComparer.Ordinal);
         _invocation = invocation;
@@ -41,8 +56,10 @@ internal sealed class WritePreviewArgumentsTool : DelegatingMcpServerTool
 
     public override Tool ProtocolTool => _protocolTool;
 
-    public override ValueTask<CallToolResult> InvokeAsync(RequestContext<CallToolRequestParams> request,
-        CancellationToken cancellationToken = default)
+    public override ValueTask<CallToolResult> InvokeAsync(
+        RequestContext<CallToolRequestParams> request,
+        CancellationToken cancellationToken = default
+    )
     {
         var arguments = request.Params.Arguments;
         if (arguments is null)
@@ -53,19 +70,39 @@ internal sealed class WritePreviewArgumentsTool : DelegatingMcpServerTool
         {
             var detail = CheckReference(arguments, out previewId);
             if (detail is not null)
-                return ValueTask.FromResult(_reject(new(WorkerFailureCategories.ValidationError,
-                    StrictArgumentsTool.Message(_protocolTool.Name, detail, _acceptedKeys))));
+                return ValueTask.FromResult(
+                    _reject(
+                        new(
+                            WorkerFailureCategories.ValidationError,
+                            StrictArgumentsTool.Message(_protocolTool.Name, detail, _acceptedKeys)
+                        )
+                    )
+                );
         }
-        else if (!arguments.TryGetValue(DryRunKey, out var dryRun) || dryRun.ValueKind != JsonValueKind.True)
+        else if (
+            !arguments.TryGetValue(DryRunKey, out var dryRun)
+            || dryRun.ValueKind != JsonValueKind.True
+        )
         {
             return base.InvokeAsync(request, cancellationToken);
         }
 
-        var rawArguments = arguments as IReadOnlyDictionary<string, JsonElement>
+        var rawArguments =
+            arguments as IReadOnlyDictionary<string, JsonElement>
             ?? new Dictionary<string, JsonElement>(arguments, StringComparer.Ordinal);
-        return _invocation.InvokeAsync(_protocolTool.Name, rawArguments, previewId, InvokeWriteAsync, _reject, cancellationToken);
+        return _invocation.InvokeAsync(
+            _protocolTool.Name,
+            rawArguments,
+            previewId,
+            InvokeWriteAsync,
+            _reject,
+            cancellationToken
+        );
 
-        async ValueTask<CallToolResult> InvokeWriteAsync(IDictionary<string, JsonElement> directArguments, CancellationToken token)
+        async ValueTask<CallToolResult> InvokeWriteAsync(
+            IDictionary<string, JsonElement> directArguments,
+            CancellationToken token
+        )
         {
             // The context still owns the original MCP request, services, metadata, and client for elicitation.
             var originalArguments = request.Params.Arguments;
@@ -81,7 +118,10 @@ internal sealed class WritePreviewArgumentsTool : DelegatingMcpServerTool
         }
     }
 
-    private string? CheckReference(IDictionary<string, JsonElement> arguments, out string? previewId)
+    private string? CheckReference(
+        IDictionary<string, JsonElement> arguments,
+        out string? previewId
+    )
     {
         previewId = null;
         var unknown = arguments.Keys.FirstOrDefault(key => !_acceptedKeys.Contains(key));
@@ -90,11 +130,18 @@ internal sealed class WritePreviewArgumentsTool : DelegatingMcpServerTool
 
         if (arguments.Keys.Any(key => key is not PreviewIdKey and not DryRunKey))
             return "'previewId' cannot be combined with direct arguments";
-        if (arguments.TryGetValue(DryRunKey, out var dryRun) && dryRun.ValueKind != JsonValueKind.False)
+        if (
+            arguments.TryGetValue(DryRunKey, out var dryRun)
+            && dryRun.ValueKind != JsonValueKind.False
+        )
             return "with 'previewId', 'dryRun' must be omitted or false";
 
         var value = arguments[PreviewIdKey];
-        if (value.ValueKind != JsonValueKind.String || value.GetString() is not { } id || !HasPreviewIdFormat(id))
+        if (
+            value.ValueKind != JsonValueKind.String
+            || value.GetString() is not { } id
+            || !HasPreviewIdFormat(id)
+        )
             return "'previewId' must be a write preview ID";
 
         previewId = id;
@@ -103,7 +150,10 @@ internal sealed class WritePreviewArgumentsTool : DelegatingMcpServerTool
 
     private static bool HasPreviewIdFormat(string id)
     {
-        if (id.Length != PreviewIdLength || !id.StartsWith(PreviewIdPrefix, StringComparison.Ordinal))
+        if (
+            id.Length != PreviewIdLength
+            || !id.StartsWith(PreviewIdPrefix, StringComparison.Ordinal)
+        )
             return false;
 
         foreach (var character in id.AsSpan(PreviewIdPrefix.Length))
@@ -120,13 +170,17 @@ internal sealed class WritePreviewArgumentsTool : DelegatingMcpServerTool
         schema["properties"]![PreviewIdKey] = new JsonObject
         {
             ["type"] = "string",
-            ["description"] = "Apply using the ID from a preview of this same write tool. Unavailable or consumed IDs return validation_error; run a fresh preview.",
+            ["description"] =
+                "Apply using the ID from a preview of this same write tool. Unavailable or consumed IDs return validation_error; run a fresh preview.",
             ["pattern"] = "^wp1_[A-Za-z0-9_-]{43}$",
             ["minLength"] = PreviewIdLength,
             ["maxLength"] = PreviewIdLength,
         };
 
-        var direct = new JsonObject { ["not"] = new JsonObject { ["required"] = new JsonArray(PreviewIdKey) } };
+        var direct = new JsonObject
+        {
+            ["not"] = new JsonObject { ["required"] = new JsonArray(PreviewIdKey) },
+        };
         if (schema["required"] is { } required)
         {
             direct["required"] = required.DeepClone();

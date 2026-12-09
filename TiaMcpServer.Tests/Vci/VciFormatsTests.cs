@@ -19,7 +19,12 @@ public class VciFormatsTests
     [InlineData(" SCL ", new[] { "SimaticML", "SCL" }, true, "SimaticML", true)]
     [InlineData(null, new[] { "SCL", "DB" }, true, null, false)]
     public void Resolve_UsesSupportedSpellingAndCountsOnlyFormatSubstitution(
-        string? requested, string[] supported, bool isPlcLeaf, string? expectedFormat, bool expectedFallback)
+        string? requested,
+        string[] supported,
+        bool isPlcLeaf,
+        string? expectedFormat,
+        bool expectedFallback
+    )
     {
         var choice = VciFormats.Resolve(requested, supported, isPlcLeaf);
         Assert.Equal(expectedFormat, choice.Format);

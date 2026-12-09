@@ -1,7 +1,7 @@
-using TiaMcpServer.OpennessWorker.Openness.Infrastructure;
 using Siemens.Engineering;
 using Siemens.Engineering.HW;
 using TiaMcpServer.Contracts.Network;
+using TiaMcpServer.OpennessWorker.Openness.Infrastructure;
 
 namespace TiaMcpServer.OpennessWorker.Openness.Network;
 
@@ -11,13 +11,14 @@ public static class NetworkDeviceCreator
         ProjectBase project,
         string typeIdentifier,
         string deviceName,
-        string deviceItemName)
+        string deviceItemName
+    )
     {
         var result = new AddDeviceResultInfo
         {
             DeviceName = deviceName,
             RootItemName = deviceItemName,
-            TypeIdentifier = typeIdentifier
+            TypeIdentifier = typeIdentifier,
         };
 
         Device device;
@@ -29,28 +30,47 @@ public static class NetworkDeviceCreator
             NetworkWriteExecutionScope.MarkPossible();
             device = devices.CreateWithItem(typeIdentifier, deviceItemName, deviceName);
         }
-        catch (Exception ex) when (ex is not EngineeringException && OpennessExceptions.IsRecoverable(ex))
+        catch (Exception ex)
+            when (ex is not EngineeringException && OpennessExceptions.IsRecoverable(ex))
         {
             throw new InvalidOperationException(
                 $"Failed to create network device '{deviceName}' from type identifier '{typeIdentifier}': {ex.Message}",
-                ex);
+                ex
+            );
         }
 
-        result.DeviceName = ReadString(() =>
-        {
-            var observedName = device.Name;
-            NetworkWriteExecutionScope.SetDevice(observedName);
-            return observedName;
-        }, result.DeviceName, result.Warnings, "created device name");
+        result.DeviceName = ReadString(
+            () =>
+            {
+                var observedName = device.Name;
+                NetworkWriteExecutionScope.SetDevice(observedName);
+                return observedName;
+            },
+            result.DeviceName,
+            result.Warnings,
+            "created device name"
+        );
         var createdItem = GetCreatedDeviceItem(device, deviceItemName);
         if (createdItem is not null)
         {
-            result.RootItemName = ReadString(() => createdItem.Name, result.RootItemName, result.Warnings, "created device item name");
-            result.TypeIdentifier = ReadString(() => createdItem.TypeIdentifier, result.TypeIdentifier, result.Warnings, "created device item type identifier");
+            result.RootItemName = ReadString(
+                () => createdItem.Name,
+                result.RootItemName,
+                result.Warnings,
+                "created device item name"
+            );
+            result.TypeIdentifier = ReadString(
+                () => createdItem.TypeIdentifier,
+                result.TypeIdentifier,
+                result.Warnings,
+                "created device item type identifier"
+            );
         }
         else
         {
-            result.Warnings.Add($"Created device '{result.DeviceName}' did not expose a root device item.");
+            result.Warnings.Add(
+                $"Created device '{result.DeviceName}' did not expose a root device item."
+            );
         }
 
         return result;
@@ -60,17 +80,28 @@ public static class NetworkDeviceCreator
     {
         try
         {
-            return NetworkPostconditionChecks.SelectCreatedItem(device.DeviceItems.Cast<DeviceItem>(), item => item.Name, itemName);
+            return NetworkPostconditionChecks.SelectCreatedItem(
+                device.DeviceItems.Cast<DeviceItem>(),
+                item => item.Name,
+                itemName
+            );
         }
         catch (EngineeringException ex)
         {
-            Console.Error.WriteLine($"Could not read device items for created device '{device.Name}': {ex.Message}");
+            Console.Error.WriteLine(
+                $"Could not read device items for created device '{device.Name}': {ex.Message}"
+            );
         }
 
         return null;
     }
 
-    private static string ReadString(Func<string> read, string fallback, List<string> warnings, string description)
+    private static string ReadString(
+        Func<string> read,
+        string fallback,
+        List<string> warnings,
+        string description
+    )
     {
         try
         {

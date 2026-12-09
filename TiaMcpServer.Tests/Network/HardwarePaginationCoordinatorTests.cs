@@ -12,7 +12,8 @@ namespace TiaMcpServer.Tests.Network;
 
 public class HardwarePaginationCoordinatorTests
 {
-    private const string SnapshotHash = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+    private const string SnapshotHash =
+        "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
 
     [Fact]
     public async Task Executor_UnpagedHardwareUsesTheExistingInvokerProjectionPath()
@@ -27,14 +28,16 @@ public class HardwarePaginationCoordinatorTests
                 pagedCalls++;
                 throw new InvalidOperationException("Paged route must not run.");
             },
-            _ => throw new InvalidOperationException("Object route must not run."));
+            _ => throw new InvalidOperationException("Object route must not run.")
+        );
 
         var item = await executor.ExecuteAsync(operation);
 
         Assert.Equal(0, pagedCalls);
         Assert.Equal(
             CanonicalJson.Serialize(NetworkPayloadContract.Project(operation, worker)),
-            CanonicalJson.Serialize(item));
+            CanonicalJson.Serialize(item)
+        );
     }
 
     [Theory]
@@ -42,7 +45,8 @@ public class HardwarePaginationCoordinatorTests
     [InlineData(false, true)]
     public async Task Executor_EitherPaginationFieldSelectsTheCoordinator(
         bool withPageSize,
-        bool withCursor)
+        bool withCursor
+    )
     {
         var operation = Operation(withPageSize ? 1 : null);
         operation.Cursor = withCursor ? "opaque" : null;
@@ -54,7 +58,8 @@ public class HardwarePaginationCoordinatorTests
                 pagedCalls++;
                 return Task.FromResult(Failed(request, WorkerFailureCategories.InvalidCursor));
             },
-            _ => throw new InvalidOperationException("Object route must not run."));
+            _ => throw new InvalidOperationException("Object route must not run.")
+        );
 
         var item = await executor.ExecuteAsync(operation);
 
@@ -72,7 +77,8 @@ public class HardwarePaginationCoordinatorTests
             {
                 workerCalls++;
                 throw new InvalidOperationException("Worker must not be called.");
-            });
+            }
+        );
         var operation = Operation(pageSize: null);
         operation.Cursor = "not-a-cursor";
 
@@ -87,7 +93,10 @@ public class HardwarePaginationCoordinatorTests
     {
         var binding = Unbound();
         using var issuer = new AuthenticatedCursorProtector(new byte[32], "process-a");
-        using var reader = new AuthenticatedCursorProtector(Enumerable.Repeat((byte)1, 32).ToArray(), "process-b");
+        using var reader = new AuthenticatedCursorProtector(
+            Enumerable.Repeat((byte)1, 32).ToArray(),
+            "process-b"
+        );
         var issuerCodec = new HardwarePageCursorCodec(issuer);
         var readerCodec = new HardwarePageCursorCodec(reader);
         var workerCalls = 0;
@@ -98,7 +107,8 @@ public class HardwarePaginationCoordinatorTests
                 workerCalls++;
                 throw new InvalidOperationException("Worker must not be called.");
             },
-            readerCodec);
+            readerCodec
+        );
         var operation = Operation(pageSize: null);
         operation.Cursor = Cursor(binding, offset: 0, codec: issuerCodec);
 
@@ -120,7 +130,8 @@ public class HardwarePaginationCoordinatorTests
             {
                 workerCalls++;
                 throw new InvalidOperationException("Worker must not be called.");
-            });
+            }
+        );
         var operation = Operation(pageSize: null);
         operation.DeviceName = "device-b";
         operation.Cursor = cursor;
@@ -141,8 +152,11 @@ public class HardwarePaginationCoordinatorTests
             call =>
             {
                 observed = call;
-                return Task.FromResult(Success(call, binding, totalDevices: 201, returnedDevices: 100));
-            });
+                return Task.FromResult(
+                    Success(call, binding, totalDevices: 201, returnedDevices: 100)
+                );
+            }
+        );
         var operation = Operation(pageSize: null);
         operation.Cursor = Cursor(binding, offset: 0);
 
@@ -165,11 +179,19 @@ public class HardwarePaginationCoordinatorTests
         var names = Enumerable.Range(0, 351).Select(index => $"device-{index}").ToArray();
         var coordinator = Coordinator(
             binding,
-            call => Task.FromResult(Success(
-                call,
-                binding,
-                totalDevices: names.Length,
-                returnedDevices: Math.Min(call.PageSize, names.Length - (call.Continuation?.Offset ?? 0)))));
+            call =>
+                Task.FromResult(
+                    Success(
+                        call,
+                        binding,
+                        totalDevices: names.Length,
+                        returnedDevices: Math.Min(
+                            call.PageSize,
+                            names.Length - (call.Continuation?.Offset ?? 0)
+                        )
+                    )
+                )
+        );
         var counts = new List<int>();
         var returnedNames = new List<string?>();
         string? cursor = null;
@@ -181,7 +203,9 @@ public class HardwarePaginationCoordinatorTests
             var item = await coordinator.ExecuteAsync(operation);
 
             Assert.Equal(OperationBatchStatus.Succeeded, item.Status);
-            var page = CanonicalJson.Deserialize<HardwareConfigInfo>(item.Result!.Value.GetRawText());
+            var page = CanonicalJson.Deserialize<HardwareConfigInfo>(
+                item.Result!.Value.GetRawText()
+            );
             counts.Add(page.Devices.Count);
             returnedNames.AddRange(page.Devices.Select(device => device.Name));
             Assert.NotNull(page.Pagination);
@@ -200,7 +224,8 @@ public class HardwarePaginationCoordinatorTests
         var binding = Bound();
         var coordinator = Coordinator(
             binding,
-            call => Task.FromResult(Success(call, binding, totalDevices: 2, returnedDevices: 1)));
+            call => Task.FromResult(Success(call, binding, totalDevices: 2, returnedDevices: 1))
+        );
         var operation = Operation(pageSize: 1);
 
         var item = await coordinator.ExecuteAsync(operation);
@@ -227,9 +252,14 @@ public class HardwarePaginationCoordinatorTests
     {
         var coordinator = Coordinator(
             Unbound(),
-            _ => Task.FromResult(new HardwarePageWorkerCallResult(
-                WorkerCallResult.Fail(category, "safe failure"),
-                Unbound())));
+            _ =>
+                Task.FromResult(
+                    new HardwarePageWorkerCallResult(
+                        WorkerCallResult.Fail(category, "safe failure"),
+                        Unbound()
+                    )
+                )
+        );
 
         var item = await coordinator.ExecuteAsync(Operation(pageSize: 1));
 
@@ -244,13 +274,18 @@ public class HardwarePaginationCoordinatorTests
         var binding = Unbound();
         var coordinator = Coordinator(
             binding,
-            _ => Task.FromResult(new HardwarePageWorkerCallResult(
-                WorkerCallResult.Ok($"{{\"locator\":\"{Rejected}\"}}") with
-                {
-                    ResolvedProjectPath = ResolvedPath(),
-                    SessionIdentity = Identity(),
-                },
-                binding)));
+            _ =>
+                Task.FromResult(
+                    new HardwarePageWorkerCallResult(
+                        WorkerCallResult.Ok($"{{\"locator\":\"{Rejected}\"}}") with
+                        {
+                            ResolvedProjectPath = ResolvedPath(),
+                            SessionIdentity = Identity(),
+                        },
+                        binding
+                    )
+                )
+        );
 
         var item = await coordinator.ExecuteAsync(Operation(pageSize: 1));
 
@@ -267,14 +302,17 @@ public class HardwarePaginationCoordinatorTests
             call =>
             {
                 var success = Success(call, binding, totalDevices: 0);
-                return Task.FromResult(success with
-                {
-                    WorkerResult = success.WorkerResult with
+                return Task.FromResult(
+                    success with
                     {
-                        ResolvedProjectPath = @"C:\Projects\Different.ap21",
-                    },
-                });
-            });
+                        WorkerResult = success.WorkerResult with
+                        {
+                            ResolvedProjectPath = @"C:\Projects\Different.ap21",
+                        },
+                    }
+                );
+            }
+        );
         var operation = Operation(pageSize: null);
         operation.Cursor = Cursor(binding, offset: 0);
 
@@ -286,7 +324,8 @@ public class HardwarePaginationCoordinatorTests
     private static HardwarePaginationCoordinator Coordinator(
         ProjectBindingSnapshot binding,
         Func<HardwarePageCandidateCall, Task<HardwarePageWorkerCallResult>> read,
-        HardwarePageCursorCodec? cursorCodec = null)
+        HardwarePageCursorCodec? cursorCodec = null
+    )
     {
         cursorCodec ??= Codec();
         return new(cursorCodec, new HardwarePageProjector(cursorCodec), () => binding, read);
@@ -296,7 +335,8 @@ public class HardwarePaginationCoordinatorTests
         HardwarePageCandidateCall call,
         ProjectBindingSnapshot binding,
         int totalDevices,
-        int returnedDevices = 0)
+        int returnedDevices = 0
+    )
     {
         var startOffset = call.Continuation?.Offset ?? 0;
         var payload = new HardwarePageCandidateResultInfo(
@@ -305,19 +345,23 @@ public class HardwarePaginationCoordinatorTests
                 call.DeviceName,
                 call.PlcName,
                 call.IncludeIoDetails,
-                call.IncludeTagMatches),
+                call.IncludeTagMatches
+            ),
             SnapshotHash,
             StartOffset: startOffset,
             TotalDevices: totalDevices,
             TotalSubnets: 0,
             Messages: Array.Empty<string>(),
-            DeviceCandidates: Enumerable.Range(0, returnedDevices)
+            DeviceCandidates: Enumerable
+                .Range(0, returnedDevices)
                 .Select(index => new HardwareDevicePageCandidateInfo(
                     startOffset + index,
                     HardwarePagePayloadContractTests.Device($"device-{startOffset + index}"),
-                    Array.Empty<string>()))
+                    Array.Empty<string>()
+                ))
                 .ToArray(),
-            SubnetCandidates: Array.Empty<HardwareSubnetPageCandidateInfo>());
+            SubnetCandidates: Array.Empty<HardwareSubnetPageCandidateInfo>()
+        );
         var worker = WorkerCallResult.Ok(CanonicalJson.Serialize(payload)) with
         {
             ResolvedProjectPath = ResolvedPath(),
@@ -326,8 +370,11 @@ public class HardwarePaginationCoordinatorTests
         return new HardwarePageWorkerCallResult(worker, binding);
     }
 
-    private static StructuredOperationItem Failed(NetworkOperationRequest operation, string category)
-        => new(
+    private static StructuredOperationItem Failed(
+        NetworkOperationRequest operation,
+        string category
+    ) =>
+        new(
             operation.OperationId,
             operation.Operation,
             OperationBatchStatus.Failed,
@@ -335,67 +382,79 @@ public class HardwarePaginationCoordinatorTests
             new StructuredOperationFailure(category, "failed"),
             Omission: null,
             SkipReason: null,
-            Warnings: Array.Empty<string>());
+            Warnings: Array.Empty<string>()
+        );
 
     private static string Cursor(
         ProjectBindingSnapshot binding,
         int offset,
         string? deviceName = null,
-        HardwarePageCursorCodec? codec = null)
-        => (codec ?? Codec()).Encode(new HardwarePageCursorState(
-            Version: 1,
-            ResolvedProjectPath: ResolvedPath(),
-            Identity(),
-            ProjectBindingCursorState.FromSnapshot(binding),
-            HardwarePageEvidence.CreateQueryHash(deviceName, null, false, false),
-            OrderingVersion: 1,
-            SnapshotHash,
-            Offset: offset));
+        HardwarePageCursorCodec? codec = null
+    ) =>
+        (codec ?? Codec()).Encode(
+            new HardwarePageCursorState(
+                Version: 1,
+                ResolvedProjectPath: ResolvedPath(),
+                Identity(),
+                ProjectBindingCursorState.FromSnapshot(binding),
+                HardwarePageEvidence.CreateQueryHash(deviceName, null, false, false),
+                OrderingVersion: 1,
+                SnapshotHash,
+                Offset: offset
+            )
+        );
 
-    private static HardwarePageCursorCodec Codec()
-        => new(new AuthenticatedCursorProtector(new byte[32], "hardware-pagination-tests"));
+    private static HardwarePageCursorCodec Codec() =>
+        new(new AuthenticatedCursorProtector(new byte[32], "hardware-pagination-tests"));
 
-    private static string QueryHash(NetworkOperationRequest operation)
-        => HardwarePageEvidence.CreateQueryHash(
+    private static string QueryHash(NetworkOperationRequest operation) =>
+        HardwarePageEvidence.CreateQueryHash(
             operation.DeviceName,
             operation.PlcName,
             operation.IncludeIoDetails,
-            operation.IncludeTagMatches);
+            operation.IncludeTagMatches
+        );
 
-    private static NetworkOperationRequest Operation(int? pageSize) => new()
-    {
-        OperationId = "hardware",
-        Operation = "read_hardware_config",
-        PageSize = pageSize,
-    };
+    private static NetworkOperationRequest Operation(int? pageSize) =>
+        new()
+        {
+            OperationId = "hardware",
+            Operation = "read_hardware_config",
+            PageSize = pageSize,
+        };
 
     private static string ResolvedPath() => @"C:\Projects\Paged.ap21";
 
-    private static WorkerSessionIdentity Identity() => new()
-    {
-        WorkerSessionId = "worker-session",
-        SessionGeneration = 3,
-        PortalProcessId = 42,
-        ProjectPath = ResolvedPath(),
-    };
+    private static WorkerSessionIdentity Identity() =>
+        new()
+        {
+            WorkerSessionId = "worker-session",
+            SessionGeneration = 3,
+            PortalProcessId = 42,
+            ProjectPath = ResolvedPath(),
+        };
 
-    private static ProjectBindingSnapshot Unbound() => new(
-        ProjectBindingSnapshot.UnboundState,
-        "unbound-binding",
-        0,
-        projectPath: null,
-        workerSessionId: null,
-        sessionGeneration: null,
-        portalProcessId: null,
-        invalidatedReason: null);
+    private static ProjectBindingSnapshot Unbound() =>
+        new(
+            ProjectBindingSnapshot.UnboundState,
+            "unbound-binding",
+            0,
+            projectPath: null,
+            workerSessionId: null,
+            sessionGeneration: null,
+            portalProcessId: null,
+            invalidatedReason: null
+        );
 
-    private static ProjectBindingSnapshot Bound() => new(
-        ProjectBindingSnapshot.VerifiedState,
-        "bound-binding",
-        7,
-        ResolvedPath(),
-        "worker-session",
-        3,
-        42,
-        invalidatedReason: null);
+    private static ProjectBindingSnapshot Bound() =>
+        new(
+            ProjectBindingSnapshot.VerifiedState,
+            "bound-binding",
+            7,
+            ResolvedPath(),
+            "worker-session",
+            3,
+            42,
+            invalidatedReason: null
+        );
 }

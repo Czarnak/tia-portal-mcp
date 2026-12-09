@@ -5,7 +5,7 @@ namespace TiaMcpServer.OpennessWorker.Openness.Block;
 internal enum BlockImportReturnedState
 {
     Success,
-    NonSuccess
+    NonSuccess,
 }
 
 internal sealed class BlockImportInvocationSnapshot
@@ -13,7 +13,8 @@ internal sealed class BlockImportInvocationSnapshot
     public BlockImportInvocationSnapshot(
         string importStage,
         string importResultState,
-        bool? targetMutationCommitted)
+        bool? targetMutationCommitted
+    )
     {
         ImportStage = importStage;
         ImportResultState = importResultState;
@@ -42,21 +43,27 @@ internal sealed class BlockImportInvocationBoundary
     public void AfterSiemensCallReturned()
     {
         if (!_started || _returned)
-            throw new InvalidOperationException("The Siemens target call return marker is out of order.");
+            throw new InvalidOperationException(
+                "The Siemens target call return marker is out of order."
+            );
         _returned = true;
     }
 
     public void RecordReturnedResult(BlockImportReturnedState result)
     {
         if (!_returned || _result.HasValue)
-            throw new InvalidOperationException("The Siemens target result marker is out of order.");
+            throw new InvalidOperationException(
+                "The Siemens target result marker is out of order."
+            );
         _result = result;
     }
 
     public BlockImportInvocationSnapshot Snapshot()
     {
         if (_returned && !_result.HasValue)
-            throw new InvalidOperationException("A returned Siemens target call has no closed result.");
+            throw new InvalidOperationException(
+                "A returned Siemens target call has no closed result."
+            );
 
         if (!_started)
             return new BlockImportInvocationSnapshot("not_started", "unavailable", false);
@@ -66,6 +73,7 @@ internal sealed class BlockImportInvocationBoundary
         return new BlockImportInvocationSnapshot(
             "completed",
             _result == BlockImportReturnedState.Success ? "success" : "non_success",
-            true);
+            true
+        );
     }
 }

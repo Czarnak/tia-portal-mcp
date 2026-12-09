@@ -24,18 +24,30 @@ public class CrossReferenceReadToolsTests
         return client;
     }
 
-    private static CrossReferenceTargetSelector Plc(string softwareName = "PLC_1") => new()
-    {
-        Path =
+    private static CrossReferenceTargetSelector Plc(string softwareName = "PLC_1") =>
+        new()
         {
-            new ProjectTreeSelectorSegment { NodeType = ProjectTreeNodeTypes.Device, Name = "PLC_1_Device" },
-            new ProjectTreeSelectorSegment { NodeType = ProjectTreeNodeTypes.PlcSoftware, Name = softwareName },
-        },
-    };
+            Path =
+            {
+                new ProjectTreeSelectorSegment
+                {
+                    NodeType = ProjectTreeNodeTypes.Device,
+                    Name = "PLC_1_Device",
+                },
+                new ProjectTreeSelectorSegment
+                {
+                    NodeType = ProjectTreeNodeTypes.PlcSoftware,
+                    Name = softwareName,
+                },
+            },
+        };
 
-
-    private static string Category(CallToolResult result)
-        => CanonicalToolDocument.Read(result).GetProperty("error").GetProperty("category").GetString()!;
+    private static string Category(CallToolResult result) =>
+        CanonicalToolDocument
+            .Read(result)
+            .GetProperty("error")
+            .GetProperty("category")
+            .GetString()!;
 
     [Fact]
     public async Task ReturnsTypedReportForPlcSweep()
@@ -54,8 +66,15 @@ public class CrossReferenceReadToolsTests
         var value = root.GetProperty("result").GetProperty("value");
         Assert.True(value.GetProperty("isComplete").GetBoolean());
         Assert.Equal("FB_Main", value.GetProperty("sources")[0].GetProperty("name").GetString());
-        Assert.Equal("Read", value.GetProperty("sources")[0].GetProperty("references")[0]
-            .GetProperty("locations")[0].GetProperty("access").GetString());
+        Assert.Equal(
+            "Read",
+            value
+                .GetProperty("sources")[0]
+                .GetProperty("references")[0]
+                .GetProperty("locations")[0]
+                .GetProperty("access")
+                .GetString()
+        );
     }
 
     [Fact]
@@ -64,17 +83,31 @@ public class CrossReferenceReadToolsTests
         using var client = FakeWorkerClients.Create(McpAccessMode.ReadOnly);
         var target = new CrossReferenceTargetSelector
         {
-            Path = { new ProjectTreeSelectorSegment { NodeType = ProjectTreeNodeTypes.PlcSoftware, Name = "PLC_1" } },
+            Path =
+            {
+                new ProjectTreeSelectorSegment
+                {
+                    NodeType = ProjectTreeNodeTypes.PlcSoftware,
+                    Name = "PLC_1",
+                },
+            },
         };
 
         var result = await CrossReferenceReadTools.ReadCrossReferences(client, target);
 
         Assert.True(result.IsError);
         Assert.Equal("invalid_selector", Category(result));
-        var message = CanonicalToolDocument.Read(result).GetProperty("error").GetProperty("message").GetString()!;
+        var message = CanonicalToolDocument
+            .Read(result)
+            .GetProperty("error")
+            .GetProperty("message")
+            .GetString()!;
         Assert.Contains("target.path", message);
         Assert.DoesNotContain("startSelector", message);
-        Assert.Equal(JsonValueKind.Null, CanonicalToolDocument.Read(result).GetProperty("result").ValueKind);
+        Assert.Equal(
+            JsonValueKind.Null,
+            CanonicalToolDocument.Read(result).GetProperty("result").ValueKind
+        );
     }
 
     [Fact]
@@ -82,14 +115,19 @@ public class CrossReferenceReadToolsTests
     {
         using var client = FakeWorkerClients.Create(McpAccessMode.ReadOnly);
 
-        var result = await CrossReferenceReadTools.ReadCrossReferences(client, new CrossReferenceTargetSelector());
+        var result = await CrossReferenceReadTools.ReadCrossReferences(
+            client,
+            new CrossReferenceTargetSelector()
+        );
 
         Assert.True(result.IsError);
         Assert.Equal("validation_error", Category(result));
     }
 
-    private static CrossReferenceHmiSelector HmiTag(string hmiName = "HMI_RT_1", string tagName = "Tag1")
-        => new() { HmiName = hmiName, TagName = tagName };
+    private static CrossReferenceHmiSelector HmiTag(
+        string hmiName = "HMI_RT_1",
+        string tagName = "Tag1"
+    ) => new() { HmiName = hmiName, TagName = tagName };
 
     [Fact]
     public async Task HmiSelector_WithPath_IsValidationError()
@@ -112,11 +150,20 @@ public class CrossReferenceReadToolsTests
         using var client = FakeWorkerClients.Create(McpAccessMode.ReadOnly);
 
         var result = await CrossReferenceReadTools.ReadCrossReferences(
-            client, new CrossReferenceTargetSelector { Hmi = HmiTag(hmiName, tagName) });
+            client,
+            new CrossReferenceTargetSelector { Hmi = HmiTag(hmiName, tagName) }
+        );
 
         Assert.True(result.IsError);
         Assert.Equal("validation_error", Category(result));
-        Assert.Contains("target.hmi.hmiName", CanonicalToolDocument.Read(result).GetProperty("error").GetProperty("message").GetString());
+        Assert.Contains(
+            "target.hmi.hmiName",
+            CanonicalToolDocument
+                .Read(result)
+                .GetProperty("error")
+                .GetProperty("message")
+                .GetString()
+        );
     }
 
     [Theory]
@@ -127,11 +174,20 @@ public class CrossReferenceReadToolsTests
         using var client = FakeWorkerClients.Create(McpAccessMode.ReadOnly);
 
         var result = await CrossReferenceReadTools.ReadCrossReferences(
-            client, new CrossReferenceTargetSelector { Hmi = HmiTag(tagName: tagName) });
+            client,
+            new CrossReferenceTargetSelector { Hmi = HmiTag(tagName: tagName) }
+        );
 
         Assert.True(result.IsError);
         Assert.Equal("validation_error", Category(result));
-        Assert.Contains("target.hmi.tagName", CanonicalToolDocument.Read(result).GetProperty("error").GetProperty("message").GetString());
+        Assert.Contains(
+            "target.hmi.tagName",
+            CanonicalToolDocument
+                .Read(result)
+                .GetProperty("error")
+                .GetProperty("message")
+                .GetString()
+        );
     }
 
     [Theory]
@@ -140,8 +196,12 @@ public class CrossReferenceReadToolsTests
     public void HmiSelector_UnknownOrMissingKey_IsRejectedAtBinding(string json, string key)
     {
         // The SDK binds arguments with these rules, so an unknown or missing key never reaches the tool.
-        var exception = Assert.Throws<JsonException>(
-            () => JsonSerializer.Deserialize<CrossReferenceTargetSelector>(json, new JsonSerializerOptions(JsonSerializerDefaults.Web)));
+        var exception = Assert.Throws<JsonException>(() =>
+            JsonSerializer.Deserialize<CrossReferenceTargetSelector>(
+                json,
+                new JsonSerializerOptions(JsonSerializerDefaults.Web)
+            )
+        );
 
         Assert.Contains(key, exception.Message);
     }
@@ -150,7 +210,9 @@ public class CrossReferenceReadToolsTests
     public void HmiSelector_ParsesWithoutPath()
     {
         var target = JsonSerializer.Deserialize<CrossReferenceTargetSelector>(
-            """{"hmi":{"hmiName":"HMI_RT_1","tagName":"Tag1"}}""", new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
+            """{"hmi":{"hmiName":"HMI_RT_1","tagName":"Tag1"}}""",
+            new JsonSerializerOptions(JsonSerializerDefaults.Web)
+        )!;
 
         var info = target.ToInfo();
         Assert.Equal("HMI_RT_1", info.Hmi!.HmiName);
@@ -168,8 +230,20 @@ public class CrossReferenceReadToolsTests
         var target = Plc();
         if (tablePath)
         {
-            target.Path.Add(new ProjectTreeSelectorSegment { NodeType = ProjectTreeNodeTypes.TagTableFolder, Name = "PLC tags" });
-            target.Path.Add(new ProjectTreeSelectorSegment { NodeType = ProjectTreeNodeTypes.TagTable, Name = "Default" });
+            target.Path.Add(
+                new ProjectTreeSelectorSegment
+                {
+                    NodeType = ProjectTreeNodeTypes.TagTableFolder,
+                    Name = "PLC tags",
+                }
+            );
+            target.Path.Add(
+                new ProjectTreeSelectorSegment
+                {
+                    NodeType = ProjectTreeNodeTypes.TagTable,
+                    Name = "Default",
+                }
+            );
         }
         target.Member = new CrossReferenceMemberSelector { Kind = kind, Name = "Tag1" };
 
@@ -184,7 +258,11 @@ public class CrossReferenceReadToolsTests
     {
         using var client = FakeWorkerClients.Create(McpAccessMode.ReadOnly);
 
-        var result = await CrossReferenceReadTools.ReadCrossReferences(client, Plc(), filter: "Everything");
+        var result = await CrossReferenceReadTools.ReadCrossReferences(
+            client,
+            Plc(),
+            filter: "Everything"
+        );
 
         Assert.True(result.IsError);
         Assert.Equal("validation_error", Category(result));
@@ -197,7 +275,11 @@ public class CrossReferenceReadToolsTests
     {
         using var client = FakeWorkerClients.Create(McpAccessMode.ReadOnly);
 
-        var result = await CrossReferenceReadTools.ReadCrossReferences(client, Plc(), maxResults: maxResults);
+        var result = await CrossReferenceReadTools.ReadCrossReferences(
+            client,
+            Plc(),
+            maxResults: maxResults
+        );
 
         Assert.True(result.IsError);
         Assert.Equal("validation_error", Category(result));
@@ -215,7 +297,10 @@ public class CrossReferenceReadToolsTests
         Assert.False(root.GetProperty("success").GetBoolean());
         var outcome = root.GetProperty("result");
         Assert.Equal("failed", outcome.GetProperty("status").GetString());
-        Assert.Equal("target_kind_unsupported", outcome.GetProperty("failure").GetProperty("category").GetString());
+        Assert.Equal(
+            "target_kind_unsupported",
+            outcome.GetProperty("failure").GetProperty("category").GetString()
+        );
         Assert.Equal(JsonValueKind.Null, outcome.GetProperty("value").ValueKind);
     }
 
@@ -225,13 +310,19 @@ public class CrossReferenceReadToolsTests
         using var client = await CreateBoundClientAsync();
 
         var result = await CrossReferenceReadTools.ReadCrossReferences(
-            client, Plc(), filter: "UnusedObjects");
+            client,
+            Plc(),
+            filter: "UnusedObjects"
+        );
 
         var root = CanonicalToolDocument.Read(result);
-        Assert.False(root.GetProperty("result").GetProperty("value").GetProperty("isComplete").GetBoolean());
+        Assert.False(
+            root.GetProperty("result").GetProperty("value").GetProperty("isComplete").GetBoolean()
+        );
         Assert.Contains(
             "An incomplete UnusedObjects result is not proof that objects can be deleted.",
-            root.GetProperty("warnings").EnumerateArray().Select(w => w.GetString()));
+            root.GetProperty("warnings").EnumerateArray().Select(w => w.GetString())
+        );
     }
 
     [Fact]

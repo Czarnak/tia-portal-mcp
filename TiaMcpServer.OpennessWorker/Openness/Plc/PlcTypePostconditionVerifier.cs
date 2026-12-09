@@ -32,10 +32,13 @@ internal static class PlcTypePostconditionVerifier
         ProjectBase project,
         PlcTypeAddress address,
         string format,
-        bool projectNodeRemoved)
+        bool projectNodeRemoved
+    )
     {
-        if (project is null) throw new ArgumentNullException(nameof(project));
-        if (address is null) throw new ArgumentNullException(nameof(address));
+        if (project is null)
+            throw new ArgumentNullException(nameof(project));
+        if (address is null)
+            throw new ArgumentNullException(nameof(address));
 
         var warnings = new List<string>();
         if (!projectNodeRemoved)
@@ -46,14 +49,17 @@ internal static class PlcTypePostconditionVerifier
         try
         {
             var report = CompileChecker.Compile(project, address.PlcName, blockPath: null);
-            if (report.TotalErrorCount != 0
-                || string.Equals(report.OverallState, "Error", StringComparison.OrdinalIgnoreCase))
+            if (
+                report.TotalErrorCount != 0
+                || string.Equals(report.OverallState, "Error", StringComparison.OrdinalIgnoreCase)
+            )
             {
                 return new BlockPostconditionEvidence(
                     compileSucceeded: false,
                     reExportSucceeded: false,
                     diagnosticMessage: "Compilation reported errors after the PLC data type update.",
-                    warnings: warnings);
+                    warnings: warnings
+                );
             }
         }
         catch (Exception exception)
@@ -61,8 +67,10 @@ internal static class PlcTypePostconditionVerifier
             return new BlockPostconditionEvidence(
                 compileSucceeded: false,
                 reExportSucceeded: false,
-                diagnosticMessage: "Compilation could not complete after the PLC data type update: " + exception.Message,
-                warnings: warnings);
+                diagnosticMessage: "Compilation could not complete after the PLC data type update: "
+                    + exception.Message,
+                warnings: warnings
+            );
         }
 
         try
@@ -76,15 +84,18 @@ internal static class PlcTypePostconditionVerifier
                 diagnosticMessage: reExportSucceeded
                     ? "Verified."
                     : "Re-export produced an empty document after the PLC data type update.",
-                warnings: warnings);
+                warnings: warnings
+            );
         }
         catch (Exception exception)
         {
             return new BlockPostconditionEvidence(
                 compileSucceeded: true,
                 reExportSucceeded: false,
-                diagnosticMessage: "Re-export could not complete after the PLC data type update: " + exception.Message,
-                warnings: warnings);
+                diagnosticMessage: "Re-export could not complete after the PLC data type update: "
+                    + exception.Message,
+                warnings: warnings
+            );
         }
     }
 
@@ -101,7 +112,8 @@ internal static class PlcTypePostconditionVerifier
     /// </summary>
     public static void Verify(BlockPostconditionEvidence evidence)
     {
-        if (evidence is null) throw new ArgumentNullException(nameof(evidence));
+        if (evidence is null)
+            throw new ArgumentNullException(nameof(evidence));
 
         if (evidence.CompileSucceeded && evidence.ReExportSucceeded)
         {
@@ -118,6 +130,7 @@ internal static class PlcTypePostconditionVerifier
         throw new WorkerOperationException(
             WorkerFailureCategories.PostconditionFailed,
             "PLC data type update postcondition failed: " + PublicFailureDetail,
-            failureWarnings);
+            failureWarnings
+        );
     }
 }

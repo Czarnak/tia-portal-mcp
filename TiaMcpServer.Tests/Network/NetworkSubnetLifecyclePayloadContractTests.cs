@@ -22,15 +22,24 @@ public class NetworkSubnetLifecyclePayloadContractTests
     {
         var item = Project(operation, """{"subnetId":"subnet-1","name":"Ethernet"}""");
         Assert.Equal(OperationBatchStatus.Succeeded, item.Status);
-        Assert.Equal(new[] { "name", "subnetId" }, item.Result!.Value.EnumerateObject().Select(p => p.Name).OrderBy(n => n));
+        Assert.Equal(
+            new[] { "name", "subnetId" },
+            item.Result!.Value.EnumerateObject().Select(p => p.Name).OrderBy(n => n)
+        );
     }
 
     private const string LeakToken = "payload-leak-canary";
 
-    private static StructuredOperationItem Project(string operation, string payload)
-        => NetworkPayloadContract.Project(
-            new NetworkOperationRequest { OperationId = "op-1", Operation = operation, Target = new() { SubnetId = "subnet-1" } },
-            WorkerCallResult.Ok(payload));
+    private static StructuredOperationItem Project(string operation, string payload) =>
+        NetworkPayloadContract.Project(
+            new NetworkOperationRequest
+            {
+                OperationId = "op-1",
+                Operation = operation,
+                Target = new() { SubnetId = "subnet-1" },
+            },
+            WorkerCallResult.Ok(payload)
+        );
 
     /// <summary>
     /// Valid minimal payload for subnet lifecycle operations should decode into a succeeded item.

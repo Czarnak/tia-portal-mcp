@@ -11,7 +11,8 @@ namespace TiaMcpServer.OpennessWorker.Openness.Block;
 /// </summary>
 internal static class BlockBundleFormat
 {
-    public static bool ContainsDelimiterLine(string content) => BlockBundleText.ContainsDelimiterLine(content);
+    public static bool ContainsDelimiterLine(string content) =>
+        BlockBundleText.ContainsDelimiterLine(content);
 
     /// <inheritdoc cref="BlockBundleText.Compose"/>
     public static string Compose(IReadOnlyList<BlockImportDocument> documents)
@@ -26,6 +27,7 @@ internal static class BlockBundleFormat
         }
     }
 
-    internal static WorkerOperationException ToValidationFailure(BlockBundleFormatException exception)
-        => new(WorkerFailureCategories.ValidationError, exception.Message);
+    internal static WorkerOperationException ToValidationFailure(
+        BlockBundleFormatException exception
+    ) => new(WorkerFailureCategories.ValidationError, exception.Message);
 }

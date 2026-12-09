@@ -27,10 +27,13 @@ internal static class PlcTypeImporter
         string typePath,
         string sourceContent,
         string format,
-        string? expectedContentHash = null)
+        string? expectedContentHash = null
+    )
     {
-        if (project is null) throw new ArgumentNullException(nameof(project));
-        if (sourceContent is null) throw new ArgumentNullException(nameof(sourceContent));
+        if (project is null)
+            throw new ArgumentNullException(nameof(project));
+        if (sourceContent is null)
+            throw new ArgumentNullException(nameof(sourceContent));
 
         // 1. Parse the path and resolve the target.
         var address = PlcTypeAddress.Parse(typePath);
@@ -42,19 +45,28 @@ internal static class PlcTypeImporter
             throw new WorkerOperationException(
                 WorkerFailureCategories.TargetNotFound,
                 $"No PLC data type exists at '{address.ToDisplayPath()}'. update_type_content only "
-                + "updates a type that is already in the project; it never creates one.");
+                    + "updates a type that is already in the project; it never creates one."
+            );
         }
 
         var targetName = target.Type.Name;
         CaptureExecutionTarget(target, targetName);
 
         // 3. Refuse if the submitted document declares a different object.
-        if (!PlcTypeSourcePreflight.TryReadDeclaredName(
-                sourceContent, format, SourceObjectKind.Type, out var declaredName, out var preflightError))
+        if (
+            !PlcTypeSourcePreflight.TryReadDeclaredName(
+                sourceContent,
+                format,
+                SourceObjectKind.Type,
+                out var declaredName,
+                out var preflightError
+            )
+        )
         {
             throw new WorkerOperationException(
                 WorkerFailureCategories.ValidationError,
-                preflightError ?? "The submitted document declares no object name.");
+                preflightError ?? "The submitted document declares no object name."
+            );
         }
 
         if (!string.Equals(declaredName, targetName, StringComparison.Ordinal))
@@ -62,9 +74,10 @@ internal static class PlcTypeImporter
             throw new WorkerOperationException(
                 WorkerFailureCategories.ValidationError,
                 $"The submitted document declares '{declaredName}' but '{address.ToDisplayPath()}' "
-                + $"resolves to the PLC data type '{targetName}'. update_type_content never renames "
-                + $"and never creates: submit a document declaring '{targetName}', or address the "
-                + "type the document actually declares.");
+                    + $"resolves to the PLC data type '{targetName}'. update_type_content never renames "
+                    + $"and never creates: submit a document declaring '{targetName}', or address the "
+                    + "type the document actually declares."
+            );
         }
 
         // 3b. The document the write was planned against must still be the current one. Checked
@@ -72,7 +85,8 @@ internal static class PlcTypeImporter
         PlcWritePreconditions.RequireContentHash(
             expectedContentHash,
             format,
-            PlcTypeExporter.Export(project, typePath, format));
+            PlcTypeExporter.Export(project, typePath, format)
+        );
 
         // 4/5. Apply the document.
         var outcome = string.Equals(format, SourceFormatNames.Xml, StringComparison.Ordinal)
@@ -80,7 +94,12 @@ internal static class PlcTypeImporter
             : ImportSource(project, address, target, targetName, sourceContent);
 
         // 6. Verify, carrying whether the temporary project node made it back out.
-        var evidence = PlcTypePostconditionVerifier.BuildEvidence(project, address, format, outcome.ProjectNodeRemoved);
+        var evidence = PlcTypePostconditionVerifier.BuildEvidence(
+            project,
+            address,
+            format,
+            outcome.ProjectNodeRemoved
+        );
         PlcTypePostconditionVerifier.Verify(evidence);
 
         return new PlcTypeImportResultInfo
@@ -90,7 +109,7 @@ internal static class PlcTypeImporter
             TypeName = targetName,
             Format = format,
             ProjectNodeRemoved = outcome.ProjectNodeRemoved,
-            GeneratedObjectCount = outcome.GeneratedObjectCount
+            GeneratedObjectCount = outcome.GeneratedObjectCount,
         };
     }
 
@@ -103,11 +122,14 @@ internal static class PlcTypeImporter
         PlcTypeAddress address,
         ResolvedTypeTarget expectedTarget,
         string targetName,
-        string sourceContent)
+        string sourceContent
+    )
     {
         var target = RequireCurrentTarget(project, address, expectedTarget, targetName);
         var stagingDirectory = Path.Combine(
-            Path.GetTempPath(), "tia-mcp-type-import-" + Guid.NewGuid().ToString("N"));
+            Path.GetTempPath(),
+            "tia-mcp-type-import-" + Guid.NewGuid().ToString("N")
+        );
         Directory.CreateDirectory(stagingDirectory);
 
         try
@@ -137,21 +159,26 @@ internal static class PlcTypeImporter
         PlcTypeAddress address,
         ResolvedTypeTarget expectedTarget,
         string targetName,
-        string sourceContent)
+        string sourceContent
+    )
     {
         // target.ExternalSourceGroup, not one re-derived from the type: for a type inside a
         // software unit this is the unit's own group, and registering under the top-level PLC
         // instead would generate a stray type there and leave the real one untouched.
         var target = RequireCurrentTarget(project, address, expectedTarget, targetName);
         var scope = ExternalSourceScope.Create(
-            target.ExternalSourceGroup, targetName + ".udt", sourceContent);
+            target.ExternalSourceGroup,
+            targetName + ".udt",
+            sourceContent
+        );
 
         IList<IEngineeringObject> generated;
 
         try
         {
-            target = scope.RecheckAfterRegistration(
-                () => RequireCurrentTarget(project, address, expectedTarget, targetName));
+            target = scope.RecheckAfterRegistration(() =>
+                RequireCurrentTarget(project, address, expectedTarget, targetName)
+            );
             PlcWriteExecutionScope.MarkPossible();
             generated = target.UserGroup is not null
                 ? scope.Source.GenerateBlocksFromSource(target.UserGroup, GenerateBlockOption.None)
@@ -173,22 +200,29 @@ internal static class PlcTypeImporter
         ProjectBase project,
         PlcTypeAddress address,
         ResolvedTypeTarget expectedTarget,
-        string targetName)
+        string targetName
+    )
     {
         var current = PlcTypeTargetResolver.ResolveForImport(project, address);
         if (current.Type is null)
         {
-            throw new WorkerOperationException(WorkerFailureCategories.TargetNotFound,
-                $"No PLC data type exists at '{address.ToDisplayPath()}'. update_type_content never creates one.");
+            throw new WorkerOperationException(
+                WorkerFailureCategories.TargetNotFound,
+                $"No PLC data type exists at '{address.ToDisplayPath()}'. update_type_content never creates one."
+            );
         }
 
-        if (!object.Equals(current.Type, expectedTarget.Type)
+        if (
+            !object.Equals(current.Type, expectedTarget.Type)
             || !object.Equals(current.Group, expectedTarget.Group)
             || !object.Equals(current.ExternalSourceGroup, expectedTarget.ExternalSourceGroup)
-            || !string.Equals(current.Type.Name, targetName, StringComparison.Ordinal))
+            || !string.Equals(current.Type.Name, targetName, StringComparison.Ordinal)
+        )
         {
-            throw new WorkerOperationException(WorkerFailureCategories.StateChanged,
-                "The PLC data type target or owner changed after its content was checked. Read the current content before retrying.");
+            throw new WorkerOperationException(
+                WorkerFailureCategories.StateChanged,
+                "The PLC data type target or owner changed after its content was checked. Read the current content before retrying."
+            );
         }
 
         CaptureExecutionTarget(current, targetName);
@@ -197,15 +231,20 @@ internal static class PlcTypeImporter
 
     private static void CaptureExecutionTarget(ResolvedTypeTarget target, string targetName)
     {
-        if (!PlcWriteExecutionScope.IsEnabled) return;
-        PlcWriteExecutionScope.SetTarget(new PlcWriteExecutionTargetInfo
-        {
-            Kind = "Type",
-            DeviceName = target.DeviceName ?? string.Empty,
-            PlcName = target.PlcName ?? string.Empty,
-            Name = targetName,
-            TypePath = target.CanonicalGroupPath is null ? null : target.CanonicalGroupPath + "/" + targetName
-        });
+        if (!PlcWriteExecutionScope.IsEnabled)
+            return;
+        PlcWriteExecutionScope.SetTarget(
+            new PlcWriteExecutionTargetInfo
+            {
+                Kind = "Type",
+                DeviceName = target.DeviceName ?? string.Empty,
+                PlcName = target.PlcName ?? string.Empty,
+                Name = targetName,
+                TypePath = target.CanonicalGroupPath is null
+                    ? null
+                    : target.CanonicalGroupPath + "/" + targetName,
+            }
+        );
     }
 
     private static void TryDeleteDirectory(string directory)

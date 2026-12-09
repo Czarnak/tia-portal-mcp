@@ -5,13 +5,21 @@ namespace TiaMcpServer.Tests.Cli;
 
 public class PayloadBudgetParserTests
 {
-    private static PayloadBudgetParseResult Parse(string[] args, string? item = null, string? document = null)
-        => PayloadBudgetParser.Parse(args, name => name switch
-        {
-            "TIA_MCP_MAX_ITEM_CHARS" => item,
-            "TIA_MCP_MAX_DOCUMENT_CHARS" => document,
-            _ => null
-        });
+    private static PayloadBudgetParseResult Parse(
+        string[] args,
+        string? item = null,
+        string? document = null
+    ) =>
+        PayloadBudgetParser.Parse(
+            args,
+            name =>
+                name switch
+                {
+                    "TIA_MCP_MAX_ITEM_CHARS" => item,
+                    "TIA_MCP_MAX_DOCUMENT_CHARS" => document,
+                    _ => null,
+                }
+        );
 
     [Fact]
     public void DefaultsWhenNothingIsConfigured()

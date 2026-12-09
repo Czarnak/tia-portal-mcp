@@ -25,36 +25,52 @@ public class NetworkSubnetLifecycleSafetyTests
         string name,
         string networkType,
         int? highestAddress = null,
-        string? transmissionSpeed = null) => new()
-    {
-        OperationId = operationId,
-        Operation = "create_subnet",
-        Subnet = new NetworkSubnetDefinition
+        string? transmissionSpeed = null
+    ) =>
+        new()
         {
-            Name = name,
-            NetworkType = networkType,
-            HighestAddress = highestAddress,
-            TransmissionSpeed = transmissionSpeed,
-        },
-    };
+            OperationId = operationId,
+            Operation = "create_subnet",
+            Subnet = new NetworkSubnetDefinition
+            {
+                Name = name,
+                NetworkType = networkType,
+                HighestAddress = highestAddress,
+                TransmissionSpeed = transmissionSpeed,
+            },
+        };
 
     private static NetworkOperationRequest UpdateSubnetRequest(
         string operationId,
         string subnetId,
-        NetworkSubnetChanges changes) => new()
-    {
-        OperationId = operationId,
-        Operation = "update_subnet",
-        Target = new NetworkObjectTarget { Kind = NetworkObjectKinds.Subnet, SubnetId = subnetId },
-        SubnetChanges = changes,
-    };
+        NetworkSubnetChanges changes
+    ) =>
+        new()
+        {
+            OperationId = operationId,
+            Operation = "update_subnet",
+            Target = new NetworkObjectTarget
+            {
+                Kind = NetworkObjectKinds.Subnet,
+                SubnetId = subnetId,
+            },
+            SubnetChanges = changes,
+        };
 
-    private static NetworkOperationRequest DeleteSubnetRequest(string operationId, string subnetId) => new()
-    {
-        OperationId = operationId,
-        Operation = "delete_subnet",
-        Target = new NetworkObjectTarget { Kind = NetworkObjectKinds.Subnet, SubnetId = subnetId },
-    };
+    private static NetworkOperationRequest DeleteSubnetRequest(
+        string operationId,
+        string subnetId
+    ) =>
+        new()
+        {
+            OperationId = operationId,
+            Operation = "delete_subnet",
+            Target = new NetworkObjectTarget
+            {
+                Kind = NetworkObjectKinds.Subnet,
+                SubnetId = subnetId,
+            },
+        };
 
     // ---- Fixture builders ---------------------------------------------------------------------
 
@@ -63,19 +79,19 @@ public class NetworkSubnetLifecycleSafetyTests
         string subnetId,
         string? networkType = "Ethernet",
         List<string>? connectedNodeNames = null,
-        List<IoSystemInfo>? ioSystems = null) => new()
-    {
-        Name = name,
-        SubnetId = subnetId,
-        NetworkType = networkType,
-        ConnectedNodeNames = connectedNodeNames ?? new List<string>(),
-        IoSystems = ioSystems ?? new List<IoSystemInfo>(),
-    };
+        List<IoSystemInfo>? ioSystems = null
+    ) =>
+        new()
+        {
+            Name = name,
+            SubnetId = subnetId,
+            NetworkType = networkType,
+            ConnectedNodeNames = connectedNodeNames ?? new List<string>(),
+            IoSystems = ioSystems ?? new List<IoSystemInfo>(),
+        };
 
-    private static HardwareConfigInfo State(params SubnetInfo[] subnets) => new()
-    {
-        Subnets = subnets.ToList(),
-    };
+    private static HardwareConfigInfo State(params SubnetInfo[] subnets) =>
+        new() { Subnets = subnets.ToList() };
 
     // ---- create_subnet: request-derived evidence, no state consulted --------------------------
 
@@ -118,7 +134,11 @@ public class NetworkSubnetLifecycleSafetyTests
     public void Resolve_UpdateSubnet_ExactOrdinalMatch_ResolvesCurrentNameAndId()
     {
         var state = State(Subnet("LINE_1", "S-1"), Subnet("LINE_2", "S-2"));
-        var operation = UpdateSubnetRequest("op1", "S-1", new NetworkSubnetChanges { Name = "LINE_1_RENAMED" });
+        var operation = UpdateSubnetRequest(
+            "op1",
+            "S-1",
+            new NetworkSubnetChanges { Name = "LINE_1_RENAMED" }
+        );
 
         var resolution = NetworkIdentityResolver.Resolve(operation, state);
 
@@ -133,7 +153,11 @@ public class NetworkSubnetLifecycleSafetyTests
     public void Resolve_UpdateSubnet_DifferentCasedId_DoesNotMatch()
     {
         var state = State(Subnet("LINE_1", "S-1"));
-        var operation = UpdateSubnetRequest("op1", "s-1", new NetworkSubnetChanges { Name = "LINE_1_RENAMED" });
+        var operation = UpdateSubnetRequest(
+            "op1",
+            "s-1",
+            new NetworkSubnetChanges { Name = "LINE_1_RENAMED" }
+        );
 
         var resolution = NetworkIdentityResolver.Resolve(operation, state);
 
@@ -145,7 +169,11 @@ public class NetworkSubnetLifecycleSafetyTests
     public void Resolve_UpdateSubnet_ZeroMatches_FailsTargetNotFound()
     {
         var state = State(Subnet("LINE_1", "S-1"));
-        var operation = UpdateSubnetRequest("op1", "S-404", new NetworkSubnetChanges { Name = "X" });
+        var operation = UpdateSubnetRequest(
+            "op1",
+            "S-404",
+            new NetworkSubnetChanges { Name = "X" }
+        );
 
         var resolution = NetworkIdentityResolver.Resolve(operation, state);
 
@@ -157,7 +185,11 @@ public class NetworkSubnetLifecycleSafetyTests
     public void Resolve_UpdateSubnet_DuplicateIds_FailsTargetAmbiguous()
     {
         var state = State(Subnet("LINE_1", "S-DUP"), Subnet("LINE_2", "S-DUP"));
-        var operation = UpdateSubnetRequest("op1", "S-DUP", new NetworkSubnetChanges { Name = "X" });
+        var operation = UpdateSubnetRequest(
+            "op1",
+            "S-DUP",
+            new NetworkSubnetChanges { Name = "X" }
+        );
 
         var resolution = NetworkIdentityResolver.Resolve(operation, state);
 
@@ -193,7 +225,11 @@ public class NetworkSubnetLifecycleSafetyTests
     public void Resolve_UpdateSubnet_EthernetRename_Succeeds()
     {
         var state = State(Subnet("LINE_1", "S-1", networkType: SubnetLifecycleContract.Ethernet));
-        var operation = UpdateSubnetRequest("op1", "S-1", new NetworkSubnetChanges { Name = "LINE_1_RENAMED" });
+        var operation = UpdateSubnetRequest(
+            "op1",
+            "S-1",
+            new NetworkSubnetChanges { Name = "LINE_1_RENAMED" }
+        );
 
         var resolution = NetworkIdentityResolver.Resolve(operation, state);
 
@@ -207,9 +243,13 @@ public class NetworkSubnetLifecycleSafetyTests
     public void UpdateSubnet_ProfibusAttributesOnEthernet_AreResolvedNotRefused(bool address)
     {
         var state = State(Subnet("LINE_1", "S-1", networkType: SubnetLifecycleContract.Ethernet));
-        var operation = UpdateSubnetRequest("op1", "S-1", address
-            ? new NetworkSubnetChanges { HighestAddress = 10 }
-            : new NetworkSubnetChanges { TransmissionSpeed = "Baud500000" });
+        var operation = UpdateSubnetRequest(
+            "op1",
+            "S-1",
+            address
+                ? new NetworkSubnetChanges { HighestAddress = 10 }
+                : new NetworkSubnetChanges { TransmissionSpeed = "Baud500000" }
+        );
         var resolution = NetworkIdentityResolver.Resolve(operation, state);
         Assert.True(resolution.Success, resolution.Error);
         Assert.Equal("S-1", resolution.Evidence!.SubnetId);
@@ -222,7 +262,13 @@ public class NetworkSubnetLifecycleSafetyTests
         var operation = UpdateSubnetRequest(
             "op1",
             "S-1",
-            new NetworkSubnetChanges { Name = "BUS_1_RENAMED", HighestAddress = 16, TransmissionSpeed = "Baud500000" });
+            new NetworkSubnetChanges
+            {
+                Name = "BUS_1_RENAMED",
+                HighestAddress = 16,
+                TransmissionSpeed = "Baud500000",
+            }
+        );
 
         var resolution = NetworkIdentityResolver.Resolve(operation, state);
 
@@ -234,14 +280,24 @@ public class NetworkSubnetLifecycleSafetyTests
     [Fact]
     public void Resolve_UpdateSubnet_ConnectedNodeNamesAndIoSystems_DoNotChangeResolution()
     {
-        var connected = State(Subnet(
-            "LINE_1",
-            "S-1",
-            networkType: SubnetLifecycleContract.Ethernet,
-            connectedNodeNames: new List<string> { "PLC_1.X1", "PLC_2.X1" },
-            ioSystems: new List<IoSystemInfo> { new() { Name = "IOSYS_1", Number = 100 } }));
+        var connected = State(
+            Subnet(
+                "LINE_1",
+                "S-1",
+                networkType: SubnetLifecycleContract.Ethernet,
+                connectedNodeNames: new List<string> { "PLC_1.X1", "PLC_2.X1" },
+                ioSystems: new List<IoSystemInfo>
+                {
+                    new() { Name = "IOSYS_1", Number = 100 },
+                }
+            )
+        );
         var bare = State(Subnet("LINE_1", "S-1", networkType: SubnetLifecycleContract.Ethernet));
-        var operation = UpdateSubnetRequest("op1", "S-1", new NetworkSubnetChanges { Name = "LINE_1_RENAMED" });
+        var operation = UpdateSubnetRequest(
+            "op1",
+            "S-1",
+            new NetworkSubnetChanges { Name = "LINE_1_RENAMED" }
+        );
 
         var connectedResolution = NetworkIdentityResolver.Resolve(operation, connected);
         var bareResolution = NetworkIdentityResolver.Resolve(operation, bare);
@@ -321,12 +377,18 @@ public class NetworkSubnetLifecycleSafetyTests
     {
         // Connected node names and a non-empty IO-system collection must never block deletion
         // resolution: there is no dependency inventory in this resolver.
-        var state = State(Subnet(
-            "LINE_1",
-            "S-1",
-            networkType: SubnetLifecycleContract.Ethernet,
-            connectedNodeNames: new List<string> { "PLC_1.X1" },
-            ioSystems: new List<IoSystemInfo> { new() { Name = "IOSYS_1", Number = 100 } }));
+        var state = State(
+            Subnet(
+                "LINE_1",
+                "S-1",
+                networkType: SubnetLifecycleContract.Ethernet,
+                connectedNodeNames: new List<string> { "PLC_1.X1" },
+                ioSystems: new List<IoSystemInfo>
+                {
+                    new() { Name = "IOSYS_1", Number = 100 },
+                }
+            )
+        );
         var operation = DeleteSubnetRequest("op1", "S-1");
 
         var resolution = NetworkIdentityResolver.Resolve(operation, state);

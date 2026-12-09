@@ -19,7 +19,8 @@ public sealed record FakeWriteItem(
     string? DependsOn = null,
     IReadOnlyList<string>? Guards = null,
     IReadOnlyList<string>? LateGuards = null,
-    string? FailWith = null) : IOperationBatchItem
+    string? FailWith = null
+) : IOperationBatchItem
 {
     public string Target => $"target-{OperationId}";
 }
@@ -38,26 +39,36 @@ public sealed record FakeWriteResponse(
     IReadOnlyList<WriteGuardReport> Guards,
     IReadOnlyList<WriteEffect<FakeEffect>> Effects,
     StructuredOperationBatch? Batch,
-    FakeVerification? Verification);
+    FakeVerification? Verification
+);
 
 /// <summary>A scriptable write domain that records every call it receives, in order.</summary>
-public sealed class FakeWriteDomain : IWriteDomain<FakeWriteItem, FakeEffect, FakeVerification, FakeWriteResponse>
+public sealed class FakeWriteDomain
+    : IWriteDomain<FakeWriteItem, FakeEffect, FakeVerification, FakeWriteResponse>
 {
     public const string AcknowledgeGuard = "test_acknowledge";
     public const string BlockGuard = "test_block";
     public const string InfoGuard = "test_info";
     public const string Precondition = "contentHash";
 
-    public static readonly WriteGuardCatalog Catalog = new(new[]
-    {
-        new WriteGuardDefinition(AcknowledgeGuard, WriteGuardSeverities.Acknowledge, "Needs acknowledgement."),
-        new WriteGuardDefinition(BlockGuard, WriteGuardSeverities.Block, "Never allowed."),
-        new WriteGuardDefinition(InfoGuard, WriteGuardSeverities.Info, "Informational.")
-    });
+    public static readonly WriteGuardCatalog Catalog = new(
+        new[]
+        {
+            new WriteGuardDefinition(
+                AcknowledgeGuard,
+                WriteGuardSeverities.Acknowledge,
+                "Needs acknowledgement."
+            ),
+            new WriteGuardDefinition(BlockGuard, WriteGuardSeverities.Block, "Never allowed."),
+            new WriteGuardDefinition(InfoGuard, WriteGuardSeverities.Info, "Informational."),
+        }
+    );
 
     private readonly FakeWriteBindingGate _gate;
     private readonly HashSet<string> _replanned = new(StringComparer.Ordinal);
-    private readonly Dictionary<string, JsonElement> _resolvedAttempts = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, JsonElement> _resolvedAttempts = new(
+        StringComparer.Ordinal
+    );
 
     public FakeWriteDomain(FakeWriteBindingGate gate)
     {
@@ -76,17 +87,28 @@ public sealed class FakeWriteDomain : IWriteDomain<FakeWriteItem, FakeEffect, Fa
 
     public Func<IReadOnlyList<FakeWriteItem>, bool>? ConfirmsCallOverride { get; set; }
 
-    public Func<IReadOnlyList<FakeWriteItem>, IEnumerable<string>>? CapabilityOperationsOverride { get; set; }
+    public Func<
+        IReadOnlyList<FakeWriteItem>,
+        IEnumerable<string>
+    >? CapabilityOperationsOverride { get; set; }
 
-    public bool ConfirmsCall(IReadOnlyList<FakeWriteItem> items)
-        => ConfirmsCallOverride?.Invoke(items) ?? ConfirmsEveryCall;
+    public bool ConfirmsCall(IReadOnlyList<FakeWriteItem> items) =>
+        ConfirmsCallOverride?.Invoke(items) ?? ConfirmsEveryCall;
 
-    public IEnumerable<string> CapabilityOperations(IReadOnlyList<FakeWriteItem> items)
-        => CapabilityOperationsOverride?.Invoke(items) ?? new[] { ToolName };
+    public IEnumerable<string> CapabilityOperations(IReadOnlyList<FakeWriteItem> items) =>
+        CapabilityOperationsOverride?.Invoke(items) ?? new[] { ToolName };
 
-    public string DescribeForConfirmation(IReadOnlyList<FakeWriteItem> items, IReadOnlyList<ItemPlan<FakeEffect>> plans)
-        => $"Confirm '{ToolName}': " + string.Join(", ", plans.Where(plan => plan.Effect is not null)
-            .Select(plan => $"{plan.Effect!.Change} {plan.Effect.Target}"));
+    public string DescribeForConfirmation(
+        IReadOnlyList<FakeWriteItem> items,
+        IReadOnlyList<ItemPlan<FakeEffect>> plans
+    ) =>
+        $"Confirm '{ToolName}': "
+        + string.Join(
+            ", ",
+            plans
+                .Where(plan => plan.Effect is not null)
+                .Select(plan => $"{plan.Effect!.Change} {plan.Effect.Target}")
+        );
 
     public List<string> Calls { get; } = new();
 
@@ -94,7 +116,11 @@ public sealed class FakeWriteDomain : IWriteDomain<FakeWriteItem, FakeEffect, Fa
 
     public Func<ProjectBindingSnapshot, WriteToolError?>? ValidateBoundOverride { get; set; }
 
-    public Func<ProjectBindingSnapshot, CancellationToken, Task<DirectApplyPreparation>>? DirectPreparationOverride { get; set; }
+    public Func<
+        ProjectBindingSnapshot,
+        CancellationToken,
+        Task<DirectApplyPreparation>
+    >? DirectPreparationOverride { get; set; }
 
     public WriteToolError? PlanFailure { get; set; }
 
@@ -119,11 +145,11 @@ public sealed class FakeWriteDomain : IWriteDomain<FakeWriteItem, FakeEffect, Fa
 
     public Func<FakeWriteItem, WorkerCallResult, bool?>? MutationEvidenceOverride { get; set; }
 
-    public bool? MayHaveMutated(FakeWriteItem item, WorkerCallResult result)
-        => MutationEvidenceOverride?.Invoke(item, result);
+    public bool? MayHaveMutated(FakeWriteItem item, WorkerCallResult result) =>
+        MutationEvidenceOverride?.Invoke(item, result);
 
-    public JsonElement? ResolvedOperationForAudit(FakeWriteItem item)
-        => _resolvedAttempts.TryGetValue(item.OperationId, out var resolved) ? resolved : null;
+    public JsonElement? ResolvedOperationForAudit(FakeWriteItem item) =>
+        _resolvedAttempts.TryGetValue(item.OperationId, out var resolved) ? resolved : null;
 
     /// <summary>The mutation of this operation throws after it was dispatched.</summary>
     public string? ThrowOnMutate { get; set; }
@@ -145,28 +171,41 @@ public sealed class FakeWriteDomain : IWriteDomain<FakeWriteItem, FakeEffect, Fa
         return Validation;
     }
 
-    public WriteToolError? ValidateBound(IReadOnlyList<FakeWriteItem> items, ProjectBindingSnapshot binding)
-        => ValidateBoundOverride?.Invoke(binding);
+    public WriteToolError? ValidateBound(
+        IReadOnlyList<FakeWriteItem> items,
+        ProjectBindingSnapshot binding
+    ) => ValidateBoundOverride?.Invoke(binding);
 
     public Task<DirectApplyPreparation> PrepareDirectApplyAsync(
-        IReadOnlyList<FakeWriteItem> items, ProjectBindingSnapshot binding, CancellationToken cancellationToken)
-        => DirectPreparationOverride?.Invoke(binding, cancellationToken)
-            ?? Task.FromResult(DirectApplyPreparation.Ready);
+        IReadOnlyList<FakeWriteItem> items,
+        ProjectBindingSnapshot binding,
+        CancellationToken cancellationToken
+    ) =>
+        DirectPreparationOverride?.Invoke(binding, cancellationToken)
+        ?? Task.FromResult(DirectApplyPreparation.Ready);
 
     public Task<WritePlan<FakeEffect>> PlanAsync(IReadOnlyList<FakeWriteItem> items)
     {
         RecordCall("plan");
         if (PlanFailure is not null)
         {
-            return Task.FromResult(WritePlan<FakeEffect>.Fail(PlanFailure.Category, PlanFailure.Message));
+            return Task.FromResult(
+                WritePlan<FakeEffect>.Fail(PlanFailure.Category, PlanFailure.Message)
+            );
         }
 
         var plans = items
-            .Select(item => item.DependsOn is null
-                ? ItemPlan<FakeEffect>.Resolved(EffectFor(item), PreconditionsFor(item))
+            .Select(item =>
+                item.DependsOn is null
+                    ? ItemPlan<FakeEffect>.Resolved(EffectFor(item), PreconditionsFor(item))
                 : PlansDependentEffects
-                    ? new ItemPlan<FakeEffect>(EffectFor(item), item.DependsOn, PreconditionsFor(item))
-                    : ItemPlan<FakeEffect>.DependsOnItem(item.DependsOn, PreconditionsFor(item)))
+                    ? new ItemPlan<FakeEffect>(
+                        EffectFor(item),
+                        item.DependsOn,
+                        PreconditionsFor(item)
+                    )
+                : ItemPlan<FakeEffect>.DependsOnItem(item.DependsOn, PreconditionsFor(item))
+            )
             .ToList();
         if (ReturnNullPlan)
         {
@@ -178,7 +217,8 @@ public sealed class FakeWriteDomain : IWriteDomain<FakeWriteItem, FakeEffect, Fa
 
     public IReadOnlyList<FiredGuard> EvaluateGuards(
         IReadOnlyList<FakeWriteItem> items,
-        IReadOnlyList<ItemPlan<FakeEffect>> plans)
+        IReadOnlyList<ItemPlan<FakeEffect>> plans
+    )
     {
         RecordCall("guards");
         var fired = new List<FiredGuard>();
@@ -189,9 +229,20 @@ public sealed class FakeWriteDomain : IWriteDomain<FakeWriteItem, FakeEffect, Fa
                 continue;
             }
 
-            var ids = PlannedGuards ?? (_replanned.Contains(items[i].OperationId) ? items[i].LateGuards : items[i].Guards);
-            fired.AddRange((ids ?? Array.Empty<string>())
-                .Select(id => new FiredGuard(id, items[i].OperationId, $"{id} on {items[i].Target}.")));
+            var ids =
+                PlannedGuards
+                ?? (
+                    _replanned.Contains(items[i].OperationId)
+                        ? items[i].LateGuards
+                        : items[i].Guards
+                );
+            fired.AddRange(
+                (ids ?? Array.Empty<string>()).Select(id => new FiredGuard(
+                    id,
+                    items[i].OperationId,
+                    $"{id} on {items[i].Target}."
+                ))
+            );
         }
 
         return fired;
@@ -201,9 +252,13 @@ public sealed class FakeWriteDomain : IWriteDomain<FakeWriteItem, FakeEffect, Fa
     {
         RecordCall($"replan:{item.OperationId}");
         _replanned.Add(item.OperationId);
-        return Task.FromResult(ReplanFailure is null
-            ? ItemReplan<FakeEffect>.Ok(ItemPlan<FakeEffect>.Resolved(EffectFor(item), PreconditionsFor(item)))
-            : ItemReplan<FakeEffect>.Fail(ReplanFailure.Category, ReplanFailure.Message));
+        return Task.FromResult(
+            ReplanFailure is null
+                ? ItemReplan<FakeEffect>.Ok(
+                    ItemPlan<FakeEffect>.Resolved(EffectFor(item), PreconditionsFor(item))
+                )
+                : ItemReplan<FakeEffect>.Fail(ReplanFailure.Category, ReplanFailure.Message)
+        );
     }
 
     public Task<WorkerCallResult> MutateAsync(FakeWriteItem item)
@@ -226,9 +281,17 @@ public sealed class FakeWriteDomain : IWriteDomain<FakeWriteItem, FakeEffect, Fa
             throw new InvalidOperationException($"{item.OperationId} exploded.");
         }
 
-        return Task.FromResult(MutationResultOverride?.Invoke(item) ?? (item.FailWith is null
-            ? WorkerCallResult.Ok("{\"done\":true}")
-            : WorkerCallResult.Fail(item.FailWith, $"{item.OperationId} failed.") with { EngineeringError = FailureEngineeringError }));
+        return Task.FromResult(
+            MutationResultOverride?.Invoke(item)
+                ?? (
+                    item.FailWith is null
+                        ? WorkerCallResult.Ok("{\"done\":true}")
+                        : WorkerCallResult.Fail(item.FailWith, $"{item.OperationId} failed.") with
+                        {
+                            EngineeringError = FailureEngineeringError,
+                        }
+                )
+        );
     }
 
     /// <summary>Siemens evidence the worker attached to a scripted failure; the domain's own projection ignores it.</summary>
@@ -241,11 +304,25 @@ public sealed class FakeWriteDomain : IWriteDomain<FakeWriteItem, FakeEffect, Fa
         RecordCall($"project:{item.OperationId}");
         return result.Success
             ? new StructuredOperationItem(
-                item.OperationId, item.Operation, OperationBatchStatus.Succeeded,
-                JsonDocument.Parse(result.Payload).RootElement.Clone(), null, null, null, Array.Empty<string>())
+                item.OperationId,
+                item.Operation,
+                OperationBatchStatus.Succeeded,
+                JsonDocument.Parse(result.Payload).RootElement.Clone(),
+                null,
+                null,
+                null,
+                Array.Empty<string>()
+            )
             : new StructuredOperationItem(
-                item.OperationId, item.Operation, OperationBatchStatus.Failed, FailureOutcome,
-                new StructuredOperationFailure(result.FailureCategory!, result.Error!), null, null, Array.Empty<string>());
+                item.OperationId,
+                item.Operation,
+                OperationBatchStatus.Failed,
+                FailureOutcome,
+                new StructuredOperationFailure(result.FailureCategory!, result.Error!),
+                null,
+                null,
+                Array.Empty<string>()
+            );
     }
 
     public Task<FakeVerification?> VerifyAsync(StructuredOperationBatch batch)
@@ -260,8 +337,17 @@ public sealed class FakeWriteDomain : IWriteDomain<FakeWriteItem, FakeEffect, Fa
     {
         RecordCall("compose");
         return new FakeWriteResponse(
-            ToolName, ContractVersion, report.Phase, report.Success, report.Error, report.Warnings,
-            report.Guards, report.Effects, report.Batch, report.Verification);
+            ToolName,
+            ContractVersion,
+            report.Phase,
+            report.Success,
+            report.Error,
+            report.Warnings,
+            report.Guards,
+            report.Effects,
+            report.Batch,
+            report.Verification
+        );
     }
 
     public static string HashFor(FakeWriteItem item) => $"source:sha256:{item.OperationId}";
@@ -277,8 +363,9 @@ public sealed class FakeWriteDomain : IWriteDomain<FakeWriteItem, FakeEffect, Fa
 
     private FakeEffect EffectFor(FakeWriteItem item) => new(item.Target, EffectChange);
 
-    private IReadOnlyList<CheckedPrecondition> PreconditionsFor(FakeWriteItem item)
-        => PlannedPreconditions ?? new[] { new CheckedPrecondition(Precondition, HashFor(item), HashFor(item), true) };
+    private IReadOnlyList<CheckedPrecondition> PreconditionsFor(FakeWriteItem item) =>
+        PlannedPreconditions
+        ?? new[] { new CheckedPrecondition(Precondition, HashFor(item), HashFor(item), true) };
 }
 
 /// <summary>A binding gate that records gate calls and whether its lease is currently held.</summary>
@@ -288,8 +375,8 @@ public sealed class FakeWriteBindingGate : IWriteBindingGate
 
     public McpAccessMode AccessMode { get; set; }
 
-    public ProjectBindingSnapshot CurrentBinding { get; set; } = Snapshot(
-        ProjectBindingSnapshot.VerifiedState, "binding-1", 3, ProjectPath);
+    public ProjectBindingSnapshot CurrentBinding { get; set; } =
+        Snapshot(ProjectBindingSnapshot.VerifiedState, "binding-1", 3, ProjectPath);
 
     public WorkerCallResult GateResult { get; set; } = WorkerCallResult.Ok("{}");
 
@@ -306,8 +393,12 @@ public sealed class FakeWriteBindingGate : IWriteBindingGate
 
     public bool LeaseActive { get; private set; }
 
-    public static ProjectBindingSnapshot Snapshot(string state, string bindingId, long revision, string? path)
-        => new(state, bindingId, revision, path, "session-1", 1, 4242, null);
+    public static ProjectBindingSnapshot Snapshot(
+        string state,
+        string bindingId,
+        long revision,
+        string? path
+    ) => new(state, bindingId, revision, path, "session-1", 1, 4242, null);
 
     public Task<WorkerCallResult> RequireVerifiedWriteBindingAsync()
     {
@@ -320,7 +411,8 @@ public sealed class FakeWriteBindingGate : IWriteBindingGate
     public async Task<WriteLeaseResult<T>> RunUnderLeaseAsync<T>(
         ProjectBindingSnapshot binding,
         Func<Task<T>> operation,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
         where T : class
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -331,10 +423,17 @@ public sealed class FakeWriteBindingGate : IWriteBindingGate
             return WriteLeaseResult<T>.Fail(LeaseRefusal);
         }
 
-        if (binding.BindingId != CurrentBinding.BindingId || binding.Revision != CurrentBinding.Revision)
+        if (
+            binding.BindingId != CurrentBinding.BindingId
+            || binding.Revision != CurrentBinding.Revision
+        )
         {
-            return WriteLeaseResult<T>.Fail(new WriteToolError(
-                WorkerFailureCategories.BindingConflict, "Stale binding snapshot."));
+            return WriteLeaseResult<T>.Fail(
+                new WriteToolError(
+                    WorkerFailureCategories.BindingConflict,
+                    "Stale binding snapshot."
+                )
+            );
         }
 
         LeaseActive = true;

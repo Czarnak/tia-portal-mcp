@@ -12,5 +12,6 @@ public class CrossReferenceTargetInfo
 
     public string Address { get; set; } = string.Empty;
 
-    public List<CrossReferenceLocationInfo> Locations { get; set; } = new List<CrossReferenceLocationInfo>();
+    public List<CrossReferenceLocationInfo> Locations { get; set; } =
+        new List<CrossReferenceLocationInfo>();
 }

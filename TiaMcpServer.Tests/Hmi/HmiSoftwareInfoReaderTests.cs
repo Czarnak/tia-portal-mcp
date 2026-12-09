@@ -19,7 +19,10 @@ public class HmiSoftwareInfoReaderTests
     {
         // Comfort panel: Device.TypeIdentifier is null, the head item (named like the device) carries it.
         var comfort = DeviceWith("Panel_B", Unified("Panel_B_RT"));
-        comfort.DeviceItems.Items.Insert(0, new DeviceItem { Name = "Panel_B", TypeIdentifier = "OrderNumber:6AV2 123" });
+        comfort.DeviceItems.Items.Insert(
+            0,
+            new DeviceItem { Name = "Panel_B", TypeIdentifier = "OrderNumber:6AV2 123" }
+        );
         // PC station: the order number is on the software item; Device.TypeIdentifier is only System:Device.PC.
         var pc = DeviceWith("PC_A", Unified("PC_A_RT"), typeIdentifier: "System:Device.PC");
         pc.DeviceItems.Items[0].TypeIdentifier = "OrderNumber:6AV2 155";
@@ -57,12 +60,36 @@ public class HmiSoftwareInfoReaderTests
         var software = Unified("Panel_RT");
         var settings = software.RuntimeSettings;
         settings.StartScreen = "Start";
-        settings.ScreenResolution = Siemens.Engineering.HmiUnified.RuntimeSettings.HmiRuntimeSettingsCommon.ScreenResolution.SR_1280X800;
-        settings.Failures["GMPEnabled"] = new EngineeringTargetInvocationException("GMPEnabled is not supported on the current device version.");
+        settings.ScreenResolution = Siemens
+            .Engineering
+            .HmiUnified
+            .RuntimeSettings
+            .HmiRuntimeSettingsCommon
+            .ScreenResolution
+            .SR_1280X800;
+        settings.Failures["GMPEnabled"] = new EngineeringTargetInvocationException(
+            "GMPEnabled is not supported on the current device version."
+        );
         settings.HmiUnifiedTagSettings = new HmiUnifiedTagSettings();
-        settings.HmiUnifiedTagSettings.Failures["TagOptimizationActive"] = new EngineeringTargetInvocationException("not supported");
-        settings.LanguageAndFonts.Items.Add(new HmiLanguageAndFont { Language = "pl-PL", Order = 2, Enable = true, DefaultFont = "Arial" });
-        settings.LanguageAndFonts.Items.Add(new HmiLanguageAndFont { Language = "en-US", Order = 1, Enable = true });
+        settings.HmiUnifiedTagSettings.Failures["TagOptimizationActive"] =
+            new EngineeringTargetInvocationException("not supported");
+        settings.LanguageAndFonts.Items.Add(
+            new HmiLanguageAndFont
+            {
+                Language = "pl-PL",
+                Order = 2,
+                Enable = true,
+                DefaultFont = "Arial",
+            }
+        );
+        settings.LanguageAndFonts.Items.Add(
+            new HmiLanguageAndFont
+            {
+                Language = "en-US",
+                Order = 1,
+                Enable = true,
+            }
+        );
 
         var info = HmiSoftwareInfoReader.ReadRuntimeSettings(software);
 
@@ -85,7 +112,9 @@ public class HmiSoftwareInfoReaderTests
     public void ReadRuntimeSettings_UnknownPropertyThrows_IsIncomplete()
     {
         var software = Unified("Panel_RT");
-        software.RuntimeSettings.Failures["StartScreen"] = new EngineeringTargetInvocationException("nope");
+        software.RuntimeSettings.Failures["StartScreen"] = new EngineeringTargetInvocationException(
+            "nope"
+        );
 
         var info = HmiSoftwareInfoReader.ReadRuntimeSettings(software);
 
@@ -97,9 +126,13 @@ public class HmiSoftwareInfoReaderTests
     public void ReadRuntimeSettings_KnownPropertyNonRecoverableThrow_Propagates()
     {
         var software = Unified("Panel_RT");
-        software.RuntimeSettings.Failures["GMPEnabled"] = new EngineeringObjectDisposedException("TIA Portal has been disposed.");
+        software.RuntimeSettings.Failures["GMPEnabled"] = new EngineeringObjectDisposedException(
+            "TIA Portal has been disposed."
+        );
 
-        Assert.Throws<WorkerOperationException>(() => HmiSoftwareInfoReader.ReadRuntimeSettings(software));
+        Assert.Throws<WorkerOperationException>(() =>
+            HmiSoftwareInfoReader.ReadRuntimeSettings(software)
+        );
     }
 
     [Fact]
@@ -123,9 +156,13 @@ public class HmiSoftwareInfoReaderTests
     public void DisposedObjectDuringAPropertyReadFailsTheItemInsteadOfNullingIt()
     {
         var software = Unified("Panel_RT");
-        software.RuntimeSettings.Failures["StartScreen"] = new EngineeringObjectDisposedException("TIA Portal has been disposed.");
+        software.RuntimeSettings.Failures["StartScreen"] = new EngineeringObjectDisposedException(
+            "TIA Portal has been disposed."
+        );
 
-        var ex = Assert.Throws<WorkerOperationException>(() => HmiSoftwareInfoReader.ReadRuntimeSettings(software));
+        var ex = Assert.Throws<WorkerOperationException>(() =>
+            HmiSoftwareInfoReader.ReadRuntimeSettings(software)
+        );
 
         Assert.Equal(WorkerFailureCategories.WorkerOperationFailed, ex.FailureCategory);
         Assert.Contains("disposed", ex.Message);
@@ -135,9 +172,12 @@ public class HmiSoftwareInfoReaderTests
     public void DisposedSubObjectReadFailsTheItem()
     {
         var software = Unified("Panel_RT");
-        software.RuntimeSettings.Failures["HmiReportingSettings"] = new EngineeringObjectDisposedException("gone");
+        software.RuntimeSettings.Failures["HmiReportingSettings"] =
+            new EngineeringObjectDisposedException("gone");
 
-        var ex = Assert.Throws<WorkerOperationException>(() => HmiSoftwareInfoReader.ReadRuntimeSettings(software));
+        var ex = Assert.Throws<WorkerOperationException>(() =>
+            HmiSoftwareInfoReader.ReadRuntimeSettings(software)
+        );
 
         Assert.Equal(WorkerFailureCategories.WorkerOperationFailed, ex.FailureCategory);
     }
@@ -146,9 +186,12 @@ public class HmiSoftwareInfoReaderTests
     public void UnreadableLanguageAndFontsCompositionFailsTheItem()
     {
         var software = Unified("Panel_RT");
-        software.RuntimeSettings.LanguageAndFonts.EnumerationFailure = new EngineeringTargetInvocationException("fonts unavailable");
+        software.RuntimeSettings.LanguageAndFonts.EnumerationFailure =
+            new EngineeringTargetInvocationException("fonts unavailable");
 
-        var ex = Assert.Throws<WorkerOperationException>(() => HmiSoftwareInfoReader.ReadRuntimeSettings(software));
+        var ex = Assert.Throws<WorkerOperationException>(() =>
+            HmiSoftwareInfoReader.ReadRuntimeSettings(software)
+        );
 
         Assert.Equal(WorkerFailureCategories.WorkerOperationFailed, ex.FailureCategory);
         Assert.Contains("fonts unavailable", ex.Message);
@@ -160,7 +203,9 @@ public class HmiSoftwareInfoReaderTests
         var software = Unified("Panel_RT");
         software.RuntimeSettingsFailure = new EngineeringException("settings unavailable");
 
-        var ex = Assert.Throws<WorkerOperationException>(() => HmiSoftwareInfoReader.ReadRuntimeSettings(software));
+        var ex = Assert.Throws<WorkerOperationException>(() =>
+            HmiSoftwareInfoReader.ReadRuntimeSettings(software)
+        );
 
         Assert.Equal(WorkerFailureCategories.WorkerOperationFailed, ex.FailureCategory);
     }
@@ -193,7 +238,12 @@ public class HmiSoftwareInfoReaderTests
     {
         var software = Unified("Panel_RT");
         software.Scripts.Items.Add(new HmiScriptModule { Name = "ok" });
-        software.Scripts.Items.Add(new HmiScriptModule { NameFailure = new EngineeringTargetInvocationException("name gone") });
+        software.Scripts.Items.Add(
+            new HmiScriptModule
+            {
+                NameFailure = new EngineeringTargetInvocationException("name gone"),
+            }
+        );
 
         var scripts = HmiSoftwareInfoReader.ListScriptModules(software);
 
@@ -208,7 +258,9 @@ public class HmiSoftwareInfoReaderTests
         var software = Unified("Panel_RT");
         software.HmiGraphicLists.EnumerationFailure = new EngineeringException("lists unavailable");
 
-        var ex = Assert.Throws<WorkerOperationException>(() => HmiSoftwareInfoReader.ListTextAndGraphicLists(software));
+        var ex = Assert.Throws<WorkerOperationException>(() =>
+            HmiSoftwareInfoReader.ListTextAndGraphicLists(software)
+        );
 
         Assert.Equal(WorkerFailureCategories.WorkerOperationFailed, ex.FailureCategory);
         Assert.Contains("lists unavailable", ex.Message);
@@ -231,7 +283,8 @@ public class HmiSoftwareInfoReaderTests
     public void UnreadableReferenceLanguageIsNullWithMessage()
     {
         var project = ProjectWith().WithLanguages("en-US", "en-US", "en-US");
-        project.LanguageSettings.ReferenceLanguageFailure = new EngineeringTargetInvocationException("no reference");
+        project.LanguageSettings.ReferenceLanguageFailure =
+            new EngineeringTargetInvocationException("no reference");
 
         var info = HmiSoftwareInfoReader.ListProjectLanguages(project);
 
@@ -260,15 +313,28 @@ public class HmiSoftwareInfoReaderTests
     [Fact]
     public void DispatchRoutesTheFiveOperationsAndRejectsOthers()
     {
-        var project = ProjectWith(DeviceWith("Panel", Unified("Panel_RT"))).WithLanguages("en-US", "en-US", "en-US");
+        var project = ProjectWith(DeviceWith("Panel", Unified("Panel_RT")))
+            .WithLanguages("en-US", "en-US", "en-US");
         var query = new HmiQueryInfo();
 
-        Assert.IsType<HmiDeviceListInfo>(HmiReadDispatch.Read(project, "hmi_list_hmi_devices", query));
-        Assert.IsType<HmiRuntimeSettingsInfo>(HmiReadDispatch.Read(project, "hmi_get_runtime_settings", query));
-        Assert.IsType<HmiScriptModuleListInfo>(HmiReadDispatch.Read(project, "hmi_list_script_modules", query));
-        Assert.IsType<HmiTextAndGraphicListsInfo>(HmiReadDispatch.Read(project, "hmi_list_text_and_graphic_lists", query));
-        Assert.IsType<HmiProjectLanguagesInfo>(HmiReadDispatch.Read(project, "hmi_list_project_languages", query));
-        var ex = Assert.Throws<WorkerOperationException>(() => HmiReadDispatch.Read(project, "hmi_not_an_operation", query));
+        Assert.IsType<HmiDeviceListInfo>(
+            HmiReadDispatch.Read(project, "hmi_list_hmi_devices", query)
+        );
+        Assert.IsType<HmiRuntimeSettingsInfo>(
+            HmiReadDispatch.Read(project, "hmi_get_runtime_settings", query)
+        );
+        Assert.IsType<HmiScriptModuleListInfo>(
+            HmiReadDispatch.Read(project, "hmi_list_script_modules", query)
+        );
+        Assert.IsType<HmiTextAndGraphicListsInfo>(
+            HmiReadDispatch.Read(project, "hmi_list_text_and_graphic_lists", query)
+        );
+        Assert.IsType<HmiProjectLanguagesInfo>(
+            HmiReadDispatch.Read(project, "hmi_list_project_languages", query)
+        );
+        var ex = Assert.Throws<WorkerOperationException>(() =>
+            HmiReadDispatch.Read(project, "hmi_not_an_operation", query)
+        );
         Assert.Equal(WorkerFailureCategories.ValidationError, ex.FailureCategory);
     }
 
@@ -278,7 +344,12 @@ public class HmiSoftwareInfoReaderTests
         var project = ProjectWith(DeviceWith("Panel", Unified("Panel_RT")));
 
         var ex = Assert.Throws<WorkerOperationException>(() =>
-            HmiReadDispatch.Read(project, "hmi_list_script_modules", new HmiQueryInfo { HmiName = "nope" }));
+            HmiReadDispatch.Read(
+                project,
+                "hmi_list_script_modules",
+                new HmiQueryInfo { HmiName = "nope" }
+            )
+        );
 
         Assert.Equal(WorkerFailureCategories.TargetNotFound, ex.FailureCategory);
     }

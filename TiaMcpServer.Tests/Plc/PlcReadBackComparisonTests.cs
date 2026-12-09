@@ -9,11 +9,14 @@ public class PlcReadBackComparisonTests
     private const string Xml = "<Document>\r\n  <Network>A</Network>\r\n</Document>\r\n";
     private const string Companion = "BLOCK B\r\n";
 
-    private static string ObservedBundle => BlockBundleText.Compose(new[]
-    {
-        new BlockImportDocument("B.xml", "B.xml", Xml),
-        new BlockImportDocument("B.s7dcl", "B.s7dcl", Companion),
-    });
+    private static string ObservedBundle =>
+        BlockBundleText.Compose(
+            new[]
+            {
+                new BlockImportDocument("B.xml", "B.xml", Xml),
+                new BlockImportDocument("B.s7dcl", "B.s7dcl", Companion),
+            }
+        );
 
     [Fact]
     public void NormalizedConstantReportsSubmittedAndObservedText()
@@ -45,8 +48,12 @@ public class PlcReadBackComparisonTests
     [Fact]
     public void GenerationExhaustionPreservesComparisonSummary()
     {
-        var result = PlcReadBackComparison.Build("source", "old", "new",
-            new PlcContentDiffBudget { RemainingLines = 0, RemainingChars = 0 });
+        var result = PlcReadBackComparison.Build(
+            "source",
+            "old",
+            "new",
+            new PlcContentDiffBudget { RemainingLines = 0, RemainingChars = 0 }
+        );
         Assert.False(result.RawTextEqual);
         Assert.True(result.BudgetExhausted);
         Assert.Equal(1, result.SubmittedChangedSpanLineCount);
@@ -103,11 +110,13 @@ public class PlcReadBackComparisonTests
     [Fact]
     public void MultipleDocumentSubmissionUsesWholeTextScope()
     {
-        var submitted = BlockBundleText.Compose(new[]
-        {
-            new BlockImportDocument("B.xml", "B.xml", Xml),
-            new BlockImportDocument("B.s7dcl", "B.s7dcl", "edited"),
-        });
+        var submitted = BlockBundleText.Compose(
+            new[]
+            {
+                new BlockImportDocument("B.xml", "B.xml", Xml),
+                new BlockImportDocument("B.s7dcl", "B.s7dcl", "edited"),
+            }
+        );
         var result = PlcReadBackComparison.Build("xml", submitted, ObservedBundle, new());
         Assert.Equal("wholeText", result.ComparisonScope);
         Assert.False(result.RawTextEqual);
@@ -119,10 +128,9 @@ public class PlcReadBackComparisonTests
     [Fact]
     public void CompanionOnlyObservedExportUsesWholeTextFallback()
     {
-        var observed = BlockBundleText.Compose(new[]
-        {
-            new BlockImportDocument("B.s7dcl", "B.s7dcl", Companion),
-        });
+        var observed = BlockBundleText.Compose(
+            new[] { new BlockImportDocument("B.s7dcl", "B.s7dcl", Companion) }
+        );
         var result = PlcReadBackComparison.Build("xml", Xml, observed, new());
         Assert.Equal("wholeText", result.ComparisonScope);
         Assert.Equal(Xml.Length, result.Submitted.CharacterCount);
@@ -148,8 +156,14 @@ public class PlcReadBackComparisonTests
         var result = PlcReadBackComparison.Build("source", "a\nkeep\nb", "x\nkeep\ny", new());
         Assert.Equal(3, result.SubmittedChangedSpanLineCount);
         Assert.Equal(3, result.ObservedChangedSpanLineCount);
-        Assert.Equal(new[] { "a", "keep", "b" }, result.Submitted.Excerpt.Lines.Select(line => line.Text));
-        Assert.Equal(new[] { "x", "keep", "y" }, result.Observed.Excerpt.Lines.Select(line => line.Text));
+        Assert.Equal(
+            new[] { "a", "keep", "b" },
+            result.Submitted.Excerpt.Lines.Select(line => line.Text)
+        );
+        Assert.Equal(
+            new[] { "x", "keep", "y" },
+            result.Observed.Excerpt.Lines.Select(line => line.Text)
+        );
     }
 
     [Fact]
@@ -170,8 +184,17 @@ public class PlcReadBackComparisonTests
     [Fact]
     public void GenerationExhaustionOnEqualTextOmitsNothing()
     {
-        var result = PlcReadBackComparison.Build("source", "same", "same",
-            new PlcContentDiffBudget { RemainingLines = 0, RemainingChars = 0, Exhausted = true });
+        var result = PlcReadBackComparison.Build(
+            "source",
+            "same",
+            "same",
+            new PlcContentDiffBudget
+            {
+                RemainingLines = 0,
+                RemainingChars = 0,
+                Exhausted = true,
+            }
+        );
         Assert.True(result.RawTextEqual);
         Assert.True(result.NormalizedLinesEqual);
         Assert.True(result.BudgetExhausted);

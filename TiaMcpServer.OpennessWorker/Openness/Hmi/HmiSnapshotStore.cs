@@ -16,15 +16,20 @@ public sealed class HmiSnapshotStore
 {
     private readonly PageSnapshotStore<HmiSnapshot> core;
 
-    public HmiSnapshotStore(Func<DateTime> utcNow, int capacity = 4, TimeSpan? idle = null)
-        => core = new PageSnapshotStore<HmiSnapshot>(utcNow, capacity, idle);
+    public HmiSnapshotStore(Func<DateTime> utcNow, int capacity = 4, TimeSpan? idle = null) =>
+        core = new PageSnapshotStore<HmiSnapshot>(utcNow, capacity, idle);
 
     public static HmiSnapshotStore Shared { get; } = new(() => DateTime.UtcNow);
 
     public void DropFor(object project, HmiSoftware software) => core.DropFor(project, software);
 
-    public string Put(object project, HmiSoftware software, string operation, IReadOnlyList<object> ordered)
-        => core.Put(project, software, operation, id => new HmiSnapshot(software, ordered, id));
+    public string Put(
+        object project,
+        HmiSoftware software,
+        string operation,
+        IReadOnlyList<object> ordered
+    ) => core.Put(project, software, operation, id => new HmiSnapshot(software, ordered, id));
 
-    public HmiSnapshot Take(object project, string snapshotId, string operation) => core.Take(project, snapshotId, operation);
+    public HmiSnapshot Take(object project, string snapshotId, string operation) =>
+        core.Take(project, snapshotId, operation);
 }

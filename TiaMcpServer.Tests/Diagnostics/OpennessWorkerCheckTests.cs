@@ -1,5 +1,5 @@
-using TiaMcpServer.Diagnostics.Checks;
 using TiaMcpServer.Diagnostics;
+using TiaMcpServer.Diagnostics.Checks;
 using TiaMcpServer.Tests.TestSupport;
 using Xunit;
 
@@ -20,13 +20,16 @@ public class OpennessWorkerCheckTests
         "System.Text.Encodings.Web.dll",
         "System.Text.Json.dll",
         "System.Threading.Tasks.Extensions.dll",
-        "System.ValueTuple.dll"
+        "System.ValueTuple.dll",
     };
 
     [Fact]
     public void WorkerFoundWithRequiredCompanionFiles_ReturnsPassed()
     {
-        var baseDir = Path.Combine(Path.GetTempPath(), "doctor-test-" + Guid.NewGuid().ToString("N"));
+        var baseDir = Path.Combine(
+            Path.GetTempPath(),
+            "doctor-test-" + Guid.NewGuid().ToString("N")
+        );
         var workerDir = Path.Combine(baseDir, "openness-worker");
         var workerPath = Path.Combine(workerDir, "TiaMcpServer.OpennessWorker.exe");
 
@@ -46,7 +49,10 @@ public class OpennessWorkerCheckTests
     [Fact]
     public void WorkerNotFound_ReturnsFailed()
     {
-        var appInfo = new FakeApplicationInfoService { BaseDirectory = Path.Combine(Path.GetTempPath(), "nonexistent") };
+        var appInfo = new FakeApplicationInfoService
+        {
+            BaseDirectory = Path.Combine(Path.GetTempPath(), "nonexistent"),
+        };
         var fileSystem = new FakeFileSystemService();
 
         var check = new OpennessWorkerCheck(appInfo, fileSystem);
@@ -60,7 +66,10 @@ public class OpennessWorkerCheckTests
     [Fact]
     public void WorkerFoundButContractsAssemblyMissing_ReturnsFailed()
     {
-        var baseDir = Path.Combine(Path.GetTempPath(), "doctor-test-" + Guid.NewGuid().ToString("N"));
+        var baseDir = Path.Combine(
+            Path.GetTempPath(),
+            "doctor-test-" + Guid.NewGuid().ToString("N")
+        );
         var workerDir = Path.Combine(baseDir, "openness-worker");
         var workerPath = Path.Combine(workerDir, "TiaMcpServer.OpennessWorker.exe");
 
@@ -79,7 +88,10 @@ public class OpennessWorkerCheckTests
     [Fact]
     public void WorkerFoundWithoutVersion_PassesWithVersionlessMessage()
     {
-        var baseDir = Path.Combine(Path.GetTempPath(), "doctor-test-" + Guid.NewGuid().ToString("N"));
+        var baseDir = Path.Combine(
+            Path.GetTempPath(),
+            "doctor-test-" + Guid.NewGuid().ToString("N")
+        );
         var workerDir = Path.Combine(baseDir, "openness-worker");
         var workerPath = Path.Combine(workerDir, "TiaMcpServer.OpennessWorker.exe");
 
@@ -98,7 +110,8 @@ public class OpennessWorkerCheckTests
     private static void AddRequiredCompanionFiles(
         FakeFileSystemService fileSystem,
         string workerDir,
-        string? excludedFile = null)
+        string? excludedFile = null
+    )
     {
         foreach (var companionFile in RequiredCompanionFiles)
         {
@@ -119,25 +132,33 @@ public class OpennessWorkerCheckTests
         // copies into openness-worker/, so compare against that instead.
         var outputDir = FindBuiltWorkerOutput();
 
-        var builtDlls = Directory.EnumerateFiles(outputDir, "*.dll", SearchOption.TopDirectoryOnly)
+        var builtDlls = Directory
+            .EnumerateFiles(outputDir, "*.dll", SearchOption.TopDirectoryOnly)
             .Select(Path.GetFileName)
-            .Where(name => !name!.StartsWith("Siemens.Engineering", StringComparison.OrdinalIgnoreCase))
+            .Where(name =>
+                !name!.StartsWith("Siemens.Engineering", StringComparison.OrdinalIgnoreCase)
+            )
             .ToList();
 
         Assert.NotEmpty(builtDlls);
 
         Assert.All(
             builtDlls,
-            dependency => Assert.Contains(
-                dependency!,
-                OpennessWorkerCheck.RequiredCompanionFiles,
-                StringComparer.OrdinalIgnoreCase));
+            dependency =>
+                Assert.Contains(
+                    dependency!,
+                    OpennessWorkerCheck.RequiredCompanionFiles,
+                    StringComparer.OrdinalIgnoreCase
+                )
+        );
         Assert.Contains(
             "TiaMcpServer.OpennessWorker.exe.config",
-            OpennessWorkerCheck.RequiredCompanionFiles);
+            OpennessWorkerCheck.RequiredCompanionFiles
+        );
         Assert.DoesNotContain(
             OpennessWorkerCheck.RequiredCompanionFiles,
-            file => file.EndsWith("runtimeconfig.json", StringComparison.OrdinalIgnoreCase));
+            file => file.EndsWith("runtimeconfig.json", StringComparison.OrdinalIgnoreCase)
+        );
     }
 
     [Fact]
@@ -145,12 +166,17 @@ public class OpennessWorkerCheckTests
     {
         var outputDir = FindBuiltWorkerOutput();
 
-        var baseDir = Path.Combine(Path.GetTempPath(), "doctor-test-" + Guid.NewGuid().ToString("N"));
+        var baseDir = Path.Combine(
+            Path.GetTempPath(),
+            "doctor-test-" + Guid.NewGuid().ToString("N")
+        );
         var workerDir = Path.Combine(baseDir, "openness-worker");
         var appInfo = new FakeApplicationInfoService { BaseDirectory = baseDir };
         var fileSystem = new FakeFileSystemService();
 
-        foreach (var builtFile in Directory.EnumerateFiles(outputDir, "*", SearchOption.TopDirectoryOnly))
+        foreach (
+            var builtFile in Directory.EnumerateFiles(outputDir, "*", SearchOption.TopDirectoryOnly)
+        )
         {
             fileSystem.AddFile(Path.Combine(workerDir, Path.GetFileName(builtFile)));
         }
@@ -164,17 +190,22 @@ public class OpennessWorkerCheckTests
     {
         var repositoryRoot = RepositoryFiles.Root;
         var configuration = new DirectoryInfo(AppContext.BaseDirectory).Parent?.Name;
-        Assert.False(string.IsNullOrEmpty(configuration), "Test build configuration could not be determined.");
+        Assert.False(
+            string.IsNullOrEmpty(configuration),
+            "Test build configuration could not be determined."
+        );
 
         var outputDir = Path.Combine(
             repositoryRoot,
             "TiaMcpServer.OpennessWorker",
             "bin",
             configuration!,
-            "net48");
+            "net48"
+        );
         Assert.True(
             File.Exists(Path.Combine(outputDir, "TiaMcpServer.OpennessWorker.exe")),
-            $"No built net48 output found under {outputDir}. Build TiaMcpServer.OpennessWorker before running this test.");
+            $"No built net48 output found under {outputDir}. Build TiaMcpServer.OpennessWorker before running this test."
+        );
         return outputDir;
     }
 }

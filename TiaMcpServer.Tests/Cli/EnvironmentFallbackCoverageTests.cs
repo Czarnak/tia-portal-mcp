@@ -5,9 +5,7 @@ using Xunit;
 namespace TiaMcpServer.Tests.Cli;
 
 [CollectionDefinition("Process environment", DisableParallelization = true)]
-public sealed class ProcessEnvironmentCollection
-{
-}
+public sealed class ProcessEnvironmentCollection { }
 
 [Collection("Process environment")]
 public sealed class EnvironmentFallbackCoverageTests
@@ -16,20 +14,14 @@ public sealed class EnvironmentFallbackCoverageTests
     {
         public Task<NativeCommandResult> RunAsync(
             NativeCommand command,
-            CancellationToken cancellationToken)
-            => Task.FromResult(new NativeCommandResult(0, string.Empty, string.Empty));
+            CancellationToken cancellationToken
+        ) => Task.FromResult(new NativeCommandResult(0, string.Empty, string.Empty));
     }
 
-    private static string? ResolveServerExecutable(string? path)
-        => path ?? @"C:\tools\tia-mcp.exe";
+    private static string? ResolveServerExecutable(string? path) => path ?? @"C:\tools\tia-mcp.exe";
 
-    private static ExecutableResolutionResult ResolveCommandClient(string executable)
-        => new(
-            true,
-            executable,
-            $@"C:\npm\{executable}.cmd",
-            ExecutableKind.CommandScript,
-            null);
+    private static ExecutableResolutionResult ResolveCommandClient(string executable) =>
+        new(true, executable, $@"C:\npm\{executable}.cmd", ExecutableKind.CommandScript, null);
 
     [Fact]
     public void BuildProcessArgs_CommandScriptWithoutComspec_UsesSystemCmd()
@@ -43,15 +35,18 @@ public sealed class EnvironmentFallbackCoverageTests
                 new[] { "mcp", "add" },
                 false,
                 @"C:\npm\claude.cmd",
-                ExecutableKind.CommandScript);
+                ExecutableKind.CommandScript
+            );
 
             var (fileName, arguments) = NativeProcessRunner.BuildProcessArgs(command);
 
             Assert.Equal(
                 Path.Combine(
                     Environment.GetFolderPath(Environment.SpecialFolder.System),
-                    "cmd.exe"),
-                fileName);
+                    "cmd.exe"
+                ),
+                fileName
+            );
             Assert.Equal("/c", arguments[2]);
         }
         finally
@@ -76,7 +71,8 @@ public sealed class EnvironmentFallbackCoverageTests
                 output,
                 error,
                 ResolveServerExecutable,
-                ResolveCommandClient);
+                ResolveCommandClient
+            );
 
             Assert.Equal(0, exitCode);
             Assert.Contains("cmd.exe /d /s /c", output.ToString());
@@ -92,7 +88,8 @@ public sealed class EnvironmentFallbackCoverageTests
     {
         var method = typeof(InstallCommand).GetMethod(
             "FormatCommand",
-            BindingFlags.NonPublic | BindingFlags.Static);
+            BindingFlags.NonPublic | BindingFlags.Static
+        );
         Assert.NotNull(method);
 
         var command = new NativeCommand(
@@ -100,7 +97,8 @@ public sealed class EnvironmentFallbackCoverageTests
             new[] { "mcp", "list" },
             false,
             null,
-            ExecutableKind.Native);
+            ExecutableKind.Native
+        );
 
         var formatted = (string[])method.Invoke(null, new object[] { command })!;
 
@@ -114,26 +112,31 @@ public sealed class EnvironmentFallbackCoverageTests
     {
         var method = typeof(InstallCommand).GetMethod(
             "ResolveInstallExecutable",
-            BindingFlags.NonPublic | BindingFlags.Static);
+            BindingFlags.NonPublic | BindingFlags.Static
+        );
         Assert.NotNull(method);
 
         var detection = new ClientDetectionResult(
             true,
             @"C:\tools\codex.exe",
             ExecutableKind.Native,
-            null);
-        ExecutableResolutionResult UnexpectedResolver(string executable)
-            => throw new InvalidOperationException(
-                $"Resolver should not be called for '{executable}'.");
+            null
+        );
+        ExecutableResolutionResult UnexpectedResolver(string executable) =>
+            throw new InvalidOperationException(
+                $"Resolver should not be called for '{executable}'."
+            );
 
-        var result = (ExecutableResolutionResult)method.Invoke(
-            null,
-            new object[]
-            {
-                @"C:\tools\codex.exe",
-                detection,
-                (Func<string, ExecutableResolutionResult>)UnexpectedResolver
-            })!;
+        var result = (ExecutableResolutionResult)
+            method.Invoke(
+                null,
+                new object[]
+                {
+                    @"C:\tools\codex.exe",
+                    detection,
+                    (Func<string, ExecutableResolutionResult>)UnexpectedResolver,
+                }
+            )!;
 
         Assert.Equal(detection.ExecutablePath, result.ResolvedPath);
         Assert.Equal(detection.Kind, result.Kind);

@@ -9,7 +9,13 @@ public class OperatingSystemCheckTests
     [Fact]
     public void Windows_ReturnsPassed()
     {
-        var appInfo = new FakeApplicationInfoService { IsWindows = true, OsName = "Windows", OsVersion = "10.0", ProcessArchitecture = "X64" };
+        var appInfo = new FakeApplicationInfoService
+        {
+            IsWindows = true,
+            OsName = "Windows",
+            OsVersion = "10.0",
+            ProcessArchitecture = "X64",
+        };
         var check = new OperatingSystemCheck(appInfo);
 
         var result = check.Run();
@@ -21,7 +27,12 @@ public class OperatingSystemCheckTests
     [Fact]
     public void NonWindows_ReturnsFailed()
     {
-        var appInfo = new FakeApplicationInfoService { IsWindows = false, OsName = "Linux", OsVersion = "6.0" };
+        var appInfo = new FakeApplicationInfoService
+        {
+            IsWindows = false,
+            OsName = "Linux",
+            OsVersion = "6.0",
+        };
         var check = new OperatingSystemCheck(appInfo);
 
         var result = check.Run();
@@ -34,7 +45,13 @@ public class OperatingSystemCheckTests
     [Fact]
     public void IncludesEvidence()
     {
-        var appInfo = new FakeApplicationInfoService { IsWindows = true, OsName = "Windows", OsVersion = "10.0", ProcessArchitecture = "Arm64" };
+        var appInfo = new FakeApplicationInfoService
+        {
+            IsWindows = true,
+            OsName = "Windows",
+            OsVersion = "10.0",
+            ProcessArchitecture = "Arm64",
+        };
         var check = new OperatingSystemCheck(appInfo);
 
         var result = check.Run();

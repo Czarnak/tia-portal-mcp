@@ -39,9 +39,12 @@ internal static class ExecutableResolver
 
         // 4. Environment.ProcessPath (if tia-mcp)
         var processPath = Environment.ProcessPath;
-        if (!string.IsNullOrEmpty(processPath) &&
-            Path.GetFileNameWithoutExtension(processPath).Equals("tia-mcp", StringComparison.OrdinalIgnoreCase) &&
-            File.Exists(processPath))
+        if (
+            !string.IsNullOrEmpty(processPath)
+            && Path.GetFileNameWithoutExtension(processPath)
+                .Equals("tia-mcp", StringComparison.OrdinalIgnoreCase)
+            && File.Exists(processPath)
+        )
         {
             return processPath;
         }
@@ -53,8 +56,13 @@ internal static class ExecutableResolver
     {
         if (string.IsNullOrWhiteSpace(command))
         {
-            return new ExecutableResolutionResult(false, command, null, ExecutableKind.Native,
-                "Command is empty.");
+            return new ExecutableResolutionResult(
+                false,
+                command,
+                null,
+                ExecutableKind.Native,
+                "Command is empty."
+            );
         }
 
         // 1. Absolute path
@@ -78,8 +86,13 @@ internal static class ExecutableResolver
         }
 
         // 4. Not found
-        return new ExecutableResolutionResult(false, command, null, ExecutableKind.Native,
-            $"The executable '{command}' was not found.");
+        return new ExecutableResolutionResult(
+            false,
+            command,
+            null,
+            ExecutableKind.Native,
+            $"The executable '{command}' was not found."
+        );
     }
 
     private static ExecutableResolutionResult ResolveAbsolute(string path)
@@ -96,13 +109,23 @@ internal static class ExecutableResolver
             var withExt = path + ext;
             if (File.Exists(withExt))
             {
-                return new ExecutableResolutionResult(true, path, Path.GetFullPath(withExt),
-                    ClassifyExtension(withExt), null);
+                return new ExecutableResolutionResult(
+                    true,
+                    path,
+                    Path.GetFullPath(withExt),
+                    ClassifyExtension(withExt),
+                    null
+                );
             }
         }
 
-        return new ExecutableResolutionResult(false, path, null, ExecutableKind.Native,
-            $"The path '{path}' does not exist.");
+        return new ExecutableResolutionResult(
+            false,
+            path,
+            null,
+            ExecutableKind.Native,
+            $"The path '{path}' does not exist."
+        );
     }
 
     private static ExecutableResolutionResult? ResolveViaWhere(string command)
@@ -117,7 +140,8 @@ internal static class ExecutableResolver
         foreach (var candidate in candidates)
         {
             var lines = RunWhereAll(candidate);
-            if (lines.Count == 0) continue;
+            if (lines.Count == 0)
+                continue;
 
             // where.exe returns existing paths; pick the preferred executable kind.
             var best = lines
@@ -125,8 +149,13 @@ internal static class ExecutableResolver
                 .OrderBy(ExtensionPriority)
                 .First();
 
-            return new ExecutableResolutionResult(true, command, best,
-                ClassifyExtension(best), null);
+            return new ExecutableResolutionResult(
+                true,
+                command,
+                best,
+                ClassifyExtension(best),
+                null
+            );
         }
 
         return null;
@@ -136,7 +165,9 @@ internal static class ExecutableResolver
     {
         var userProfile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         var appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
-        var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        var localAppData = Environment.GetFolderPath(
+            Environment.SpecialFolder.LocalApplicationData
+        );
 
         var searchDirs = new List<string>();
 
@@ -158,7 +189,8 @@ internal static class ExecutableResolver
 
         foreach (var dir in searchDirs)
         {
-            if (!Directory.Exists(dir)) continue;
+            if (!Directory.Exists(dir))
+                continue;
 
             // Try with each extension, then bare
             foreach (var ext in WindowsExtensions)
@@ -166,8 +198,13 @@ internal static class ExecutableResolver
                 var candidate = Path.Combine(dir, command + ext);
                 if (File.Exists(candidate))
                 {
-                    return new ExecutableResolutionResult(true, command, candidate,
-                        ClassifyExtension(candidate), null);
+                    return new ExecutableResolutionResult(
+                        true,
+                        command,
+                        candidate,
+                        ClassifyExtension(candidate),
+                        null
+                    );
                 }
             }
 
@@ -175,8 +212,13 @@ internal static class ExecutableResolver
             var bare = Path.Combine(dir, command);
             if (File.Exists(bare))
             {
-                return new ExecutableResolutionResult(true, command, bare,
-                    ClassifyExtension(bare), null);
+                return new ExecutableResolutionResult(
+                    true,
+                    command,
+                    bare,
+                    ClassifyExtension(bare),
+                    null
+                );
             }
         }
 
@@ -186,8 +228,10 @@ internal static class ExecutableResolver
     internal static ExecutableKind ClassifyExtension(string path)
     {
         var ext = Path.GetExtension(path);
-        if (string.Equals(ext, ".cmd", StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(ext, ".bat", StringComparison.OrdinalIgnoreCase))
+        if (
+            string.Equals(ext, ".cmd", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(ext, ".bat", StringComparison.OrdinalIgnoreCase)
+        )
         {
             return string.Equals(ext, ".cmd", StringComparison.OrdinalIgnoreCase)
                 ? ExecutableKind.CommandScript
@@ -205,7 +249,7 @@ internal static class ExecutableResolver
             ".exe" => 0,
             ".cmd" => 1,
             ".bat" => 2,
-            _ => 3
+            _ => 3,
         };
     }
 
@@ -219,7 +263,7 @@ internal static class ExecutableResolver
                 RedirectStandardOutput = true,
                 RedirectStandardError = true,
                 CreateNoWindow = true,
-                UseShellExecute = false
+                UseShellExecute = false,
             };
             psi.ArgumentList.Add(executable);
 
@@ -234,7 +278,10 @@ internal static class ExecutableResolver
             if (process.ExitCode == 0 && !string.IsNullOrEmpty(stdout))
             {
                 // where.exe may return multiple lines; take the first
-                var firstLine = stdout.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)[0];
+                var firstLine = stdout.Split(
+                    new[] { '\r', '\n' },
+                    StringSplitOptions.RemoveEmptyEntries
+                )[0];
                 return firstLine;
             }
 
@@ -246,12 +293,13 @@ internal static class ExecutableResolver
         }
     }
 
-    private static List<string> RunWhereAll(string executable)
-        => RunWhereAll(executable, Process.Start);
+    private static List<string> RunWhereAll(string executable) =>
+        RunWhereAll(executable, Process.Start);
 
     internal static List<string> RunWhereAll(
         string executable,
-        Func<ProcessStartInfo, Process?> startProcess)
+        Func<ProcessStartInfo, Process?> startProcess
+    )
     {
         var results = new List<string>();
         try
@@ -262,7 +310,7 @@ internal static class ExecutableResolver
                 RedirectStandardOutput = true,
                 RedirectStandardError = true,
                 CreateNoWindow = true,
-                UseShellExecute = false
+                UseShellExecute = false,
             };
             psi.ArgumentList.Add(executable);
 
@@ -273,9 +321,14 @@ internal static class ExecutableResolver
                 return results;
             }
 
-            results.AddRange(process.StandardOutput.ReadToEnd().Split(
-                new[] { '\r', '\n' },
-                StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+            results.AddRange(
+                process
+                    .StandardOutput.ReadToEnd()
+                    .Split(
+                        new[] { '\r', '\n' },
+                        StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries
+                    )
+            );
         }
         catch
         {

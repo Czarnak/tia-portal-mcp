@@ -36,4 +36,6 @@ public sealed record NetworkWriteTargetEvidence(
     string? SubnetId,
     string? IoSystemName,
     int? IoSystemNumber,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<NetworkInterfacePathSegmentInfo>? InterfacePath = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        IReadOnlyList<NetworkInterfacePathSegmentInfo>? InterfacePath = null
+);

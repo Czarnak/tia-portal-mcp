@@ -33,12 +33,22 @@ public sealed class PersistentWorkerTransport : IDisposable
     private Process? _process;
     private bool _recordedProcessLoss;
     private long _previewRuntimeEpoch;
-    private (string WorkerSessionId, long Generation, int? PortalProcessId, string? ProjectPath)? _observedIdentity;
+    private (
+        string WorkerSessionId,
+        long Generation,
+        int? PortalProcessId,
+        string? ProjectPath
+    )? _observedIdentity;
     private Task? _stderrPump;
     private bool _handshakeComplete;
     private volatile bool _disposed;
 
-    public PersistentWorkerTransport(string workerExecutablePath, TimeSpan requestTimeout, ILogger? logger = null, string? workerArgs = null)
+    public PersistentWorkerTransport(
+        string workerExecutablePath,
+        TimeSpan requestTimeout,
+        ILogger? logger = null,
+        string? workerArgs = null
+    )
     {
         _workerExecutablePath = workerExecutablePath;
         _requestTimeout = requestTimeout;
@@ -58,7 +68,8 @@ public sealed class PersistentWorkerTransport : IDisposable
                 {
                     try
                     {
-                        if (process.HasExited) RecordProcessLoss();
+                        if (process.HasExited)
+                            RecordProcessLoss();
                     }
                     catch (Exception ex) when (ex is InvalidOperationException or Win32Exception)
                     {
@@ -73,10 +84,15 @@ public sealed class PersistentWorkerTransport : IDisposable
 
     public Task<WorkerResponse> SendAsync(WorkerRequest request) => SendAsync(request, null);
 
-    internal async Task<WorkerResponse> SendAsync(WorkerRequest request, PreviewMutationDispatch? previewDispatch)
+    internal async Task<WorkerResponse> SendAsync(
+        WorkerRequest request,
+        PreviewMutationDispatch? previewDispatch
+    )
     {
         ThrowIfDisposed();
-        await _gate.WaitAsync(previewDispatch?.PreSendCancellation ?? default).ConfigureAwait(false);
+        await _gate
+            .WaitAsync(previewDispatch?.PreSendCancellation ?? default)
+            .ConfigureAwait(false);
         try
         {
             ThrowIfDisposed();
@@ -93,20 +109,26 @@ public sealed class PersistentWorkerTransport : IDisposable
             if (!_handshakeComplete)
             {
                 var hello = await ExchangeAsync(
-                    process,
-                    new WorkerRequest
-                    {
-                        Method = "hello",
-                        ProtocolVersion = WorkerProtocol.Version
-                    }).ConfigureAwait(false);
+                        process,
+                        new WorkerRequest
+                        {
+                            Method = "hello",
+                            ProtocolVersion = WorkerProtocol.Version,
+                        }
+                    )
+                    .ConfigureAwait(false);
                 ValidateHello(hello);
                 _handshakeComplete = true;
             }
 
             request.ProtocolVersion = WorkerProtocol.Version;
-            if (previewDispatch is not null && request.ExpectedSessionIdentity is null
+            if (
+                previewDispatch is not null
+                && request.ExpectedSessionIdentity is null
                 && request.Method is "open_project" or "create_project"
-                && _observedIdentity is { } observed && observed.PortalProcessId is > 0)
+                && _observedIdentity is { } observed
+                && observed.PortalProcessId is > 0
+            )
             {
                 // An unbound host can still have an observed worker attachment. Use the existing
                 // native identity check to catch attachment loss not yet reported to the host.
@@ -115,13 +137,15 @@ public sealed class PersistentWorkerTransport : IDisposable
                     WorkerSessionId = observed.WorkerSessionId,
                     SessionGeneration = observed.Generation,
                     PortalProcessId = observed.PortalProcessId,
-                    ProjectPath = observed.ProjectPath
+                    ProjectPath = observed.ProjectPath,
                 };
                 // There may be an already-open owner even when this attachment has no selected
                 // project. Permit resolving that owner only on the same Portal attachment.
-                if (observed.ProjectPath is null) request.PortalProcessId = observed.PortalProcessId;
+                if (observed.ProjectPath is null)
+                    request.PortalProcessId = observed.PortalProcessId;
             }
-            var response = await ExchangeAsync(process, request, previewDispatch).ConfigureAwait(false);
+            var response = await ExchangeAsync(process, request, previewDispatch)
+                .ConfigureAwait(false);
             ObserveWorkerContext(request, response);
             return response;
         }
@@ -131,8 +155,11 @@ public sealed class PersistentWorkerTransport : IDisposable
         }
     }
 
-    private async Task<WorkerResponse> ExchangeAsync(Process process, WorkerRequest request,
-        PreviewMutationDispatch? previewDispatch = null)
+    private async Task<WorkerResponse> ExchangeAsync(
+        Process process,
+        WorkerRequest request,
+        PreviewMutationDispatch? previewDispatch = null
+    )
     {
         var requestLine = JsonSerializer.Serialize(request, WorkerJson.Request);
         previewDispatch?.CheckBeforeSend();
@@ -153,20 +180,26 @@ public sealed class PersistentWorkerTransport : IDisposable
         string? responseLine;
         try
         {
-            responseLine = await process.StandardOutput.ReadLineAsync().WaitAsync(_requestTimeout).ConfigureAwait(false);
+            responseLine = await process
+                .StandardOutput.ReadLineAsync()
+                .WaitAsync(_requestTimeout)
+                .ConfigureAwait(false);
         }
         catch (TimeoutException)
         {
             KillProcess();
             throw new TimeoutException(
                 $"TIA Openness worker did not respond within {_requestTimeout.TotalSeconds:N0} seconds. "
-                + "The worker process was terminated and will restart on the next request; retry it.");
+                    + "The worker process was terminated and will restart on the next request; retry it."
+            );
         }
 
         if (responseLine is null)
         {
             var detail = await CaptureCrashDetailAsync().ConfigureAwait(false);
-            throw new InvalidOperationException($"TIA Openness worker exited without a response. {detail}");
+            throw new InvalidOperationException(
+                $"TIA Openness worker exited without a response. {detail}"
+            );
         }
 
         WorkerResponse? response;
@@ -183,7 +216,8 @@ public sealed class PersistentWorkerTransport : IDisposable
                 {
                     Success = false,
                     FailureCategory = WorkerFailureCategories.ProtocolError,
-                    Error = "The worker PLC execution evidence did not match its declared contract. Inspect current state before retrying."
+                    Error =
+                        "The worker PLC execution evidence did not match its declared contract. Inspect current state before retrying.",
                 };
             }
             try
@@ -196,12 +230,16 @@ public sealed class PersistentWorkerTransport : IDisposable
                 {
                     Success = false,
                     FailureCategory = WorkerFailureCategories.ProtocolError,
-                    Error = "The worker VCI outcome did not match its declared contract. Inspect current state before retrying."
+                    Error =
+                        "The worker VCI outcome did not match its declared contract. Inspect current state before retrying.",
                 };
             }
             try
             {
-                Network.NetworkWriteExecutionContract.ValidateEnvelope(document.RootElement, request.Method);
+                Network.NetworkWriteExecutionContract.ValidateEnvelope(
+                    document.RootElement,
+                    request.Method
+                );
             }
             catch (JsonException)
             {
@@ -222,12 +260,16 @@ public sealed class PersistentWorkerTransport : IDisposable
                 {
                     Success = false,
                     FailureCategory = WorkerFailureCategories.ProtocolError,
-                    Error = "The worker configure outcome did not match its declared contract. Inspect current state before retrying."
+                    Error =
+                        "The worker configure outcome did not match its declared contract. Inspect current state before retrying.",
                 };
             }
             try
             {
-                Hmi.HmiWriteExecutionContract.ValidateEnvelope(document.RootElement, request.Method);
+                Hmi.HmiWriteExecutionContract.ValidateEnvelope(
+                    document.RootElement,
+                    request.Method
+                );
             }
             catch (JsonException)
             {
@@ -248,10 +290,14 @@ public sealed class PersistentWorkerTransport : IDisposable
                 {
                     Success = false,
                     FailureCategory = WorkerFailureCategories.ProtocolError,
-                    Error = "The worker library outcome did not match its declared contract. Inspect current state before retrying."
+                    Error =
+                        "The worker library outcome did not match its declared contract. Inspect current state before retrying.",
                 };
             }
-            response = JsonSerializer.Deserialize<WorkerResponse>(responseLine, WorkerJson.Envelope);
+            response = JsonSerializer.Deserialize<WorkerResponse>(
+                responseLine,
+                WorkerJson.Envelope
+            );
         }
         catch (JsonException)
         {
@@ -278,7 +324,8 @@ public sealed class PersistentWorkerTransport : IDisposable
             {
                 Success = false,
                 FailureCategory = WorkerFailureCategories.ProtocolError,
-                Error = "The worker local-session identity did not match its declared contract. Inspect current state before retrying."
+                Error =
+                    "The worker local-session identity did not match its declared contract. Inspect current state before retrying.",
             };
         }
 
@@ -287,36 +334,70 @@ public sealed class PersistentWorkerTransport : IDisposable
 
     private void ObserveWorkerContext(WorkerRequest request, WorkerResponse response)
     {
-        if (response.FailureCategory == WorkerFailureCategories.PortalLost
-            || response.FailureCategory == WorkerFailureCategories.BindingConflict && request.ExpectedSessionIdentity is not null)
+        if (
+            response.FailureCategory == WorkerFailureCategories.PortalLost
+            || response.FailureCategory == WorkerFailureCategories.BindingConflict
+                && request.ExpectedSessionIdentity is not null
+        )
         {
             _observedIdentity = null;
             Interlocked.Increment(ref _previewRuntimeEpoch);
             return;
         }
 
-        if (!response.Success || response.SessionIdentity is not { } identity
-            || string.IsNullOrWhiteSpace(identity.WorkerSessionId) || identity.SessionGeneration < 0) return;
-        if (_observedIdentity is { } previous
-            && (!string.Equals(previous.WorkerSessionId, identity.WorkerSessionId, StringComparison.Ordinal)
-                || previous.Generation != identity.SessionGeneration || previous.PortalProcessId != identity.PortalProcessId
-                || !string.Equals(previous.ProjectPath, identity.ProjectPath, StringComparison.OrdinalIgnoreCase)))
+        if (
+            !response.Success
+            || response.SessionIdentity is not { } identity
+            || string.IsNullOrWhiteSpace(identity.WorkerSessionId)
+            || identity.SessionGeneration < 0
+        )
+            return;
+        if (
+            _observedIdentity is { } previous
+            && (
+                !string.Equals(
+                    previous.WorkerSessionId,
+                    identity.WorkerSessionId,
+                    StringComparison.Ordinal
+                )
+                || previous.Generation != identity.SessionGeneration
+                || previous.PortalProcessId != identity.PortalProcessId
+                || !string.Equals(
+                    previous.ProjectPath,
+                    identity.ProjectPath,
+                    StringComparison.OrdinalIgnoreCase
+                )
+            )
+        )
         {
             Interlocked.Increment(ref _previewRuntimeEpoch);
         }
 
-        _observedIdentity = (identity.WorkerSessionId, identity.SessionGeneration, identity.PortalProcessId, identity.ProjectPath);
+        _observedIdentity = (
+            identity.WorkerSessionId,
+            identity.SessionGeneration,
+            identity.PortalProcessId,
+            identity.ProjectPath
+        );
     }
 
     private void ValidateHello(WorkerResponse response)
     {
         var capabilities = response.Capabilities ?? new List<string>();
-        var missing = WorkerProtocol.RequiredCapabilities
-            .Where(required => !capabilities.Contains(required, StringComparer.Ordinal))
+        var missing = WorkerProtocol
+            .RequiredCapabilities.Where(required =>
+                !capabilities.Contains(required, StringComparer.Ordinal)
+            )
             .ToArray();
-        if (!response.Success ||
-            !string.Equals(response.ProtocolVersion, WorkerProtocol.Version, StringComparison.Ordinal) ||
-            missing.Length != 0)
+        if (
+            !response.Success
+            || !string.Equals(
+                response.ProtocolVersion,
+                WorkerProtocol.Version,
+                StringComparison.Ordinal
+            )
+            || missing.Length != 0
+        )
         {
             var message =
                 "TIA Openness worker protocol handshake failed before any Siemens operation. "
@@ -337,26 +418,28 @@ public sealed class PersistentWorkerTransport : IDisposable
         }
 
         KillProcess();
-        while (_recentStderr.TryDequeue(out _))
-        {
-        }
+        while (_recentStderr.TryDequeue(out _)) { }
 
         var startInfo = new ProcessStartInfo
         {
             FileName = _workerExecutablePath,
             Arguments = _workerArgs ?? string.Empty,
-            WorkingDirectory = Path.GetDirectoryName(_workerExecutablePath) ?? AppContext.BaseDirectory,
+            WorkingDirectory =
+                Path.GetDirectoryName(_workerExecutablePath) ?? AppContext.BaseDirectory,
             RedirectStandardInput = true,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
             UseShellExecute = false,
             CreateNoWindow = true,
             StandardOutputEncoding = Encoding.UTF8,
-            StandardErrorEncoding = Encoding.UTF8
+            StandardErrorEncoding = Encoding.UTF8,
         };
 
-        var process = Process.Start(startInfo) ??
-            throw new InvalidOperationException("Failed to start the TIA Openness worker process.");
+        var process =
+            Process.Start(startInfo)
+            ?? throw new InvalidOperationException(
+                "Failed to start the TIA Openness worker process."
+            );
         lock (_processState)
         {
             _recordedProcessLoss = false;
@@ -381,7 +464,10 @@ public sealed class PersistentWorkerTransport : IDisposable
         try
         {
             string? line;
-            while ((line = await process.StandardError.ReadLineAsync().ConfigureAwait(false)) is not null)
+            while (
+                (line = await process.StandardError.ReadLineAsync().ConfigureAwait(false))
+                    is not null
+            )
             {
                 var trimmed = line.Trim();
                 if (trimmed.Length == 0)
@@ -397,7 +483,8 @@ public sealed class PersistentWorkerTransport : IDisposable
                 }
             }
         }
-        catch (Exception ex) when (ex is IOException or ObjectDisposedException or InvalidOperationException)
+        catch (Exception ex)
+            when (ex is IOException or ObjectDisposedException or InvalidOperationException)
         {
             // Stream teardown while the process is being killed/disposed — expected noise.
         }
@@ -447,7 +534,8 @@ public sealed class PersistentWorkerTransport : IDisposable
         lock (_processState)
         {
             var process = _process;
-            if (process is not null) RecordProcessLoss();
+            if (process is not null)
+                RecordProcessLoss();
             _process = null;
             _observedIdentity = null;
             return process;
@@ -456,7 +544,8 @@ public sealed class PersistentWorkerTransport : IDisposable
 
     private void RecordProcessLoss()
     {
-        if (_recordedProcessLoss) return;
+        if (_recordedProcessLoss)
+            return;
         _recordedProcessLoss = true;
         Interlocked.Increment(ref _previewRuntimeEpoch);
     }
@@ -515,7 +604,8 @@ public sealed class PersistentWorkerTransport : IDisposable
                     }
                 }
             }
-            catch (Exception ex) when (ex is InvalidOperationException or IOException or Win32Exception)
+            catch (Exception ex)
+                when (ex is InvalidOperationException or IOException or Win32Exception)
             {
                 // Best-effort shutdown; the process is exiting anyway.
             }
@@ -535,17 +625,16 @@ public sealed class PersistentWorkerTransport : IDisposable
     public sealed class WorkerProtocolMismatchException : InvalidOperationException
     {
         public WorkerProtocolMismatchException(string message)
-            : base(message)
-        {
-        }
+            : base(message) { }
     }
 
     /// <summary>The transport was disposed before this request was written to the worker.</summary>
     public sealed class WorkerTransportDisposedException : ObjectDisposedException
     {
         public WorkerTransportDisposedException()
-            : base(nameof(PersistentWorkerTransport), "The TIA Openness worker transport is shut down; the request was not sent.")
-        {
-        }
+            : base(
+                nameof(PersistentWorkerTransport),
+                "The TIA Openness worker transport is shut down; the request was not sent."
+            ) { }
     }
 }

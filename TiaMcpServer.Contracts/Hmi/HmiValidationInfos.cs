@@ -18,7 +18,8 @@ public class HmiValidationInfo
 
     public int Clean { get; set; }
 
-    public List<HmiValidationFindingInfo> Findings { get; set; } = new List<HmiValidationFindingInfo>();
+    public List<HmiValidationFindingInfo> Findings { get; set; } =
+        new List<HmiValidationFindingInfo>();
 
     public List<string> NotValidatable { get; set; } = new List<string>();
 }
@@ -30,7 +31,8 @@ public class HmiValidationFindingInfo
 
     public string Name { get; set; } = string.Empty;
 
-    public List<HmiValidationResultInfo> Results { get; set; } = new List<HmiValidationResultInfo>();
+    public List<HmiValidationResultInfo> Results { get; set; } =
+        new List<HmiValidationResultInfo>();
 }
 
 /// <summary>One validation result of an object; <see cref="PropertyName"/> is null when unreadable.</summary>

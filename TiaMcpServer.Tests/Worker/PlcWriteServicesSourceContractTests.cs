@@ -14,8 +14,8 @@ namespace TiaMcpServer.Tests.Worker;
 
 public sealed class PlcWriteServicesSourceContractTests
 {
-    private static string ReadOpenness(string file)
-        => File.ReadAllText(RepositoryFiles.Path("TiaMcpServer.OpennessWorker", "Openness", file));
+    private static string ReadOpenness(string file) =>
+        File.ReadAllText(RepositoryFiles.Path("TiaMcpServer.OpennessWorker", "Openness", file));
 
     [Theory]
     [InlineData("Plc/TagMutationService.cs")]
@@ -37,21 +37,28 @@ public sealed class PlcWriteServicesSourceContractTests
     [InlineData("typeExport", false)]
     [InlineData("blockDelete", true)]
     [InlineData("blockDelete", false)]
-    public void TargetResolutionMissesAreCategorizedForActualDeterministicAndLegacyPaths(string operation, bool deterministic)
+    public void TargetResolutionMissesAreCategorizedForActualDeterministicAndLegacyPaths(
+        string operation,
+        bool deterministic
+    )
     {
         var project = new Siemens.Engineering.Project();
         var plc = new PlcSoftware { Name = "PLC_1" };
         var device = new Device { Name = "Device" };
-        device.DeviceItems.Items.Add(new DeviceItem { Container = new SoftwareContainer { Software = plc } });
+        device.DeviceItems.Items.Add(
+            new DeviceItem { Container = new SoftwareContainer { Software = plc } }
+        );
         project.Devices.Items.Add(device);
         var blockPath = deterministic ? "PLC_1/Blocks/Missing" : "PLC_1/Missing";
         var typePath = deterministic ? "PLC_1/Types/Missing" : "PLC_1/Missing";
         Action resolve = operation switch
         {
-            "blockExport" => () => BlockTargetResolver.ResolveForExport(project, BlockAddress.Parse(blockPath)),
-            "typeExport" => () => PlcTypeTargetResolver.ResolveForExport(project, PlcTypeAddress.Parse(typePath)),
+            "blockExport" => () =>
+                BlockTargetResolver.ResolveForExport(project, BlockAddress.Parse(blockPath)),
+            "typeExport" => () =>
+                PlcTypeTargetResolver.ResolveForExport(project, PlcTypeAddress.Parse(typePath)),
             "blockDelete" => () => BlockMutationService.DeleteBlock(project, blockPath),
-            _ => throw new ArgumentOutOfRangeException(nameof(operation))
+            _ => throw new ArgumentOutOfRangeException(nameof(operation)),
         };
 
         var failure = Assert.Throws<WorkerOperationException>(resolve);
@@ -64,12 +71,18 @@ public sealed class PlcWriteServicesSourceContractTests
     {
         var source = ReadOpenness("Block/BlockImporter.cs");
         var xmlCheck = source.IndexOf("RequireContentHash", StringComparison.Ordinal);
-        var sourceCheck = source.IndexOf("RequireContentHash", xmlCheck + 1, StringComparison.Ordinal);
+        var sourceCheck = source.IndexOf(
+            "RequireContentHash",
+            xmlCheck + 1,
+            StringComparison.Ordinal
+        );
         var firstImport = source.IndexOf("boundary.BeforeSiemensCall()", StringComparison.Ordinal);
         Assert.True(xmlCheck >= 0 && sourceCheck > xmlCheck, "both formats check the hash");
         Assert.True(xmlCheck < firstImport, "the XML hash check precedes the first Siemens call");
-        Assert.True(sourceCheck < source.IndexOf("ExecuteSource(", StringComparison.Ordinal),
-            "the source hash check precedes the generation call");
+        Assert.True(
+            sourceCheck < source.IndexOf("ExecuteSource(", StringComparison.Ordinal),
+            "the source hash check precedes the generation call"
+        );
     }
 
     [Fact]

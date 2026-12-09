@@ -30,7 +30,7 @@ public static class StructuredToolResult
         {
             Content = new List<ContentBlock> { new TextContentBlock { Text = canonicalText } },
             StructuredContent = document.RootElement.Clone(),
-            IsError = isError
+            IsError = isError,
         };
     }
 }

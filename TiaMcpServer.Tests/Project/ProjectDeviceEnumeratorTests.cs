@@ -24,13 +24,22 @@ public sealed class ProjectDeviceEnumeratorTests
 
         var devices = ProjectDeviceEnumerator.EnumerateWithLocations(project);
 
-        Assert.Equal(new[] { "CPU", "HMI", "Grouped", "Nested device", "ET 200SP", "Switch" },
-            devices.Select(device => device.Device.Name));
-        Assert.Equal(new[]
-        {
-            "devices/0", "devices/1", "deviceGroups/0/devices/0",
-            "deviceGroups/0/groups/0/devices/0", "ungroupedDevices/0", "ungroupedDevices/1"
-        }, devices.Select(device => device.StructuralLocator));
+        Assert.Equal(
+            new[] { "CPU", "HMI", "Grouped", "Nested device", "ET 200SP", "Switch" },
+            devices.Select(device => device.Device.Name)
+        );
+        Assert.Equal(
+            new[]
+            {
+                "devices/0",
+                "devices/1",
+                "deviceGroups/0/devices/0",
+                "deviceGroups/0/groups/0/devices/0",
+                "ungroupedDevices/0",
+                "ungroupedDevices/1",
+            },
+            devices.Select(device => device.StructuralLocator)
+        );
         Assert.Equal(new[] { 0, 1, 2, 3, 4, 5 }, devices.Select(device => device.SourceOrder));
     }
 
@@ -56,9 +65,15 @@ public sealed class ProjectDeviceEnumeratorTests
         var failure = new IOException("Incomplete device inventory.");
         switch (failureAt)
         {
-            case "group": project.UngroupedDevicesGroupFailure = failure; break;
-            case "devices": project.UngroupedDevicesGroup.DevicesFailure = failure; break;
-            default: project.UngroupedDevicesGroup.Devices.EnumerationFailure = failure; break;
+            case "group":
+                project.UngroupedDevicesGroupFailure = failure;
+                break;
+            case "devices":
+                project.UngroupedDevicesGroup.DevicesFailure = failure;
+                break;
+            default:
+                project.UngroupedDevicesGroup.Devices.EnumerationFailure = failure;
+                break;
         }
 
         using var devices = ProjectDeviceEnumerator.Enumerate(project).GetEnumerator();
@@ -77,7 +92,9 @@ public sealed class ProjectDeviceEnumeratorTests
         else
             project.UngroupedDevicesGroup.Devices = null!;
 
-        Assert.Throws<InvalidOperationException>(() => ProjectDeviceEnumerator.Enumerate(project).ToList());
+        Assert.Throws<InvalidOperationException>(() =>
+            ProjectDeviceEnumerator.Enumerate(project).ToList()
+        );
     }
 
     [Fact]
@@ -86,6 +103,8 @@ public sealed class ProjectDeviceEnumeratorTests
         var project = new SiemensProject();
         project.UngroupedDevicesGroup.Devices.Items.Add(null!);
 
-        Assert.Throws<InvalidOperationException>(() => ProjectDeviceEnumerator.Enumerate(project).ToList());
+        Assert.Throws<InvalidOperationException>(() =>
+            ProjectDeviceEnumerator.Enumerate(project).ToList()
+        );
     }
 }

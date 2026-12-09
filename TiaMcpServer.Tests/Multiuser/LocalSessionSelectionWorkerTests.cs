@@ -6,8 +6,8 @@ using TiaMcpServer.Contracts.Worker;
 using TiaMcpServer.OpennessWorker.Worker;
 using TiaMcpServer.Worker;
 using Xunit;
-using Session = TiaMcpServer.OpennessWorker.Openness.Project.TiaPortalSession;
 using PortalProject = Siemens.Engineering.Project;
+using Session = TiaMcpServer.OpennessWorker.Openness.Project.TiaPortalSession;
 
 namespace TiaMcpServer.Tests.Multiuser;
 
@@ -19,21 +19,35 @@ public sealed class LocalSessionSelectionWorkerTests
     [InlineData(false, true)]
     [InlineData(true, false)]
     [InlineData(true, true)]
-    public void HostDefaultSelection_EnumeratesOwnersWithoutSyntheticPath(bool standalone, bool multiple)
+    public void HostDefaultSelection_EnumeratesOwnersWithoutSyntheticPath(
+        bool standalone,
+        bool multiple
+    )
     {
         using var f = new Fixture();
         var path = standalone ? f.Ap : f.Amc;
         f.A.ProjectPath = new FileInfo(path);
-        if (standalone) f.AddStandalone(f.A, path);
-        else f.AddLocal(f.A, path);
-        if (multiple) f.AddLocal(f.A, f.OtherAmc);
-        var choice = Assert.IsType<ListingChoice.Select>(ProjectBindingDecision.ChooseFromListing(
-            new[] { new TiaPortalProcessInfo { ProcessId = f.A.Id, ProjectPath = path } }));
+        if (standalone)
+            f.AddStandalone(f.A, path);
+        else
+            f.AddLocal(f.A, path);
+        if (multiple)
+            f.AddLocal(f.A, f.OtherAmc);
+        var choice = Assert.IsType<ListingChoice.Select>(
+            ProjectBindingDecision.ChooseFromListing(
+                new[]
+                {
+                    new TiaPortalProcessInfo { ProcessId = f.A.Id, ProjectPath = path },
+                }
+            )
+        );
 
         if (multiple)
         {
-            AssertCategory(WorkerFailureCategories.TargetAmbiguous,
-                () => f.Session.SelectPortalProject(choice.Path, choice.PortalProcessId));
+            AssertCategory(
+                WorkerFailureCategories.TargetAmbiguous,
+                () => f.Session.SelectPortalProject(choice.Path, choice.PortalProcessId)
+            );
             Assert.Null(f.Session.ActiveContext);
         }
         else
@@ -55,21 +69,32 @@ public sealed class LocalSessionSelectionWorkerTests
         f.AddLocal(f.A, f.Amc);
         var target = f.Register(202, f.OtherAmc);
         f.AddLocal(target, f.OtherAmc);
-        if (multiple) f.AddLocal(target, f.Amc);
+        if (multiple)
+            f.AddLocal(target, f.Amc);
         f.Session.Connect(f.Amc);
         var before = f.Session.GetSessionIdentity();
         var binding = new ProjectSessionBinding(null);
         Assert.True(binding.BindVerified(before, false, out var error), error);
-        var decision = ProjectBindingDecision.Decide(binding.CaptureSnapshot(), null, force, target.Id);
+        var decision = ProjectBindingDecision.Decide(
+            binding.CaptureSnapshot(),
+            null,
+            force,
+            target.Id
+        );
 
         if (!force)
-            Assert.Equal(WorkerFailureCategories.BindingConflict, Assert.IsType<BindingStep.Reject>(decision).Category);
+            Assert.Equal(
+                WorkerFailureCategories.BindingConflict,
+                Assert.IsType<BindingStep.Reject>(decision).Category
+            );
         else
         {
             var select = Assert.IsType<BindingStep.Select>(decision);
             if (multiple)
-                AssertCategory(WorkerFailureCategories.TargetAmbiguous,
-                    () => f.Session.SelectPortalProject(select.Path, select.PortalProcessId));
+                AssertCategory(
+                    WorkerFailureCategories.TargetAmbiguous,
+                    () => f.Session.SelectPortalProject(select.Path, select.PortalProcessId)
+                );
             else
             {
                 f.Session.SelectPortalProject(select.Path, select.PortalProcessId);
@@ -80,11 +105,19 @@ public sealed class LocalSessionSelectionWorkerTests
         if (!force || multiple)
         {
             Assert.Equal(before.ProjectPath, f.Session.GetSessionIdentity().ProjectPath);
-            Assert.Equal(before.SessionGeneration, f.Session.GetSessionIdentity().SessionGeneration);
+            Assert.Equal(
+                before.SessionGeneration,
+                f.Session.GetSessionIdentity().SessionGeneration
+            );
             Assert.Equal(0, f.A.Portal.DisposeCalls);
         }
-        Assert.Equal(0, f.A.Portal.LocalSessions.OpenCalls + target.Portal.LocalSessions.OpenCalls
-            + f.A.Portal.Projects.OpenCalls + target.Portal.Projects.OpenCalls);
+        Assert.Equal(
+            0,
+            f.A.Portal.LocalSessions.OpenCalls
+                + target.Portal.LocalSessions.OpenCalls
+                + f.A.Portal.Projects.OpenCalls
+                + target.Portal.Projects.OpenCalls
+        );
     }
 
     [Fact]
@@ -100,7 +133,11 @@ public sealed class LocalSessionSelectionWorkerTests
         Assert.Null(identity.Context?.SessionContainerPath);
         Assert.Same(owner.Project, f.Session.EngineeringRoot);
         Assert.False(f.Session.ActiveContext!.Owner.OpenedByWorker);
-        Assert.Null(f.Session.ActiveContext.GetType().GetProperty("SessionContainerPath")?.GetValue(f.Session.ActiveContext));
+        Assert.Null(
+            f.Session.ActiveContext.GetType()
+                .GetProperty("SessionContainerPath")
+                ?.GetValue(f.Session.ActiveContext)
+        );
         Assert.Equal(0, f.A.Portal.LocalSessions.OpenCalls);
     }
 
@@ -120,8 +157,10 @@ public sealed class LocalSessionSelectionWorkerTests
         using var f = new Fixture();
         f.AddLocal(f.A, f.Amc);
         f.AddStandalone(f.A, f.Ap);
-        AssertCategory(WorkerFailureCategories.TargetAmbiguous,
-            () => f.Session.SelectPortalProject(null, f.A.Id));
+        AssertCategory(
+            WorkerFailureCategories.TargetAmbiguous,
+            () => f.Session.SelectPortalProject(null, f.A.Id)
+        );
         Assert.Null(f.Session.ActiveContext);
         Assert.Equal(0, f.A.Portal.LocalSessions.OpenCalls);
     }
@@ -135,7 +174,10 @@ public sealed class LocalSessionSelectionWorkerTests
         Assert.Null(f.Session.ActiveContext);
         f.AddLocal(f.A, f.Amc);
         f.AddLocal(f.A, f.Amc);
-        AssertCategory(WorkerFailureCategories.TargetAmbiguous, () => f.Session.EnsureConnected(f.Amc));
+        AssertCategory(
+            WorkerFailureCategories.TargetAmbiguous,
+            () => f.Session.EnsureConnected(f.Amc)
+        );
         Assert.Equal(0, f.A.Portal.LocalSessions.OpenCalls);
     }
 
@@ -176,7 +218,7 @@ public sealed class LocalSessionSelectionWorkerTests
         f.A.Portal.LocalSessions.Items[0] = new LocalSession
         {
             EqualityToken = "owner-1",
-            Project = new MultiuserProject { EqualityToken = "root-1", Path = new FileInfo(f.Amc) }
+            Project = new MultiuserProject { EqualityToken = "root-1", Path = new FileInfo(f.Amc) },
         };
         f.Session.EnsureConnected(f.Amc);
         var after = f.Session.GetSessionIdentity();
@@ -194,7 +236,10 @@ public sealed class LocalSessionSelectionWorkerTests
         var before = f.Session.GetSessionIdentity();
         f.A.Portal.LocalSessions.Items.Clear();
         f.AddLocal(f.A, f.Amc);
-        AssertCategory(WorkerFailureCategories.BindingConflict, () => f.Session.ValidateExpectedSessionIdentity(before, false));
+        AssertCategory(
+            WorkerFailureCategories.BindingConflict,
+            () => f.Session.ValidateExpectedSessionIdentity(before, false)
+        );
         Assert.NotEqual(before.SessionGeneration, f.Session.GetSessionIdentity().SessionGeneration);
     }
 
@@ -244,20 +289,27 @@ public sealed class LocalSessionSelectionWorkerTests
         f.A.Portal.Process = returnedProcess;
         try
         {
-            AssertCategory(WorkerFailureCategories.GuardBlocked,
-                () => f.Session.EnsurePortalConnected(f.A.Id));
+            AssertCategory(
+                WorkerFailureCategories.GuardBlocked,
+                () => f.Session.EnsurePortalConnected(f.A.Id)
+            );
             Assert.Equal(0, f.A.Portal.DisposeCalls);
             Assert.Equal(1, f.A.AttachCalls);
             Assert.Null(f.Session.CurrentProcessId);
-            AssertCategory(WorkerFailureCategories.GuardBlocked,
-                () => f.Session.EnsurePortalConnected(f.A.Id));
+            AssertCategory(
+                WorkerFailureCategories.GuardBlocked,
+                () => f.Session.EnsurePortalConnected(f.A.Id)
+            );
             Assert.Equal(1, f.A.AttachCalls);
 
             returnedProcess.Mode = TiaPortalMode.WithUserInterface;
             f.Session.Disconnect();
             Assert.Equal(1, f.A.Portal.DisposeCalls);
         }
-        finally { returnedProcess.Mode = TiaPortalMode.WithUserInterface; }
+        finally
+        {
+            returnedProcess.Mode = TiaPortalMode.WithUserInterface;
+        }
     }
 
     [Fact]
@@ -273,8 +325,10 @@ public sealed class LocalSessionSelectionWorkerTests
             Assert.Equal(0, f.A.Portal.DisposeCalls);
             Assert.Equal(1, f.A.AttachCalls);
             Assert.Null(f.Session.CurrentProcessId);
-            AssertCategory(WorkerFailureCategories.GuardBlocked,
-                () => f.Session.EnsurePortalConnected(f.A.Id));
+            AssertCategory(
+                WorkerFailureCategories.GuardBlocked,
+                () => f.Session.EnsurePortalConnected(f.A.Id)
+            );
             Assert.Equal(1, f.A.AttachCalls);
 
             f.A.Portal.CurrentProcessFailure = null;
@@ -298,14 +352,20 @@ public sealed class LocalSessionSelectionWorkerTests
         f.AddLocal(f.A, f.Amc);
         f.Session.Connect(f.Amc);
         var before = f.Session.GetSessionIdentity();
-        AssertCategory(WorkerFailureCategories.ValidationError, () => f.Session.EnsureConnected(f.Amc, 0));
+        AssertCategory(
+            WorkerFailureCategories.ValidationError,
+            () => f.Session.EnsureConnected(f.Amc, 0)
+        );
         Assert.Equal(before.SessionGeneration, f.Session.GetSessionIdentity().SessionGeneration);
     }
 
     [Theory]
     [InlineData(false, WorkerFailureCategories.TargetNotFound)]
     [InlineData(true, WorkerFailureCategories.TargetAmbiguous)]
-    public void CrossPidMissingOrDuplicateOwner_PreservesVerifiedSource(bool duplicate, string category)
+    public void CrossPidMissingOrDuplicateOwner_PreservesVerifiedSource(
+        bool duplicate,
+        string category
+    )
     {
         using var f = new Fixture();
         var source = f.AddLocal(f.A, f.Amc);
@@ -336,8 +396,10 @@ public sealed class LocalSessionSelectionWorkerTests
         f.AddLocal(target, f.OtherAmc);
         f.Session.Connect(f.Amc);
         var before = f.Session.GetSessionIdentity();
-        AssertCategory(WorkerFailureCategories.GuardBlocked,
-            () => f.Session.SelectPortalProject(f.OtherAmc, target.Id));
+        AssertCategory(
+            WorkerFailureCategories.GuardBlocked,
+            () => f.Session.SelectPortalProject(f.OtherAmc, target.Id)
+        );
         Assert.Equal(before.SessionGeneration, f.Session.GetSessionIdentity().SessionGeneration);
         Assert.Equal(0, f.A.Portal.DisposeCalls);
         Assert.Equal(0, target.AttachCalls);
@@ -350,11 +412,14 @@ public sealed class LocalSessionSelectionWorkerTests
         f.AddLocal(f.A, f.Amc);
         var target = f.Register(202, f.OtherAmc);
         f.AddLocal(target, f.OtherAmc);
-        target.Portal.LocalSessions.OnEnumerate = _ => target.Mode = TiaPortalMode.WithoutUserInterface;
+        target.Portal.LocalSessions.OnEnumerate = _ =>
+            target.Mode = TiaPortalMode.WithoutUserInterface;
         f.Session.Connect(f.Amc);
         var before = f.Session.GetSessionIdentity();
-        AssertCategory(WorkerFailureCategories.GuardBlocked,
-            () => f.Session.SelectPortalProject(f.Amc, target.Id));
+        AssertCategory(
+            WorkerFailureCategories.GuardBlocked,
+            () => f.Session.SelectPortalProject(f.Amc, target.Id)
+        );
         Assert.Equal(0, f.A.Portal.DisposeCalls);
         Assert.Equal(0, target.Portal.DisposeCalls);
         Assert.Equal(before.SessionGeneration, f.Session.GetSessionIdentity().SessionGeneration);
@@ -396,8 +461,10 @@ public sealed class LocalSessionSelectionWorkerTests
         };
         f.Session.Connect(f.Amc);
         var before = f.Session.GetSessionIdentity();
-        AssertCategory(WorkerFailureCategories.BindingConflict,
-            () => f.Session.SelectPortalProject(f.OtherAmc, target.Id));
+        AssertCategory(
+            WorkerFailureCategories.BindingConflict,
+            () => f.Session.SelectPortalProject(f.OtherAmc, target.Id)
+        );
         Assert.Equal(before.SessionGeneration, f.Session.GetSessionIdentity().SessionGeneration);
         Assert.Equal(0, f.A.Portal.DisposeCalls);
         Assert.Equal(1, target.Portal.DisposeCalls);
@@ -413,8 +480,10 @@ public sealed class LocalSessionSelectionWorkerTests
         f.AddLocal(target, f.OtherAmc);
         f.Session.Connect(f.Amc);
         var before = f.Session.GetSessionIdentity();
-        AssertCategory(WorkerFailureCategories.GuardBlocked,
-            () => f.Session.SelectPortalProject(f.OtherAmc, target.Id));
+        AssertCategory(
+            WorkerFailureCategories.GuardBlocked,
+            () => f.Session.SelectPortalProject(f.OtherAmc, target.Id)
+        );
         Assert.Equal(0, f.A.Portal.DisposeCalls);
         Assert.Equal(1, target.Portal.DisposeCalls);
         Assert.Equal(before.SessionGeneration, f.Session.GetSessionIdentity().SessionGeneration);
@@ -451,7 +520,10 @@ public sealed class LocalSessionSelectionWorkerTests
             Assert.Equal(0, f.A.Portal.DisposeCalls);
             f.Session.EnsureConnected(f.Amc);
             f.Session.SelectPortalProject(f.Amc, f.A.Id);
-            Assert.Equal(before.SessionGeneration, f.Session.GetSessionIdentity().SessionGeneration);
+            Assert.Equal(
+                before.SessionGeneration,
+                f.Session.GetSessionIdentity().SessionGeneration
+            );
             Assert.Equal(before.PortalProcessId, f.Session.CurrentProcessId);
 
             f.A.Mode = TiaPortalMode.WithUserInterface;
@@ -461,16 +533,22 @@ public sealed class LocalSessionSelectionWorkerTests
             f.Session.Dispose();
             Assert.Equal(1, f.A.Portal.DisposeCalls);
         }
-        finally { f.A.Mode = TiaPortalMode.WithUserInterface; }
+        finally
+        {
+            f.A.Mode = TiaPortalMode.WithUserInterface;
+        }
     }
 
-    internal static void AssertCategory(string category, Action action)
-        => Assert.Equal(category, Assert.Throws<WorkerOperationException>(action).FailureCategory);
+    internal static void AssertCategory(string category, Action action) =>
+        Assert.Equal(category, Assert.Throws<WorkerOperationException>(action).FailureCategory);
 
     internal sealed class Fixture : IDisposable
     {
         private readonly TiaPortalProcess[] previous = TiaPortal.Processes.ToArray();
-        private readonly string directory = Path.Combine(Path.GetTempPath(), "pr4-local-" + Guid.NewGuid().ToString("N"));
+        private readonly string directory = Path.Combine(
+            Path.GetTempPath(),
+            "pr4-local-" + Guid.NewGuid().ToString("N")
+        );
         public Session Session { get; } = new();
         public TiaPortalProcess A { get; }
         public string Amc { get; }
@@ -478,45 +556,69 @@ public sealed class LocalSessionSelectionWorkerTests
         public string Als { get; }
         public string OtherAls { get; }
         public string Ap { get; }
+
         public Fixture()
         {
             Directory.CreateDirectory(directory);
             TiaPortal.Processes.Clear();
-            Amc = File("A.amc21"); OtherAmc = File("B.amc21");
-            Als = File("A.als21"); OtherAls = File("B.als21"); Ap = File("A.ap21");
+            Amc = File("A.amc21");
+            OtherAmc = File("B.amc21");
+            Als = File("A.als21");
+            OtherAls = File("B.als21");
+            Ap = File("A.ap21");
             A = Register(101, Amc);
         }
+
         public string File(string name)
         {
             var path = Path.Combine(directory, name);
             System.IO.File.WriteAllText(path, "fixture");
             return path;
         }
+
         public TiaPortalProcess Register(int id, string? advertisedPath)
         {
-            var process = new TiaPortalProcess { Id = id, ProjectPath = advertisedPath is null ? null : new FileInfo(advertisedPath) };
+            var process = new TiaPortalProcess
+            {
+                Id = id,
+                ProjectPath = advertisedPath is null ? null : new FileInfo(advertisedPath),
+            };
             process.Portal = new TiaPortal { Process = process };
             TiaPortal.Processes.Add(process);
             return process;
         }
+
         public LocalSession AddLocal(TiaPortalProcess process, string? path)
         {
-            var owner = new LocalSession { Project = new MultiuserProject { Path = path is null ? null : new FileInfo(path) } };
+            var owner = new LocalSession
+            {
+                Project = new MultiuserProject { Path = path is null ? null : new FileInfo(path) },
+            };
             process.Portal.LocalSessions.Items.Add(owner);
             return owner;
         }
+
         public PortalProject AddStandalone(TiaPortalProcess process, string path)
         {
-            var project = new PortalProject { Path = new FileInfo(path), Calls = process.Portal.Projects.Calls };
+            var project = new PortalProject
+            {
+                Path = new FileInfo(path),
+                Calls = process.Portal.Projects.Calls,
+            };
             process.Portal.Projects.Items.Add(project);
             return project;
         }
+
         public void Dispose()
         {
-            try { Session.Dispose(); }
+            try
+            {
+                Session.Dispose();
+            }
             finally
             {
-                TiaPortal.Processes.Clear(); TiaPortal.Processes.AddRange(previous);
+                TiaPortal.Processes.Clear();
+                TiaPortal.Processes.AddRange(previous);
                 Directory.Delete(directory, true);
             }
         }

@@ -24,10 +24,13 @@ internal static class NetworkSubnetSelection
         var failure = NetworkPostconditionChecks.ClassifySelection(matches.Count, complete);
         if (failure is not null)
         {
-            throw new WorkerOperationException(failure,
-                !complete ? "Subnet identity discovery was unreadable. No subnet mutation was attempted."
-                : matches.Count == 0 ? $"No subnet with subnetId '{subnetId}' was found."
-                : $"Multiple subnets report subnetId '{subnetId}'.");
+            throw new WorkerOperationException(
+                failure,
+                !complete
+                        ? "Subnet identity discovery was unreadable. No subnet mutation was attempted."
+                    : matches.Count == 0 ? $"No subnet with subnetId '{subnetId}' was found."
+                    : $"Multiple subnets report subnetId '{subnetId}'."
+            );
         }
 
         return matches[0];
@@ -39,7 +42,8 @@ internal static class NetworkSubnetSelection
         {
             return ((IEngineeringObject)subnet).GetAttribute("SubnetId") as string;
         }
-        catch (EngineeringException exception) when (OpennessExceptions.IsRecoverablePropertyFailure(exception))
+        catch (EngineeringException exception)
+            when (OpennessExceptions.IsRecoverablePropertyFailure(exception))
         {
             return null;
         }

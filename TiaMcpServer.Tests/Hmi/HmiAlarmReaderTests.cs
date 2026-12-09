@@ -22,11 +22,26 @@ public class HmiAlarmReaderTests
     {
         var discrete = Discrete("d");
         var analog = Analog("a");
-        discrete.Failures["TriggerBitAddress"] = new EngineeringNotSupportedException("unavailable");
+        discrete.Failures["TriggerBitAddress"] = new EngineeringNotSupportedException(
+            "unavailable"
+        );
         analog.Failures["TriggerAddress"] = new EngineeringNotSupportedException("unavailable");
-        var info = HmiAlarmReader.ListAlarms(SoftwareWith(new[] { discrete }, new[] { analog }), null, null, Paged(0, 10), TestProject);
+        var info = HmiAlarmReader.ListAlarms(
+            SoftwareWith(new[] { discrete }, new[] { analog }),
+            null,
+            null,
+            Paged(0, 10),
+            TestProject
+        );
 
-        Assert.All(info.Alarms, row => { Assert.Null(row.TriggerBitAddress); Assert.Null(row.TriggerAddress); });
+        Assert.All(
+            info.Alarms,
+            row =>
+            {
+                Assert.Null(row.TriggerBitAddress);
+                Assert.Null(row.TriggerAddress);
+            }
+        );
         Assert.False(info.IsComplete);
         Assert.Contains(info.Messages, m => m.Contains("TriggerBitAddress"));
         Assert.Contains(info.Messages, m => m.Contains("TriggerAddress"));
@@ -37,7 +52,14 @@ public class HmiAlarmReaderTests
     {
         var alarm = Discrete("d");
         alarm.TriggerBitAddress = "T1.x3";
-        var row = HmiAlarmReader.GetAlarm(SoftwareWith(new[] { alarm }, Array.Empty<HmiAnalogAlarm>()), "d", "discrete", null).Alarm;
+        var row = HmiAlarmReader
+            .GetAlarm(
+                SoftwareWith(new[] { alarm }, Array.Empty<HmiAnalogAlarm>()),
+                "d",
+                "discrete",
+                null
+            )
+            .Alarm;
 
         Assert.Equal("T1.x3", row.TriggerBitAddress);
         Assert.Null(row.TriggerAddress);
@@ -48,7 +70,14 @@ public class HmiAlarmReaderTests
     {
         var alarm = Analog("a");
         alarm.TriggerAddress = "T1";
-        var row = HmiAlarmReader.GetAlarm(SoftwareWith(Array.Empty<HmiDiscreteAlarm>(), new[] { alarm }), "a", "analog", null).Alarm;
+        var row = HmiAlarmReader
+            .GetAlarm(
+                SoftwareWith(Array.Empty<HmiDiscreteAlarm>(), new[] { alarm }),
+                "a",
+                "analog",
+                null
+            )
+            .Alarm;
 
         Assert.Equal("T1", row.TriggerAddress);
         Assert.Null(row.TriggerBitAddress);
@@ -56,40 +85,48 @@ public class HmiAlarmReaderTests
 
     private const string NoTag = "<No tag>";
 
-    private static MultilingualText Texts(string en, string pl)
-        => new MultilingualText().With("en-US", en).With("pl-PL", pl);
+    private static MultilingualText Texts(string en, string pl) =>
+        new MultilingualText().With("en-US", en).With("pl-PL", pl);
 
-    private static HmiDiscreteAlarm Discrete(string name) => new()
-    {
-        Name = name,
-        AlarmClass = "Errors",
-        Priority = 3,
-        RaisedStateTag = "Tag_" + name,
-        RaisedStateTagBitNumber = 7,
-        TriggerMode = HmiDiscreteAlarmTriggerMode.OnRisingEdge,
-        AcknowledgmentControlTag = NoTag,
-        AcknowledgmentControlTagBitNumber = 0,
-        AcknowledgmentStateTag = "AckState",
-        AcknowledgmentStateTagBitNumber = 2,
-        EventText = Texts("<body><p>raised " + name + "</p></body>", "<body><p>podniesiony</p></body>"),
-        InfoText = Texts(string.Empty, string.Empty),
-        AlarmParameterTags = new List<string> { "p1", "", "", "", "", "", "", "", "", "p10" },
-    };
+    private static HmiDiscreteAlarm Discrete(string name) =>
+        new()
+        {
+            Name = name,
+            AlarmClass = "Errors",
+            Priority = 3,
+            RaisedStateTag = "Tag_" + name,
+            RaisedStateTagBitNumber = 7,
+            TriggerMode = HmiDiscreteAlarmTriggerMode.OnRisingEdge,
+            AcknowledgmentControlTag = NoTag,
+            AcknowledgmentControlTagBitNumber = 0,
+            AcknowledgmentStateTag = "AckState",
+            AcknowledgmentStateTagBitNumber = 2,
+            EventText = Texts(
+                "<body><p>raised " + name + "</p></body>",
+                "<body><p>podniesiony</p></body>"
+            ),
+            InfoText = Texts(string.Empty, string.Empty),
+            AlarmParameterTags = new List<string> { "p1", "", "", "", "", "", "", "", "", "p10" },
+        };
 
-    private static HmiAnalogAlarm Analog(string name) => new()
-    {
-        Name = name,
-        AlarmClass = "Warnings",
-        Priority = 9,
-        RaisedStateTag = "Level",
-        Condition = HmiAlarmCondition.UpperLimit,
-        ConditionValue = 80.5d,
-        EventText = Texts("<body><p>high</p></body>", "<body><p>wysoki</p></body>"),
-        InfoText = Texts("<body><p>info</p></body>", string.Empty),
-        AlarmParameterTags = new List<string>(),
-    };
+    private static HmiAnalogAlarm Analog(string name) =>
+        new()
+        {
+            Name = name,
+            AlarmClass = "Warnings",
+            Priority = 9,
+            RaisedStateTag = "Level",
+            Condition = HmiAlarmCondition.UpperLimit,
+            ConditionValue = 80.5d,
+            EventText = Texts("<body><p>high</p></body>", "<body><p>wysoki</p></body>"),
+            InfoText = Texts("<body><p>info</p></body>", string.Empty),
+            AlarmParameterTags = new List<string>(),
+        };
 
-    private static HmiSoftware SoftwareWith(IEnumerable<HmiDiscreteAlarm> discrete, IEnumerable<HmiAnalogAlarm> analog)
+    private static HmiSoftware SoftwareWith(
+        IEnumerable<HmiDiscreteAlarm> discrete,
+        IEnumerable<HmiAnalogAlarm> analog
+    )
     {
         var software = Unified("Panel_RT");
         software.DiscreteAlarms.Items.AddRange(discrete);
@@ -97,9 +134,11 @@ public class HmiAlarmReaderTests
         return software;
     }
 
-    private static HmiSoftware Mixed() => SoftwareWith(
-        new[] { Discrete("b_disc"), Discrete("A_disc") },
-        new[] { Analog("c_an"), Analog("a_an") });
+    private static HmiSoftware Mixed() =>
+        SoftwareWith(
+            new[] { Discrete("b_disc"), Discrete("A_disc") },
+            new[] { Analog("c_an"), Analog("a_an") }
+        );
 
     [Fact]
     public void ListMergesDiscreteAndAnalogSortedByName()
@@ -141,8 +180,20 @@ public class HmiAlarmReaderTests
     [Fact]
     public void AlarmKindNarrows()
     {
-        var analogOnly = HmiAlarmReader.ListAlarms(Mixed(), "analog", null, Paged(0, 10), TestProject);
-        var discreteOnly = HmiAlarmReader.ListAlarms(Mixed(), "discrete", null, Paged(0, 10), TestProject);
+        var analogOnly = HmiAlarmReader.ListAlarms(
+            Mixed(),
+            "analog",
+            null,
+            Paged(0, 10),
+            TestProject
+        );
+        var discreteOnly = HmiAlarmReader.ListAlarms(
+            Mixed(),
+            "discrete",
+            null,
+            Paged(0, 10),
+            TestProject
+        );
 
         Assert.Equal(new[] { "a_an", "c_an" }, analogOnly.Alarms.Select(a => a.Name));
         Assert.Equal(2, analogOnly.Page.Total);
@@ -165,7 +216,13 @@ public class HmiAlarmReaderTests
         var analog = info.Alarms.Single(a => a.Name == "a");
         Assert.Equal("<body><p>info</p></body>", analog.InfoText![0].Text);
 
-        foreach (PropertyBagNamed alarm in new PropertyBagNamed[] { software.DiscreteAlarms.Items[0], software.AnalogAlarms.Items[0] })
+        foreach (
+            PropertyBagNamed alarm in new PropertyBagNamed[]
+            {
+                software.DiscreteAlarms.Items[0],
+                software.AnalogAlarms.Items[0],
+            }
+        )
         {
             Assert.DoesNotContain(alarm.Reads, r => r.StartsWith("EventText") && r != "EventText");
             Assert.DoesNotContain("AlarmParameterTags", alarm.Reads);
@@ -177,7 +234,13 @@ public class HmiAlarmReaderTests
     [Fact]
     public void LanguageNarrowsTheListTexts()
     {
-        var info = HmiAlarmReader.ListAlarms(SoftwareWith(new[] { Discrete("d") }, Array.Empty<HmiAnalogAlarm>()), null, "pl-PL", Paged(0, 10), TestProject);
+        var info = HmiAlarmReader.ListAlarms(
+            SoftwareWith(new[] { Discrete("d") }, Array.Empty<HmiAnalogAlarm>()),
+            null,
+            "pl-PL",
+            Paged(0, 10),
+            TestProject
+        );
 
         var alarm = Assert.Single(info.Alarms);
         Assert.Equal("<body><p>podniesiony</p></body>", Assert.Single(alarm.EventText!).Text);
@@ -187,10 +250,18 @@ public class HmiAlarmReaderTests
     public void UnreadableAlarmPropertyIsNullWithMessageAndIncomplete()
     {
         var bad = Discrete("bad");
-        bad.Failures["AcknowledgmentStateTag"] = new EngineeringTargetInvocationException("no ack state");
+        bad.Failures["AcknowledgmentStateTag"] = new EngineeringTargetInvocationException(
+            "no ack state"
+        );
         bad.Failures["EventText"] = new EngineeringNotSupportedException("no event text");
 
-        var info = HmiAlarmReader.ListAlarms(SoftwareWith(new[] { bad }, Array.Empty<HmiAnalogAlarm>()), null, null, Paged(0, 10), TestProject);
+        var info = HmiAlarmReader.ListAlarms(
+            SoftwareWith(new[] { bad }, Array.Empty<HmiAnalogAlarm>()),
+            null,
+            null,
+            Paged(0, 10),
+            TestProject
+        );
 
         var row = Assert.Single(info.Alarms);
         Assert.Null(row.AcknowledgmentStateTag);
@@ -198,17 +269,29 @@ public class HmiAlarmReaderTests
         Assert.Equal("Errors", row.AlarmClass);
         Assert.False(info.IsComplete);
         Assert.Equal(2, info.Messages.Count);
-        Assert.Contains(info.Messages, m => m.Contains("AcknowledgmentStateTag") && m.Contains("'bad'"));
+        Assert.Contains(
+            info.Messages,
+            m => m.Contains("AcknowledgmentStateTag") && m.Contains("'bad'")
+        );
     }
 
     [Fact]
     public void NonRecoverableAlarmPropertyFailureFailsTheItem()
     {
         var bad = Discrete("bad");
-        bad.Failures["Priority"] = new EngineeringObjectDisposedException("TIA Portal has been disposed.");
+        bad.Failures["Priority"] = new EngineeringObjectDisposedException(
+            "TIA Portal has been disposed."
+        );
 
-        var ex = Assert.Throws<WorkerOperationException>(
-            () => HmiAlarmReader.ListAlarms(SoftwareWith(new[] { bad }, Array.Empty<HmiAnalogAlarm>()), null, null, Paged(0, 10), TestProject));
+        var ex = Assert.Throws<WorkerOperationException>(() =>
+            HmiAlarmReader.ListAlarms(
+                SoftwareWith(new[] { bad }, Array.Empty<HmiAnalogAlarm>()),
+                null,
+                null,
+                Paged(0, 10),
+                TestProject
+            )
+        );
 
         Assert.Equal(WorkerFailureCategories.WorkerOperationFailed, ex.FailureCategory);
     }
@@ -217,9 +300,13 @@ public class HmiAlarmReaderTests
     public void UnreadableAlarmCompositionFailsTheItem()
     {
         var software = Mixed();
-        software.AnalogAlarms.EnumerationFailure = new EngineeringTargetInvocationException("analog alarms unavailable");
+        software.AnalogAlarms.EnumerationFailure = new EngineeringTargetInvocationException(
+            "analog alarms unavailable"
+        );
 
-        var ex = Assert.Throws<WorkerOperationException>(() => HmiAlarmReader.ListAlarms(software, null, null, Paged(0, 10), TestProject));
+        var ex = Assert.Throws<WorkerOperationException>(() =>
+            HmiAlarmReader.ListAlarms(software, null, null, Paged(0, 10), TestProject)
+        );
 
         Assert.Equal(WorkerFailureCategories.WorkerOperationFailed, ex.FailureCategory);
     }
@@ -228,7 +315,9 @@ public class HmiAlarmReaderTests
     public void KindFilterDoesNotTouchTheOtherComposition()
     {
         var software = Mixed();
-        software.AnalogAlarms.EnumerationFailure = new EngineeringTargetInvocationException("analog alarms unavailable");
+        software.AnalogAlarms.EnumerationFailure = new EngineeringTargetInvocationException(
+            "analog alarms unavailable"
+        );
 
         var info = HmiAlarmReader.ListAlarms(software, "discrete", null, Paged(0, 10), TestProject);
 
@@ -283,7 +372,10 @@ public class HmiAlarmReaderTests
 
         Assert.Null(detail.AlarmParameterTags);
         Assert.False(detail.IsComplete);
-        Assert.Contains(detail.Messages, m => m.Contains("alarm 'a'") && m.Contains("AlarmParameterTags"));
+        Assert.Contains(
+            detail.Messages,
+            m => m.Contains("alarm 'a'") && m.Contains("AlarmParameterTags")
+        );
     }
 
     [Fact]
@@ -304,8 +396,12 @@ public class HmiAlarmReaderTests
     {
         var software = Mixed();
 
-        var missing = Assert.Throws<WorkerOperationException>(() => HmiAlarmReader.GetAlarm(software, "nope", "discrete", null));
-        var wrongKind = Assert.Throws<WorkerOperationException>(() => HmiAlarmReader.GetAlarm(software, "a_an", "discrete", null));
+        var missing = Assert.Throws<WorkerOperationException>(() =>
+            HmiAlarmReader.GetAlarm(software, "nope", "discrete", null)
+        );
+        var wrongKind = Assert.Throws<WorkerOperationException>(() =>
+            HmiAlarmReader.GetAlarm(software, "a_an", "discrete", null)
+        );
 
         Assert.Equal(WorkerFailureCategories.TargetNotFound, missing.FailureCategory);
         Assert.Equal(WorkerFailureCategories.TargetNotFound, wrongKind.FailureCategory);
@@ -314,9 +410,14 @@ public class HmiAlarmReaderTests
     [Fact]
     public void DuplicateAlarmNameIsTargetAmbiguous()
     {
-        var software = SoftwareWith(new[] { Discrete("dup"), Discrete("DUP") }, Array.Empty<HmiAnalogAlarm>());
+        var software = SoftwareWith(
+            new[] { Discrete("dup"), Discrete("DUP") },
+            Array.Empty<HmiAnalogAlarm>()
+        );
 
-        var ex = Assert.Throws<WorkerOperationException>(() => HmiAlarmReader.GetAlarm(software, "dup", "discrete", null));
+        var ex = Assert.Throws<WorkerOperationException>(() =>
+            HmiAlarmReader.GetAlarm(software, "dup", "discrete", null)
+        );
 
         Assert.Equal(WorkerFailureCategories.TargetAmbiguous, ex.FailureCategory);
     }
@@ -325,18 +426,39 @@ public class HmiAlarmReaderTests
     public void ClassesReturnThreeArrays()
     {
         var software = Unified("Panel_RT");
-        software.AlarmClasses.Items.Add(new HmiAlarmClass
-        {
-            Name = "b_class", Id = 2, Priority = 4, IsSystem = false, Log = "AlarmLog",
-            StateMachine = HmiAlarmStateMachine.RaiseClearRequiresAcknowledgement, CommonAlarmClass = "Errors",
-        });
-        software.AlarmClasses.Items.Add(new HmiAlarmClass { Name = "A_class", Id = 1, IsSystem = true });
+        software.AlarmClasses.Items.Add(
+            new HmiAlarmClass
+            {
+                Name = "b_class",
+                Id = 2,
+                Priority = 4,
+                IsSystem = false,
+                Log = "AlarmLog",
+                StateMachine = HmiAlarmStateMachine.RaiseClearRequiresAcknowledgement,
+                CommonAlarmClass = "Errors",
+            }
+        );
+        software.AlarmClasses.Items.Add(
+            new HmiAlarmClass
+            {
+                Name = "A_class",
+                Id = 1,
+                IsSystem = true,
+            }
+        );
         software.HmiAlarmAuditClass.Items.Add(new HmiAlarmAuditClass { Name = "audit2" });
         software.HmiAlarmAuditClass.Items.Add(new HmiAlarmAuditClass { Name = "Audit1" });
-        software.OpcUaAlarmTypes.Items.Add(new HmiOpcUaAlarmType
-        {
-            Name = "ua", AlarmClass = "Errors", Area = "Plant", ConditionTypeId = "ns=2;i=1", Connection = "OpcConn", NodeId = "ns=2;s=x",
-        });
+        software.OpcUaAlarmTypes.Items.Add(
+            new HmiOpcUaAlarmType
+            {
+                Name = "ua",
+                AlarmClass = "Errors",
+                Area = "Plant",
+                ConditionTypeId = "ns=2;i=1",
+                Connection = "OpcConn",
+                NodeId = "ns=2;s=x",
+            }
+        );
 
         var info = HmiAlarmReader.ListAlarmClasses(software);
 
@@ -405,9 +527,13 @@ public class HmiAlarmReaderTests
     public void UnreadableClassCompositionFailsTheItem()
     {
         var software = Unified("Panel_RT");
-        software.OpcUaAlarmTypes.EnumerationFailure = new EngineeringTargetInvocationException("opc ua unavailable");
+        software.OpcUaAlarmTypes.EnumerationFailure = new EngineeringTargetInvocationException(
+            "opc ua unavailable"
+        );
 
-        var ex = Assert.Throws<WorkerOperationException>(() => HmiAlarmReader.ListAlarmClasses(software));
+        var ex = Assert.Throws<WorkerOperationException>(() =>
+            HmiAlarmReader.ListAlarmClasses(software)
+        );
 
         Assert.Equal(WorkerFailureCategories.WorkerOperationFailed, ex.FailureCategory);
     }

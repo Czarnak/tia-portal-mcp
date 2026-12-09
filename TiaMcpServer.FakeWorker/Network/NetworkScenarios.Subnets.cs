@@ -15,20 +15,32 @@ internal sealed partial class NetworkScenarios
     // ---------------------------------------------------------------------------
 
     // Complete fixture inventory: both PLC ports survive subnet deletion and expose current membership.
-    private static List<DeviceInfo> SubnetLifecycleDevices() => new()
-    {
-        SingleNodeHardwareConfig("PLC_1", "Interface", "Interface", "X1", "eth-node").Devices[0],
-        new() { Name = "HMI_1", TypeIdentifier = "OrderNumber:HMI", Items = new() },
-    };
+    private static List<DeviceInfo> SubnetLifecycleDevices() =>
+        new()
+        {
+            SingleNodeHardwareConfig("PLC_1", "Interface", "Interface", "X1", "eth-node").Devices[
+                0
+            ],
+            new()
+            {
+                Name = "HMI_1",
+                TypeIdentifier = "OrderNumber:HMI",
+                Items = new(),
+            },
+        };
 
-    private static HardwareConfigInfo SubnetLifecycleHardwareConfig(List<SubnetLifecycleSubnetState> subnets)
+    private static HardwareConfigInfo SubnetLifecycleHardwareConfig(
+        List<SubnetLifecycleSubnetState> subnets
+    )
     {
         var devices = SubnetLifecycleDevices();
         var nodes = devices[0].Items[0].NetworkInterfaces[0].Nodes;
         nodes.Add(SelectableNode("PLC_1", "MPI", "pb-node", "Profibus"));
         foreach (var node in nodes)
         {
-            var connected = subnets.SingleOrDefault(s => s.ConnectedNodeNames.Contains("PLC_1." + node.Name));
+            var connected = subnets.SingleOrDefault(s =>
+                s.ConnectedNodeNames.Contains("PLC_1." + node.Name)
+            );
             node.SubnetName = connected?.Name;
             node.ConnectionEvidence = new() { Complete = true, SubnetId = connected?.SubnetId };
         }
@@ -37,18 +49,32 @@ internal sealed partial class NetworkScenarios
             DiscoveryEvidence = new() { Scope = "project", Complete = true },
             RootDeviceCount = SubnetLifecycleDeviceCount,
             Devices = devices,
-            Subnets = subnets.Select(subnet =>
-            {
-                var info = SelectableSubnet(subnet.Name, subnet.SubnetId, subnet.NetworkType,
-                    SubnetLifecycleContract.TypeIdentifierFor(subnet.NetworkType), Array.Empty<IoSystemInfo>(), subnet.ConnectedNodeNames);
-                info.ConnectionEvidence = new()
+            Subnets = subnets
+                .Select(subnet =>
                 {
-                    Complete = true,
-                    Nodes = nodes.Where(n => n.ConnectionEvidence!.SubnetId == subnet.SubnetId)
-                        .Select(n => new NetworkNodeIdentityInfo { DeviceName = "PLC_1", NodeId = n.NodeId! }).ToList()
-                };
-                return info;
-            }).ToList()
+                    var info = SelectableSubnet(
+                        subnet.Name,
+                        subnet.SubnetId,
+                        subnet.NetworkType,
+                        SubnetLifecycleContract.TypeIdentifierFor(subnet.NetworkType),
+                        Array.Empty<IoSystemInfo>(),
+                        subnet.ConnectedNodeNames
+                    );
+                    info.ConnectionEvidence = new()
+                    {
+                        Complete = true,
+                        Nodes = nodes
+                            .Where(n => n.ConnectionEvidence!.SubnetId == subnet.SubnetId)
+                            .Select(n => new NetworkNodeIdentityInfo
+                            {
+                                DeviceName = "PLC_1",
+                                NodeId = n.NodeId!,
+                            })
+                            .ToList(),
+                    };
+                    return info;
+                })
+                .ToList(),
         };
     }
 
@@ -56,42 +82,71 @@ internal sealed partial class NetworkScenarios
     {
         var decoded = JsonSerializer.Deserialize<WorkerRequest>(request, WorkerJson.Envelope)!;
         var subnet = subnets.Single(s => s.SubnetId == decoded.NetworkObjectTarget!.SubnetId);
-        return Success(WorkerJson.SerializePayload(new NetworkObjectInspectionInfo
-        {
-            Target = decoded.NetworkObjectTarget!,
-            Attributes = decoded.NetworkAttributeNames!.Select(name => new NetworkAttributeInfo
-            {
-                Name = name, Source = "dynamic", Access = "readWrite", Availability = "available",
-                Value = name == "HighestAddress" ? new() { Kind = "integer", Value = subnet.HighestAddress }
-                    : new() { Kind = "enum", Value = new NetworkEnumValueInfo { TypeName = "Fixture.Speed", Symbol = subnet.TransmissionSpeed!, NumericValue = 1 } }
-            }).ToList()
-        }));
+        return Success(
+            WorkerJson.SerializePayload(
+                new NetworkObjectInspectionInfo
+                {
+                    Target = decoded.NetworkObjectTarget!,
+                    Attributes = decoded
+                        .NetworkAttributeNames!.Select(name => new NetworkAttributeInfo
+                        {
+                            Name = name,
+                            Source = "dynamic",
+                            Access = "readWrite",
+                            Availability = "available",
+                            Value =
+                                name == "HighestAddress"
+                                    ? new() { Kind = "integer", Value = subnet.HighestAddress }
+                                    : new()
+                                    {
+                                        Kind = "enum",
+                                        Value = new NetworkEnumValueInfo
+                                        {
+                                            TypeName = "Fixture.Speed",
+                                            Symbol = subnet.TransmissionSpeed!,
+                                            NumericValue = 1,
+                                        },
+                                    },
+                        })
+                        .ToList(),
+                }
+            )
+        );
     }
 
     string HandleCreateSubnet(string requestLine, List<SubnetLifecycleSubnetState> subnets)
     {
         var name = ReadField(requestLine, "subnetName") ?? string.Empty;
         var networkType = ReadField(requestLine, "subnetNetworkType") ?? string.Empty;
-        var isProfibus = string.Equals(networkType, SubnetLifecycleContract.Profibus, StringComparison.Ordinal);
+        var isProfibus = string.Equals(
+            networkType,
+            SubnetLifecycleContract.Profibus,
+            StringComparison.Ordinal
+        );
 
         var subnetId = $"subnet-created-{subnetLifecycleNextId}";
         subnetLifecycleNextId++;
 
-        subnets.Add(new SubnetLifecycleSubnetState
-        {
-            SubnetId = subnetId,
-            Name = name,
-            NetworkType = networkType,
-            HighestAddress = isProfibus ? ReadIntField(requestLine, "subnetHighestAddress") : null,
-            TransmissionSpeed = isProfibus ? ReadField(requestLine, "subnetTransmissionSpeed") : null,
-            ConnectedNodeNames = new List<string>(),
-        });
+        subnets.Add(
+            new SubnetLifecycleSubnetState
+            {
+                SubnetId = subnetId,
+                Name = name,
+                NetworkType = networkType,
+                HighestAddress = isProfibus
+                    ? ReadIntField(requestLine, "subnetHighestAddress")
+                    : null,
+                TransmissionSpeed = isProfibus
+                    ? ReadField(requestLine, "subnetTransmissionSpeed")
+                    : null,
+                ConnectedNodeNames = new List<string>(),
+            }
+        );
 
-        return WriteSucceeded(new SubnetLifecycleResultInfo
-        {
-            SubnetId = subnetId,
-            Name = name,
-        }, SubnetTarget(subnetId));
+        return WriteSucceeded(
+            new SubnetLifecycleResultInfo { SubnetId = subnetId, Name = name },
+            SubnetTarget(subnetId)
+        );
     }
 
     /// <summary>
@@ -104,7 +159,10 @@ internal sealed partial class NetworkScenarios
         var target = subnets.FirstOrDefault(subnet => subnet.SubnetId == subnetId);
         if (target is null)
         {
-            return PreparationFailed(WorkerFailureCategories.TargetNotFound, $"No subnet matches ID '{subnetId}'.");
+            return PreparationFailed(
+                WorkerFailureCategories.TargetNotFound,
+                $"No subnet matches ID '{subnetId}'."
+            );
         }
 
         var name = ReadField(requestLine, "subnetName");
@@ -125,11 +183,10 @@ internal sealed partial class NetworkScenarios
             target.TransmissionSpeed = transmissionSpeed;
         }
 
-        return WriteSucceeded(new SubnetLifecycleResultInfo
-        {
-            SubnetId = target.SubnetId,
-            Name = target.Name,
-        }, SubnetTarget(target.SubnetId));
+        return WriteSucceeded(
+            new SubnetLifecycleResultInfo { SubnetId = target.SubnetId, Name = target.Name },
+            SubnetTarget(target.SubnetId)
+        );
     }
 
     /// <summary>
@@ -143,16 +200,18 @@ internal sealed partial class NetworkScenarios
         var target = subnets.FirstOrDefault(subnet => subnet.SubnetId == subnetId);
         if (target is null)
         {
-            return PreparationFailed(WorkerFailureCategories.TargetNotFound, $"No subnet matches ID '{subnetId}'.");
+            return PreparationFailed(
+                WorkerFailureCategories.TargetNotFound,
+                $"No subnet matches ID '{subnetId}'."
+            );
         }
 
         subnets.Remove(target);
 
-        return WriteSucceeded(new SubnetLifecycleResultInfo
-        {
-            SubnetId = target.SubnetId,
-            Name = target.Name,
-        }, SubnetTarget(target.SubnetId));
+        return WriteSucceeded(
+            new SubnetLifecycleResultInfo { SubnetId = target.SubnetId, Name = target.Name },
+            SubnetTarget(target.SubnetId)
+        );
     }
 
     /// <summary>
@@ -160,7 +219,10 @@ internal sealed partial class NetworkScenarios
     /// mutation (proving the earlier item stays applied); every later one fails structurally without
     /// touching state, proving the batch stops and later items are skipped.
     /// </summary>
-    string HandleSecondItemFailureWrite(string requestLine, List<SubnetLifecycleSubnetState> subnets)
+    string HandleSecondItemFailureWrite(
+        string requestLine,
+        List<SubnetLifecycleSubnetState> subnets
+    )
     {
         subnetLifecycleSecondFailureWriteCount++;
         return subnetLifecycleSecondFailureWriteCount == 1
@@ -200,12 +262,9 @@ internal sealed partial class NetworkScenarios
 
     abstract record HardwarePageFixtureCandidate(IReadOnlyList<string> Messages);
 
-    sealed record HardwarePageFixtureDevice(
-        DeviceInfo Device,
-        IReadOnlyList<string> Messages) : HardwarePageFixtureCandidate(Messages);
+    sealed record HardwarePageFixtureDevice(DeviceInfo Device, IReadOnlyList<string> Messages)
+        : HardwarePageFixtureCandidate(Messages);
 
-    sealed record HardwarePageFixtureSubnet(
-        SubnetInfo Subnet,
-        IReadOnlyList<string> Messages) : HardwarePageFixtureCandidate(Messages);
-
+    sealed record HardwarePageFixtureSubnet(SubnetInfo Subnet, IReadOnlyList<string> Messages)
+        : HardwarePageFixtureCandidate(Messages);
 }

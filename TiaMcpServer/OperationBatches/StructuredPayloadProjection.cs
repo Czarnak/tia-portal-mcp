@@ -5,13 +5,16 @@ internal static class StructuredPayloadProjection
     internal static void TryWriteProtocolDiagnostic(
         string operation,
         Action<string> writeDiagnostic,
-        Func<string>? createDiagnostic = null)
+        Func<string>? createDiagnostic = null
+    )
     {
         try
         {
-            writeDiagnostic(createDiagnostic is null
-                ? $"TiaMcpServer: worker payload contract rejection: operation={operation}."
-                : createDiagnostic());
+            writeDiagnostic(
+                createDiagnostic is null
+                    ? $"TiaMcpServer: worker payload contract rejection: operation={operation}."
+                    : createDiagnostic()
+            );
         }
         catch
         {

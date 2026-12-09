@@ -17,7 +17,8 @@ public class NetworkIntrospectionSafetyRegressionTests
         using var audit = new TempAuditDirectory();
         await using var harness = await McpProtocolTestHarness.StartAsync<NetworkWriteTools>(
             audit.Path,
-            startupProjectPath: "network-roundtrip");
+            startupProjectPath: "network-roundtrip"
+        );
         var operations = ConfigureOperation("PLC_1", "node-1");
 
         var preview = CanonicalToolDocument.Read(await CallWriteAsync(harness, operations));
@@ -37,7 +38,8 @@ public class NetworkIntrospectionSafetyRegressionTests
         using var requests = new FakeWorkerRequestLog(audit.Path);
         await using var harness = await McpProtocolTestHarness.StartAsync<NetworkWriteTools>(
             audit.Path,
-            startupProjectPath: "network-guarded-traversal-nodeEnumeration");
+            startupProjectPath: "network-guarded-traversal-nodeEnumeration"
+        );
         var operations = ConfigureOperation("PLC_Grouped", "node-2");
 
         var preview = CanonicalToolDocument.Read(await CallWriteAsync(harness, operations));
@@ -47,14 +49,16 @@ public class NetworkIntrospectionSafetyRegressionTests
         Assert.False(appliedResult.IsError);
         Assert.True(applied.GetProperty("success").GetBoolean());
         Assert.Equal("applied", applied.GetProperty("phase").GetString());
-        Assert.Equal(WorkerFailureCategories.WorkerOperationFailed,
-            preview.GetProperty("error").GetProperty("category").GetString());
+        Assert.Equal(
+            WorkerFailureCategories.WorkerOperationFailed,
+            preview.GetProperty("error").GetProperty("category").GetString()
+        );
         Assert.Single(requests.Methods(), method => method == "configure_network_device");
         Assert.Single(requests.Methods(), method => method == "read_hardware_config");
     }
 
-    private static object[] ConfigureOperation(string deviceName, string nodeId)
-        => new object[]
+    private static object[] ConfigureOperation(string deviceName, string nodeId) =>
+        new object[]
         {
             new
             {
@@ -68,7 +72,8 @@ public class NetworkIntrospectionSafetyRegressionTests
     private static ValueTask<CallToolResult> CallWriteAsync(
         McpProtocolTestHarness harness,
         object operations,
-        bool dryRun = true)
+        bool dryRun = true
+    )
     {
         var arguments = new Dictionary<string, object?>
         {
@@ -78,5 +83,4 @@ public class NetworkIntrospectionSafetyRegressionTests
 
         return harness.Client.CallToolAsync("network_write", arguments);
     }
-
 }

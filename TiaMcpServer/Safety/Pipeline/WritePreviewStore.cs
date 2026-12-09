@@ -5,14 +5,17 @@ using TiaMcpServer.Contracts.Project;
 
 namespace TiaMcpServer.Safety.Pipeline;
 
-internal readonly record struct WritePreviewContext(ProjectBindingSnapshot Binding, long RuntimeEpoch)
+internal readonly record struct WritePreviewContext(
+    ProjectBindingSnapshot Binding,
+    long RuntimeEpoch
+)
 {
-    internal bool SameContext(WritePreviewContext other)
-        => RuntimeEpoch == other.RuntimeEpoch && Binding.SameBinding(other.Binding);
+    internal bool SameContext(WritePreviewContext other) =>
+        RuntimeEpoch == other.RuntimeEpoch && Binding.SameBinding(other.Binding);
 
-    internal bool IsOlderThan(WritePreviewContext other)
-        => RuntimeEpoch < other.RuntimeEpoch
-           || (RuntimeEpoch == other.RuntimeEpoch && Binding.Revision < other.Binding.Revision);
+    internal bool IsOlderThan(WritePreviewContext other) =>
+        RuntimeEpoch < other.RuntimeEpoch
+        || (RuntimeEpoch == other.RuntimeEpoch && Binding.Revision < other.Binding.Revision);
 }
 
 internal enum WritePreviewDisposition
@@ -37,8 +40,12 @@ internal sealed class WritePreviewStore(TimeProvider time)
 
     internal sealed record Claim(string Id, ImmutableArray<byte> RequestUtf8);
 
-    private sealed class Entry(Reservation reservation, string toolName, ImmutableArray<byte> requestUtf8,
-        WritePreviewContext context)
+    private sealed class Entry(
+        Reservation reservation,
+        string toolName,
+        ImmutableArray<byte> requestUtf8,
+        WritePreviewContext context
+    )
     {
         internal Reservation Reservation { get; } = reservation;
         internal string ToolName { get; } = toolName;
@@ -49,12 +56,19 @@ internal sealed class WritePreviewStore(TimeProvider time)
         internal bool FailedWithoutChange { get; set; }
     }
 
-    internal Reservation? TryReserve(string toolName, byte[] requestUtf8, WritePreviewContext context)
+    internal Reservation? TryReserve(
+        string toolName,
+        byte[] requestUtf8,
+        WritePreviewContext context
+    )
     {
         lock (_gate)
         {
             Prune(context, time.GetTimestamp());
-            if (_entries.Count >= MaxEntries || requestUtf8.Length > MaxRequestBytes - _requestBytes)
+            if (
+                _entries.Count >= MaxEntries
+                || requestUtf8.Length > MaxRequestBytes - _requestBytes
+            )
             {
                 return null;
             }
@@ -63,11 +77,13 @@ internal sealed class WritePreviewStore(TimeProvider time)
             do
             {
                 id = "wp1_" + Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(32));
-            }
-            while (_entries.ContainsKey(id));
+            } while (_entries.ContainsKey(id));
 
             var reservation = new Reservation(id);
-            _entries.Add(id, new Entry(reservation, toolName, ImmutableArray.CreateRange(requestUtf8), context));
+            _entries.Add(
+                id,
+                new Entry(reservation, toolName, ImmutableArray.CreateRange(requestUtf8), context)
+            );
             _requestBytes += requestUtf8.Length;
             return reservation;
         }
@@ -77,7 +93,10 @@ internal sealed class WritePreviewStore(TimeProvider time)
     {
         lock (_gate)
         {
-            if (FindReservation(reservation) is not { PublishedAt: null } entry || !entry.Context.SameContext(current))
+            if (
+                FindReservation(reservation) is not { PublishedAt: null } entry
+                || !entry.Context.SameContext(current)
+            )
             {
                 return false;
             }
@@ -104,8 +123,12 @@ internal sealed class WritePreviewStore(TimeProvider time)
         {
             var now = time.GetTimestamp();
             Prune(current, now);
-            if (!_entries.TryGetValue(id, out var entry) || entry.ActiveClaim is not null
-                || !string.Equals(entry.ToolName, toolName, StringComparison.Ordinal) || !IsLive(entry, current, now))
+            if (
+                !_entries.TryGetValue(id, out var entry)
+                || entry.ActiveClaim is not null
+                || !string.Equals(entry.ToolName, toolName, StringComparison.Ordinal)
+                || !IsLive(entry, current, now)
+            )
             {
                 return null;
             }
@@ -124,7 +147,11 @@ internal sealed class WritePreviewStore(TimeProvider time)
         }
     }
 
-    internal void Complete(Claim claim, WritePreviewDisposition disposition, WritePreviewContext current)
+    internal void Complete(
+        Claim claim,
+        WritePreviewDisposition disposition,
+        WritePreviewContext current
+    )
     {
         lock (_gate)
         {
@@ -150,24 +177,36 @@ internal sealed class WritePreviewStore(TimeProvider time)
         }
     }
 
-    private Entry? FindReservation(Reservation reservation)
-        => _entries.TryGetValue(reservation.Id, out var entry) && ReferenceEquals(entry.Reservation, reservation)
-            ? entry : null;
+    private Entry? FindReservation(Reservation reservation) =>
+        _entries.TryGetValue(reservation.Id, out var entry)
+        && ReferenceEquals(entry.Reservation, reservation)
+            ? entry
+            : null;
 
-    private Entry? FindClaim(Claim claim)
-        => _entries.TryGetValue(claim.Id, out var entry) && ReferenceEquals(entry.ActiveClaim, claim)
-            ? entry : null;
+    private Entry? FindClaim(Claim claim) =>
+        _entries.TryGetValue(claim.Id, out var entry) && ReferenceEquals(entry.ActiveClaim, claim)
+            ? entry
+            : null;
 
-    private bool IsLive(Entry entry, WritePreviewContext current, long now)
-        => entry.PublishedAt is { } published && time.GetElapsedTime(published, now) < Lifetime
-           && entry.Context.SameContext(current);
+    private bool IsLive(Entry entry, WritePreviewContext current, long now) =>
+        entry.PublishedAt is { } published
+        && time.GetElapsedTime(published, now) < Lifetime
+        && entry.Context.SameContext(current);
 
     private void Prune(WritePreviewContext current, long now)
     {
         // A caller can present an older snapshot after a newer preview has been published.
         // Only a provably superseded context can reclaim another caller's capacity.
-        var reclaimable = _entries.Values.Where(entry => entry.ActiveClaim is null && entry.PublishedAt is { } published
-            && (time.GetElapsedTime(published, now) >= Lifetime || entry.Context.IsOlderThan(current))).ToArray();
+        var reclaimable = _entries
+            .Values.Where(entry =>
+                entry.ActiveClaim is null
+                && entry.PublishedAt is { } published
+                && (
+                    time.GetElapsedTime(published, now) >= Lifetime
+                    || entry.Context.IsOlderThan(current)
+                )
+            )
+            .ToArray();
         foreach (var entry in reclaimable)
         {
             Remove(entry);

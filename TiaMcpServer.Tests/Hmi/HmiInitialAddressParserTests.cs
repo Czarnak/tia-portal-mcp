@@ -26,7 +26,9 @@ public class HmiInitialAddressParserTests
     public void MalformedPairKeepsRawAndReturnsEmptyMap()
     {
         // A segment without '=' makes the whole string unparsable; the caller keeps the raw string beside the empty map.
-        Assert.Empty(HmiInitialAddressParser.Parse("Version=16.0.0.0;garbage;HostAddress=1.2.3.4;"));
+        Assert.Empty(
+            HmiInitialAddressParser.Parse("Version=16.0.0.0;garbage;HostAddress=1.2.3.4;")
+        );
         Assert.Empty(HmiInitialAddressParser.Parse("=novalue-key;"));
         Assert.Empty(HmiInitialAddressParser.Parse(null));
         Assert.Empty(HmiInitialAddressParser.Parse(""));

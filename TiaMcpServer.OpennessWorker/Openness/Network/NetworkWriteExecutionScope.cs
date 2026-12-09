@@ -23,7 +23,8 @@ internal sealed class NetworkWriteExecutionScope : IDisposable
 
     internal static NetworkWriteExecutionScope Begin(string? method = null) => new(method);
 
-    internal void EnableMethod(string? method) => _enabled = NetworkWriteExecutionMethods.Contains(method);
+    internal void EnableMethod(string? method) =>
+        _enabled = NetworkWriteExecutionMethods.Contains(method);
 
     internal static void MarkPossible()
     {
@@ -34,7 +35,11 @@ internal sealed class NetworkWriteExecutionScope : IDisposable
     internal static void SetDevice(string? name)
     {
         if (_current is { _enabled: true } scope && !string.IsNullOrWhiteSpace(name))
-            scope._target = new() { Kind = NetworkWriteExecutionTargetInfo.Device, DeviceName = name };
+            scope._target = new()
+            {
+                Kind = NetworkWriteExecutionTargetInfo.Device,
+                DeviceName = name,
+            };
     }
 
     internal static void SetNode(NetworkObjectSelectorInfo target)
@@ -46,12 +51,14 @@ internal sealed class NetworkWriteExecutionScope : IDisposable
                 Kind = NetworkWriteExecutionTargetInfo.Node,
                 DeviceName = target.DeviceName,
                 NodeId = target.NodeId,
-                InterfacePath = target.InterfacePath!.Select(segment => new NetworkInterfacePathSegmentInfo
-                {
-                    Name = segment.Name,
-                    PositionNumber = segment.PositionNumber,
-                    TypeIdentifier = segment.TypeIdentifier
-                }).ToList()
+                InterfacePath = target
+                    .InterfacePath!.Select(segment => new NetworkInterfacePathSegmentInfo
+                    {
+                        Name = segment.Name,
+                        PositionNumber = segment.PositionNumber,
+                        TypeIdentifier = segment.TypeIdentifier,
+                    })
+                    .ToList(),
             };
         }
     }
@@ -59,18 +66,28 @@ internal sealed class NetworkWriteExecutionScope : IDisposable
     internal static void SetSubnet(string? subnetId)
     {
         if (_current is { _enabled: true } scope && !string.IsNullOrWhiteSpace(subnetId))
-            scope._target = new() { Kind = NetworkWriteExecutionTargetInfo.Subnet, SubnetId = subnetId };
+            scope._target = new()
+            {
+                Kind = NetworkWriteExecutionTargetInfo.Subnet,
+                SubnetId = subnetId,
+            };
     }
 
-    internal NetworkWriteExecutionInfo? Snapshot() => !_enabled ? null : new()
-    {
-        Target = _target,
-        MutationState = _possible ? NetworkWriteExecutionInfo.Possible : NetworkWriteExecutionInfo.None
-    };
+    internal NetworkWriteExecutionInfo? Snapshot() =>
+        !_enabled
+            ? null
+            : new()
+            {
+                Target = _target,
+                MutationState = _possible
+                    ? NetworkWriteExecutionInfo.Possible
+                    : NetworkWriteExecutionInfo.None,
+            };
 
     public void Dispose()
     {
-        if (_disposed) return;
+        if (_disposed)
+            return;
         _disposed = true;
         _current = _previous;
     }

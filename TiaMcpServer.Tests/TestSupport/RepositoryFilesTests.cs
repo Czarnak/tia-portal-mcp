@@ -12,7 +12,9 @@ public sealed class RepositoryFilesTests
         File.WriteAllText(Path.Combine(directory.Path, "TiaMcpServer.slnx"), "");
         var checkout = Directory.CreateDirectory(Path.Combine(directory.Path, "checkout"));
         File.WriteAllText(Path.Combine(checkout.FullName, "TiaMcpServer.slnx"), "");
-        var output = Directory.CreateDirectory(Path.Combine(checkout.FullName, "custom", "nested", "output"));
+        var output = Directory.CreateDirectory(
+            Path.Combine(checkout.FullName, "custom", "nested", "output")
+        );
 
         Assert.Equal(checkout.FullName, RepositoryFiles.FindRoot(output.FullName));
     }
@@ -20,9 +22,14 @@ public sealed class RepositoryFilesTests
     [Fact]
     public void FindRoot_WithoutSolutionMarker_ReportsStartingDirectory()
     {
-        var startDirectory = Path.Combine(Path.GetPathRoot(RepositoryFiles.Root)!, Guid.NewGuid().ToString("N"));
+        var startDirectory = Path.Combine(
+            Path.GetPathRoot(RepositoryFiles.Root)!,
+            Guid.NewGuid().ToString("N")
+        );
 
-        var error = Assert.Throws<DirectoryNotFoundException>(() => RepositoryFiles.FindRoot(startDirectory));
+        var error = Assert.Throws<DirectoryNotFoundException>(() =>
+            RepositoryFiles.FindRoot(startDirectory)
+        );
 
         Assert.Contains(startDirectory, error.Message, StringComparison.Ordinal);
     }
@@ -32,7 +39,10 @@ public sealed class RepositoryFilesTests
     {
         var path = RepositoryFiles.Path("TiaMcpServer.Tests", "TiaMcpServer.Tests.csproj");
 
-        Assert.Equal(Path.Combine(RepositoryFiles.Root, "TiaMcpServer.Tests", "TiaMcpServer.Tests.csproj"), path);
+        Assert.Equal(
+            Path.Combine(RepositoryFiles.Root, "TiaMcpServer.Tests", "TiaMcpServer.Tests.csproj"),
+            path
+        );
         Assert.True(File.Exists(path));
     }
 
@@ -51,12 +61,17 @@ public sealed class RepositoryFilesTests
     [InlineData("missing", "match", 0)]
     [InlineData("Match match", "match", 1)]
     [InlineData("aaaaa", "aa", 2)]
-    public void CountOccurrences_CountsOrdinalNonOverlappingMatches(string source, string value, int expected)
-        => Assert.Equal(expected, RepositoryFiles.CountOccurrences(source, value));
+    public void CountOccurrences_CountsOrdinalNonOverlappingMatches(
+        string source,
+        string value,
+        int expected
+    ) => Assert.Equal(expected, RepositoryFiles.CountOccurrences(source, value));
 
     [Theory]
     [InlineData(null)]
     [InlineData("")]
-    public void CountOccurrences_RejectsAnEmptySearchValue(string? value)
-        => Assert.ThrowsAny<ArgumentException>(() => RepositoryFiles.CountOccurrences("source", value!));
+    public void CountOccurrences_RejectsAnEmptySearchValue(string? value) =>
+        Assert.ThrowsAny<ArgumentException>(() =>
+            RepositoryFiles.CountOccurrences("source", value!)
+        );
 }

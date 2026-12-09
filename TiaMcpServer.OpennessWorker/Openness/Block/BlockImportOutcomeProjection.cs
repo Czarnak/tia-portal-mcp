@@ -16,21 +16,26 @@ internal static class BlockImportOutcomeProjection
     private static readonly JsonSerializerOptions JsonOptions = new JsonSerializerOptions
     {
         // Match the host validator's TiaJson.Presentation representation: camelCase with nulls.
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
     };
 
     public static BlockImportOutcomeInfo Project(BlockImportOutcomeInfo source)
     {
-        if (source is null) throw new ArgumentNullException(nameof(source));
+        if (source is null)
+            throw new ArgumentNullException(nameof(source));
 
         var omitted = source.CompileDetailsOmitted;
-        var report = source.CompileReport is null ? null : CopyReport(source.CompileReport, ref omitted);
+        var report = source.CompileReport is null
+            ? null
+            : CopyReport(source.CompileReport, ref omitted);
         var result = CopyOutcome(source, report, omitted);
 
         while (JsonSerializer.Serialize(result, JsonOptions).Length > MaxSerializedChars)
         {
             if (report is null)
-                throw new InvalidOperationException("Block import outcome metadata exceeds its response limit.");
+                throw new InvalidOperationException(
+                    "Block import outcome metadata exceeds its response limit."
+                );
 
             if (RemoveLastNote(report) || RemoveLastMessage(report) || ShortenMetadata(report))
             {
@@ -47,7 +52,9 @@ internal static class BlockImportOutcomeProjection
                 continue;
             }
 
-            throw new InvalidOperationException("Block import outcome metadata exceeds its response limit.");
+            throw new InvalidOperationException(
+                "Block import outcome metadata exceeds its response limit."
+            );
         }
 
         return result;
@@ -56,19 +63,21 @@ internal static class BlockImportOutcomeProjection
     private static BlockImportOutcomeInfo CopyOutcome(
         BlockImportOutcomeInfo source,
         CompileCheckReport? report,
-        bool omitted) => new BlockImportOutcomeInfo
-    {
-        ImportStage = source.ImportStage,
-        ImportResultState = source.ImportResultState,
-        TargetMutationCommitted = source.TargetMutationCommitted,
-        CompileStage = source.CompileStage,
-        CompileReport = report,
-        CompileDetailsOmitted = omitted,
-        FinalReadStage = source.FinalReadStage,
-        TargetPresent = source.TargetPresent,
-        ContentRelation = "unknown",
-        TemporarySourceState = source.TemporarySourceState
-    };
+        bool omitted
+    ) =>
+        new BlockImportOutcomeInfo
+        {
+            ImportStage = source.ImportStage,
+            ImportResultState = source.ImportResultState,
+            TargetMutationCommitted = source.TargetMutationCommitted,
+            CompileStage = source.CompileStage,
+            CompileReport = report,
+            CompileDetailsOmitted = omitted,
+            FinalReadStage = source.FinalReadStage,
+            TargetPresent = source.TargetPresent,
+            ContentRelation = "unknown",
+            TemporarySourceState = source.TemporarySourceState,
+        };
 
     private static CompileCheckReport CopyReport(CompileCheckReport source, ref bool omitted)
     {
@@ -78,7 +87,8 @@ internal static class BlockImportOutcomeProjection
             BlockPath = null,
             TotalErrorCount = source.TotalErrorCount,
             TotalWarningCount = source.TotalWarningCount,
-            OverallState = SafeMetadata(source.OverallState, required: true, ref omitted) ?? string.Empty
+            OverallState =
+                SafeMetadata(source.OverallState, required: true, ref omitted) ?? string.Empty,
         };
         if (source.BlockPath is not null)
             omitted = true;
@@ -104,11 +114,12 @@ internal static class BlockImportOutcomeProjection
 
             var plc = new PlcCompileInfo
             {
-                PlcName = SafeMetadata(sourcePlc.PlcName, required: true, ref omitted) ?? string.Empty,
+                PlcName =
+                    SafeMetadata(sourcePlc.PlcName, required: true, ref omitted) ?? string.Empty,
                 DeviceName = SafeMetadata(sourcePlc.DeviceName, required: false, ref omitted),
                 State = SafeMetadata(sourcePlc.State, required: true, ref omitted) ?? string.Empty,
                 ErrorCount = sourcePlc.ErrorCount,
-                WarningCount = sourcePlc.WarningCount
+                WarningCount = sourcePlc.WarningCount,
             };
 
             foreach (var sourceMessage in sourcePlc.Messages ?? new List<CompileMessageInfo>())
@@ -127,17 +138,19 @@ internal static class BlockImportOutcomeProjection
                 var description = FixedDiagnostic(
                     "Compiler diagnostic omitted.",
                     ref diagnosticChars,
-                    ref omitted);
-                var path = FixedDiagnostic(
-                    string.Empty,
-                    ref diagnosticChars,
-                    ref omitted);
-                plc.Messages.Add(new CompileMessageInfo
-                {
-                    Description = description,
-                    Path = path,
-                    Severity = SafeMetadata(sourceMessage.Severity, required: true, ref omitted) ?? string.Empty
-                });
+                    ref omitted
+                );
+                var path = FixedDiagnostic(string.Empty, ref diagnosticChars, ref omitted);
+                plc.Messages.Add(
+                    new CompileMessageInfo
+                    {
+                        Description = description,
+                        Path = path,
+                        Severity =
+                            SafeMetadata(sourceMessage.Severity, required: true, ref omitted)
+                            ?? string.Empty,
+                    }
+                );
                 messageCount++;
             }
 
@@ -149,10 +162,9 @@ internal static class BlockImportOutcomeProjection
                     break;
                 }
                 _ = sourceNote;
-                plc.DiagnosticNotes.Add(FixedDiagnostic(
-                    "Compiler note omitted.",
-                    ref diagnosticChars,
-                    ref omitted));
+                plc.DiagnosticNotes.Add(
+                    FixedDiagnostic("Compiler note omitted.", ref diagnosticChars, ref omitted)
+                );
                 noteCount++;
             }
 
@@ -178,10 +190,7 @@ internal static class BlockImportOutcomeProjection
         return sanitized;
     }
 
-    private static string FixedDiagnostic(
-        string replacement,
-        ref int usedChars,
-        ref bool omitted)
+    private static string FixedDiagnostic(string replacement, ref int usedChars, ref bool omitted)
     {
         omitted = true;
         var sanitized = replacement;
@@ -211,8 +220,12 @@ internal static class BlockImportOutcomeProjection
     private static string TakeWithoutSplittingSurrogate(string value, int length)
     {
         length = Math.Min(length, value.Length);
-        if (length > 0 && length < value.Length
-            && char.IsHighSurrogate(value[length - 1]) && char.IsLowSurrogate(value[length]))
+        if (
+            length > 0
+            && length < value.Length
+            && char.IsHighSurrogate(value[length - 1])
+            && char.IsLowSurrogate(value[length])
+        )
             length--;
         return value.Substring(0, length);
     }
@@ -222,7 +235,8 @@ internal static class BlockImportOutcomeProjection
         for (var index = report.Plcs.Count - 1; index >= 0; index--)
         {
             var notes = report.Plcs[index].DiagnosticNotes;
-            if (notes.Count == 0) continue;
+            if (notes.Count == 0)
+                continue;
             notes.RemoveAt(notes.Count - 1);
             return true;
         }
@@ -234,7 +248,8 @@ internal static class BlockImportOutcomeProjection
         for (var index = report.Plcs.Count - 1; index >= 0; index--)
         {
             var messages = report.Plcs[index].Messages;
-            if (messages.Count == 0) continue;
+            if (messages.Count == 0)
+                continue;
             messages.RemoveAt(messages.Count - 1);
             return true;
         }

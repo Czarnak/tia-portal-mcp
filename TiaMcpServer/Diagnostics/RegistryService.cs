@@ -6,7 +6,12 @@ public sealed class RegistryService : IRegistryService
 {
     public static readonly RegistryService Instance = new();
 
-    public string? GetStringValue(RegistryHive hive, RegistryView view, string subKey, string valueName)
+    public string? GetStringValue(
+        RegistryHive hive,
+        RegistryView view,
+        string subKey,
+        string valueName
+    )
     {
         if (!OperatingSystem.IsWindows())
         {
@@ -37,7 +42,7 @@ public sealed class RegistryService : IRegistryService
         {
             int i => i,
             long l when l >= int.MinValue && l <= int.MaxValue => (int)l,
-            _ => null
+            _ => null,
         };
     }
 

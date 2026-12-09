@@ -1,6 +1,6 @@
-using TiaMcpServer.Tests.TestSupport;
 using System.Text.Json;
 using ModelContextProtocol.Protocol;
+using TiaMcpServer.Tests.TestSupport;
 using Xunit;
 
 namespace TiaMcpServer.Tests.Tools;
@@ -43,7 +43,9 @@ public sealed class StructuredContractInspectorTests
     {
         const string canonical = """{"payload":"{\"x\":1}","tool":"t"}""";
 
-        var violation = Assert.Single(StructuredContractInspector.FindViolations(Result(canonical, canonical)));
+        var violation = Assert.Single(
+            StructuredContractInspector.FindViolations(Result(canonical, canonical))
+        );
 
         Assert.Contains("$.payload", violation, StringComparison.Ordinal);
     }
@@ -53,7 +55,9 @@ public sealed class StructuredContractInspectorTests
     {
         const string canonical = """{"batch":{"operations":[{"result":" [1,2] "}]}}""";
 
-        var violation = Assert.Single(StructuredContractInspector.FindViolations(Result(canonical, canonical)));
+        var violation = Assert.Single(
+            StructuredContractInspector.FindViolations(Result(canonical, canonical))
+        );
 
         Assert.Contains("$.batch.operations[0].result", violation, StringComparison.Ordinal);
     }
@@ -70,7 +74,9 @@ public sealed class StructuredContractInspectorTests
     [Fact]
     public void FindViolations_FlagsTextThatDiffersFromStructuredContent()
     {
-        Assert.NotEmpty(StructuredContractInspector.FindViolations(Result("""{"a":1}""", """{"a":2}""")));
+        Assert.NotEmpty(
+            StructuredContractInspector.FindViolations(Result("""{"a":1}""", """{"a":2}"""))
+        );
     }
 
     [Theory]
@@ -78,7 +84,9 @@ public sealed class StructuredContractInspectorTests
     [InlineData("""{ "a": 2, "b": 1 }""")]
     public void FindViolations_FlagsTextThatIsNotTheCanonicalRendering(string text)
     {
-        Assert.NotEmpty(StructuredContractInspector.FindViolations(Result(text, """{"a":2,"b":1}""")));
+        Assert.NotEmpty(
+            StructuredContractInspector.FindViolations(Result(text, """{"a":2,"b":1}"""))
+        );
     }
 
     [Fact]
@@ -87,7 +95,9 @@ public sealed class StructuredContractInspectorTests
         const string text = """{"content":"\u003CNetwork\u003E"}""";
         const string structured = """{"content":"<Network>"}""";
 
-        var violation = Assert.Single(StructuredContractInspector.FindViolations(Result(text, structured)));
+        var violation = Assert.Single(
+            StructuredContractInspector.FindViolations(Result(text, structured))
+        );
 
         Assert.Contains("not the canonical rendering", violation, StringComparison.Ordinal);
     }
@@ -95,7 +105,9 @@ public sealed class StructuredContractInspectorTests
     [Fact]
     public void FindViolations_FlagsAMissingStructuredContent()
     {
-        Assert.NotEmpty(StructuredContractInspector.FindViolations(Result("""{"a":1}""", structuredJson: null)));
+        Assert.NotEmpty(
+            StructuredContractInspector.FindViolations(Result("""{"a":1}""", structuredJson: null))
+        );
     }
 
     [Fact]
@@ -103,15 +115,22 @@ public sealed class StructuredContractInspectorTests
     {
         const string legacy = """{"payload":"{\u0022x\u0022:1}","success":true}""";
 
-        var violations = StructuredContractInspector.FindViolations(Result(legacy, structuredJson: null));
+        var violations = StructuredContractInspector.FindViolations(
+            Result(legacy, structuredJson: null)
+        );
 
-        Assert.Contains(violations, violation => violation.Contains("$.payload", StringComparison.Ordinal));
+        Assert.Contains(
+            violations,
+            violation => violation.Contains("$.payload", StringComparison.Ordinal)
+        );
     }
 
     [Fact]
     public void FindViolations_FlagsALegacyTextResultWithoutThrowing()
     {
-        Assert.NotEmpty(StructuredContractInspector.FindViolations(Result("Error: boom", structuredJson: null)));
+        Assert.NotEmpty(
+            StructuredContractInspector.FindViolations(Result("Error: boom", structuredJson: null))
+        );
     }
 
     [Fact]

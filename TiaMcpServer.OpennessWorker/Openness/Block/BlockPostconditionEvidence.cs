@@ -6,7 +6,8 @@ internal sealed class BlockPostconditionEvidence
         bool compileSucceeded,
         bool reExportSucceeded,
         string diagnosticMessage,
-        IReadOnlyList<string>? warnings = null)
+        IReadOnlyList<string>? warnings = null
+    )
     {
         CompileSucceeded = compileSucceeded;
         ReExportSucceeded = reExportSucceeded;
@@ -21,22 +22,32 @@ internal sealed class BlockPostconditionEvidence
         BlockCompileObservation compileObservation,
         string finalReadStage,
         bool? targetPresent,
-        IReadOnlyList<string>? warnings)
+        IReadOnlyList<string>? warnings
+    )
     {
-        CompileObservation = compileObservation
-            ?? throw new ArgumentNullException(nameof(compileObservation));
-        if (finalReadStage != "not_started"
+        CompileObservation =
+            compileObservation ?? throw new ArgumentNullException(nameof(compileObservation));
+        if (
+            finalReadStage != "not_started"
             && finalReadStage != "succeeded"
-            && finalReadStage != "unavailable")
+            && finalReadStage != "unavailable"
+        )
         {
             throw new ArgumentException(
                 "Final read stage must be not_started, succeeded, or unavailable.",
-                nameof(finalReadStage));
+                nameof(finalReadStage)
+            );
         }
         if (finalReadStage == "not_started" && targetPresent is not null)
-            throw new ArgumentException("A non-started final read cannot report presence evidence.", nameof(targetPresent));
+            throw new ArgumentException(
+                "A non-started final read cannot report presence evidence.",
+                nameof(targetPresent)
+            );
         if (finalReadStage == "succeeded" && targetPresent is null)
-            throw new ArgumentException("A successful final read requires presence evidence.", nameof(targetPresent));
+            throw new ArgumentException(
+                "A successful final read requires presence evidence.",
+                nameof(targetPresent)
+            );
 
         FinalReadStage = finalReadStage;
         TargetPresent = targetPresent;
@@ -50,12 +61,9 @@ internal sealed class BlockPostconditionEvidence
         BlockCompileObservation compileObservation,
         string finalReadStage,
         bool? targetPresent,
-        IReadOnlyList<string>? warnings = null) =>
-        new BlockPostconditionEvidence(
-            compileObservation,
-            finalReadStage,
-            targetPresent,
-            warnings);
+        IReadOnlyList<string>? warnings = null
+    ) =>
+        new BlockPostconditionEvidence(compileObservation, finalReadStage, targetPresent, warnings);
 
     public bool CompileSucceeded { get; }
 

@@ -10,25 +10,24 @@ namespace TiaMcpServer.OpennessWorker.Openness.Block;
 /// </summary>
 internal static class BlockUpdateOutcomeDecorator
 {
-    public static string? NormalizeFormatOrNull(string? format)
-        => SourceFormatNames.TryNormalize(
-            format,
-            SourceFormatNames.Xml,
-            out var normalized,
-            out _)
+    public static string? NormalizeFormatOrNull(string? format) =>
+        SourceFormatNames.TryNormalize(format, SourceFormatNames.Xml, out var normalized, out _)
             ? normalized
             : null;
 
     public static WorkerResponse Decorate(
         WorkerResponse failure,
         string? normalizedFormatOrNull,
-        bool importerEntered)
+        bool importerEntered
+    )
     {
         if (failure.Success)
             return failure;
 
         failure.Error = BlockImportDiagnosticSanitizer.Failure(BlockImportDiagnosticContext.Import);
-        failure.Warnings = ToList(BlockImportDiagnosticSanitizer.SanitizeWarnings(failure.Warnings));
+        failure.Warnings = ToList(
+            BlockImportDiagnosticSanitizer.SanitizeWarnings(failure.Warnings)
+        );
         failure.BlockImportOutcome ??= Build(normalizedFormatOrNull, importerEntered);
         return failure;
     }
@@ -36,35 +35,42 @@ internal static class BlockUpdateOutcomeDecorator
     public static WorkerResponse Decorate(
         WorkerOperationException exception,
         string? normalizedFormatOrNull,
-        bool importerEntered)
-        => new()
+        bool importerEntered
+    ) =>
+        new()
         {
             Success = false,
             FailureCategory = exception.FailureCategory,
             Error = BlockImportDiagnosticSanitizer.Failure(
                 BlockImportDiagnosticContext.Import,
-                exception),
+                exception
+            ),
             Warnings = ToList(BlockImportDiagnosticSanitizer.SanitizeWarnings(exception.Warnings)),
-            BlockImportOutcome = exception.BlockImportOutcome
-                ?? Build(normalizedFormatOrNull, importerEntered)
+            BlockImportOutcome =
+                exception.BlockImportOutcome ?? Build(normalizedFormatOrNull, importerEntered),
         };
 
     public static WorkerResponse Decorate(
         Exception exception,
         string? normalizedFormatOrNull,
-        bool importerEntered)
-        => Decorate(
+        bool importerEntered
+    ) =>
+        Decorate(
             new WorkerResponse
             {
                 Success = false,
                 FailureCategory = WorkerFailureCategories.WorkerOperationFailed,
-                Error = exception.Message
+                Error = exception.Message,
             },
             normalizedFormatOrNull,
-            importerEntered);
+            importerEntered
+        );
 
-    private static BlockImportOutcomeInfo Build(string? normalizedFormatOrNull, bool importerEntered)
-        => importerEntered
+    private static BlockImportOutcomeInfo Build(
+        string? normalizedFormatOrNull,
+        bool importerEntered
+    ) =>
+        importerEntered
             ? new BlockImportOutcomeInfo
             {
                 ImportStage = "unknown",
@@ -72,9 +78,8 @@ internal static class BlockUpdateOutcomeDecorator
                 TargetMutationCommitted = null,
                 CompileStage = "unavailable",
                 FinalReadStage = "unavailable",
-                TemporarySourceState = normalizedFormatOrNull == SourceFormatNames.Xml
-                    ? "not_applicable"
-                    : "unknown"
+                TemporarySourceState =
+                    normalizedFormatOrNull == SourceFormatNames.Xml ? "not_applicable" : "unknown",
             }
             : new BlockImportOutcomeInfo
             {
@@ -87,10 +92,10 @@ internal static class BlockUpdateOutcomeDecorator
                 {
                     SourceFormatNames.Xml => "not_applicable",
                     SourceFormatNames.Source => "not_created",
-                    _ => "unknown"
-                }
+                    _ => "unknown",
+                },
             };
 
-    private static List<string>? ToList(IReadOnlyList<string>? warnings)
-        => warnings is { Count: > 0 } ? new List<string>(warnings) : null;
+    private static List<string>? ToList(IReadOnlyList<string>? warnings) =>
+        warnings is { Count: > 0 } ? new List<string>(warnings) : null;
 }

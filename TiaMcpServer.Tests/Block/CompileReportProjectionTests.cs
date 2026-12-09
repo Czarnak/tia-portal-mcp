@@ -17,7 +17,7 @@ public class CompileReportProjectionTests
             BlockPath = "C:\\private\\" + new string('p', 400),
             OverallState = "Error",
             TotalErrorCount = 25,
-            TotalWarningCount = 9
+            TotalWarningCount = 9,
         };
         for (var plcIndex = 0; plcIndex < 10; plcIndex++)
         {
@@ -27,33 +27,37 @@ public class CompileReportProjectionTests
                 DeviceName = "Device-" + new string('d', 300),
                 State = "Error",
                 ErrorCount = plcIndex == 0 ? 25 : 0,
-                WarningCount = plcIndex == 0 ? 9 : 0
+                WarningCount = plcIndex == 0 ? 9 : 0,
             };
             for (var messageIndex = 0; messageIndex < 5; messageIndex++)
             {
-                plc.Messages.Add(new TiaMcpServer.Contracts.Block.CompileMessageInfo
-                {
-                    Description = "SECRET_CONTENT-" + new string('x', 300),
-                    Path = "C:\\private\\Fixture.ap21\\" + new string('y', 300),
-                    Severity = "Error"
-                });
+                plc.Messages.Add(
+                    new TiaMcpServer.Contracts.Block.CompileMessageInfo
+                    {
+                        Description = "SECRET_CONTENT-" + new string('x', 300),
+                        Path = "C:\\private\\Fixture.ap21\\" + new string('y', 300),
+                        Severity = "Error",
+                    }
+                );
             }
             plc.DiagnosticNotes.Add("\\\\server\\share\\private " + new string('z', 300));
             report.Plcs.Add(plc);
         }
 
-        var projected = BlockImportOutcomeProjection.Project(new TiaMcpServer.Contracts.Block.BlockImportOutcomeInfo
-        {
-            ImportStage = "completed",
-            ImportResultState = "success",
-            TargetMutationCommitted = true,
-            CompileStage = "failed",
-            CompileReport = report,
-            FinalReadStage = "succeeded",
-            TargetPresent = true,
-            ContentRelation = "unknown",
-            TemporarySourceState = "not_applicable"
-        });
+        var projected = BlockImportOutcomeProjection.Project(
+            new TiaMcpServer.Contracts.Block.BlockImportOutcomeInfo
+            {
+                ImportStage = "completed",
+                ImportResultState = "success",
+                TargetMutationCommitted = true,
+                CompileStage = "failed",
+                CompileReport = report,
+                FinalReadStage = "succeeded",
+                TargetPresent = true,
+                ContentRelation = "unknown",
+                TemporarySourceState = "not_applicable",
+            }
+        );
 
         Assert.NotSame(report, projected.CompileReport);
         Assert.Equal(10, report.Plcs.Count);
@@ -64,18 +68,33 @@ public class CompileReportProjectionTests
         Assert.InRange(projected.CompileReport.Plcs.Sum(plc => plc.DiagnosticNotes.Count), 0, 8);
         Assert.Equal(25, projected.CompileReport.TotalErrorCount);
         Assert.Equal(9, projected.CompileReport.TotalWarningCount);
-        Assert.All(projected.CompileReport.Plcs, plc =>
-        {
-            Assert.InRange(plc.PlcName.Length, 0, 256);
-            if (plc.DeviceName is not null) Assert.InRange(plc.DeviceName.Length, 0, 256);
-            Assert.All(plc.Messages, message =>
+        Assert.All(
+            projected.CompileReport.Plcs,
+            plc =>
             {
-                Assert.InRange(message.Description.Length, 0, 256);
-                Assert.InRange(message.Path.Length, 0, 256);
-                Assert.DoesNotContain("C:\\private", message.Path, StringComparison.OrdinalIgnoreCase);
-                Assert.DoesNotContain("SECRET_CONTENT", message.Description, StringComparison.Ordinal);
-            });
-        });
+                Assert.InRange(plc.PlcName.Length, 0, 256);
+                if (plc.DeviceName is not null)
+                    Assert.InRange(plc.DeviceName.Length, 0, 256);
+                Assert.All(
+                    plc.Messages,
+                    message =>
+                    {
+                        Assert.InRange(message.Description.Length, 0, 256);
+                        Assert.InRange(message.Path.Length, 0, 256);
+                        Assert.DoesNotContain(
+                            "C:\\private",
+                            message.Path,
+                            StringComparison.OrdinalIgnoreCase
+                        );
+                        Assert.DoesNotContain(
+                            "SECRET_CONTENT",
+                            message.Description,
+                            StringComparison.Ordinal
+                        );
+                    }
+                );
+            }
+        );
         Assert.True(TiaMcpServer.Worker.BlockImportOutcomeValidator.Validate(projected, "xml"));
     }
 
@@ -87,7 +106,7 @@ public class CompileReportProjectionTests
             Scope = new string('"', 256),
             BlockPath = new string('\\', 256),
             OverallState = "Warning",
-            TotalWarningCount = 20
+            TotalWarningCount = 20,
         };
         for (var plcIndex = 0; plcIndex < 8; plcIndex++)
         {
@@ -96,30 +115,34 @@ public class CompileReportProjectionTests
                 PlcName = new string('"', 256),
                 DeviceName = new string('\\', 256),
                 State = "Warning",
-                WarningCount = plcIndex == 0 ? 20 : 0
+                WarningCount = plcIndex == 0 ? 20 : 0,
             };
-            plc.Messages.Add(new TiaMcpServer.Contracts.Block.CompileMessageInfo
-            {
-                Description = new string('\u0001', 256),
-                Path = new string('"', 256),
-                Severity = "Warning"
-            });
+            plc.Messages.Add(
+                new TiaMcpServer.Contracts.Block.CompileMessageInfo
+                {
+                    Description = new string('\u0001', 256),
+                    Path = new string('"', 256),
+                    Severity = "Warning",
+                }
+            );
             plc.DiagnosticNotes.Add(new string('\\', 256));
             report.Plcs.Add(plc);
         }
 
-        var projected = BlockImportOutcomeProjection.Project(new TiaMcpServer.Contracts.Block.BlockImportOutcomeInfo
-        {
-            ImportStage = "completed",
-            ImportResultState = "success",
-            TargetMutationCommitted = true,
-            CompileStage = "succeeded",
-            CompileReport = report,
-            FinalReadStage = "succeeded",
-            TargetPresent = true,
-            ContentRelation = "unknown",
-            TemporarySourceState = "not_applicable"
-        });
+        var projected = BlockImportOutcomeProjection.Project(
+            new TiaMcpServer.Contracts.Block.BlockImportOutcomeInfo
+            {
+                ImportStage = "completed",
+                ImportResultState = "success",
+                TargetMutationCommitted = true,
+                CompileStage = "succeeded",
+                CompileReport = report,
+                FinalReadStage = "succeeded",
+                TargetPresent = true,
+                ContentRelation = "unknown",
+                TemporarySourceState = "not_applicable",
+            }
+        );
 
         var json = System.Text.Json.JsonSerializer.Serialize(projected, TiaJson.Presentation);
         Assert.InRange(json.Length, 1, 12000);
@@ -137,7 +160,7 @@ public class CompileReportProjectionTests
                 Scope = new string('"', 256),
                 BlockPath = null,
                 OverallState = "Warning",
-                TotalWarningCount = 20
+                TotalWarningCount = 20,
             };
             for (var plcIndex = 0; plcIndex < 8; plcIndex++)
             {
@@ -146,34 +169,40 @@ public class CompileReportProjectionTests
                     PlcName = new string('"', 256),
                     DeviceName = null,
                     State = "Warning",
-                    WarningCount = plcIndex == 0 ? 20 : 0
+                    WarningCount = plcIndex == 0 ? 20 : 0,
                 };
                 for (var messageIndex = 0; messageIndex < (plcIndex < 4 ? 3 : 2); messageIndex++)
                 {
-                    plc.Messages.Add(new TiaMcpServer.Contracts.Block.CompileMessageInfo
-                    {
-                        Description = string.Empty,
-                        Path = string.Empty,
-                        Severity = new string('"', severityLength)
-                    });
+                    plc.Messages.Add(
+                        new TiaMcpServer.Contracts.Block.CompileMessageInfo
+                        {
+                            Description = string.Empty,
+                            Path = string.Empty,
+                            Severity = new string('"', severityLength),
+                        }
+                    );
                 }
                 report.Plcs.Add(plc);
             }
 
-            var projected = BlockImportOutcomeProjection.Project(new TiaMcpServer.Contracts.Block.BlockImportOutcomeInfo
-            {
-                ImportStage = "completed",
-                ImportResultState = "success",
-                TargetMutationCommitted = true,
-                CompileStage = "succeeded",
-                CompileReport = report,
-                FinalReadStage = "unavailable",
-                TargetPresent = null,
-                ContentRelation = "unknown",
-                TemporarySourceState = "not_applicable"
-            });
+            var projected = BlockImportOutcomeProjection.Project(
+                new TiaMcpServer.Contracts.Block.BlockImportOutcomeInfo
+                {
+                    ImportStage = "completed",
+                    ImportResultState = "success",
+                    TargetMutationCommitted = true,
+                    CompileStage = "succeeded",
+                    CompileReport = report,
+                    FinalReadStage = "unavailable",
+                    TargetPresent = null,
+                    ContentRelation = "unknown",
+                    TemporarySourceState = "not_applicable",
+                }
+            );
 
-            var hostLength = System.Text.Json.JsonSerializer.Serialize(projected, TiaJson.Presentation).Length;
+            var hostLength = System
+                .Text.Json.JsonSerializer.Serialize(projected, TiaJson.Presentation)
+                .Length;
             maximumHostLength = Math.Max(maximumHostLength, hostLength);
             Assert.InRange(hostLength, 1, 12_000);
             Assert.True(TiaMcpServer.Worker.BlockImportOutcomeValidator.Validate(projected, "xml"));
@@ -205,28 +234,32 @@ public class CompileReportProjectionTests
                         {
                             Description = "pw",
                             Path = "Project/PLC/Blocks/SecretNode",
-                            Severity = "Warning"
-                        }
+                            Severity = "Warning",
+                        },
                     },
-                    DiagnosticNotes = { "submitted-snippet" }
-                }
-            }
+                    DiagnosticNotes = { "submitted-snippet" },
+                },
+            },
         };
 
-        var projected = BlockImportOutcomeProjection.Project(new TiaMcpServer.Contracts.Block.BlockImportOutcomeInfo
-        {
-            ImportStage = "completed",
-            ImportResultState = "success",
-            TargetMutationCommitted = true,
-            CompileStage = "succeeded",
-            CompileReport = report,
-            FinalReadStage = "succeeded",
-            TargetPresent = true,
-            ContentRelation = "unknown",
-            TemporarySourceState = "not_applicable"
-        });
+        var projected = BlockImportOutcomeProjection.Project(
+            new TiaMcpServer.Contracts.Block.BlockImportOutcomeInfo
+            {
+                ImportStage = "completed",
+                ImportResultState = "success",
+                TargetMutationCommitted = true,
+                CompileStage = "succeeded",
+                CompileReport = report,
+                FinalReadStage = "succeeded",
+                TargetPresent = true,
+                ContentRelation = "unknown",
+                TemporarySourceState = "not_applicable",
+            }
+        );
 
-        var projectedReport = Assert.IsType<TiaMcpServer.Contracts.Block.CompileCheckReport>(projected.CompileReport);
+        var projectedReport = Assert.IsType<TiaMcpServer.Contracts.Block.CompileCheckReport>(
+            projected.CompileReport
+        );
         var plc = Assert.Single(projectedReport.Plcs);
         var message = Assert.Single(plc.Messages);
         var note = Assert.Single(plc.DiagnosticNotes);
@@ -266,9 +299,18 @@ public class CompileReportProjectionTests
 
         var projection = Flatten(new[] { root });
 
-        Assert.Equal(new[] { "", "Missing tag", "Conversion" }, projection.Messages.Select(m => m.Description));
-        Assert.Equal(new[] { "Information", "Error", "Warning" }, projection.Messages.Select(m => m.Severity));
-        Assert.Equal(new[] { "PLC/Blocks", "PLC/Blocks/Main", "PLC/Blocks/Helper" }, projection.Messages.Select(m => m.Path));
+        Assert.Equal(
+            new[] { "", "Missing tag", "Conversion" },
+            projection.Messages.Select(m => m.Description)
+        );
+        Assert.Equal(
+            new[] { "Information", "Error", "Warning" },
+            projection.Messages.Select(m => m.Severity)
+        );
+        Assert.Equal(
+            new[] { "PLC/Blocks", "PLC/Blocks/Main", "PLC/Blocks/Helper" },
+            projection.Messages.Select(m => m.Path)
+        );
         Assert.False(projection.WasTruncated);
     }
 
@@ -298,7 +340,9 @@ public class CompileReportProjectionTests
     [InlineData(201, true)]
     public void Flatten_BoundsWideMessageTrees(int count, bool truncated)
     {
-        var projection = Flatten(Enumerable.Range(0, count).Select(i => new Message(i.ToString(), "", "Information")));
+        var projection = Flatten(
+            Enumerable.Range(0, count).Select(i => new Message(i.ToString(), "", "Information"))
+        );
 
         Assert.Equal(200, projection.Messages.Count);
         Assert.Equal("199", projection.Messages.Last().Description);
@@ -310,7 +354,9 @@ public class CompileReportProjectionTests
     [InlineData(1025, true)]
     public void Flatten_BoundsEachField(int length, bool truncated)
     {
-        var projection = Flatten(new[] { new Message(new string('d', length), new string('p', length), "Error") });
+        var projection = Flatten(
+            new[] { new Message(new string('d', length), new string('p', length), "Error") }
+        );
 
         var row = Assert.Single(projection.Messages);
         Assert.Equal(new string('d', 1024), row.Description);
@@ -322,7 +368,9 @@ public class CompileReportProjectionTests
     public void Flatten_SharesCharacterBudgetAcrossPlcs()
     {
         var budget = new CompileReportProjection.Budget();
-        var roots = Enumerable.Range(0, 20).Select(_ => new Message(new string('d', 1000), "", "Error"));
+        var roots = Enumerable
+            .Range(0, 20)
+            .Select(_ => new Message(new string('d', 1000), "", "Error"));
 
         var first = Flatten(roots, budget);
         var second = Flatten(roots, budget);
@@ -331,7 +379,10 @@ public class CompileReportProjectionTests
         Assert.Equal(12, second.Messages.Count);
         Assert.False(first.WasTruncated);
         Assert.True(second.WasTruncated);
-        Assert.Equal(32000, first.Messages.Concat(second.Messages).Sum(m => m.Description.Length + m.Path.Length));
+        Assert.Equal(
+            32000,
+            first.Messages.Concat(second.Messages).Sum(m => m.Description.Length + m.Path.Length)
+        );
     }
 
     [Fact]
@@ -355,9 +406,14 @@ public class CompileReportProjectionTests
         var parent = new Message("parent", "", "Information");
         parent.Children.Add(new Message("child", "child-path", "Error"));
 
-        var projection = CompileReportProjection.Flatten(new[] { parent }, m => m.Description,
+        var projection = CompileReportProjection.Flatten(
+            new[] { parent },
+            m => m.Description,
             m => m == parent ? throw new InvalidOperationException("private-path-secret") : m.Path,
-            m => m.Severity, m => m.Children, new CompileReportProjection.Budget());
+            m => m.Severity,
+            m => m.Children,
+            new CompileReportProjection.Budget()
+        );
 
         Assert.True(projection.WasTruncated);
         Assert.Equal(new[] { "parent", "child" }, projection.Messages.Select(m => m.Description));
@@ -367,7 +423,9 @@ public class CompileReportProjectionTests
     [Fact]
     public void Flatten_TruncationDoesNotSplitSurrogatePairs()
     {
-        var projection = Flatten(new[] { new Message(new string('d', 1023) + "\U0001F600", "", "Error") });
+        var projection = Flatten(
+            new[] { new Message(new string('d', 1023) + "\U0001F600", "", "Error") }
+        );
 
         var row = Assert.Single(projection.Messages);
         Assert.Equal(new string('d', 1023), row.Description);
@@ -431,13 +489,18 @@ public class CompileReportProjectionTests
     public static IEnumerable<object[]> NestedInfrastructureFailures()
     {
         foreach (var stage in NestedFailureStages())
-        foreach (var kind in new[] { "session", "io", "cancel", "format", "derived-invalid-operation" })
+        foreach (
+            var kind in new[] { "session", "io", "cancel", "format", "derived-invalid-operation" }
+        )
             yield return new[] { stage[0], stage[1], kind };
     }
 
     [Theory]
     [MemberData(nameof(NestedFailureStages))]
-    public void Flatten_NestedExpectedFailureRetainsBoundedSanitizedDiagnostics(string stage, bool wrapped)
+    public void Flatten_NestedExpectedFailureRetainsBoundedSanitizedDiagnostics(
+        string stage,
+        bool wrapped
+    )
     {
         var failure = Wrap(new InvalidOperationException("private-project-path-secret"), wrapped);
 
@@ -459,7 +522,11 @@ public class CompileReportProjectionTests
 
     [Theory]
     [MemberData(nameof(NestedInfrastructureFailures))]
-    public void Flatten_NestedInfrastructureFailurePropagates(string stage, bool wrapped, string kind)
+    public void Flatten_NestedInfrastructureFailurePropagates(
+        string stage,
+        bool wrapped,
+        string kind
+    )
     {
         Exception failure = kind switch
         {
@@ -468,10 +535,12 @@ public class CompileReportProjectionTests
             "cancel" => new OperationCanceledException("private-cancel-path"),
             "format" => new FormatException("private-format-path"),
             "derived-invalid-operation" => new UnexpectedInvalidOperationException(),
-            _ => throw new ArgumentOutOfRangeException(nameof(kind))
+            _ => throw new ArgumentOutOfRangeException(nameof(kind)),
         };
 
-        var propagated = Assert.ThrowsAny<Exception>(() => ProjectWithNestedFailure(stage, Wrap(failure, wrapped)));
+        var propagated = Assert.ThrowsAny<Exception>(() =>
+            ProjectWithNestedFailure(stage, Wrap(failure, wrapped))
+        );
 
         // The generic seam may preserve the reflection wrapper or unwrap it; neither may
         // turn the underlying infrastructure/interruption failure into partial success.
@@ -483,7 +552,10 @@ public class CompileReportProjectionTests
     private static Exception Wrap(Exception failure, bool wrapped) =>
         wrapped ? new TargetInvocationException(failure) : failure;
 
-    private static CompileReportProjection.Projection ProjectWithNestedFailure(string stage, Exception failure)
+    private static CompileReportProjection.Projection ProjectWithNestedFailure(
+        string stage,
+        Exception failure
+    )
     {
         var parent = new Message("parent", "parent-path", "Information");
         var child = new Message("child", "child-path", "Error");
@@ -498,22 +570,38 @@ public class CompileReportProjectionTests
             throw failure;
         }
 
-        return CompileReportProjection.Flatten(new[] { parent },
-            m => ReferenceEquals(m, child) && stage == "description" ? throw failure : m.Description,
+        return CompileReportProjection.Flatten(
+            new[] { parent },
+            m =>
+                ReferenceEquals(m, child) && stage == "description" ? throw failure : m.Description,
             m => ReferenceEquals(m, child) && stage == "path" ? throw failure : m.Path,
             m => ReferenceEquals(m, child) && stage == "severity" ? throw failure : m.Severity,
-            m => ReferenceEquals(m, child)
-                ? stage == "children" ? throw failure : stage == "move-next" ? ChildrenThenFailure() : m.Children
-                : m.Children,
-            new CompileReportProjection.Budget());
+            m =>
+                ReferenceEquals(m, child)
+                    ? stage == "children"
+                        ? throw failure
+                        : stage == "move-next"
+                            ? ChildrenThenFailure()
+                            : m.Children
+                    : m.Children,
+            new CompileReportProjection.Budget()
+        );
     }
 
     private sealed class UnexpectedInvalidOperationException : InvalidOperationException { }
 
-    private static CompileReportProjection.Projection Flatten(IEnumerable<Message> roots,
-        CompileReportProjection.Budget? budget = null) =>
-        CompileReportProjection.Flatten(roots, m => m.Description, m => m.Path,
-            m => m.Severity, m => m.Children, budget ?? new CompileReportProjection.Budget());
+    private static CompileReportProjection.Projection Flatten(
+        IEnumerable<Message> roots,
+        CompileReportProjection.Budget? budget = null
+    ) =>
+        CompileReportProjection.Flatten(
+            roots,
+            m => m.Description,
+            m => m.Path,
+            m => m.Severity,
+            m => m.Children,
+            budget ?? new CompileReportProjection.Budget()
+        );
 
     private sealed record Message(string Description, string Path, string Severity)
     {

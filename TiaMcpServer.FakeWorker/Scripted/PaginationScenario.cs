@@ -37,11 +37,17 @@ internal static class PaginationScenario
                     WaitForRelease(context);
                 }
 
-                if (next >= responses.Count) return 2;
+                if (next >= responses.Count)
+                    return 2;
                 var response = responses[next++]!;
-                var error = response["error"] is JsonValue value && value.TryGetValue<string>(out var text) ? text : null;
-                if (error == "crash") return 3;
-                if (error == "timeout") WaitForRelease(context);
+                var error =
+                    response["error"] is JsonValue value && value.TryGetValue<string>(out var text)
+                        ? text
+                        : null;
+                if (error == "crash")
+                    return 3;
+                if (error == "timeout")
+                    WaitForRelease(context);
                 context.WriteLine(response.ToJsonString());
             }
 
@@ -56,6 +62,7 @@ internal static class PaginationScenario
 
     private static void WaitForRelease(ScriptedContext context)
     {
-        while (!context.Exists("release")) Thread.Sleep(PollInterval);
+        while (!context.Exists("release"))
+            Thread.Sleep(PollInterval);
     }
 }

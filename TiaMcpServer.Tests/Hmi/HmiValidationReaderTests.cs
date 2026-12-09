@@ -20,12 +20,17 @@ namespace TiaMcpServer.Tests.Hmi;
 [Collection(HmiSnapshotStoreCollection.Name)]
 public class HmiValidationReaderTests
 {
-    private static HmiValidationResult Finding(string property, string? error = null, string? warning = null) => new()
-    {
-        PropertyName = property,
-        Errors = error is null ? Array.Empty<string>() : new[] { error },
-        Warnings = warning is null ? Array.Empty<string>() : new[] { warning },
-    };
+    private static HmiValidationResult Finding(
+        string property,
+        string? error = null,
+        string? warning = null
+    ) =>
+        new()
+        {
+            PropertyName = property,
+            Errors = error is null ? Array.Empty<string>() : new[] { error },
+            Warnings = warning is null ? Array.Empty<string>() : new[] { warning },
+        };
 
     private static HmiTag Tag(string name) => new() { Name = name };
 
@@ -66,9 +71,22 @@ public class HmiValidationReaderTests
         var software = Unified("Panel_RT");
         var bad = new HmiConnection { Name = "PLC_2" };
         bad.Results.Add(Finding("InitialAddress", error: "empty", warning: "unusual"));
-        software.Connections.Items.AddRange(new[] { new HmiConnection { Name = "PLC_1" }, bad, new HmiConnection { Name = "PLC_3" } });
+        software.Connections.Items.AddRange(
+            new[]
+            {
+                new HmiConnection { Name = "PLC_1" },
+                bad,
+                new HmiConnection { Name = "PLC_3" },
+            }
+        );
 
-        var info = HmiValidationReader.Validate(software, "connections", null, Paged(0, 100), TestProject);
+        var info = HmiValidationReader.Validate(
+            software,
+            "connections",
+            null,
+            Paged(0, 100),
+            TestProject
+        );
 
         Assert.True(info.IsComplete);
         Assert.Empty(info.Messages);
@@ -87,15 +105,29 @@ public class HmiValidationReaderTests
     public void NameNarrowsToOneObjectAndMissingIsTargetNotFound()
     {
         var software = Unified("Panel_RT");
-        software.Screens.Items.AddRange(new[] { new HmiScreen { Name = "Start" }, new HmiScreen { Name = "Other" } });
+        software.Screens.Items.AddRange(
+            new[]
+            {
+                new HmiScreen { Name = "Start" },
+                new HmiScreen { Name = "Other" },
+            }
+        );
 
-        var info = HmiValidationReader.Validate(software, "screens", "start", Paged(0, 100), TestProject);
+        var info = HmiValidationReader.Validate(
+            software,
+            "screens",
+            "start",
+            Paged(0, 100),
+            TestProject
+        );
 
         Assert.Equal(1, info.Scanned);
         Assert.Equal(1, info.Page.Total);
         Assert.Equal(1, info.Clean);
 
-        var ex = Assert.Throws<WorkerOperationException>(() => HmiValidationReader.Validate(software, "screens", "Nope", Paged(0, 100), TestProject));
+        var ex = Assert.Throws<WorkerOperationException>(() =>
+            HmiValidationReader.Validate(software, "screens", "Nope", Paged(0, 100), TestProject)
+        );
         Assert.Equal(WorkerFailureCategories.TargetNotFound, ex.FailureCategory);
     }
 
@@ -114,10 +146,21 @@ public class HmiValidationReaderTests
 
         Assert.Equal(7, info.Scanned);
         Assert.Equal(
-            new[] { ("HmiAlarmClass", "k"), ("HmiConnection", "z"), ("HmiDataLog", "a"), ("HmiDiscreteAlarm", "m"), ("HmiScreen", "b"), ("HmiTag", "A"), ("HmiTag", "c") },
-            info.Findings.Select(f => (f.ObjectKind, f.Name)));
+            new[]
+            {
+                ("HmiAlarmClass", "k"),
+                ("HmiConnection", "z"),
+                ("HmiDataLog", "a"),
+                ("HmiDiscreteAlarm", "m"),
+                ("HmiScreen", "b"),
+                ("HmiTag", "A"),
+                ("HmiTag", "c"),
+            },
+            info.Findings.Select(f => (f.ObjectKind, f.Name))
+        );
 
-        static T Failing<T>(T item) where T : ValidatableBag
+        static T Failing<T>(T item)
+            where T : ValidatableBag
         {
             item.Results.Add(Finding("P", error: "e"));
             return item;
@@ -131,9 +174,22 @@ public class HmiValidationReaderTests
     {
         var software = Unified("Panel_RT");
         software.Tags.Items.AddRange(new[] { Tag("t1"), Tag("t2") });
-        software.SystemTags.Items.AddRange(new[] { new HmiSystemTag { Name = "@a" }, new HmiSystemTag { Name = "@b" }, new HmiSystemTag { Name = "@c" } });
+        software.SystemTags.Items.AddRange(
+            new[]
+            {
+                new HmiSystemTag { Name = "@a" },
+                new HmiSystemTag { Name = "@b" },
+                new HmiSystemTag { Name = "@c" },
+            }
+        );
 
-        var info = HmiValidationReader.Validate(software, category, null, Paged(0, 100), TestProject);
+        var info = HmiValidationReader.Validate(
+            software,
+            category,
+            null,
+            Paged(0, 100),
+            TestProject
+        );
 
         Assert.Equal(2, info.Scanned);
         Assert.DoesNotContain("HmiSystemTag", info.NotValidatable);
@@ -144,10 +200,26 @@ public class HmiValidationReaderTests
     public void ValidateThrowingMarksObjectIncompleteWithMessage()
     {
         var software = Unified("Panel_RT");
-        var broken = new HmiDiscreteAlarm { Name = "Broken", ValidateFailure = new EngineeringTargetInvocationException("not supported here") };
-        software.DiscreteAlarms.Items.AddRange(new[] { new HmiDiscreteAlarm { Name = "Fine" }, broken });
+        var broken = new HmiDiscreteAlarm
+        {
+            Name = "Broken",
+            ValidateFailure = new EngineeringTargetInvocationException("not supported here"),
+        };
+        software.DiscreteAlarms.Items.AddRange(
+            new[]
+            {
+                new HmiDiscreteAlarm { Name = "Fine" },
+                broken,
+            }
+        );
 
-        var info = HmiValidationReader.Validate(software, "alarms", null, Paged(0, 100), TestProject);
+        var info = HmiValidationReader.Validate(
+            software,
+            "alarms",
+            null,
+            Paged(0, 100),
+            TestProject
+        );
 
         Assert.False(info.IsComplete);
         Assert.Equal(2, info.Scanned);
@@ -163,12 +235,14 @@ public class HmiValidationReaderTests
     {
         var software = Unified("Panel_RT");
         var tag = Tag("t");
-        tag.Results.Add(new HmiValidationResult
-        {
-            PropertyName = "Address",
-            ErrorsFailure = new EngineeringTargetInvocationException("errors gone"),
-            WarningsFailure = new EngineeringTargetInvocationException("warnings gone"),
-        });
+        tag.Results.Add(
+            new HmiValidationResult
+            {
+                PropertyName = "Address",
+                ErrorsFailure = new EngineeringTargetInvocationException("errors gone"),
+                WarningsFailure = new EngineeringTargetInvocationException("warnings gone"),
+            }
+        );
         software.Tags.Items.AddRange(new[] { tag, Tag("u") });
 
         var info = HmiValidationReader.Validate(software, "tags", null, Paged(0, 100), TestProject);
@@ -187,9 +261,22 @@ public class HmiValidationReaderTests
         var nullList = new HmiConnection { Name = "a", ValidateReturnsNull = true };
         var nullErrors = new HmiConnection { Name = "b" };
         nullErrors.Results.Add(new HmiValidationResult { PropertyName = "P", Errors = null });
-        software.Connections.Items.AddRange(new[] { nullList, nullErrors, new HmiConnection { Name = "c" } });
+        software.Connections.Items.AddRange(
+            new[]
+            {
+                nullList,
+                nullErrors,
+                new HmiConnection { Name = "c" },
+            }
+        );
 
-        var info = HmiValidationReader.Validate(software, "connections", null, Paged(0, 100), TestProject);
+        var info = HmiValidationReader.Validate(
+            software,
+            "connections",
+            null,
+            Paged(0, 100),
+            TestProject
+        );
 
         Assert.Equal(3, info.Scanned);
         Assert.Equal(1, info.Clean);
@@ -202,9 +289,17 @@ public class HmiValidationReaderTests
     public void ANonRecoverableValidateFailureFailsTheItem()
     {
         var software = Unified("Panel_RT");
-        software.Tags.Items.Add(new HmiTag { Name = "t", ValidateFailure = new EngineeringObjectDisposedException("gone") });
+        software.Tags.Items.Add(
+            new HmiTag
+            {
+                Name = "t",
+                ValidateFailure = new EngineeringObjectDisposedException("gone"),
+            }
+        );
 
-        var ex = Assert.Throws<WorkerOperationException>(() => HmiValidationReader.Validate(software, "tags", null, Paged(0, 100), TestProject));
+        var ex = Assert.Throws<WorkerOperationException>(() =>
+            HmiValidationReader.Validate(software, "tags", null, Paged(0, 100), TestProject)
+        );
 
         Assert.Equal(WorkerFailureCategories.WorkerOperationFailed, ex.FailureCategory);
     }
@@ -215,7 +310,9 @@ public class HmiValidationReaderTests
         var software = Unified("Panel_RT");
         software.Connections.EnumerationFailure = new EngineeringTargetInvocationException("gone");
 
-        var ex = Assert.Throws<WorkerOperationException>(() => HmiValidationReader.Validate(software, "connections", null, Paged(0, 100), TestProject));
+        var ex = Assert.Throws<WorkerOperationException>(() =>
+            HmiValidationReader.Validate(software, "connections", null, Paged(0, 100), TestProject)
+        );
 
         Assert.Equal(WorkerFailureCategories.WorkerOperationFailed, ex.FailureCategory);
     }
@@ -228,11 +325,23 @@ public class HmiValidationReaderTests
         software.AlarmLogs.Items.Add(new HmiAlarmLog { Name = "a" });
         software.AuditTrails.Items.Add(new HmiAuditTrail { Name = "t" });
         software.AlarmClasses.Items.Add(new HmiAlarmClass { Name = "c" });
-        software.HmiAlarmAuditClass.Items.Add(new Siemens.Engineering.HmiUnified.HmiAudit.HmiAlarmAuditClass { Name = "u" });
-        software.OpcUaAlarmTypes.Items.Add(new Siemens.Engineering.HmiUnified.HmiOpcUaAlarm.HmiOpcUaAlarmType { Name = "o" });
+        software.HmiAlarmAuditClass.Items.Add(
+            new Siemens.Engineering.HmiUnified.HmiAudit.HmiAlarmAuditClass { Name = "u" }
+        );
+        software.OpcUaAlarmTypes.Items.Add(
+            new Siemens.Engineering.HmiUnified.HmiOpcUaAlarm.HmiOpcUaAlarmType { Name = "o" }
+        );
 
-        Assert.Equal(3, HmiValidationReader.Validate(software, "logs", null, Paged(0, 100), TestProject).Scanned);
-        Assert.Equal(3, HmiValidationReader.Validate(software, "alarmClasses", null, Paged(0, 100), TestProject).Scanned);
+        Assert.Equal(
+            3,
+            HmiValidationReader.Validate(software, "logs", null, Paged(0, 100), TestProject).Scanned
+        );
+        Assert.Equal(
+            3,
+            HmiValidationReader
+                .Validate(software, "alarmClasses", null, Paged(0, 100), TestProject)
+                .Scanned
+        );
     }
 
     [Fact]
@@ -245,11 +354,20 @@ public class HmiValidationReaderTests
         motor.Members.Items.AddRange(new[] { Tag("Speed"), pid });
         software.Tags.Items.AddRange(new[] { motor, Tag("Other") });
 
-        var info = HmiValidationReader.Validate(software, "memberTags", "motor_1", Paged(0, 100), TestProject);
+        var info = HmiValidationReader.Validate(
+            software,
+            "memberTags",
+            "motor_1",
+            Paged(0, 100),
+            TestProject
+        );
 
         Assert.Equal(3, info.Scanned);
         Assert.Equal(3, info.Clean);
-        Assert.Equal(new[] { 1, 1, 1 }, new[] { motor.Members.Items[0], pid, pid.Members.Items[0] }.Select(t => t.ValidateCalls));
+        Assert.Equal(
+            new[] { 1, 1, 1 },
+            new[] { motor.Members.Items[0], pid, pid.Members.Items[0] }.Select(t => t.ValidateCalls)
+        );
     }
 
     [Fact]
@@ -264,7 +382,13 @@ public class HmiValidationReaderTests
         motor.Members.Items.AddRange(new[] { Tag("Speed"), pid });
         software.Tags.Items.Add(motor);
 
-        var info = HmiValidationReader.Validate(software, "memberTags", "Motor_1", Paged(0, 100), TestProject);
+        var info = HmiValidationReader.Validate(
+            software,
+            "memberTags",
+            "Motor_1",
+            Paged(0, 100),
+            TestProject
+        );
 
         var finding = Assert.Single(info.Findings);
         Assert.Equal(("HmiTag", "Motor_1.Pid.Kp"), (finding.ObjectKind, finding.Name));
@@ -285,7 +409,13 @@ public class HmiValidationReaderTests
 
         software.Tags.Items.Add(root);
 
-        var info = HmiValidationReader.Validate(software, "memberTags", "Motor_1", Paged(0, 100), TestProject);
+        var info = HmiValidationReader.Validate(
+            software,
+            "memberTags",
+            "Motor_1",
+            Paged(0, 100),
+            TestProject
+        );
 
         Assert.Equal(HmiTagReader.MaxMemberDepth, info.Scanned);
     }
@@ -295,8 +425,9 @@ public class HmiValidationReaderTests
     {
         var software = Unified("Panel_RT");
 
-        var ex = Assert.Throws<WorkerOperationException>(
-            () => HmiValidationReader.Validate(software, "memberTags", "Nope", Paged(0, 100), TestProject));
+        var ex = Assert.Throws<WorkerOperationException>(() =>
+            HmiValidationReader.Validate(software, "memberTags", "Nope", Paged(0, 100), TestProject)
+        );
 
         Assert.Equal(WorkerFailureCategories.TargetNotFound, ex.FailureCategory);
     }
@@ -308,10 +439,22 @@ public class HmiValidationReaderTests
         var tag = Tag("Temp_1");
         var bad = new HmiLoggingTag { Name = "Log_1" };
         bad.Results.Add(Finding("Cycle", error: "bad"));
-        tag.LoggingTags.Items.AddRange(new[] { bad, new HmiLoggingTag { Name = "Log_2" } });
+        tag.LoggingTags.Items.AddRange(
+            new[]
+            {
+                bad,
+                new HmiLoggingTag { Name = "Log_2" },
+            }
+        );
         software.Tags.Items.AddRange(new[] { tag, Tag("Other") });
 
-        var info = HmiValidationReader.Validate(software, "loggingTags", "Temp_1", Paged(0, 100), TestProject);
+        var info = HmiValidationReader.Validate(
+            software,
+            "loggingTags",
+            "Temp_1",
+            Paged(0, 100),
+            TestProject
+        );
 
         Assert.Equal(2, info.Scanned);
         Assert.Equal(1, info.Clean);
@@ -324,12 +467,24 @@ public class HmiValidationReaderTests
     {
         var software = Unified("Panel_RT");
         var main = new HmiScreen { Name = "Main" };
-        main.ScreenItems.Items.AddRange(new HmiScreenItemBase[] { new HmiButton { Name = "Button_3" }, new HmiButton { Name = "Button_4" } });
+        main.ScreenItems.Items.AddRange(
+            new HmiScreenItemBase[]
+            {
+                new HmiButton { Name = "Button_3" },
+                new HmiButton { Name = "Button_4" },
+            }
+        );
         var other = new HmiScreen { Name = "Other" };
         other.ScreenItems.Items.Add(new HmiButton { Name = "Button_9" });
         software.Screens.Items.AddRange(new[] { main, other });
 
-        var info = HmiValidationReader.Validate(software, "screenItems", "main", Paged(0, 100), TestProject);
+        var info = HmiValidationReader.Validate(
+            software,
+            "screenItems",
+            "main",
+            Paged(0, 100),
+            TestProject
+        );
 
         Assert.Equal(2, info.Scanned);
         Assert.Equal(2, info.Page.Total);
@@ -362,8 +517,20 @@ public class HmiValidationReaderTests
         var project = ProjectWith(DeviceWith("Panel", software));
 
         var info = Assert.IsType<HmiValidationInfo>(
-            HmiReadDispatch.Read(project, "hmi_validate", new HmiQueryInfo { Category = "tags", Offset = 0, Limit = 10 }));
-        var ex = Assert.Throws<WorkerOperationException>(() => HmiReadDispatch.Read(project, "hmi_validate", new HmiQueryInfo()));
+            HmiReadDispatch.Read(
+                project,
+                "hmi_validate",
+                new HmiQueryInfo
+                {
+                    Category = "tags",
+                    Offset = 0,
+                    Limit = 10,
+                }
+            )
+        );
+        var ex = Assert.Throws<WorkerOperationException>(() =>
+            HmiReadDispatch.Read(project, "hmi_validate", new HmiQueryInfo())
+        );
 
         Assert.Equal(1, info.Scanned);
         Assert.Equal(WorkerFailureCategories.ValidationError, ex.FailureCategory);

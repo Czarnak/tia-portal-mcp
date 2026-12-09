@@ -17,5 +17,5 @@ public enum McpAccessMode
     ReadWrite,
 
     /// <summary>The same operations as read-write; lifecycle runs without confirmation.</summary>
-    Full
+    Full,
 }

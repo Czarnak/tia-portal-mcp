@@ -6,14 +6,14 @@ namespace TiaMcpServer.Tests.Block;
 public class BlockXmlSanitizerTests
 {
     private const string WithDocumentInfo =
-        "<?xml version=\"1.0\" encoding=\"utf-8\"?>\r\n" +
-        "<Document>\r\n" +
-        "  <Engineering version=\"V21\" />\r\n" +
-        "  <DocumentInfo>\r\n" +
-        "    <Created>2026-07-25T10:00:00.1234567Z</Created>\r\n" +
-        "  </DocumentInfo>\r\n" +
-        "  <SW.Blocks.OB ID=\"0\" />\r\n" +
-        "</Document>";
+        "<?xml version=\"1.0\" encoding=\"utf-8\"?>\r\n"
+        + "<Document>\r\n"
+        + "  <Engineering version=\"V21\" />\r\n"
+        + "  <DocumentInfo>\r\n"
+        + "    <Created>2026-07-25T10:00:00.1234567Z</Created>\r\n"
+        + "  </DocumentInfo>\r\n"
+        + "  <SW.Blocks.OB ID=\"0\" />\r\n"
+        + "</Document>";
 
     [Fact]
     public void DocumentInfo_is_removed()
@@ -38,23 +38,23 @@ public class BlockXmlSanitizerTests
         var result = BlockXmlSanitizer.RemoveDocumentInfo(WithDocumentInfo);
 
         Assert.Equal(
-            "<?xml version=\"1.0\" encoding=\"utf-8\"?>\r\n" +
-            "<Document>\r\n" +
-            "  <Engineering version=\"V21\" />\r\n" +
-            "  <SW.Blocks.OB ID=\"0\" />\r\n" +
-            "</Document>",
-            result);
+            "<?xml version=\"1.0\" encoding=\"utf-8\"?>\r\n"
+                + "<Document>\r\n"
+                + "  <Engineering version=\"V21\" />\r\n"
+                + "  <SW.Blocks.OB ID=\"0\" />\r\n"
+                + "</Document>",
+            result
+        );
     }
 
     [Fact]
     public void A_self_closing_DocumentInfo_is_removed()
     {
         var result = BlockXmlSanitizer.RemoveDocumentInfo(
-            "<Document>\r\n  <DocumentInfo />\r\n  <SW.Blocks.OB ID=\"0\" />\r\n</Document>");
+            "<Document>\r\n  <DocumentInfo />\r\n  <SW.Blocks.OB ID=\"0\" />\r\n</Document>"
+        );
 
-        Assert.Equal(
-            "<Document>\r\n  <SW.Blocks.OB ID=\"0\" />\r\n</Document>",
-            result);
+        Assert.Equal("<Document>\r\n  <SW.Blocks.OB ID=\"0\" />\r\n</Document>", result);
     }
 
     [Fact]

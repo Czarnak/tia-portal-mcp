@@ -8,7 +8,8 @@ internal sealed class NetworkObjectDiscoveryEvidenceValue<T>
         bool isUsable,
         T value,
         string diagnostic,
-        string snapshotToken)
+        string snapshotToken
+    )
     {
         IsUsable = isUsable;
         Value = value;
@@ -21,36 +22,44 @@ internal sealed class NetworkObjectDiscoveryEvidenceValue<T>
     public string Diagnostic { get; }
     public string SnapshotToken { get; }
 
-    public static NetworkObjectDiscoveryEvidenceValue<T> Usable(T value, string snapshotToken)
-        => new(true, value, string.Empty, snapshotToken);
+    public static NetworkObjectDiscoveryEvidenceValue<T> Usable(T value, string snapshotToken) =>
+        new(true, value, string.Empty, snapshotToken);
 
-    public static NetworkObjectDiscoveryEvidenceValue<T> Unusable(string diagnostic, string snapshotToken)
-        => new(false, default!, diagnostic, snapshotToken);
+    public static NetworkObjectDiscoveryEvidenceValue<T> Unusable(
+        string diagnostic,
+        string snapshotToken
+    ) => new(false, default!, diagnostic, snapshotToken);
 }
 
 internal static class NetworkObjectDiscoveryEvidence
 {
-    public static NetworkObjectDiscoveryEvidenceValue<string> ReadString(object? value, string field)
+    public static NetworkObjectDiscoveryEvidenceValue<string> ReadString(
+        object? value,
+        string field
+    )
     {
         if (value is null)
         {
             return NetworkObjectDiscoveryEvidenceValue<string>.Unusable(
                 $"{field} was null; selector not available.",
-                "null");
+                "null"
+            );
         }
 
         if (value is not string text)
         {
             return NetworkObjectDiscoveryEvidenceValue<string>.Unusable(
                 $"{field} had an unexpected CLR type; selector not available.",
-                "wrongType");
+                "wrongType"
+            );
         }
 
         if (string.IsNullOrWhiteSpace(text))
         {
             return NetworkObjectDiscoveryEvidenceValue<string>.Unusable(
                 $"{field} was blank; selector not available.",
-                "blank");
+                "blank"
+            );
         }
 
         return NetworkObjectDiscoveryEvidenceValue<string>.Usable(text, "value:" + text);
@@ -62,37 +71,43 @@ internal static class NetworkObjectDiscoveryEvidence
         {
             return NetworkObjectDiscoveryEvidenceValue<int>.Unusable(
                 $"{field} was null; selector not available.",
-                "null");
+                "null"
+            );
         }
 
         if (value is not int number)
         {
             return NetworkObjectDiscoveryEvidenceValue<int>.Unusable(
                 $"{field} had an unexpected CLR type; selector not available.",
-                "wrongType");
+                "wrongType"
+            );
         }
 
         if (number < 0)
         {
             return NetworkObjectDiscoveryEvidenceValue<int>.Unusable(
                 $"{field} was negative; selector not available.",
-                "negative");
+                "negative"
+            );
         }
 
         return NetworkObjectDiscoveryEvidenceValue<int>.Usable(
             number,
-            "value:" + number.ToString(CultureInfo.InvariantCulture));
+            "value:" + number.ToString(CultureInfo.InvariantCulture)
+        );
     }
 
-    public static NetworkObjectDiscoveryEvidenceValue<string> UnreadableString(string field)
-        => NetworkObjectDiscoveryEvidenceValue<string>.Unusable(
+    public static NetworkObjectDiscoveryEvidenceValue<string> UnreadableString(string field) =>
+        NetworkObjectDiscoveryEvidenceValue<string>.Unusable(
             $"{field} could not be read; selector not available.",
-            "readFailed");
+            "readFailed"
+        );
 
-    public static NetworkObjectDiscoveryEvidenceValue<int> UnreadableInt(string field)
-        => NetworkObjectDiscoveryEvidenceValue<int>.Unusable(
+    public static NetworkObjectDiscoveryEvidenceValue<int> UnreadableInt(string field) =>
+        NetworkObjectDiscoveryEvidenceValue<int>.Unusable(
             $"{field} could not be read; selector not available.",
-            "readFailed");
+            "readFailed"
+        );
 
     /// <summary>
     /// Adds an unusable value's diagnostic, which already names the field, to read messages.
@@ -102,7 +117,8 @@ internal static class NetworkObjectDiscoveryEvidence
     public static void AddReadMessage<T>(
         List<string> messages,
         NetworkObjectDiscoveryEvidenceValue<T> evidence,
-        bool reportNull = true)
+        bool reportNull = true
+    )
     {
         if (!evidence.IsUsable && (reportNull || evidence.SnapshotToken != "null"))
         {

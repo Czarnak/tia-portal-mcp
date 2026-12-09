@@ -9,9 +9,10 @@ namespace TiaMcpServer.Tests.Hmi;
 
 public class HmiTextMapperTests
 {
-    private static MultilingualText Sample() => new MultilingualText()
-        .With("pl-PL", "<body><p>Przycisk</p></body>")
-        .With("en-US", "<body><p>Button</p></body>");
+    private static MultilingualText Sample() =>
+        new MultilingualText()
+            .With("pl-PL", "<body><p>Przycisk</p></body>")
+            .With("en-US", "<body><p>Button</p></body>");
 
     [Fact]
     public void AllProjectLanguagesWhenNoFilter()
@@ -35,15 +36,17 @@ public class HmiTextMapperTests
     }
 
     [Fact]
-    public void NullTextMapsToEmptyArray()
-        => Assert.Empty(HmiTextMapper.Map(null, null, new List<string>()));
+    public void NullTextMapsToEmptyArray() =>
+        Assert.Empty(HmiTextMapper.Map(null, null, new List<string>()));
 
     [Fact]
     public void NonProjectLanguageFailsItemNamingProjectLanguages()
     {
         var project = ProjectWith().WithLanguages("en-US", "en-US", "pl-PL", "en-US");
 
-        var ex = Assert.Throws<WorkerOperationException>(() => HmiTextMapper.RequireProjectLanguage(project, "de-DE"));
+        var ex = Assert.Throws<WorkerOperationException>(() =>
+            HmiTextMapper.RequireProjectLanguage(project, "de-DE")
+        );
 
         Assert.Equal(WorkerFailureCategories.TargetNotFound, ex.FailureCategory);
         Assert.Contains("en-US", ex.Message);

@@ -13,7 +13,7 @@ public class DotNetRuntimeCheckTests
         {
             RuntimeDescription = ".NET 10.0.12",
             ProcessArchitecture = "X64",
-            HostVersion = "1.0.0"
+            HostVersion = "1.0.0",
         };
         var check = new DotNetRuntimeCheck(appInfo);
 
@@ -31,7 +31,7 @@ public class DotNetRuntimeCheckTests
         {
             RuntimeDescription = ".NET 10.0.12",
             ProcessArchitecture = "Arm64",
-            HostVersion = "2.0.0"
+            HostVersion = "2.0.0",
         };
         var check = new DotNetRuntimeCheck(appInfo);
 

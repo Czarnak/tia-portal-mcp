@@ -19,7 +19,8 @@ internal sealed class HardwarePageDescriptor
         HardwarePageDescriptorKind kind,
         string publicIdentity,
         string structuralLocator,
-        int sourceOrder)
+        int sourceOrder
+    )
     {
         if (publicIdentity == null)
         {
@@ -73,16 +74,20 @@ internal sealed class HardwarePageDescriptorSet
             .ThenBy(descriptor => descriptor.SourceOrder)
             .ToArray();
 
-        SnapshotHash = HardwarePageEvidence.CreateSnapshotHash(CreateCanonicalSnapshot(_descriptors));
+        SnapshotHash = HardwarePageEvidence.CreateSnapshotHash(
+            CreateCanonicalSnapshot(_descriptors)
+        );
     }
 
     public int OrderingVersion => CurrentOrderingVersion;
 
     public IReadOnlyList<HardwarePageDescriptor> Descriptors => _descriptors;
 
-    public int TotalDevices => _descriptors.Count(descriptor => descriptor.Kind == HardwarePageDescriptorKind.Device);
+    public int TotalDevices =>
+        _descriptors.Count(descriptor => descriptor.Kind == HardwarePageDescriptorKind.Device);
 
-    public int TotalSubnets => _descriptors.Count(descriptor => descriptor.Kind == HardwarePageDescriptorKind.Subnet);
+    public int TotalSubnets =>
+        _descriptors.Count(descriptor => descriptor.Kind == HardwarePageDescriptorKind.Subnet);
 
     public string SnapshotHash { get; }
 
@@ -114,13 +119,22 @@ internal sealed class HardwarePageDescriptorSet
     private static string CreateCanonicalSnapshot(IEnumerable<HardwarePageDescriptor> descriptors)
     {
         var canonical = new StringBuilder();
-        AppendField(canonical, CurrentOrderingVersion.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        AppendField(
+            canonical,
+            CurrentOrderingVersion.ToString(System.Globalization.CultureInfo.InvariantCulture)
+        );
         foreach (var descriptor in descriptors)
         {
-            AppendField(canonical, ((int)descriptor.Kind).ToString(System.Globalization.CultureInfo.InvariantCulture));
+            AppendField(
+                canonical,
+                ((int)descriptor.Kind).ToString(System.Globalization.CultureInfo.InvariantCulture)
+            );
             AppendField(canonical, descriptor.PublicIdentity);
             AppendField(canonical, descriptor.StructuralLocator);
-            AppendField(canonical, descriptor.SourceOrder.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            AppendField(
+                canonical,
+                descriptor.SourceOrder.ToString(System.Globalization.CultureInfo.InvariantCulture)
+            );
         }
 
         return canonical.ToString();

@@ -8,11 +8,13 @@ public sealed record HardwarePaginationInfo(
     int TotalSubnets,
     int ReturnedDevices,
     int ReturnedSubnets,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? NextCursor);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? NextCursor
+);
 
 /// <summary>Opaque continuation evidence forwarded only between the host and worker.</summary>
 public sealed record HardwarePageContinuationInfo(
     int OrderingVersion,
     string QueryHash,
     string SnapshotHash,
-    int Offset);
+    int Offset
+);

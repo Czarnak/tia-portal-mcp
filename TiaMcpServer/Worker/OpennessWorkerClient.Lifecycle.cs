@@ -1,8 +1,8 @@
-using TiaMcpServer.Contracts.Paths;
 using System.Text.Json;
-using TiaMcpServer.ProjectLifecycle;
+using TiaMcpServer.Contracts.Paths;
 using TiaMcpServer.Contracts.Project;
 using TiaMcpServer.Contracts.Worker;
+using TiaMcpServer.ProjectLifecycle;
 
 namespace TiaMcpServer.Worker;
 
@@ -13,11 +13,7 @@ public partial class OpennessWorkerClient
         // BindingTransition.None (the default): a direct status read never binds an unbound
         // session. It may promote an explicitly configured path after an exact identity match;
         // divergence from a verified/configured target is a hard binding failure.
-        return SendBoundProjectRequestAsync(
-            "get_project_status",
-            projectPath,
-            _ => { },
-            "{}");
+        return SendBoundProjectRequestAsync("get_project_status", projectPath, _ => { }, "{}");
     }
 
     /// <summary>
@@ -34,7 +30,8 @@ public partial class OpennessWorkerClient
             "probe_project_status_for_lifecycle",
             projectPath,
             _ => { },
-            "{}");
+            "{}"
+        );
     }
 
     /// <summary>
@@ -43,7 +40,8 @@ public partial class OpennessWorkerClient
     /// </summary>
     internal async Task<WorkerCallResult> ProbeOpenProjectRebindAsync(
         string sourceProjectPath,
-        string destinationProjectPath)
+        string destinationProjectPath
+    )
     {
         var source = ProjectPathNormalization.Canonicalize(sourceProjectPath);
         var destination = ProjectPathNormalization.Canonicalize(destinationProjectPath);
@@ -51,15 +49,18 @@ public partial class OpennessWorkerClient
         {
             return WorkerCallResult.Fail(
                 WorkerFailureCategories.ValidationError,
-                "Source and destination project paths are required for the rebind probe.");
+                "Source and destination project paths are required for the rebind probe."
+            );
         }
 
         var result = await SendBoundProjectRequestAsync(
-            "probe_open_project_rebind",
-            source,
-            request => request.RebindDestinationProjectPath = destination,
-            "{}",
-            BindingTransition.None).ConfigureAwait(false);
+                "probe_open_project_rebind",
+                source,
+                request => request.RebindDestinationProjectPath = destination,
+                "{}",
+                BindingTransition.None
+            )
+            .ConfigureAwait(false);
         if (!result.Success)
         {
             return result;
@@ -77,7 +78,8 @@ public partial class OpennessWorkerClient
 
         return WorkerCallResult.Fail(
             WorkerFailureCategories.ProtocolError,
-            "The rebind-state probe returned an invalid snapshot.");
+            "The rebind-state probe returned an invalid snapshot."
+        );
     }
 
     /// <summary>
@@ -95,12 +97,14 @@ public partial class OpennessWorkerClient
             "get_basic_project_status",
             projectPath,
             _ => { },
-            "{}");
+            "{}"
+        );
     }
 
-    public Task<WorkerCallResult> OpenProjectAsync(string projectPath, bool forceRebind)
-        => ExecuteSerializedBindingOperationAsync(
-            () => OpenProjectCoreAsync(projectPath, forceRebind));
+    public Task<WorkerCallResult> OpenProjectAsync(string projectPath, bool forceRebind) =>
+        ExecuteSerializedBindingOperationAsync(() =>
+            OpenProjectCoreAsync(projectPath, forceRebind)
+        );
 
     public WorkerCallResult CheckOpenProjectBinding(string projectPath, bool forceRebind)
     {
@@ -109,13 +113,22 @@ public partial class OpennessWorkerClient
         // already-bound conflict) isn't collapsed into one category by inferring from its text.
         if (string.IsNullOrWhiteSpace(projectPath))
         {
-            return WorkerCallResult.Fail(WorkerFailureCategories.ValidationError, "Project path is required.");
+            return WorkerCallResult.Fail(
+                WorkerFailureCategories.ValidationError,
+                "Project path is required."
+            );
         }
 
         var current = BindingSnapshot;
-        if (current.IsVerified && current.Context is { OpenedByWorker: true } local
-            && string.Equals(ProjectPathNormalization.Canonicalize(local.SessionContainerPath),
-                ProjectPathNormalization.Canonicalize(projectPath), StringComparison.OrdinalIgnoreCase))
+        if (
+            current.IsVerified
+            && current.Context is { OpenedByWorker: true } local
+            && string.Equals(
+                ProjectPathNormalization.Canonicalize(local.SessionContainerPath),
+                ProjectPathNormalization.Canonicalize(projectPath),
+                StringComparison.OrdinalIgnoreCase
+            )
+        )
             return WorkerCallResult.Ok("{}");
 
         // Upfront gate: the generic helper's TryResolveWithSnapshot has no forceRebind concept, so open keeps
@@ -131,19 +144,25 @@ public partial class OpennessWorkerClient
     private async Task<WorkerCallResult> OpenProjectCoreAsync(string projectPath, bool forceRebind)
     {
         var bindingCheck = CheckOpenProjectBinding(projectPath, forceRebind);
-        if (!bindingCheck.Success) return bindingCheck with { DispatchState = WorkerDispatchState.NotSent };
+        if (!bindingCheck.Success)
+            return bindingCheck with { DispatchState = WorkerDispatchState.NotSent };
 
         var currentBinding = _projectSessionBinding.CaptureSnapshot();
         var bindingBeforeCall = _bindingOperationContext.Value?.PinnedBinding ?? currentBinding;
-        if (CheckPinnedBinding(_bindingOperationContext.Value?.PinnedBinding, currentBinding) is { } failure)
+        if (
+            CheckPinnedBinding(_bindingOperationContext.Value?.PinnedBinding, currentBinding) is
+            { } failure
+        )
         {
             return failure with { DispatchState = WorkerDispatchState.NotSent };
         }
         WorkerSessionIdentity? emptyIdentity = null;
         if (_emptyPortalRecovery is { } recovery && recovery.Binding.SameBinding(bindingBeforeCall))
         {
-            var empty = await RevalidateRecoveredEmptyPortalAsync(bindingBeforeCall).ConfigureAwait(false);
-            if (!empty.Success) return empty with { DispatchState = WorkerDispatchState.NotSent };
+            var empty = await RevalidateRecoveredEmptyPortalAsync(bindingBeforeCall)
+                .ConfigureAwait(false);
+            if (!empty.Success)
+                return empty with { DispatchState = WorkerDispatchState.NotSent };
             emptyIdentity = recovery.Identity;
         }
         var request = new WorkerRequest
@@ -157,24 +176,48 @@ public partial class OpennessWorkerClient
         if (!result.Success)
         {
             if (result.DispatchState == WorkerDispatchState.Sent && emptyIdentity is not null)
-                _projectSessionBinding.TryInvalidate(bindingBeforeCall,
-                    "The sent opener failed without proving the recovered empty Portal remained unchanged.");
-            else if (result.DispatchState == WorkerDispatchState.Sent
-                && string.Equals(WindowsPath.GetExtension(projectPath), ".als21", StringComparison.OrdinalIgnoreCase))
+                _projectSessionBinding.TryInvalidate(
+                    bindingBeforeCall,
+                    "The sent opener failed without proving the recovered empty Portal remained unchanged."
+                );
+            else if (
+                result.DispatchState == WorkerDispatchState.Sent
+                && string.Equals(
+                    WindowsPath.GetExtension(projectPath),
+                    ".als21",
+                    StringComparison.OrdinalIgnoreCase
+                )
+            )
                 // A failed response does not prove that the source survived the attempted replacement.
-                InvalidateVerifiedBinding("the sent ALS opener failed without proving source continuity");
+                InvalidateVerifiedBinding(
+                    "the sent ALS opener failed without proving source continuity"
+                );
             return result;
         }
 
-        if (emptyIdentity is not null && (result.SessionIdentity is not { } openedIdentity
-            || openedIdentity.WorkerSessionId != emptyIdentity.WorkerSessionId
-            || openedIdentity.PortalProcessId != emptyIdentity.PortalProcessId
-            || openedIdentity.SessionGeneration <= emptyIdentity.SessionGeneration))
+        if (
+            emptyIdentity is not null
+            && (
+                result.SessionIdentity is not { } openedIdentity
+                || openedIdentity.WorkerSessionId != emptyIdentity.WorkerSessionId
+                || openedIdentity.PortalProcessId != emptyIdentity.PortalProcessId
+                || openedIdentity.SessionGeneration <= emptyIdentity.SessionGeneration
+            )
+        )
         {
-            _projectSessionBinding.TryInvalidate(bindingBeforeCall, "The opener did not preserve the recovered Portal identity.");
-            return WorkerCallResult.Fail(WorkerFailureCategories.BindingConflict,
-                "The opener did not preserve the recovered Portal identity. Inspect the possible mutation before retrying.", result.Warnings)
-                with { DispatchState = result.DispatchState, IsPostOperationFailure = true };
+            _projectSessionBinding.TryInvalidate(
+                bindingBeforeCall,
+                "The opener did not preserve the recovered Portal identity."
+            );
+            return WorkerCallResult.Fail(
+                WorkerFailureCategories.BindingConflict,
+                "The opener did not preserve the recovered Portal identity. Inspect the possible mutation before retrying.",
+                result.Warnings
+            ) with
+            {
+                DispatchState = result.DispatchState,
+                IsPostOperationFailure = true,
+            };
         }
 
         return ApplyBindingTransition(
@@ -182,26 +225,33 @@ public partial class OpennessWorkerClient
             result,
             bindingBeforeCall,
             request,
-            bindForceRebind: forceRebind);
+            bindForceRebind: forceRebind
+        );
     }
 
     public Task<WorkerCallResult> CreateProjectAsync(
         string projectDirectory,
         string projectName,
         string? author,
-        string? comment)
-        => ExecuteSerializedBindingOperationAsync(
-            () => CreateProjectCoreAsync(projectDirectory, projectName, author, comment));
+        string? comment
+    ) =>
+        ExecuteSerializedBindingOperationAsync(() =>
+            CreateProjectCoreAsync(projectDirectory, projectName, author, comment)
+        );
 
     private async Task<WorkerCallResult> CreateProjectCoreAsync(
         string projectDirectory,
         string projectName,
         string? author,
-        string? comment)
+        string? comment
+    )
     {
         var currentBinding = _projectSessionBinding.CaptureSnapshot();
         var bindingBeforeCall = _bindingOperationContext.Value?.PinnedBinding ?? currentBinding;
-        if (CheckPinnedBinding(_bindingOperationContext.Value?.PinnedBinding, currentBinding) is { } failure)
+        if (
+            CheckPinnedBinding(_bindingOperationContext.Value?.PinnedBinding, currentBinding) is
+            { } failure
+        )
         {
             return failure with { DispatchState = WorkerDispatchState.NotSent };
         }
@@ -226,16 +276,13 @@ public partial class OpennessWorkerClient
             result,
             bindingBeforeCall,
             request,
-            bindForceRebind: true);
+            bindForceRebind: true
+        );
     }
 
     public Task<WorkerCallResult> SaveProjectAsync()
     {
-        return SendBoundProjectRequestAsync(
-            "save_project",
-            null,
-            _ => { },
-            "{}");
+        return SendBoundProjectRequestAsync("save_project", null, _ => { }, "{}");
     }
 
     /// <summary>
@@ -251,15 +298,22 @@ public partial class OpennessWorkerClient
     public Task<WorkerCallResult> SaveProjectAsAsync(
         string targetDirectory,
         string targetName,
-        bool rebind)
+        bool rebind
+    )
     {
         // Defense in depth (mirrors the tool-layer guard): rebind=false is rejected before any
         // worker invocation, so it can never reach the transport or mutate the session binding.
         if (!rebind)
         {
             return Task.FromResult(
-                WorkerCallResult.Fail(WorkerFailureCategories.ValidationError, RebindFalseUnsupportedMessage)
-                with { DispatchState = WorkerDispatchState.NotSent });
+                WorkerCallResult.Fail(
+                    WorkerFailureCategories.ValidationError,
+                    RebindFalseUnsupportedMessage
+                ) with
+                {
+                    DispatchState = WorkerDispatchState.NotSent,
+                }
+            );
         }
 
         // The worker opens the copy before returning. Publish its actual path only after the
@@ -274,18 +328,22 @@ public partial class OpennessWorkerClient
                 request.Rebind = true;
             },
             "{}",
-            BindingTransition.BindResolvedPath);
+            BindingTransition.BindResolvedPath
+        );
     }
 
     public Task<WorkerCallResult> ArchiveProjectAsync(
         string archiveDirectory,
         string archiveName,
         string? mode,
-        bool saveBeforeArchive)
+        bool saveBeforeArchive
+    )
     {
         if (!ArchiveModeNames.TryNormalize(mode, out var normalizedMode, out var modeError))
         {
-            return Task.FromResult(WorkerCallResult.Fail(WorkerFailureCategories.ValidationError, modeError!));
+            return Task.FromResult(
+                WorkerCallResult.Fail(WorkerFailureCategories.ValidationError, modeError!)
+            );
         }
 
         return SendBoundProjectRequestAsync(
@@ -298,7 +356,8 @@ public partial class OpennessWorkerClient
                 request.ArchiveMode = normalizedMode;
                 request.SaveBeforeArchive = saveBeforeArchive;
             },
-            "{}");
+            "{}"
+        );
     }
 
     public Task<WorkerCallResult> CloseProjectAsync(bool saveBeforeClose)
@@ -311,6 +370,7 @@ public partial class OpennessWorkerClient
                 request.SaveBeforeClose = saveBeforeClose;
             },
             "{}",
-            BindingTransition.Clear);
+            BindingTransition.Clear
+        );
     }
 }

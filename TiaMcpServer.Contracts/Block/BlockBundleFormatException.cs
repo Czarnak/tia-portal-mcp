@@ -7,7 +7,5 @@ namespace TiaMcpServer.Contracts.Block;
 public sealed class BlockBundleFormatException : Exception
 {
     public BlockBundleFormatException(string message)
-        : base(message)
-    {
-    }
+        : base(message) { }
 }

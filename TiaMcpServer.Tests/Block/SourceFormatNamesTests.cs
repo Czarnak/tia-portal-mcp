@@ -8,7 +8,12 @@ public class SourceFormatNamesTests
     [Fact]
     public void Null_value_uses_the_caller_supplied_fallback()
     {
-        var ok = SourceFormatNames.TryNormalize(null, SourceFormatNames.Source, out var normalized, out var error);
+        var ok = SourceFormatNames.TryNormalize(
+            null,
+            SourceFormatNames.Source,
+            out var normalized,
+            out var error
+        );
 
         Assert.True(ok);
         Assert.Equal("source", normalized);
@@ -18,7 +23,12 @@ public class SourceFormatNamesTests
     [Fact]
     public void Whitespace_value_uses_the_caller_supplied_fallback()
     {
-        var ok = SourceFormatNames.TryNormalize("   ", SourceFormatNames.Xml, out var normalized, out var error);
+        var ok = SourceFormatNames.TryNormalize(
+            "   ",
+            SourceFormatNames.Xml,
+            out var normalized,
+            out var error
+        );
 
         Assert.True(ok);
         Assert.Equal("xml", normalized);
@@ -33,7 +43,12 @@ public class SourceFormatNamesTests
     [InlineData("XML", "xml")]
     public void Known_values_normalize_case_insensitively(string input, string expected)
     {
-        var ok = SourceFormatNames.TryNormalize(input, SourceFormatNames.Xml, out var normalized, out var error);
+        var ok = SourceFormatNames.TryNormalize(
+            input,
+            SourceFormatNames.Xml,
+            out var normalized,
+            out var error
+        );
 
         Assert.True(ok);
         Assert.Equal(expected, normalized);
@@ -43,7 +58,12 @@ public class SourceFormatNamesTests
     [Fact]
     public void Unknown_value_is_rejected_and_lists_the_allowed_values()
     {
-        var ok = SourceFormatNames.TryNormalize("s7dcl", SourceFormatNames.Xml, out var normalized, out var error);
+        var ok = SourceFormatNames.TryNormalize(
+            "s7dcl",
+            SourceFormatNames.Xml,
+            out var normalized,
+            out var error
+        );
 
         Assert.False(ok);
         Assert.Equal(string.Empty, normalized);

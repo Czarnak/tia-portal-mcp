@@ -57,7 +57,8 @@ public class ReadOnlyModeHardeningTests
     public void HostArgumentFilter_RemovesBareAccessModeAlias()
     {
         var filtered = HostArgumentFilter.RemoveAccessModeArguments(
-            new[] { "--read-only", "--project", "Line.ap21" });
+            new[] { "--read-only", "--project", "Line.ap21" }
+        );
 
         Assert.Equal(new[] { "--project", "Line.ap21" }, filtered);
     }
@@ -66,7 +67,8 @@ public class ReadOnlyModeHardeningTests
     public void HostArgumentFilter_RemovesAccessModeKeyAndValue()
     {
         var filtered = HostArgumentFilter.RemoveAccessModeArguments(
-            new[] { "--json", "--access-mode", "read-write", "--project=Line.ap21" });
+            new[] { "--json", "--access-mode", "read-write", "--project=Line.ap21" }
+        );
 
         Assert.Equal(new[] { "--json", "--project=Line.ap21" }, filtered);
     }
@@ -75,7 +77,8 @@ public class ReadOnlyModeHardeningTests
     public void WorkerAccessMode_InvalidExplicitValue_FailsClosed()
     {
         var mode = WorkerOperationAuthorization.ParseAccessMode(
-            new[] { "--access-mode", "unexpected" });
+            new[] { "--access-mode", "unexpected" }
+        );
 
         Assert.Equal(McpAccessMode.ReadOnly, mode);
     }
@@ -83,8 +86,7 @@ public class ReadOnlyModeHardeningTests
     [Fact]
     public void WorkerAccessMode_MissingExplicitValue_FailsClosed()
     {
-        var mode = WorkerOperationAuthorization.ParseAccessMode(
-            new[] { "--access-mode" });
+        var mode = WorkerOperationAuthorization.ParseAccessMode(new[] { "--access-mode" });
 
         Assert.Equal(McpAccessMode.ReadOnly, mode);
     }
@@ -93,7 +95,8 @@ public class ReadOnlyModeHardeningTests
     public void WorkerAccessMode_ConflictingModes_FailClosed()
     {
         var mode = WorkerOperationAuthorization.ParseAccessMode(
-            new[] { "--access-mode=read-write", "--access-mode", "read-only" });
+            new[] { "--access-mode=read-write", "--access-mode", "read-only" }
+        );
 
         Assert.Equal(McpAccessMode.ReadOnly, mode);
     }
@@ -117,8 +120,12 @@ public class ReadOnlyModeHardeningTests
     [InlineData("get_basic_project_status")]
     public void WorkerAuthorization_LifecycleRequiresWritableMode(string operation)
     {
-        Assert.Equal(WorkerFailureCategories.AccessDenied,
-            WorkerOperationAuthorization.Authorize(McpAccessMode.ReadOnly, operation)!.FailureCategory);
+        Assert.Equal(
+            WorkerFailureCategories.AccessDenied,
+            WorkerOperationAuthorization
+                .Authorize(McpAccessMode.ReadOnly, operation)!
+                .FailureCategory
+        );
         Assert.Null(WorkerOperationAuthorization.Authorize(McpAccessMode.ReadWrite, operation));
         Assert.Null(WorkerOperationAuthorization.Authorize(McpAccessMode.Full, operation));
     }

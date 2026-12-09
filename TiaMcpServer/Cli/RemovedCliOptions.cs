@@ -7,10 +7,13 @@ public static class RemovedCliOptions
     {
         foreach (var arg in args)
         {
-            if (string.Equals(arg, "--confirm-with-user", StringComparison.OrdinalIgnoreCase) ||
-                arg.StartsWith("--confirm-with-user=", StringComparison.OrdinalIgnoreCase))
+            if (
+                string.Equals(arg, "--confirm-with-user", StringComparison.OrdinalIgnoreCase)
+                || arg.StartsWith("--confirm-with-user=", StringComparison.OrdinalIgnoreCase)
+            )
             {
-                error = "--confirm-with-user was removed. Confirmation follows the access mode: read-write asks for every lifecycle call; use --access-mode full to run lifecycle tools without prompts.";
+                error =
+                    "--confirm-with-user was removed. Confirmation follows the access mode: read-write asks for every lifecycle call; use --access-mode full to run lifecycle tools without prompts.";
                 return true;
             }
         }

@@ -46,10 +46,14 @@ public sealed class ProjectTreePageProjectorTests
         var continuation = projector.Project(
             snapshot,
             offset: Decode(first.Response.Result!.Pagination.NextCursor!).Offset,
-            requestedPageSize: 4);
+            requestedPageSize: 4
+        );
 
         Assert.True(continuation.IsSuccess);
-        Assert.Equal(new[] { 2, 3, 4, 5 }, continuation.Response.Result!.Nodes.Select(node => node.Sequence));
+        Assert.Equal(
+            new[] { 2, 3, 4, 5 },
+            continuation.Response.Result!.Nodes.Select(node => node.Sequence)
+        );
         Assert.Equal(4, continuation.Response.Result.Pagination.ReturnedCount);
     }
 
@@ -109,7 +113,10 @@ public sealed class ProjectTreePageProjectorTests
             .Project(SnapshotWithNodes(1, detailChars: 2_000), offset: 0, requestedPageSize: 1);
 
         Assert.False(page.IsSuccess);
-        Assert.Equal(WorkerFailureCategories.ResultMetadataTooLarge, page.Response.Failure!.Category);
+        Assert.Equal(
+            WorkerFailureCategories.ResultMetadataTooLarge,
+            page.Response.Failure!.Category
+        );
         Assert.DoesNotContain("sss", page.CanonicalText, StringComparison.Ordinal);
     }
 
@@ -135,11 +142,15 @@ public sealed class ProjectTreePageProjectorTests
         var withWarning = projector.Project(
             SnapshotWithNodes(1, detailChars: 20, warnings: new[] { new string('w', 500) }),
             0,
-            1);
+            1
+        );
 
         Assert.True(withoutWarning.IsSuccess);
         Assert.False(withWarning.IsSuccess);
-        Assert.Equal(WorkerFailureCategories.ResultMetadataTooLarge, withWarning.Response.Failure!.Category);
+        Assert.Equal(
+            WorkerFailureCategories.ResultMetadataTooLarge,
+            withWarning.Response.Failure!.Category
+        );
     }
 
     [Fact]
@@ -148,7 +159,8 @@ public sealed class ProjectTreePageProjectorTests
         var attempts = 0;
         var projector = CreateProjector(
             maxResponseChars: 900,
-            observeSerialization: _ => attempts++);
+            observeSerialization: _ => attempts++
+        );
 
         projector.Project(SnapshotWithNodes(500, detailChars: 300), 0, 200);
 
@@ -170,74 +182,101 @@ public sealed class ProjectTreePageProjectorTests
 
     private static ProjectTreePageProjector CreateProjector(
         int maxResponseChars,
-        Action<int>? observeSerialization = null)
-        => new(Codec(), maxResponseChars, observeSerialization);
+        Action<int>? observeSerialization = null
+    ) => new(Codec(), maxResponseChars, observeSerialization);
 
-    private static ProjectTreeCursorCodec Codec()
-        => new(new AuthenticatedCursorProtector(new byte[32], "p"));
+    private static ProjectTreeCursorCodec Codec() =>
+        new(new AuthenticatedCursorProtector(new byte[32], "p"));
 
     private static ProjectTreeCursorState Decode(string cursor) => Codec().Decode(cursor);
 
-    private static ProjectTreeSnapshotView SnapshotWithSingleNode(string marker)
-        => SnapshotWithNodes(1, detailChars: 0, nodeDetails: new Dictionary<string, string>
-        {
-            ["marker"] = marker,
-        });
+    private static ProjectTreeSnapshotView SnapshotWithSingleNode(string marker) =>
+        SnapshotWithNodes(
+            1,
+            detailChars: 0,
+            nodeDetails: new Dictionary<string, string> { ["marker"] = marker }
+        );
 
     private static ProjectTreeSnapshotView SnapshotWithNodes(
         int count,
         int detailChars,
         IReadOnlyList<string>? warnings = null,
-        IReadOnlyDictionary<string, string>? nodeDetails = null)
+        IReadOnlyDictionary<string, string>? nodeDetails = null
+    )
     {
-        var details = nodeDetails ?? new Dictionary<string, string>
-        {
-            ["detail"] = new string('d', detailChars),
-        };
-        var nodes = Enumerable.Range(0, count)
+        var details =
+            nodeDetails
+            ?? new Dictionary<string, string> { ["detail"] = new string('d', detailChars) };
+        var nodes = Enumerable
+            .Range(0, count)
             .Select(index => new ProjectTreeFlatNode(
                 $"n{index}",
                 ParentNodeId: null,
                 Sequence: index,
                 Name: $"n{index}",
                 NodeType: "t",
-                Details: details))
+                Details: details
+            ))
             .ToArray();
         return Snapshot(nodes, warnings ?? Array.Empty<string>());
     }
 
-    private static ProjectTreeSnapshotView SnapshotWithParentAndChild(int detailChars)
-        => Snapshot(
+    private static ProjectTreeSnapshotView SnapshotWithParentAndChild(int detailChars) =>
+        Snapshot(
             new[]
             {
-                new ProjectTreeFlatNode("parent", null, 0, "parent", "folder", new Dictionary<string, string>
-                {
-                    ["detail"] = new string('p', detailChars),
-                }),
-                new ProjectTreeFlatNode("child", "parent", 1, "child", "block", new Dictionary<string, string>
-                {
-                    ["detail"] = new string('c', detailChars),
-                }),
-                new ProjectTreeFlatNode("tail", null, 2, "tail", "folder", new Dictionary<string, string>
-                {
-                    ["detail"] = new string('t', detailChars),
-                }),
+                new ProjectTreeFlatNode(
+                    "parent",
+                    null,
+                    0,
+                    "parent",
+                    "folder",
+                    new Dictionary<string, string> { ["detail"] = new string('p', detailChars) }
+                ),
+                new ProjectTreeFlatNode(
+                    "child",
+                    "parent",
+                    1,
+                    "child",
+                    "block",
+                    new Dictionary<string, string> { ["detail"] = new string('c', detailChars) }
+                ),
+                new ProjectTreeFlatNode(
+                    "tail",
+                    null,
+                    2,
+                    "tail",
+                    "folder",
+                    new Dictionary<string, string> { ["detail"] = new string('t', detailChars) }
+                ),
             },
-            Array.Empty<string>());
+            Array.Empty<string>()
+        );
 
     private static ProjectTreeSnapshotView Snapshot(
         IReadOnlyList<ProjectTreeFlatNode> nodes,
-        IReadOnlyList<string> warnings)
-        => new(
+        IReadOnlyList<string> warnings
+    ) =>
+        new(
             SnapshotId: "s",
             CreatedAt: new DateTimeOffset(2026, 9, 7, 12, 0, 0, TimeSpan.Zero),
             IdleExpiresAt: new DateTimeOffset(2026, 9, 7, 12, 10, 0, TimeSpan.Zero),
             QueryHash: new string('a', 64),
             Content: new ProjectTreeSnapshotContent(
                 new ProjectTreeQuery("p", StartSelector: null, Depth: null),
-                nodes),
+                nodes
+            ),
             Warnings: warnings,
             SerializedChars: 0,
-            HostBinding: new ProjectBindingSnapshot(ProjectBindingSnapshot.UnboundState,
-                "unbound", 0, null, null, null, null, null));
+            HostBinding: new ProjectBindingSnapshot(
+                ProjectBindingSnapshot.UnboundState,
+                "unbound",
+                0,
+                null,
+                null,
+                null,
+                null,
+                null
+            )
+        );
 }

@@ -5,7 +5,10 @@ namespace TiaMcpServer.Tests.Cli;
 
 internal static class StartupProcess
 {
-    internal static async Task<StartupResult> RunAsync(IReadOnlyDictionary<string, string>? environment, params string[] args)
+    internal static async Task<StartupResult> RunAsync(
+        IReadOnlyDictionary<string, string>? environment,
+        params string[] args
+    )
     {
         var repositoryRoot = RepositoryFiles.Root;
         var configuration = new DirectoryInfo(AppContext.BaseDirectory).Parent!.Name;
@@ -20,7 +23,19 @@ internal static class StartupProcess
         };
         // Requires a current solution build in this configuration (see docs/development/building.md).
         // Building only this linked-source test project does not build the host launched below.
-        foreach (var arg in new[] { "run", "--no-build", "--no-restore", "--project", "TiaMcpServer", "--configuration", configuration, "--" }.Concat(args))
+        foreach (
+            var arg in new[]
+            {
+                "run",
+                "--no-build",
+                "--no-restore",
+                "--project",
+                "TiaMcpServer",
+                "--configuration",
+                configuration,
+                "--",
+            }.Concat(args)
+        )
         {
             startInfo.ArgumentList.Add(arg);
         }
@@ -35,7 +50,9 @@ internal static class StartupProcess
                 startInfo.Environment[name] = value;
             }
         }
-        using var process = Process.Start(startInfo) ?? throw new InvalidOperationException("Could not start the MCP host.");
+        using var process =
+            Process.Start(startInfo)
+            ?? throw new InvalidOperationException("Could not start the MCP host.");
         var standardOutput = process.StandardOutput.ReadToEndAsync();
         var standardError = process.StandardError.ReadToEndAsync();
         process.StandardInput.Close();
@@ -43,7 +60,11 @@ internal static class StartupProcess
         try
         {
             await process.WaitForExitAsync(timeout.Token);
-            return new StartupResult(process.ExitCode, await standardOutput.WaitAsync(timeout.Token), await standardError.WaitAsync(timeout.Token));
+            return new StartupResult(
+                process.ExitCode,
+                await standardOutput.WaitAsync(timeout.Token),
+                await standardError.WaitAsync(timeout.Token)
+            );
         }
         finally
         {

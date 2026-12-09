@@ -17,11 +17,13 @@ public class HardwarePageContractTests
     {
         var json = JsonSerializer.Serialize(
             new HardwarePaginationInfo(10, 3, 2, 1, "next-page"),
-            JsonOptions);
+            JsonOptions
+        );
 
         Assert.Equal(
             """{"totalDevices":10,"totalSubnets":3,"returnedDevices":2,"returnedSubnets":1,"nextCursor":"next-page"}""",
-            json);
+            json
+        );
     }
 
     [Fact]
@@ -35,8 +37,23 @@ public class HardwarePageContractTests
             1,
             1,
             new[] { "warning" },
-            new[] { new HardwareDevicePageCandidateInfo(0, new DeviceInfo { Name = "PLC_1" }, new[] { "device warning" }) },
-            new[] { new HardwareSubnetPageCandidateInfo(1, new SubnetInfo { Name = "PN/IE_1" }, new[] { "subnet warning" }) });
+            new[]
+            {
+                new HardwareDevicePageCandidateInfo(
+                    0,
+                    new DeviceInfo { Name = "PLC_1" },
+                    new[] { "device warning" }
+                ),
+            },
+            new[]
+            {
+                new HardwareSubnetPageCandidateInfo(
+                    1,
+                    new SubnetInfo { Name = "PN/IE_1" },
+                    new[] { "subnet warning" }
+                ),
+            }
+        );
 
         var json = JsonSerializer.Serialize(result, JsonOptions);
 

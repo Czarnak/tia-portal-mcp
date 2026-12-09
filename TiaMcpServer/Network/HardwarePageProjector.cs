@@ -1,9 +1,9 @@
-using TiaMcpServer.Cursors;
-using TiaMcpServer.Json;
-using TiaMcpServer.OperationBatches;
 using TiaMcpServer.Contracts.Network;
 using TiaMcpServer.Contracts.Project;
 using TiaMcpServer.Contracts.Worker;
+using TiaMcpServer.Cursors;
+using TiaMcpServer.Json;
+using TiaMcpServer.OperationBatches;
 
 namespace TiaMcpServer.Network;
 
@@ -34,7 +34,8 @@ internal sealed class HardwarePageProjector
         WorkerSessionIdentity sessionIdentity,
         ProjectBindingSnapshot hostBinding,
         IReadOnlyList<string> warnings,
-        int maxItemChars = 60_000)
+        int maxItemChars = 60_000
+    )
     {
         ArgumentNullException.ThrowIfNull(operation);
         ArgumentNullException.ThrowIfNull(payload);
@@ -47,9 +48,11 @@ internal sealed class HardwarePageProjector
             throw new ArgumentOutOfRangeException(nameof(maxItemChars));
         }
 
-        var candidates = payload.DeviceCandidates
-            .Select(candidate => PageCandidate.ForDevice(candidate))
-            .Concat(payload.SubnetCandidates.Select(candidate => PageCandidate.ForSubnet(candidate)))
+        var candidates = payload
+            .DeviceCandidates.Select(candidate => PageCandidate.ForDevice(candidate))
+            .Concat(
+                payload.SubnetCandidates.Select(candidate => PageCandidate.ForSubnet(candidate))
+            )
             .ToArray();
 
         StructuredOperationItem BuildItem(int returnedCount)
@@ -57,14 +60,28 @@ internal sealed class HardwarePageProjector
             try
             {
                 return BuildSucceededItem(
-                    operation, payload, candidates, returnedCount,
-                    resolvedProjectPath, sessionIdentity, hostBinding, warnings);
+                    operation,
+                    payload,
+                    candidates,
+                    returnedCount,
+                    resolvedProjectPath,
+                    sessionIdentity,
+                    hostBinding,
+                    warnings
+                );
             }
-            catch (CursorException exception) when (exception.InnerException is AuthenticatedCursorSizeException size)
+            catch (CursorException exception)
+                when (exception.InnerException is AuthenticatedCursorSizeException size)
             {
                 return BoundedOmission(
-                    operation, CursorLimitReason, size.CursorChars, size.LimitChars,
-                    subject: null, warnings, maxItemChars);
+                    operation,
+                    CursorLimitReason,
+                    size.CursorChars,
+                    size.LimitChars,
+                    subject: null,
+                    warnings,
+                    maxItemChars
+                );
             }
         }
 
@@ -79,7 +96,8 @@ internal sealed class HardwarePageProjector
                 pageOnlyChars,
                 maxItemChars,
                 subject: null,
-                warnings);
+                warnings
+            );
         }
 
         for (var returnedCount = candidates.Length; returnedCount > 0; returnedCount--)
@@ -99,7 +117,8 @@ internal sealed class HardwarePageProjector
                     prospectiveChars,
                     maxItemChars,
                     candidates[0].Subject,
-                    warnings);
+                    warnings
+                );
             }
         }
 
@@ -114,22 +133,27 @@ internal sealed class HardwarePageProjector
         string resolvedProjectPath,
         WorkerSessionIdentity sessionIdentity,
         ProjectBindingSnapshot hostBinding,
-        IReadOnlyList<string> warnings)
+        IReadOnlyList<string> warnings
+    )
     {
         var returned = candidates.Take(returnedCount).ToArray();
         var nextOffset = payload.StartOffset + returnedCount;
         var total = payload.TotalDevices + payload.TotalSubnets;
-        var nextCursor = nextOffset < total
-            ? _cursorCodec.Encode(new HardwarePageCursorState(
-                CursorVersion,
-                resolvedProjectPath,
-                sessionIdentity,
-                ProjectBindingCursorState.FromSnapshot(hostBinding),
-                payload.QueryHash,
-                payload.OrderingVersion,
-                payload.SnapshotHash,
-                nextOffset))
-            : null;
+        var nextCursor =
+            nextOffset < total
+                ? _cursorCodec.Encode(
+                    new HardwarePageCursorState(
+                        CursorVersion,
+                        resolvedProjectPath,
+                        sessionIdentity,
+                        ProjectBindingCursorState.FromSnapshot(hostBinding),
+                        payload.QueryHash,
+                        payload.OrderingVersion,
+                        payload.SnapshotHash,
+                        nextOffset
+                    )
+                )
+                : null;
         var config = new HardwareConfigInfo
         {
             Devices = returned
@@ -140,15 +164,16 @@ internal sealed class HardwarePageProjector
                 .Where(candidate => candidate.Subnet is not null)
                 .Select(candidate => candidate.Subnet!)
                 .ToList(),
-            Messages = payload.Messages
-                .Concat(returned.SelectMany(candidate => candidate.Messages))
+            Messages = payload
+                .Messages.Concat(returned.SelectMany(candidate => candidate.Messages))
                 .ToList(),
             Pagination = new HardwarePaginationInfo(
                 payload.TotalDevices,
                 payload.TotalSubnets,
                 returned.Count(candidate => candidate.Device is not null),
                 returned.Count(candidate => candidate.Subnet is not null),
-                nextCursor),
+                nextCursor
+            ),
         };
 
         return new StructuredOperationItem(
@@ -159,10 +184,12 @@ internal sealed class HardwarePageProjector
             Failure: null,
             Omission: null,
             SkipReason: null,
-            warnings);
+            warnings
+        );
     }
 
-    private static int ItemChars(StructuredOperationItem item) => CanonicalJson.Serialize(item).Length;
+    private static int ItemChars(StructuredOperationItem item) =>
+        CanonicalJson.Serialize(item).Length;
 
     private static StructuredOperationItem BoundedOmission(
         NetworkOperationRequest operation,
@@ -171,16 +198,11 @@ internal sealed class HardwarePageProjector
         int limitChars,
         StructuredOperationOmissionSubject? subject,
         IReadOnlyList<string> warnings,
-        int? maxItemChars = null)
+        int? maxItemChars = null
+    )
     {
         var itemLimit = maxItemChars ?? limitChars;
-        var omission = Omitted(
-            operation,
-            reason,
-            originalChars,
-            limitChars,
-            subject,
-            warnings);
+        var omission = Omitted(operation, reason, originalChars, limitChars, subject, warnings);
         if (ItemChars(omission) <= itemLimit)
         {
             return omission;
@@ -194,29 +216,33 @@ internal sealed class HardwarePageProjector
                 originalChars,
                 limitChars,
                 subject: null,
-                warnings);
+                warnings
+            );
             if (ItemChars(omission) <= itemLimit)
             {
                 return omission;
             }
         }
 
-        var minimal = warnings.Count == 0
-            ? omission
-            : Omitted(
-                operation,
-                reason,
-                originalChars,
-                limitChars,
-                subject: null,
-                warnings: Array.Empty<string>());
+        var minimal =
+            warnings.Count == 0
+                ? omission
+                : Omitted(
+                    operation,
+                    reason,
+                    originalChars,
+                    limitChars,
+                    subject: null,
+                    warnings: Array.Empty<string>()
+                );
         if (ItemChars(minimal) > itemLimit)
         {
             // Public catalog validation leaves ample room for this fixed envelope. Keep the
             // internal seam fail-closed as well: a future bypass must not silently publish an
             // operation item that violates the projector's promised limit.
             throw new InvalidOperationException(
-                $"The minimal hardware-page omission cannot fit the {itemLimit}-character item limit.");
+                $"The minimal hardware-page omission cannot fit the {itemLimit}-character item limit."
+            );
         }
 
         return minimal;
@@ -228,8 +254,9 @@ internal sealed class HardwarePageProjector
         int originalChars,
         int limitChars,
         StructuredOperationOmissionSubject? subject,
-        IReadOnlyList<string> warnings)
-        => new(
+        IReadOnlyList<string> warnings
+    ) =>
+        new(
             operation.OperationId,
             operation.Operation,
             OperationBatchStatus.Omitted,
@@ -241,34 +268,41 @@ internal sealed class HardwarePageProjector
                 originalChars,
                 RetryTool,
                 reason == CursorLimitReason ? CursorLimitGuidance : RetryGuidance,
-                subject),
+                subject
+            ),
             SkipReason: null,
-            warnings);
+            warnings
+        );
 
     private sealed record PageCandidate(
         DeviceInfo? Device,
         SubnetInfo? Subnet,
         IReadOnlyList<string> Messages,
-        StructuredOperationOmissionSubject Subject)
+        StructuredOperationOmissionSubject Subject
+    )
     {
-        internal static PageCandidate ForDevice(HardwareDevicePageCandidateInfo candidate)
-            => new(
+        internal static PageCandidate ForDevice(HardwareDevicePageCandidateInfo candidate) =>
+            new(
                 candidate.Device,
                 Subnet: null,
                 candidate.Messages,
                 new StructuredOperationOmissionSubject(
                     "device",
                     candidate.Device.Name ?? string.Empty,
-                    Identifier: null));
+                    Identifier: null
+                )
+            );
 
-        internal static PageCandidate ForSubnet(HardwareSubnetPageCandidateInfo candidate)
-            => new(
+        internal static PageCandidate ForSubnet(HardwareSubnetPageCandidateInfo candidate) =>
+            new(
                 Device: null,
                 candidate.Subnet,
                 candidate.Messages,
                 new StructuredOperationOmissionSubject(
                     "subnet",
                     candidate.Subnet.Name,
-                    candidate.Subnet.SubnetId));
+                    candidate.Subnet.SubnetId
+                )
+            );
     }
 }

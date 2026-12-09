@@ -10,8 +10,8 @@ public sealed class InstallCommandEntryPointCoverageTests
     {
         public Task<NativeCommandResult> RunAsync(
             NativeCommand command,
-            CancellationToken cancellationToken)
-            => Task.FromResult(new NativeCommandResult(0, string.Empty, string.Empty));
+            CancellationToken cancellationToken
+        ) => Task.FromResult(new NativeCommandResult(0, string.Empty, string.Empty));
     }
 
     [Fact]
@@ -24,7 +24,8 @@ public sealed class InstallCommandEntryPointCoverageTests
             new[] { "--help" },
             new FakeProcessRunner(),
             output,
-            error);
+            error
+        );
 
         Assert.Equal(0, exitCode);
         Assert.Contains("Usage: tia-mcp install", output.ToString());
@@ -36,7 +37,8 @@ public sealed class InstallCommandEntryPointCoverageTests
     {
         var method = typeof(InstallCommand).GetMethod(
             "FormatClientName",
-            BindingFlags.NonPublic | BindingFlags.Static);
+            BindingFlags.NonPublic | BindingFlags.Static
+        );
         Assert.NotNull(method);
 
         var formatted = method.Invoke(null, new object[] { (ClientKind)12345 });

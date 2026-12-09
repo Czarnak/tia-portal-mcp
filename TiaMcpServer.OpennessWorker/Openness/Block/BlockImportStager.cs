@@ -1,6 +1,6 @@
-using TiaMcpServer.Contracts.Paths;
-using TiaMcpServer.Contracts.Block;
 using System.Text;
+using TiaMcpServer.Contracts.Block;
+using TiaMcpServer.Contracts.Paths;
 using TiaMcpServer.Contracts.Worker;
 using TiaMcpServer.OpennessWorker.Worker;
 
@@ -10,24 +10,32 @@ internal static class BlockImportStager
 {
     public static IReadOnlyList<string> StageDocuments(
         string stagingRoot,
-        ParsedBlockImportBundle bundle)
+        ParsedBlockImportBundle bundle
+    )
     {
-        if (bundle is null) throw new ArgumentNullException(nameof(bundle));
+        if (bundle is null)
+            throw new ArgumentNullException(nameof(bundle));
 
         var canonicalRoot = CanonicalizeRoot(stagingRoot);
         if (Directory.EnumerateFileSystemEntries(canonicalRoot).Any())
         {
-            throw ValidationFailure("Block import staging root must not contain undeclared entries.");
+            throw ValidationFailure(
+                "Block import staging root must not contain undeclared entries."
+            );
         }
 
         var stagedPaths = new List<string>(bundle.Documents.Count);
 
         foreach (var document in bundle.Documents)
         {
-            var stagedPath = WindowsPath.GetFullPath(WindowsPath.Combine(canonicalRoot, document.SafeFileName));
+            var stagedPath = WindowsPath.GetFullPath(
+                WindowsPath.Combine(canonicalRoot, document.SafeFileName)
+            );
             if (!IsDirectChildOfRoot(canonicalRoot, stagedPath))
             {
-                throw ValidationFailure("Block import document path must remain directly under the staging root.");
+                throw ValidationFailure(
+                    "Block import document path must remain directly under the staging root."
+                );
             }
 
             if (File.Exists(stagedPath))
@@ -56,7 +64,10 @@ internal static class BlockImportStager
     {
         if (string.IsNullOrWhiteSpace(stagingRoot))
         {
-            throw new ArgumentException("Block import staging root is required.", nameof(stagingRoot));
+            throw new ArgumentException(
+                "Block import staging root is required.",
+                nameof(stagingRoot)
+            );
         }
 
         var canonicalRoot = WindowsPath.GetFullPath(stagingRoot);
@@ -74,6 +85,7 @@ internal static class BlockImportStager
         return string.Equals(
             WindowsPath.GetDirectoryName(candidatePath),
             canonicalRoot,
-            StringComparison.OrdinalIgnoreCase);
+            StringComparison.OrdinalIgnoreCase
+        );
     }
 }

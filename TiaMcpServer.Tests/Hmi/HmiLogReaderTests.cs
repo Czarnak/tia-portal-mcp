@@ -14,24 +14,40 @@ public class HmiLogReaderTests
 {
     private static readonly DateTime Start = new(2026, 3, 4, 5, 6, 7, DateTimeKind.Utc);
 
-    private static LogSettings Settings(string folder) => new()
-    {
-        LogMaxSize = 500,
-        LogTimePeriod = new LogDuration { Days = 7, Hours = 1, Minutes = 2, Seconds = 3 },
-        StorageDevice = DeviceNode.Local,
-        StorageFolder = folder,
-    };
+    private static LogSettings Settings(string folder) =>
+        new()
+        {
+            LogMaxSize = 500,
+            LogTimePeriod = new LogDuration
+            {
+                Days = 7,
+                Hours = 1,
+                Minutes = 2,
+                Seconds = 3,
+            },
+            StorageDevice = DeviceNode.Local,
+            StorageFolder = folder,
+        };
 
-    private static LogSegment Segment() => new()
-    {
-        SegmentMaxSize = 100,
-        SegmentStartTime = Start,
-        SegmentTimePeriod = new SegmentDuration { Days = 1, Hours = 0, Minutes = 30, Seconds = 0 },
-    };
+    private static LogSegment Segment() =>
+        new()
+        {
+            SegmentMaxSize = 100,
+            SegmentStartTime = Start,
+            SegmentTimePeriod = new SegmentDuration
+            {
+                Days = 1,
+                Hours = 0,
+                Minutes = 30,
+                Seconds = 0,
+            },
+        };
 
-    private static LogBackup Backup() => new() { BackupMode = HmiBackupMode.PrimaryPath, PrimaryPath = @"D:\backup" };
+    private static LogBackup Backup() =>
+        new() { BackupMode = HmiBackupMode.PrimaryPath, PrimaryPath = @"D:\backup" };
 
-    private static T Fill<T>(T log, string folder) where T : LoggingBase
+    private static T Fill<T>(T log, string folder)
+        where T : LoggingBase
     {
         log.Settings = Settings(folder);
         log.Segment = Segment();
@@ -60,10 +76,29 @@ public class HmiLogReaderTests
         Assert.Equal(500, log.Settings!.LogMaxSize);
         Assert.Equal("Local", log.Settings.StorageDevice);
         Assert.Equal("a", log.Settings.StorageFolder);
-        Assert.Equal((7, 1, 2, 3), (log.Settings.LogTimePeriod!.Days, log.Settings.LogTimePeriod.Hours, log.Settings.LogTimePeriod.Minutes, log.Settings.LogTimePeriod.Seconds));
+        Assert.Equal(
+            (7, 1, 2, 3),
+            (
+                log.Settings.LogTimePeriod!.Days,
+                log.Settings.LogTimePeriod.Hours,
+                log.Settings.LogTimePeriod.Minutes,
+                log.Settings.LogTimePeriod.Seconds
+            )
+        );
         Assert.Equal(100, log.Segment!.SegmentMaxSize);
-        Assert.Equal(Start.ToString("o", System.Globalization.CultureInfo.InvariantCulture), log.Segment.SegmentStartTime);
-        Assert.Equal((1, 0, 30, 0), (log.Segment.SegmentTimePeriod!.Days, log.Segment.SegmentTimePeriod.Hours, log.Segment.SegmentTimePeriod.Minutes, log.Segment.SegmentTimePeriod.Seconds));
+        Assert.Equal(
+            Start.ToString("o", System.Globalization.CultureInfo.InvariantCulture),
+            log.Segment.SegmentStartTime
+        );
+        Assert.Equal(
+            (1, 0, 30, 0),
+            (
+                log.Segment.SegmentTimePeriod!.Days,
+                log.Segment.SegmentTimePeriod.Hours,
+                log.Segment.SegmentTimePeriod.Minutes,
+                log.Segment.SegmentTimePeriod.Seconds
+            )
+        );
         Assert.Equal("PrimaryPath", log.Backup!.BackupMode);
         Assert.Equal(@"D:\backup", log.Backup.PrimaryPath);
     }
@@ -73,7 +108,9 @@ public class HmiLogReaderTests
     {
         var software = Unified("Panel_RT");
         var data = Fill(new HmiDataLog { Name = "Data" }, "f");
-        data.Settings.Failures["StorageFolder"] = new EngineeringTargetInvocationException("not supported");
+        data.Settings.Failures["StorageFolder"] = new EngineeringTargetInvocationException(
+            "not supported"
+        );
         data.Backup.Failures["BackupMode"] = new EngineeringNotSupportedException("no backup here");
         software.DataLogs.Items.Add(data);
 
@@ -113,7 +150,9 @@ public class HmiLogReaderTests
         software.DataLogs.Items.Add(new HmiDataLog { Name = "Data" });
 
         HmiLogReader.RequireDataLog(software, "data");
-        var ex = Assert.Throws<WorkerOperationException>(() => HmiLogReader.RequireDataLog(software, "Nope"));
+        var ex = Assert.Throws<WorkerOperationException>(() =>
+            HmiLogReader.RequireDataLog(software, "Nope")
+        );
 
         Assert.Equal(WorkerFailureCategories.TargetNotFound, ex.FailureCategory);
         Assert.Contains("list_logs", ex.Message);

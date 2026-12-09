@@ -10,15 +10,17 @@ public static class ConnectionModeledAttributeAdapters
     public static bool TryCreateReader(
         ResolvedNetworkObject resolved,
         string adapterKey,
-        out Func<object?>? reader)
-        => resolved.Value is Connection connection
+        out Func<object?>? reader
+    ) =>
+        resolved.Value is Connection connection
             ? TryCreateReader(connection, adapterKey, out reader)
             : NoReader(out reader);
 
     internal static bool TryCreateReader(
         Connection connection,
         string adapterKey,
-        out Func<object?>? reader)
+        out Func<object?>? reader
+    )
     {
         switch (adapterKey)
         {
@@ -52,7 +54,8 @@ public static class ConnectionModeledAttributeAdapters
             case "s7Connection.LocalConnectionName" when connection is S7Connection s7Connection:
                 reader = () => s7Connection.LocalConnectionName;
                 return true;
-            case "s7Connection.LocalConnectionResourceId" when connection is S7Connection s7Connection:
+            case "s7Connection.LocalConnectionResourceId"
+                when connection is S7Connection s7Connection:
                 reader = () => s7Connection.LocalConnectionResourceId;
                 return true;
             case "fdlConnection.LocalConnectionId" when connection is FdlConnection fdlConnection:
@@ -67,10 +70,12 @@ public static class ConnectionModeledAttributeAdapters
             case "isoConnection.LocalConnectionName" when connection is IsoConnection isoConnection:
                 reader = () => isoConnection.LocalConnectionName;
                 return true;
-            case "isoOnTcpConnection.LocalConnectionId" when connection is IsoOnTcpConnection isoOnTcpConnection:
+            case "isoOnTcpConnection.LocalConnectionId"
+                when connection is IsoOnTcpConnection isoOnTcpConnection:
                 reader = () => isoOnTcpConnection.LocalConnectionId;
                 return true;
-            case "isoOnTcpConnection.LocalConnectionName" when connection is IsoOnTcpConnection isoOnTcpConnection:
+            case "isoOnTcpConnection.LocalConnectionName"
+                when connection is IsoOnTcpConnection isoOnTcpConnection:
                 reader = () => isoOnTcpConnection.LocalConnectionName;
                 return true;
             case "ptpConnection.LocalConnectionId" when connection is PtpConnection ptpConnection:

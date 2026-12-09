@@ -16,6 +16,7 @@ using TiaMcpServer.OpennessWorker.Openness.Project;
 using TiaMcpServer.OpennessWorker.Worker;
 
 namespace TiaMcpServer.OpennessWorker.Openness.CrossReferences;
+
 /// <summary>
 /// A resolved cross-reference target: either a leaf owner's service (one query) or a container
 /// whose owners the reader fans out over. Exactly one of <see cref="LeafService"/> and
@@ -23,7 +24,11 @@ namespace TiaMcpServer.OpennessWorker.Openness.CrossReferences;
 /// </summary>
 public sealed class ResolvedCrossReferenceTarget
 {
-    public ResolvedCrossReferenceTarget(CrossReferenceSelectorInfo canonical, CrossReferenceService? leafService, object? container)
+    public ResolvedCrossReferenceTarget(
+        CrossReferenceSelectorInfo canonical,
+        CrossReferenceService? leafService,
+        object? container
+    )
     {
         Canonical = canonical;
         LeafService = leafService;
@@ -46,7 +51,10 @@ public sealed class ResolvedCrossReferenceTarget
 /// </summary>
 public static class CrossReferenceTargetResolver
 {
-    public static ResolvedCrossReferenceTarget Resolve(ProjectBase project, CrossReferenceSelectorInfo selector)
+    public static ResolvedCrossReferenceTarget Resolve(
+        ProjectBase project,
+        CrossReferenceSelectorInfo selector
+    )
     {
         if (selector?.Hmi is { } hmi)
             return ResolveHmiTag(project, selector, hmi);
@@ -55,9 +63,16 @@ public static class CrossReferenceTargetResolver
         Device device;
         try
         {
-            if (path.Count == 0) throw ProjectTreeSelectionException.Invalid("The cross-reference target path must not be empty.");
+            if (path.Count == 0)
+                throw ProjectTreeSelectionException.Invalid(
+                    "The cross-reference target path must not be empty."
+                );
             ProjectTreeNodeTypes.Validate(path);
-            device = ProjectTreeDeviceSelector.Select(ProjectDeviceEnumerator.Enumerate(project).ToList(), d => d.Name, path[0]);
+            device = ProjectTreeDeviceSelector.Select(
+                ProjectDeviceEnumerator.Enumerate(project).ToList(),
+                d => d.Name,
+                path[0]
+            );
         }
         catch (ProjectTreeSelectionException exception)
         {
@@ -79,18 +94,32 @@ public static class CrossReferenceTargetResolver
         {
             if (current is not PlcTagTable table)
                 throw Invalid("A member target needs a path ending at a TagTable.");
-            var member = MatchOne(Members(table, selector.Member.Kind), selector.Member.Kind, selector.Member.Name);
-            canonical.Member = new CrossReferenceMemberSelectorInfo { Kind = member.NodeType, Name = member.Name };
+            var member = MatchOne(
+                Members(table, selector.Member.Kind),
+                selector.Member.Kind,
+                selector.Member.Name
+            );
+            canonical.Member = new CrossReferenceMemberSelectorInfo
+            {
+                Kind = member.NodeType,
+                Name = member.Name,
+            };
             return Leaf(canonical, (IEngineeringServiceProvider)member.Value);
         }
 
-        return ProjectTreeNodeTypes.BlockLeaves.Contains(lastType) || lastType == ProjectTreeNodeTypes.Type
+        return
+            ProjectTreeNodeTypes.BlockLeaves.Contains(lastType)
+            || lastType == ProjectTreeNodeTypes.Type
             ? Leaf(canonical, (IEngineeringServiceProvider)current)
             : new ResolvedCrossReferenceTarget(canonical, null, current);
     }
 
     // Provisional HMI tag selector (spec §5): the canonical identity echoes the caller's selector.
-    private static ResolvedCrossReferenceTarget ResolveHmiTag(ProjectBase project, CrossReferenceSelectorInfo selector, CrossReferenceHmiSelectorInfo hmi)
+    private static ResolvedCrossReferenceTarget ResolveHmiTag(
+        ProjectBase project,
+        CrossReferenceSelectorInfo selector,
+        CrossReferenceHmiSelectorInfo hmi
+    )
     {
         var software = HmiSoftwareLocator.FindUnique(project, hmi.HmiName).Software;
         HmiTag tag;
@@ -98,42 +127,65 @@ public static class CrossReferenceTargetResolver
         {
             tag = HmiTagLookup.FindUnique(software, hmi.TagName);
         }
-        catch (WorkerOperationException ex) when (ex.FailureCategory == WorkerFailureCategories.TargetNotFound && hmi.TagName.IndexOf('.') >= 0)
+        catch (WorkerOperationException ex)
+            when (ex.FailureCategory == WorkerFailureCategories.TargetNotFound
+                && hmi.TagName.IndexOf('.') >= 0
+            )
         {
-            throw new WorkerOperationException(WorkerFailureCategories.TargetNotFound,
-                $"Tag '{hmi.TagName}' was not found. UDT member paths are not supported in this version; name only the top-level tag.");
+            throw new WorkerOperationException(
+                WorkerFailureCategories.TargetNotFound,
+                $"Tag '{hmi.TagName}' was not found. UDT member paths are not supported in this version; name only the top-level tag."
+            );
         }
 
         return Leaf(selector, tag);
     }
 
-    private static ResolvedCrossReferenceTarget Leaf(CrossReferenceSelectorInfo canonical, IEngineeringServiceProvider owner)
+    private static ResolvedCrossReferenceTarget Leaf(
+        CrossReferenceSelectorInfo canonical,
+        IEngineeringServiceProvider owner
+    )
     {
         CrossReferenceService? service;
-        try { service = owner.GetService<CrossReferenceService>(); }
+        try
+        {
+            service = owner.GetService<CrossReferenceService>();
+        }
         catch (Exception ex) when (IsRecoverable(ex))
         {
-            throw new WorkerOperationException(WorkerFailureCategories.WorkerOperationFailed,
-                "The cross-reference service of the selected target could not be read.");
+            throw new WorkerOperationException(
+                WorkerFailureCategories.WorkerOperationFailed,
+                "The cross-reference service of the selected target could not be read."
+            );
         }
 
         return service is null
-            ? throw new WorkerOperationException(WorkerFailureCategories.TargetKindUnsupported,
-                "The selected target does not provide cross-references.")
+            ? throw new WorkerOperationException(
+                WorkerFailureCategories.TargetKindUnsupported,
+                "The selected target does not provide cross-references."
+            )
             : new ResolvedCrossReferenceTarget(canonical, service, null);
     }
 
     private static Candidate MatchOne(List<Candidate> candidates, string nodeType, string name)
     {
-        var matches = candidates.Where(c => string.Equals(c.NodeType, nodeType, StringComparison.Ordinal)
-            && string.Equals(c.Name, name, StringComparison.OrdinalIgnoreCase)).ToList();
+        var matches = candidates
+            .Where(c =>
+                string.Equals(c.NodeType, nodeType, StringComparison.Ordinal)
+                && string.Equals(c.Name, name, StringComparison.OrdinalIgnoreCase)
+            )
+            .ToList();
         return matches.Count switch
         {
             1 => matches[0],
-            0 => throw new WorkerOperationException(WorkerFailureCategories.TargetNotFound,
-                "The cross-reference target selector did not resolve to a target."),
-            _ => throw new WorkerOperationException(WorkerFailureCategories.TargetAmbiguous,
-                "The cross-reference target selector resolved to multiple targets.")
+            0 => throw new WorkerOperationException(
+                WorkerFailureCategories.TargetNotFound,
+                "The cross-reference target selector did not resolve to a target."
+            ),
+            _ => throw new WorkerOperationException(
+                WorkerFailureCategories.TargetAmbiguous,
+                "The cross-reference target selector resolved to multiple targets."
+            ),
         };
     }
 
@@ -149,33 +201,73 @@ public static class CrossReferenceTargetResolver
                     Add(children, ProjectTreeNodeTypes.PlcSoftware, () => software.Name, software);
                 break;
             case PlcSoftware software:
-                Add(children, ProjectTreeNodeTypes.BlockFolder, () => software.BlockGroup.Name, software.BlockGroup);
-                Add(children, ProjectTreeNodeTypes.TagTableFolder, () => software.TagTableGroup.Name, software.TagTableGroup);
-                Add(children, ProjectTreeNodeTypes.TypeFolder, () => software.TypeGroup.Name, software.TypeGroup);
+                Add(
+                    children,
+                    ProjectTreeNodeTypes.BlockFolder,
+                    () => software.BlockGroup.Name,
+                    software.BlockGroup
+                );
+                Add(
+                    children,
+                    ProjectTreeNodeTypes.TagTableFolder,
+                    () => software.TagTableGroup.Name,
+                    software.TagTableGroup
+                );
+                Add(
+                    children,
+                    ProjectTreeNodeTypes.TypeFolder,
+                    () => software.TypeGroup.Name,
+                    software.TypeGroup
+                );
                 PlcUnitProvider? provider = null;
-                try { provider = software.GetService<PlcUnitProvider>(); }
+                try
+                {
+                    provider = software.GetService<PlcUnitProvider>();
+                }
                 catch (Exception ex) when (IsRecoverable(ex)) { }
                 if (provider is not null)
                     foreach (PlcUnit unit in provider.UnitGroup.Units)
                         Add(children, ProjectTreeNodeTypes.SoftwareUnit, () => unit.Name, unit);
                 break;
             case PlcUnit unit:
-                Add(children, ProjectTreeNodeTypes.BlockFolder, () => unit.BlockGroup.Name, unit.BlockGroup);
-                Add(children, ProjectTreeNodeTypes.TagTableFolder, () => unit.TagTableGroup.Name, unit.TagTableGroup);
-                Add(children, ProjectTreeNodeTypes.TypeFolder, () => unit.TypeGroup.Name, unit.TypeGroup);
+                Add(
+                    children,
+                    ProjectTreeNodeTypes.BlockFolder,
+                    () => unit.BlockGroup.Name,
+                    unit.BlockGroup
+                );
+                Add(
+                    children,
+                    ProjectTreeNodeTypes.TagTableFolder,
+                    () => unit.TagTableGroup.Name,
+                    unit.TagTableGroup
+                );
+                Add(
+                    children,
+                    ProjectTreeNodeTypes.TypeFolder,
+                    () => unit.TypeGroup.Name,
+                    unit.TypeGroup
+                );
                 break;
             case PlcSystemBlockGroup group:
-                foreach (PlcBlock block in group.Blocks) Add(children, BlockNodeType(block), () => block.Name, block);
+                foreach (PlcBlock block in group.Blocks)
+                    Add(children, BlockNodeType(block), () => block.Name, block);
                 foreach (PlcSystemBlockGroup child in group.Groups)
                     Add(children, ProjectTreeNodeTypes.SystemBlockFolder, () => child.Name, child);
                 break;
             case PlcBlockGroup group:
-                foreach (PlcBlock block in group.Blocks) Add(children, BlockNodeType(block), () => block.Name, block);
+                foreach (PlcBlock block in group.Blocks)
+                    Add(children, BlockNodeType(block), () => block.Name, block);
                 foreach (PlcBlockGroup child in group.Groups)
                     Add(children, ProjectTreeNodeTypes.BlockFolder, () => child.Name, child);
                 if (group is PlcBlockSystemGroup system)
                     foreach (PlcSystemBlockGroup child in system.SystemBlockGroups)
-                        Add(children, ProjectTreeNodeTypes.SystemBlockFolder, () => child.Name, child);
+                        Add(
+                            children,
+                            ProjectTreeNodeTypes.SystemBlockFolder,
+                            () => child.Name,
+                            child
+                        );
                 break;
             case PlcTagTableGroup group:
                 foreach (PlcTagTable table in group.TagTables)
@@ -184,7 +276,8 @@ public static class CrossReferenceTargetResolver
                     Add(children, ProjectTreeNodeTypes.TagTableFolder, () => child.Name, child);
                 break;
             case PlcTypeGroup group:
-                foreach (PlcType type in group.Types) Add(children, ProjectTreeNodeTypes.Type, () => type.Name, type);
+                foreach (PlcType type in group.Types)
+                    Add(children, ProjectTreeNodeTypes.Type, () => type.Name, type);
                 foreach (PlcTypeGroup child in group.Groups)
                     Add(children, ProjectTreeNodeTypes.TypeFolder, () => child.Name, child);
                 break;
@@ -198,45 +291,60 @@ public static class CrossReferenceTargetResolver
         switch (kind)
         {
             case CrossReferenceMemberKinds.Tag:
-                foreach (PlcTag tag in table.Tags) Add(members, kind, () => tag.Name, tag);
+                foreach (PlcTag tag in table.Tags)
+                    Add(members, kind, () => tag.Name, tag);
                 break;
             case CrossReferenceMemberKinds.SystemConstant:
-                foreach (PlcSystemConstant constant in table.SystemConstants) Add(members, kind, () => constant.Name, constant);
+                foreach (PlcSystemConstant constant in table.SystemConstants)
+                    Add(members, kind, () => constant.Name, constant);
                 break;
             case CrossReferenceMemberKinds.UserConstant:
-                foreach (PlcUserConstant constant in table.UserConstants) Add(members, kind, () => constant.Name, constant);
+                foreach (PlcUserConstant constant in table.UserConstants)
+                    Add(members, kind, () => constant.Name, constant);
                 break;
             default:
-                throw Invalid($"Unsupported member kind. Allowed kinds: {string.Join(", ", CrossReferenceMemberKinds.All)}.");
+                throw Invalid(
+                    $"Unsupported member kind. Allowed kinds: {string.Join(", ", CrossReferenceMemberKinds.All)}."
+                );
         }
         return members;
     }
 
-    private static string BlockNodeType(PlcBlock block) => block switch
-    {
-        OB => ProjectTreeNodeTypes.Ob,
-        FB => ProjectTreeNodeTypes.Fb,
-        FC => ProjectTreeNodeTypes.Fc,
-        GlobalDB => ProjectTreeNodeTypes.GlobalDb,
-        InstanceDB => ProjectTreeNodeTypes.InstanceDb,
-        ArrayDB => ProjectTreeNodeTypes.ArrayDb,
-        _ => ProjectTreeNodeTypes.Block
-    };
+    private static string BlockNodeType(PlcBlock block) =>
+        block switch
+        {
+            OB => ProjectTreeNodeTypes.Ob,
+            FB => ProjectTreeNodeTypes.Fb,
+            FC => ProjectTreeNodeTypes.Fc,
+            GlobalDB => ProjectTreeNodeTypes.GlobalDb,
+            InstanceDB => ProjectTreeNodeTypes.InstanceDb,
+            ArrayDB => ProjectTreeNodeTypes.ArrayDb,
+            _ => ProjectTreeNodeTypes.Block,
+        };
 
-    private static void Add(List<Candidate> candidates, string nodeType, Func<string> name, object value)
+    private static void Add(
+        List<Candidate> candidates,
+        string nodeType,
+        Func<string> name,
+        object value
+    )
     {
-        try { candidates.Add(new Candidate(nodeType, name(), value)); }
+        try
+        {
+            candidates.Add(new Candidate(nodeType, name(), value));
+        }
         catch (Exception ex) when (IsRecoverable(ex)) { }
     }
 
     // NonRecoverableException (session loss) always propagates, as in CrossReferenceReader.
-    private static bool IsRecoverable(Exception ex) => ex is EngineeringException && ex is not NonRecoverableException;
+    private static bool IsRecoverable(Exception ex) =>
+        ex is EngineeringException && ex is not NonRecoverableException;
 
-    private static ProjectTreeSelectorSegment Segment(string nodeType, string name)
-        => new ProjectTreeSelectorSegment { NodeType = nodeType, Name = name };
+    private static ProjectTreeSelectorSegment Segment(string nodeType, string name) =>
+        new ProjectTreeSelectorSegment { NodeType = nodeType, Name = name };
 
-    private static WorkerOperationException Invalid(string message)
-        => new WorkerOperationException(WorkerFailureCategories.InvalidSelector, message);
+    private static WorkerOperationException Invalid(string message) =>
+        new WorkerOperationException(WorkerFailureCategories.InvalidSelector, message);
 
     private sealed class Candidate
     {

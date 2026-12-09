@@ -11,7 +11,11 @@ public static class HmiTextMapper
     /// Maps a multilingual property to raw per-culture texts (markup is kept), ordered by culture and
     /// narrowed to <paramref name="language"/> when given. An unreadable item is skipped with a message.
     /// </summary>
-    public static HmiText[] Map(MultilingualText? text, string? language, ICollection<string> messages)
+    public static HmiText[] Map(
+        MultilingualText? text,
+        string? language,
+        ICollection<string> messages
+    )
     {
         if (text is null)
         {
@@ -26,7 +30,10 @@ public static class HmiTextMapper
                 try
                 {
                     var culture = item.Language.Culture.Name;
-                    if (language is null || string.Equals(culture, language, StringComparison.OrdinalIgnoreCase))
+                    if (
+                        language is null
+                        || string.Equals(culture, language, StringComparison.OrdinalIgnoreCase)
+                    )
                     {
                         texts.Add(new HmiText(culture, item.Text));
                     }
@@ -40,7 +47,9 @@ public static class HmiTextMapper
         catch (EngineeringException ex)
         {
             throw new WorkerOperationException(
-                WorkerFailureCategories.WorkerOperationFailed, $"The text items could not be read: {ex.Message}");
+                WorkerFailureCategories.WorkerOperationFailed,
+                $"The text items could not be read: {ex.Message}"
+            );
         }
 
         return HmiPager.InNameOrder(texts, t => t.Culture).ToArray();
@@ -50,8 +59,18 @@ public static class HmiTextMapper
     {
         foreach (var value in values)
         {
-            var item = text.Items.FirstOrDefault(i => string.Equals(i.Language.Culture.Name, value.Culture, StringComparison.OrdinalIgnoreCase))
-                ?? throw new WorkerOperationException(WorkerFailureCategories.TargetNotFound, $"Text culture '{value.Culture}' was not found.");
+            var item =
+                text.Items.FirstOrDefault(i =>
+                    string.Equals(
+                        i.Language.Culture.Name,
+                        value.Culture,
+                        StringComparison.OrdinalIgnoreCase
+                    )
+                )
+                ?? throw new WorkerOperationException(
+                    WorkerFailureCategories.TargetNotFound,
+                    $"Text culture '{value.Culture}' was not found."
+                );
             HmiWriteExecutionScope.MarkPossible();
             item.Text = value.Text;
         }
@@ -73,7 +92,9 @@ public static class HmiTextMapper
         catch (EngineeringException ex)
         {
             throw new WorkerOperationException(
-                WorkerFailureCategories.WorkerOperationFailed, $"The project languages could not be read: {ex.Message}");
+                WorkerFailureCategories.WorkerOperationFailed,
+                $"The project languages could not be read: {ex.Message}"
+            );
         }
     }
 
@@ -85,7 +106,8 @@ public static class HmiTextMapper
         {
             throw new WorkerOperationException(
                 WorkerFailureCategories.TargetNotFound,
-                $"'{language}' is not a project language. Project languages: {string.Join(", ", cultures)}.");
+                $"'{language}' is not a project language. Project languages: {string.Join(", ", cultures)}."
+            );
         }
     }
 }

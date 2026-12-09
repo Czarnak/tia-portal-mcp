@@ -1,9 +1,9 @@
-using TiaMcpServer.Tests.TestSupport;
-using Microsoft.Win32;
 using System.Reflection;
 using System.Reflection.Emit;
 using System.Runtime.Versioning;
+using Microsoft.Win32;
 using TiaMcpServer.Diagnostics;
+using TiaMcpServer.Tests.TestSupport;
 using Xunit;
 
 namespace TiaMcpServer.Tests.Diagnostics;
@@ -16,15 +16,13 @@ public class ApplicationInfoServiceTests
     [Fact]
     public void HostVersion_PreservesInformationalSemVerPrerelease()
     {
-        var assembly = CreateAssembly(
-            "PrereleaseHost",
-            new Version(1, 2, 3),
-            "1.2.3-rc.1");
+        var assembly = CreateAssembly("PrereleaseHost", new Version(1, 2, 3), "1.2.3-rc.1");
         var service = new ApplicationInfoService(
             new FakeRegistryService(),
             () => true,
             () => new Version(10, 0, 22000),
-            () => assembly);
+            () => assembly
+        );
 
         Assert.Equal("1.2.3-rc.1", service.HostVersion);
     }
@@ -37,7 +35,8 @@ public class ApplicationInfoServiceTests
             new FakeRegistryService(),
             () => true,
             () => new Version(10, 0, 22000),
-            () => assembly);
+            () => assembly
+        );
 
         Assert.Equal("4.5.6.7", service.HostVersion);
     }
@@ -46,7 +45,11 @@ public class ApplicationInfoServiceTests
     public void OsName_Windows10ProductNameAtBuild22000_ReportsWindows11()
     {
         var registry = CreateRegistryWithProductName("Windows 10 Pro");
-        var service = new ApplicationInfoService(registry, () => true, () => new Version(10, 0, 22000));
+        var service = new ApplicationInfoService(
+            registry,
+            () => true,
+            () => new Version(10, 0, 22000)
+        );
 
         Assert.Equal("Windows 11 Pro", service.OsName);
     }
@@ -55,7 +58,11 @@ public class ApplicationInfoServiceTests
     public void OsName_Windows10ProductNameBelowBuild22000_RemainsWindows10()
     {
         var registry = CreateRegistryWithProductName("Windows 10 Pro");
-        var service = new ApplicationInfoService(registry, () => true, () => new Version(10, 0, 21999));
+        var service = new ApplicationInfoService(
+            registry,
+            () => true,
+            () => new Version(10, 0, 21999)
+        );
 
         Assert.Equal("Windows 10 Pro", service.OsName);
     }
@@ -64,7 +71,11 @@ public class ApplicationInfoServiceTests
     public void OsName_ServerProductNameAtBuild22000_IsPreserved()
     {
         var registry = CreateRegistryWithProductName("Windows Server 2022 Standard");
-        var service = new ApplicationInfoService(registry, () => true, () => new Version(10, 0, 22000));
+        var service = new ApplicationInfoService(
+            registry,
+            () => true,
+            () => new Version(10, 0, 22000)
+        );
 
         Assert.Equal("Windows Server 2022 Standard", service.OsName);
     }
@@ -77,21 +88,30 @@ public class ApplicationInfoServiceTests
             RegistryView.Registry64,
             CurrentVersionKey,
             "ProductName",
-            productName);
+            productName
+        );
         return registry;
     }
 
     private static Assembly CreateAssembly(
         string name,
         Version assemblyVersion,
-        string? informationalVersion = null)
+        string? informationalVersion = null
+    )
     {
         var assemblyName = new AssemblyName(name) { Version = assemblyVersion };
-        var assembly = AssemblyBuilder.DefineDynamicAssembly(assemblyName, AssemblyBuilderAccess.Run);
+        var assembly = AssemblyBuilder.DefineDynamicAssembly(
+            assemblyName,
+            AssemblyBuilderAccess.Run
+        );
         if (informationalVersion is not null)
         {
-            var constructor = typeof(AssemblyInformationalVersionAttribute).GetConstructor([typeof(string)])!;
-            assembly.SetCustomAttribute(new CustomAttributeBuilder(constructor, [informationalVersion]));
+            var constructor = typeof(AssemblyInformationalVersionAttribute).GetConstructor([
+                typeof(string),
+            ])!;
+            assembly.SetCustomAttribute(
+                new CustomAttributeBuilder(constructor, [informationalVersion])
+            );
         }
 
         return assembly;

@@ -17,15 +17,19 @@ public sealed class ProjectBindingInspectionBudgetTests
         using var portals = new FakeWorkerPortals(new FakeWorkerPortals.Entry(42, path));
         using var ui = new FakeWorkerUiOpenProject(path);
         await using var harness = await McpProtocolTestHarness.StartAsync<ProjectBindingTools>(
-            accessMode: McpAccessMode.ReadOnly);
+            accessMode: McpAccessMode.ReadOnly
+        );
 
-        var response = await harness.Client.CallToolAsync("bind_project", new Dictionary<string, object?>
-        {
-            ["projectPath"] = path
-        });
+        var response = await harness.Client.CallToolAsync(
+            "bind_project",
+            new Dictionary<string, object?> { ["projectPath"] = path }
+        );
         var document = response.StructuredContent!.Value;
         var canonical = document.GetRawText();
-        Assert.Equal(canonical, Assert.IsType<TextContentBlock>(Assert.Single(response.Content)).Text);
+        Assert.Equal(
+            canonical,
+            Assert.IsType<TextContentBlock>(Assert.Single(response.Content)).Text
+        );
         Assert.True(canonical.Length <= 180_000);
         Assert.Empty(StructuredContractInspector.FindViolations(response));
         Assert.False(document.GetProperty("success").GetBoolean());
@@ -44,15 +48,27 @@ public sealed class ProjectBindingInspectionBudgetTests
     {
         using var portals = new FakeWorkerPortals(new FakeWorkerPortals.Entry(42, null));
         using var ui = new FakeWorkerUiOpenProject(null);
-        await using var harness = await McpProtocolTestHarness.StartAsync<ProjectBindingTools>(accessMode: McpAccessMode.ReadOnly);
-        var response = await harness.Client.CallToolAsync("bind_project", new Dictionary<string, object?>
-        {
-            ["action"] = "list_server_projects", ["serverAlias"] = "oversized", ["portalProcessId"] = 42,
-            ["group"] = JsonSerializer.Deserialize<JsonElement>("""{"isRoot":true,"name":null}""")
-        });
+        await using var harness = await McpProtocolTestHarness.StartAsync<ProjectBindingTools>(
+            accessMode: McpAccessMode.ReadOnly
+        );
+        var response = await harness.Client.CallToolAsync(
+            "bind_project",
+            new Dictionary<string, object?>
+            {
+                ["action"] = "list_server_projects",
+                ["serverAlias"] = "oversized",
+                ["portalProcessId"] = 42,
+                ["group"] = JsonSerializer.Deserialize<JsonElement>(
+                    """{"isRoot":true,"name":null}"""
+                ),
+            }
+        );
         Assert.False(response.IsError == true);
         var document = response.StructuredContent!.Value;
-        Assert.Equal(document.GetRawText(), Assert.IsType<TextContentBlock>(Assert.Single(response.Content)).Text);
+        Assert.Equal(
+            document.GetRawText(),
+            Assert.IsType<TextContentBlock>(Assert.Single(response.Content)).Text
+        );
         Assert.Empty(StructuredContractInspector.FindViolations(response));
         Assert.False(document.GetProperty("success").GetBoolean());
         var result = document.GetProperty("result");

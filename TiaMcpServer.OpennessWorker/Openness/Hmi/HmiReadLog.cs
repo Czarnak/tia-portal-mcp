@@ -38,8 +38,10 @@ internal sealed class HmiReadLog
         catch (EngineeringException ex)
         {
             throw new WorkerOperationException(
-                WorkerFailureCategories.WorkerOperationFailed, $"{what} could not be read: {ex.Message}",
-                engineeringError: describe ? WorkerExecution.Describe(ex) : null);
+                WorkerFailureCategories.WorkerOperationFailed,
+                $"{what} could not be read: {ex.Message}",
+                engineeringError: describe ? WorkerExecution.Describe(ex) : null
+            );
         }
     }
 
@@ -107,14 +109,18 @@ internal sealed class HmiReadLog
     /// or <see cref="EngineeringNotSupportedException"/>; those are recoverable per property. Anything else
     /// (a disposed object after the Portal died, a security failure) fails the whole item.
     /// </summary>
-    public static bool IsRecoverable(Exception ex) => OpennessExceptions.IsRecoverablePropertyFailure(ex);
+    public static bool IsRecoverable(Exception ex) =>
+        OpennessExceptions.IsRecoverablePropertyFailure(ex);
 
     /// <summary>Records a recoverable failure; rethrows anything else as <c>worker_operation_failed</c>.</summary>
     public void Recover(EngineeringException ex, string message)
     {
         if (!IsRecoverable(ex))
         {
-            throw new WorkerOperationException(WorkerFailureCategories.WorkerOperationFailed, message);
+            throw new WorkerOperationException(
+                WorkerFailureCategories.WorkerOperationFailed,
+                message
+            );
         }
 
         Fail(message);

@@ -24,13 +24,17 @@ internal static class OpennessReflection
 
         try
         {
-            return instance.GetType()
+            return instance
+                .GetType()
                 .GetProperty(propertyName, BindingFlags.Instance | BindingFlags.Public)
                 ?.GetValue(instance);
         }
-        catch (TargetInvocationException ex) when (ex.InnerException is EngineeringException engineeringException)
+        catch (TargetInvocationException ex)
+            when (ex.InnerException is EngineeringException engineeringException)
         {
-            Console.Error.WriteLine($"Skipping property '{propertyName}': {engineeringException.Message}");
+            Console.Error.WriteLine(
+                $"Skipping property '{propertyName}': {engineeringException.Message}"
+            );
             return null;
         }
     }
@@ -49,13 +53,16 @@ internal static class OpennessReflection
 
         try
         {
-            return instance.GetType()
+            return instance
+                .GetType()
                 .GetProperty(propertyName, BindingFlags.Instance | BindingFlags.Public)
                 ?.GetValue(instance);
         }
         catch (TargetInvocationException ex)
         {
-            Console.Error.WriteLine($"Skipping {description}: {ex.InnerException?.Message ?? ex.Message}");
+            Console.Error.WriteLine(
+                $"Skipping {description}: {ex.InnerException?.Message ?? ex.Message}"
+            );
             return null;
         }
         catch (EngineeringException ex)
@@ -109,7 +116,11 @@ internal static class OpennessReflection
         return Enumerate(ReadProperty(instance, propertyName), propertyName);
     }
 
-    public static IEnumerable<object> ReadEnumerableProperty(object instance, string propertyName, string description)
+    public static IEnumerable<object> ReadEnumerableProperty(
+        object instance,
+        string propertyName,
+        string description
+    )
     {
         return Enumerate(ReadProperty(instance, propertyName), description);
     }
@@ -157,7 +168,9 @@ internal static class OpennessReflection
             }
             catch (EngineeringException ex)
             {
-                Console.Error.WriteLine($"Skipping an entry while reading {description}: {ex.Message}");
+                Console.Error.WriteLine(
+                    $"Skipping an entry while reading {description}: {ex.Message}"
+                );
                 yield break;
             }
 

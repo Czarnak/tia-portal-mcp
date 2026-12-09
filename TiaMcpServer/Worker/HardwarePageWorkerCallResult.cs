@@ -8,4 +8,5 @@ namespace TiaMcpServer.Worker;
 /// </summary>
 public sealed record HardwarePageWorkerCallResult(
     WorkerCallResult WorkerResult,
-    ProjectBindingSnapshot HostBinding);
+    ProjectBindingSnapshot HostBinding
+);

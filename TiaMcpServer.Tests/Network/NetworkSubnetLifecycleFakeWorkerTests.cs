@@ -31,17 +31,22 @@ public class NetworkSubnetLifecycleFakeWorkerTests
 {
     private const string Scenario = "network-subnet-lifecycle";
     private const string MalformedSuccessScenario = "network-subnet-lifecycle-malformed-success";
-    private const string PostconditionFailedScenario = "network-subnet-lifecycle-postcondition-failed";
+    private const string PostconditionFailedScenario =
+        "network-subnet-lifecycle-postcondition-failed";
     private const string SecondItemFailureScenario = "network-subnet-lifecycle-second-item-failure";
 
     private static OpennessWorkerClient CreateWriteClient(
         TempAuditDirectory audit,
         out WriteExecution safety,
-        string projectPath = Scenario)
+        string projectPath = Scenario
+    )
     {
         var binding = new ProjectSessionBinding(null);
         var client = FakeWorkerClients.Create(binding: binding);
-        NetworkVerifiedWriteFixture.VerifyAsync(client, binding, projectPath).GetAwaiter().GetResult();
+        NetworkVerifiedWriteFixture
+            .VerifyAsync(client, binding, projectPath)
+            .GetAwaiter()
+            .GetResult();
         safety = NetworkGuardedWriteFixture.CreateRunner(client, audit.Path);
         return client;
     }
@@ -51,68 +56,86 @@ public class NetworkSubnetLifecycleFakeWorkerTests
         string name,
         string networkType,
         int? highestAddress = null,
-        string? transmissionSpeed = null) => new()
-    {
-        OperationId = operationId,
-        Operation = "create_subnet",
-        Subnet = new NetworkSubnetDefinition
+        string? transmissionSpeed = null
+    ) =>
+        new()
         {
-            Name = name,
-            NetworkType = networkType,
-            HighestAddress = highestAddress,
-            TransmissionSpeed = transmissionSpeed,
-        },
-    };
+            OperationId = operationId,
+            Operation = "create_subnet",
+            Subnet = new NetworkSubnetDefinition
+            {
+                Name = name,
+                NetworkType = networkType,
+                HighestAddress = highestAddress,
+                TransmissionSpeed = transmissionSpeed,
+            },
+        };
 
     private static NetworkOperationRequest UpdateSubnetOp(
         string operationId,
         string subnetId,
-        NetworkSubnetChanges changes) => new()
-    {
-        OperationId = operationId,
-        Operation = "update_subnet",
-        Target = new NetworkObjectTarget { Kind = NetworkObjectKinds.Subnet, SubnetId = subnetId },
-        SubnetChanges = changes,
-    };
+        NetworkSubnetChanges changes
+    ) =>
+        new()
+        {
+            OperationId = operationId,
+            Operation = "update_subnet",
+            Target = new NetworkObjectTarget
+            {
+                Kind = NetworkObjectKinds.Subnet,
+                SubnetId = subnetId,
+            },
+            SubnetChanges = changes,
+        };
 
-    private static NetworkOperationRequest DeleteSubnetOp(
-        string operationId,
-        string subnetId) => new()
-    {
-        OperationId = operationId,
-        Operation = "delete_subnet",
-        Target = new NetworkObjectTarget { Kind = NetworkObjectKinds.Subnet, SubnetId = subnetId },
-    };
+    private static NetworkOperationRequest DeleteSubnetOp(string operationId, string subnetId) =>
+        new()
+        {
+            OperationId = operationId,
+            Operation = "delete_subnet",
+            Target = new NetworkObjectTarget
+            {
+                Kind = NetworkObjectKinds.Subnet,
+                SubnetId = subnetId,
+            },
+        };
 
-    private static NetworkOperationRequest ReadHardware(string operationId) => new()
-    {
-        OperationId = operationId,
-        Operation = "read_hardware_config",
-    };
+    private static NetworkOperationRequest ReadHardware(string operationId) =>
+        new() { OperationId = operationId, Operation = "read_hardware_config" };
 
     private static async Task<CallToolResult> NetworkWrite(
         OpennessWorkerClient client,
         WriteExecution safety,
         NetworkOperationRequest[] operations,
-        bool dryRun = true)
-        => await NetworkWriteTools.NetworkWrite(client, safety, operations, dryRun, CancellationToken.None);
+        bool dryRun = true
+    ) =>
+        await NetworkWriteTools.NetworkWrite(
+            client,
+            safety,
+            operations,
+            dryRun,
+            CancellationToken.None
+        );
 
+    private static string Text(CallToolResult result) =>
+        Assert.IsType<TextContentBlock>(Assert.Single(result.Content)).Text;
 
-    private static string Text(CallToolResult result)
-        => Assert.IsType<TextContentBlock>(Assert.Single(result.Content)).Text;
-
-
-
-    private static JsonElement FirstOperationResult(CallToolResult applied)
-        => CanonicalToolDocument.Read(applied).GetProperty("batch").GetProperty("operations")[0].GetProperty("result");
+    private static JsonElement FirstOperationResult(CallToolResult applied) =>
+        CanonicalToolDocument
+            .Read(applied)
+            .GetProperty("batch")
+            .GetProperty("operations")[0]
+            .GetProperty("result");
 
     /// <summary>Asserts the subnet mutation result has only identity and name.</summary>
     private static void AssertSubnetResult(JsonElement result)
     {
-        var members = result.EnumerateObject().Select(property => property.Name).OrderBy(name => name, StringComparer.Ordinal).ToArray();
-        Assert.Equal(
-            new[] { "name", "subnetId" },
-            members);
+        var members = result
+            .EnumerateObject()
+            .Select(property => property.Name)
+            .OrderBy(name => name, StringComparer.Ordinal)
+            .ToArray();
+        Assert.Equal(new[] { "name", "subnetId" }, members);
         Assert.False(string.IsNullOrWhiteSpace(result.GetProperty("subnetId").GetString()));
         Assert.False(string.IsNullOrWhiteSpace(result.GetProperty("name").GetString()));
     }
@@ -121,7 +144,8 @@ public class NetworkSubnetLifecycleFakeWorkerTests
         OpennessWorkerClient client,
         WriteExecution safety,
         NetworkOperationRequest[] operations,
-        Action<CallToolResult> assertApplied)
+        Action<CallToolResult> assertApplied
+    )
     {
         var preview = await NetworkWrite(client, safety, operations);
         Assert.False(preview.IsError, Text(preview));
@@ -139,28 +163,46 @@ public class NetworkSubnetLifecycleFakeWorkerTests
         using var client = CreateWriteClient(audit, out var safety);
         using var protector = AuthenticatedCursorProtector.CreateProcessScoped();
         var executor = NetworkReadTestFactory.Create(client, protector);
-        var operations = new[] { CreateSubnetOp("create", "NewEthernetSubnet", SubnetLifecycleContract.Ethernet) };
+        var operations = new[]
+        {
+            CreateSubnetOp("create", "NewEthernetSubnet", SubnetLifecycleContract.Ethernet),
+        };
 
         string? createdSubnetId = null;
-        await PreviewAndApply(client, safety, operations, applied =>
-        {
-            Assert.False(applied.IsError, Text(applied));
-            var root = CanonicalToolDocument.Read(applied);
-            Assert.True(root.GetProperty("success").GetBoolean(), root.GetRawText());
-            var result = FirstOperationResult(applied);
-            AssertSubnetResult(result);
-            Assert.Equal("NewEthernetSubnet", result.GetProperty("name").GetString());
-            createdSubnetId = result.GetProperty("subnetId").GetString();
-        });
+        await PreviewAndApply(
+            client,
+            safety,
+            operations,
+            applied =>
+            {
+                Assert.False(applied.IsError, Text(applied));
+                var root = CanonicalToolDocument.Read(applied);
+                Assert.True(root.GetProperty("success").GetBoolean(), root.GetRawText());
+                var result = FirstOperationResult(applied);
+                AssertSubnetResult(result);
+                Assert.Equal("NewEthernetSubnet", result.GetProperty("name").GetString());
+                createdSubnetId = result.GetProperty("subnetId").GetString();
+            }
+        );
 
         Assert.False(string.IsNullOrWhiteSpace(createdSubnetId));
 
         // Post-read identity: the SAME subnetId now shows up in a fresh hardware read, with the
         // requested name, and the root device count is still 2.
-        var read = await NetworkReadTools.NetworkRead(client, executor, new[] { ReadHardware("post-read") });
-        var hardware = CanonicalToolDocument.Read(read).GetProperty("batch").GetProperty("operations")[0].GetProperty("result");
+        var read = await NetworkReadTools.NetworkRead(
+            client,
+            executor,
+            new[] { ReadHardware("post-read") }
+        );
+        var hardware = CanonicalToolDocument
+            .Read(read)
+            .GetProperty("batch")
+            .GetProperty("operations")[0]
+            .GetProperty("result");
         Assert.Equal(2, hardware.GetProperty("devices").GetArrayLength());
-        var createdSubnet = hardware.GetProperty("subnets").EnumerateArray()
+        var createdSubnet = hardware
+            .GetProperty("subnets")
+            .EnumerateArray()
             .First(subnet => subnet.GetProperty("subnetId").GetString() == createdSubnetId);
         Assert.Equal("NewEthernetSubnet", createdSubnet.GetProperty("name").GetString());
         Assert.Equal("Ethernet", createdSubnet.GetProperty("networkType").GetString());
@@ -178,17 +220,26 @@ public class NetworkSubnetLifecycleFakeWorkerTests
                 "NewProfibusSubnet",
                 SubnetLifecycleContract.Profibus,
                 highestAddress: 20,
-                transmissionSpeed: "Baud500000"),
+                transmissionSpeed: "Baud500000"
+            ),
         };
 
-        await PreviewAndApply(client, safety, operations, applied =>
-        {
-            Assert.False(applied.IsError, Text(applied));
-            Assert.True(CanonicalToolDocument.Read(applied).GetProperty("success").GetBoolean(), Text(applied));
-            var result = FirstOperationResult(applied);
-            AssertSubnetResult(result);
-            Assert.Equal("NewProfibusSubnet", result.GetProperty("name").GetString());
-        });
+        await PreviewAndApply(
+            client,
+            safety,
+            operations,
+            applied =>
+            {
+                Assert.False(applied.IsError, Text(applied));
+                Assert.True(
+                    CanonicalToolDocument.Read(applied).GetProperty("success").GetBoolean(),
+                    Text(applied)
+                );
+                var result = FirstOperationResult(applied);
+                AssertSubnetResult(result);
+                Assert.Equal("NewProfibusSubnet", result.GetProperty("name").GetString());
+            }
+        );
     }
 
     // --- Rename / update -----------------------------------------------------------------------
@@ -202,26 +253,47 @@ public class NetworkSubnetLifecycleFakeWorkerTests
         var executor = NetworkReadTestFactory.Create(client, protector);
         var operations = new[]
         {
-            UpdateSubnetOp("rename", "subnet-eth-1", new NetworkSubnetChanges { Name = "RenamedEthernet" }),
+            UpdateSubnetOp(
+                "rename",
+                "subnet-eth-1",
+                new NetworkSubnetChanges { Name = "RenamedEthernet" }
+            ),
         };
 
-        await PreviewAndApply(client, safety, operations, applied =>
-        {
-            Assert.False(applied.IsError, Text(applied));
-            var result = FirstOperationResult(applied);
-            AssertSubnetResult(result);
-            Assert.Equal("subnet-eth-1", result.GetProperty("subnetId").GetString());
-            Assert.Equal("RenamedEthernet", result.GetProperty("name").GetString());
-        });
+        await PreviewAndApply(
+            client,
+            safety,
+            operations,
+            applied =>
+            {
+                Assert.False(applied.IsError, Text(applied));
+                var result = FirstOperationResult(applied);
+                AssertSubnetResult(result);
+                Assert.Equal("subnet-eth-1", result.GetProperty("subnetId").GetString());
+                Assert.Equal("RenamedEthernet", result.GetProperty("name").GetString());
+            }
+        );
 
-        var read = await NetworkReadTools.NetworkRead(client, executor, new[] { ReadHardware("post-read") });
-        var subnets = CanonicalToolDocument.Read(read).GetProperty("batch").GetProperty("operations")[0]
-            .GetProperty("result").GetProperty("subnets");
-        var renamed = subnets.EnumerateArray().First(s => s.GetProperty("subnetId").GetString() == "subnet-eth-1");
+        var read = await NetworkReadTools.NetworkRead(
+            client,
+            executor,
+            new[] { ReadHardware("post-read") }
+        );
+        var subnets = CanonicalToolDocument
+            .Read(read)
+            .GetProperty("batch")
+            .GetProperty("operations")[0]
+            .GetProperty("result")
+            .GetProperty("subnets");
+        var renamed = subnets
+            .EnumerateArray()
+            .First(s => s.GetProperty("subnetId").GetString() == "subnet-eth-1");
         Assert.Equal("RenamedEthernet", renamed.GetProperty("name").GetString());
 
         // update_subnet applied ONLY to the exact targeted id: the PROFIBUS subnet is untouched.
-        var untouched = subnets.EnumerateArray().First(s => s.GetProperty("subnetId").GetString() == "subnet-pb-1");
+        var untouched = subnets
+            .EnumerateArray()
+            .First(s => s.GetProperty("subnetId").GetString() == "subnet-pb-1");
         Assert.Equal("MPI/DP_1", untouched.GetProperty("name").GetString());
     }
 
@@ -242,22 +314,38 @@ public class NetworkSubnetLifecycleFakeWorkerTests
                     Name = "RenamedProfibus",
                     HighestAddress = 99,
                     TransmissionSpeed = "Baud1500000",
-                }),
+                }
+            ),
         };
 
-        await PreviewAndApply(client, safety, operations, applied =>
-        {
-            Assert.False(applied.IsError, Text(applied));
-            var result = FirstOperationResult(applied);
-            AssertSubnetResult(result);
-            Assert.Equal("subnet-pb-1", result.GetProperty("subnetId").GetString());
-            Assert.Equal("RenamedProfibus", result.GetProperty("name").GetString());
-        });
+        await PreviewAndApply(
+            client,
+            safety,
+            operations,
+            applied =>
+            {
+                Assert.False(applied.IsError, Text(applied));
+                var result = FirstOperationResult(applied);
+                AssertSubnetResult(result);
+                Assert.Equal("subnet-pb-1", result.GetProperty("subnetId").GetString());
+                Assert.Equal("RenamedProfibus", result.GetProperty("name").GetString());
+            }
+        );
 
-        var read = await NetworkReadTools.NetworkRead(client, executor, new[] { ReadHardware("post-read") });
-        var subnets = CanonicalToolDocument.Read(read).GetProperty("batch").GetProperty("operations")[0]
-            .GetProperty("result").GetProperty("subnets");
-        var untouched = subnets.EnumerateArray().First(s => s.GetProperty("subnetId").GetString() == "subnet-eth-1");
+        var read = await NetworkReadTools.NetworkRead(
+            client,
+            executor,
+            new[] { ReadHardware("post-read") }
+        );
+        var subnets = CanonicalToolDocument
+            .Read(read)
+            .GetProperty("batch")
+            .GetProperty("operations")[0]
+            .GetProperty("result")
+            .GetProperty("subnets");
+        var untouched = subnets
+            .EnumerateArray()
+            .First(s => s.GetProperty("subnetId").GetString() == "subnet-eth-1");
         Assert.Equal("PN/IE_1", untouched.GetProperty("name").GetString());
     }
 
@@ -276,7 +364,9 @@ public class NetworkSubnetLifecycleFakeWorkerTests
             client,
             safety,
             new[] { CreateSubnetOp("create", "EmptySubnet", SubnetLifecycleContract.Ethernet) },
-            applied => createdSubnetId = FirstOperationResult(applied).GetProperty("subnetId").GetString()!);
+            applied =>
+                createdSubnetId = FirstOperationResult(applied).GetProperty("subnetId").GetString()!
+        );
 
         await PreviewAndApply(
             client,
@@ -288,14 +378,24 @@ public class NetworkSubnetLifecycleFakeWorkerTests
                 var result = FirstOperationResult(applied);
                 AssertSubnetResult(result);
                 Assert.Equal(createdSubnetId, result.GetProperty("subnetId").GetString());
-            });
+            }
+        );
 
-        var read = await NetworkReadTools.NetworkRead(client, executor, new[] { ReadHardware("post-read") });
-        var hardware = CanonicalToolDocument.Read(read).GetProperty("batch").GetProperty("operations")[0].GetProperty("result");
+        var read = await NetworkReadTools.NetworkRead(
+            client,
+            executor,
+            new[] { ReadHardware("post-read") }
+        );
+        var hardware = CanonicalToolDocument
+            .Read(read)
+            .GetProperty("batch")
+            .GetProperty("operations")[0]
+            .GetProperty("result");
         Assert.Equal(2, hardware.GetProperty("devices").GetArrayLength());
         Assert.DoesNotContain(
             hardware.GetProperty("subnets").EnumerateArray(),
-            subnet => subnet.GetProperty("subnetId").GetString() == createdSubnetId);
+            subnet => subnet.GetProperty("subnetId").GetString() == createdSubnetId
+        );
     }
 
     [Fact]
@@ -316,14 +416,24 @@ public class NetworkSubnetLifecycleFakeWorkerTests
                 var result = FirstOperationResult(applied);
                 AssertSubnetResult(result);
                 Assert.Equal("subnet-eth-1", result.GetProperty("subnetId").GetString());
-            });
+            }
+        );
 
-        var read = await NetworkReadTools.NetworkRead(client, executor, new[] { ReadHardware("post-read") });
-        var hardware = CanonicalToolDocument.Read(read).GetProperty("batch").GetProperty("operations")[0].GetProperty("result");
+        var read = await NetworkReadTools.NetworkRead(
+            client,
+            executor,
+            new[] { ReadHardware("post-read") }
+        );
+        var hardware = CanonicalToolDocument
+            .Read(read)
+            .GetProperty("batch")
+            .GetProperty("operations")[0]
+            .GetProperty("result");
         Assert.Equal(2, hardware.GetProperty("devices").GetArrayLength());
         Assert.DoesNotContain(
             hardware.GetProperty("subnets").EnumerateArray(),
-            subnet => subnet.GetProperty("subnetId").GetString() == "subnet-eth-1");
+            subnet => subnet.GetProperty("subnetId").GetString() == "subnet-eth-1"
+        );
     }
 
     [Fact]
@@ -344,14 +454,24 @@ public class NetworkSubnetLifecycleFakeWorkerTests
                 var result = FirstOperationResult(applied);
                 AssertSubnetResult(result);
                 Assert.Equal("subnet-pb-1", result.GetProperty("subnetId").GetString());
-            });
+            }
+        );
 
-        var read = await NetworkReadTools.NetworkRead(client, executor, new[] { ReadHardware("post-read") });
-        var hardware = CanonicalToolDocument.Read(read).GetProperty("batch").GetProperty("operations")[0].GetProperty("result");
+        var read = await NetworkReadTools.NetworkRead(
+            client,
+            executor,
+            new[] { ReadHardware("post-read") }
+        );
+        var hardware = CanonicalToolDocument
+            .Read(read)
+            .GetProperty("batch")
+            .GetProperty("operations")[0]
+            .GetProperty("result");
         Assert.Equal(2, hardware.GetProperty("devices").GetArrayLength());
         Assert.DoesNotContain(
             hardware.GetProperty("subnets").EnumerateArray(),
-            subnet => subnet.GetProperty("subnetId").GetString() == "subnet-pb-1");
+            subnet => subnet.GetProperty("subnetId").GetString() == "subnet-pb-1"
+        );
     }
 
     // --- Protocol shape: canonical equality, minimal result, audit -----------------------------
@@ -361,7 +481,10 @@ public class NetworkSubnetLifecycleFakeWorkerTests
     {
         using var audit = new TempAuditDirectory();
         using var client = CreateWriteClient(audit, out var safety);
-        var operations = new[] { CreateSubnetOp("create", "CanonicalSubnet", SubnetLifecycleContract.Ethernet) };
+        var operations = new[]
+        {
+            CreateSubnetOp("create", "CanonicalSubnet", SubnetLifecycleContract.Ethernet),
+        };
 
         var preview = await NetworkWrite(client, safety, operations);
         CanonicalToolDocument.Read(preview);
@@ -383,7 +506,10 @@ public class NetworkSubnetLifecycleFakeWorkerTests
 
         var auditFile = Assert.Single(Directory.GetFiles(audit.Path, "*.jsonl"));
         var record = JsonDocument.Parse(Assert.Single(File.ReadLines(auditFile)));
-        Assert.Equal(CanonicalJson.Serialize(root), record.RootElement.GetProperty("responseText").GetString());
+        Assert.Equal(
+            CanonicalJson.Serialize(root),
+            record.RootElement.GetProperty("responseText").GetString()
+        );
     }
 
     // --- Failure propagation ---------------------------------------------------------------------
@@ -407,8 +533,13 @@ public class NetworkSubnetLifecycleFakeWorkerTests
         Assert.Equal("failed", item.GetProperty("status").GetString());
         Assert.Equal(
             WorkerFailureCategories.PostconditionFailed,
-            item.GetProperty("failure").GetProperty("category").GetString());
-        Assert.DoesNotContain("succeeded", item.GetProperty("failure").GetProperty("message").GetString(), StringComparison.OrdinalIgnoreCase);
+            item.GetProperty("failure").GetProperty("category").GetString()
+        );
+        Assert.DoesNotContain(
+            "succeeded",
+            item.GetProperty("failure").GetProperty("message").GetString(),
+            StringComparison.OrdinalIgnoreCase
+        );
         Assert.Equal(JsonValueKind.Null, item.GetProperty("result").ValueKind);
     }
 
@@ -425,11 +556,15 @@ public class NetworkSubnetLifecycleFakeWorkerTests
         var applied = await NetworkWrite(client, safety, operations, dryRun: false);
 
         Assert.False(applied.IsError, Text(applied));
-        var item = CanonicalToolDocument.Read(applied).GetProperty("batch").GetProperty("operations")[0];
+        var item = CanonicalToolDocument
+            .Read(applied)
+            .GetProperty("batch")
+            .GetProperty("operations")[0];
         Assert.Equal("failed", item.GetProperty("status").GetString());
         Assert.Equal(
             WorkerFailureCategories.ProtocolError,
-            item.GetProperty("failure").GetProperty("category").GetString());
+            item.GetProperty("failure").GetProperty("category").GetString()
+        );
         Assert.Equal(JsonValueKind.Null, item.GetProperty("result").ValueKind);
 
         // The rejected payload — including the extra unmapped "relationship" text — is never
@@ -477,11 +612,20 @@ public class NetworkSubnetLifecycleFakeWorkerTests
 
         // Proves the earlier success was NOT rolled back: a fresh read against the same scenario
         // (same process, shared mutable state) still reports the created subnet.
-        var read = await NetworkReadTools.NetworkRead(client, executor, new[] { ReadHardware("post-read") });
-        var hardware = CanonicalToolDocument.Read(read).GetProperty("batch").GetProperty("operations")[0].GetProperty("result");
+        var read = await NetworkReadTools.NetworkRead(
+            client,
+            executor,
+            new[] { ReadHardware("post-read") }
+        );
+        var hardware = CanonicalToolDocument
+            .Read(read)
+            .GetProperty("batch")
+            .GetProperty("operations")[0]
+            .GetProperty("result");
         Assert.Contains(
             hardware.GetProperty("subnets").EnumerateArray(),
-            subnet => subnet.GetProperty("subnetId").GetString() == createdSubnetId);
+            subnet => subnet.GetProperty("subnetId").GetString() == createdSubnetId
+        );
         Assert.Equal(2, hardware.GetProperty("devices").GetArrayLength());
     }
 
@@ -499,7 +643,11 @@ public class NetworkSubnetLifecycleFakeWorkerTests
         var operations = new[]
         {
             CreateSubnetOp("create", "LifecycleSubnet", SubnetLifecycleContract.Ethernet),
-            UpdateSubnetOp("update", "subnet-pb-1", new NetworkSubnetChanges { Name = "LifecycleSubnetRenamed" }),
+            UpdateSubnetOp(
+                "update",
+                "subnet-pb-1",
+                new NetworkSubnetChanges { Name = "LifecycleSubnetRenamed" }
+            ),
             DeleteSubnetOp("delete", "subnet-eth-1"),
         };
         var applied = await NetworkWrite(client, safety, operations, dryRun: false);
@@ -515,15 +663,15 @@ public class NetworkSubnetLifecycleFakeWorkerTests
             {
                 Assert.Equal("succeeded", item.GetProperty("status").GetString());
                 AssertSubnetResult(item.GetProperty("result"));
-            });
+            }
+        );
 
         // The minimal result and item status support a count of completed lifecycle operations.
         var summary = RenderCreateUpdateDeleteSummary(items);
         Assert.Equal(
-            "Created subnets: 1.\n"
-                + "Modified subnets: 1.\n"
-                + "Deleted subnets: 1.",
-            summary);
+            "Created subnets: 1.\n" + "Modified subnets: 1.\n" + "Deleted subnets: 1.",
+            summary
+        );
     }
 
     /// <summary>
@@ -532,11 +680,16 @@ public class NetworkSubnetLifecycleFakeWorkerTests
     /// </summary>
     private static string RenderCreateUpdateDeleteSummary(JsonElement previewOperationsAndUpdate)
     {
-        int CountSucceeded(string operationName) => previewOperationsAndUpdate.EnumerateArray()
-            .Count(item => item.GetProperty("operation").GetString() == operationName
-                && item.GetProperty("status").GetString() == "succeeded");
+        int CountSucceeded(string operationName) =>
+            previewOperationsAndUpdate
+                .EnumerateArray()
+                .Count(item =>
+                    item.GetProperty("operation").GetString() == operationName
+                    && item.GetProperty("status").GetString() == "succeeded"
+                );
 
-        var succeededItems = previewOperationsAndUpdate.EnumerateArray()
+        var succeededItems = previewOperationsAndUpdate
+            .EnumerateArray()
             .Where(item => item.GetProperty("status").GetString() == "succeeded")
             .ToArray();
         Assert.NotEmpty(succeededItems);

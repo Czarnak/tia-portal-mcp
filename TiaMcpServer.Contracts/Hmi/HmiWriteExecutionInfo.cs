@@ -9,6 +9,7 @@ public sealed class HmiWriteExecutionInfo
     public const string Possible = "possible";
 
     public string MutationState { get; set; } = None;
+
     [JsonIgnore(Condition = JsonIgnoreCondition.Never)]
     public HmiWriteExecutionTargetInfo? Target { get; set; }
     public List<string> AffectedTagNames { get; set; } = new();
@@ -23,12 +24,16 @@ public sealed class HmiWriteExecutionTargetInfo
     public string DeviceName { get; set; } = string.Empty;
     public string SoftwareName { get; set; } = string.Empty;
     public string Kind { get; set; } = string.Empty;
+
     [JsonIgnore(Condition = JsonIgnoreCondition.Never)]
     public string? AlarmKind { get; set; }
+
     [JsonIgnore(Condition = JsonIgnoreCondition.Never)]
     public string? OriginalName { get; set; }
+
     [JsonIgnore(Condition = JsonIgnoreCondition.Never)]
     public string? AttemptedName { get; set; }
+
     [JsonIgnore(Condition = JsonIgnoreCondition.Never)]
     public string? ResultingName { get; set; }
 }

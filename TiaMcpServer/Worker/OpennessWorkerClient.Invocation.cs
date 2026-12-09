@@ -1,13 +1,13 @@
 using System.ComponentModel;
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
-using TiaMcpServer.Diagnostics;
 using TiaMcpServer.Contracts.Hmi;
 using TiaMcpServer.Contracts.Network;
 using TiaMcpServer.Contracts.Plc;
 using TiaMcpServer.Contracts.Project;
 using TiaMcpServer.Contracts.Safety;
 using TiaMcpServer.Contracts.Worker;
+using TiaMcpServer.Diagnostics;
 
 namespace TiaMcpServer.Worker;
 
@@ -35,17 +35,20 @@ internal static class WorkerTransportFailureGuidance
             return false;
         }
 
-        return OperationPolicyCatalog.GetCapability(method) is
-            OperationCapability.Observe or
-            OperationCapability.TemporaryExport;
+        return OperationPolicyCatalog.GetCapability(method)
+            is OperationCapability.Observe
+                or OperationCapability.TemporaryExport;
     }
 
-    internal static string TimeoutGuidance(string? method)
-        => OperationPolicyCatalog.GetCapability(method ?? string.Empty) == OperationCapability.SessionSelection
-            ? SessionSelectionTimeout : IsSafeRead(method) ? SafeReadTimeout : StateAffectingTimeout;
+    internal static string TimeoutGuidance(string? method) =>
+        OperationPolicyCatalog.GetCapability(method ?? string.Empty)
+        == OperationCapability.SessionSelection
+            ? SessionSelectionTimeout
+        : IsSafeRead(method) ? SafeReadTimeout
+        : StateAffectingTimeout;
 
-    internal static string CrashGuidance(string? method)
-        => IsSafeRead(method) ? SafeReadCrash : StateAffectingCrash;
+    internal static string CrashGuidance(string? method) =>
+        IsSafeRead(method) ? SafeReadCrash : StateAffectingCrash;
 }
 
 public partial class OpennessWorkerClient
@@ -56,10 +59,18 @@ public partial class OpennessWorkerClient
     internal long PreviewRuntimeEpoch => Volatile.Read(ref _transport)?.PreviewRuntimeEpoch ?? 0;
 
     internal async Task<T> RunWithPreviewDispatchCheckAsync<T>(
-        Func<bool> canSend, Action mutationSendStarted, CancellationToken cancellationToken, Func<Task<T>> run)
+        Func<bool> canSend,
+        Action mutationSendStarted,
+        CancellationToken cancellationToken,
+        Func<Task<T>> run
+    )
     {
         var previous = _previewDispatch.Value;
-        _previewDispatch.Value = new PreviewMutationDispatch(canSend, mutationSendStarted, cancellationToken);
+        _previewDispatch.Value = new PreviewMutationDispatch(
+            canSend,
+            mutationSendStarted,
+            cancellationToken
+        );
         try
         {
             return await run().ConfigureAwait(false);
@@ -75,37 +86,47 @@ public partial class OpennessWorkerClient
         string? projectPath,
         Action<WorkerRequest> configure,
         string emptyPayload,
-        BindingTransition transition = BindingTransition.None)
-        => await ExecuteSerializedBindingOperationAsync(
-            () => SendBoundProjectRequestCoreAsync(
-                method,
-                projectPath,
-                configure,
-                emptyPayload,
-                transition)).ConfigureAwait(false);
+        BindingTransition transition = BindingTransition.None
+    ) =>
+        await ExecuteSerializedBindingOperationAsync(() =>
+                SendBoundProjectRequestCoreAsync(
+                    method,
+                    projectPath,
+                    configure,
+                    emptyPayload,
+                    transition
+                )
+            )
+            .ConfigureAwait(false);
 
     private async Task<WorkerCallResult> SendBoundProjectRequestCoreAsync(
         string method,
         string? projectPath,
         Action<WorkerRequest> configure,
         string emptyPayload,
-        BindingTransition transition)
+        BindingTransition transition
+    )
     {
         var denial = _accessPolicy.Authorize(method);
-        if (denial is not null) return denial with { DispatchState = WorkerDispatchState.NotSent };
+        if (denial is not null)
+            return denial with { DispatchState = WorkerDispatchState.NotSent };
 
         var pinnedBinding = _bindingOperationContext.Value?.PinnedBinding;
 
         // A configured --project is an assertion until the worker proves the live PID/path/session.
         // Ground it with the one method that is allowed to start without ExpectedSessionIdentity
         // before any ordinary read or write is dispatched in read-write mode.
-        if (pinnedBinding is null &&
-            !string.Equals(method, "get_project_status", StringComparison.Ordinal) &&
-            await GroundConfiguredProjectAsync().ConfigureAwait(false) is { } verification)
+        if (
+            pinnedBinding is null
+            && !string.Equals(method, "get_project_status", StringComparison.Ordinal)
+            && await GroundConfiguredProjectAsync().ConfigureAwait(false) is { } verification
+        )
         {
             // The status read was dispatched. Direct write provenance needs to record that its
             // own call never went out.
-            return PlcWriteExecutionMethods.Contains(method) || NetworkWriteExecutionMethods.Contains(method)
+            return
+                PlcWriteExecutionMethods.Contains(method)
+                || NetworkWriteExecutionMethods.Contains(method)
                 || HmiWriteMethods.All.Contains(method, StringComparer.Ordinal)
                 ? verification with
                 {
@@ -115,25 +136,28 @@ public partial class OpennessWorkerClient
                 : verification;
         }
 
-        if (!_projectSessionBinding.TryResolveWithSnapshot(
+        if (
+            !_projectSessionBinding.TryResolveWithSnapshot(
                 projectPath,
                 out var currentBinding,
                 out var effectiveProjectPath,
-                out var bindingError))
+                out var bindingError
+            )
+        )
         {
-            return WorkerCallResult.Fail(WorkerFailureCategories.BindingConflict, bindingError!) with
+            return WorkerCallResult.Fail(
+                WorkerFailureCategories.BindingConflict,
+                bindingError!
+            ) with
             {
-                DispatchState = WorkerDispatchState.NotSent
+                DispatchState = WorkerDispatchState.NotSent,
             };
         }
 
         var bindingBeforeCall = pinnedBinding ?? currentBinding;
         if (CheckPinnedBinding(pinnedBinding, currentBinding) is { } failure)
         {
-            return failure with
-            {
-                DispatchState = WorkerDispatchState.NotSent
-            };
+            return failure with { DispatchState = WorkerDispatchState.NotSent };
         }
 
         // Evaluated after configured-project grounding, so a startup --project that just verified
@@ -142,9 +166,10 @@ public partial class OpennessWorkerClient
         {
             return WorkerCallResult.Fail(
                 WorkerFailureCategories.BindingConflict,
-                ProjectSessionBinding.BindFirstMessage) with
+                ProjectSessionBinding.BindFirstMessage
+            ) with
             {
-                DispatchState = WorkerDispatchState.NotSent
+                DispatchState = WorkerDispatchState.NotSent,
             };
         }
 
@@ -152,7 +177,7 @@ public partial class OpennessWorkerClient
         {
             Method = method,
             ProjectPath = effectiveProjectPath,
-            ExpectedSessionIdentity = bindingBeforeCall.ToWorkerIdentity()
+            ExpectedSessionIdentity = bindingBeforeCall.ToWorkerIdentity(),
         };
         configure(request);
 
@@ -166,15 +191,22 @@ public partial class OpennessWorkerClient
                 result,
                 bindingBeforeCall,
                 request,
-                bindForceRebind: true);
+                bindForceRebind: true
+            );
         }
 
         return result.Success && string.IsNullOrEmpty(result.Payload)
-            ? result with { Payload = emptyPayload }
+            ? result with
+            {
+                Payload = emptyPayload,
+            }
             : result;
     }
 
-    private static IReadOnlyList<string> AppendWarning(IReadOnlyList<string> warnings, string warning)
+    private static IReadOnlyList<string> AppendWarning(
+        IReadOnlyList<string> warnings,
+        string warning
+    )
     {
         // Route the appended line back through CapWarnings: the incoming warnings may already sit
         // at the 20-line cap (a degraded read), so a bare append would push the surfaced list past
@@ -198,19 +230,31 @@ public partial class OpennessWorkerClient
 
         var capabilityOperation = ProjectCapabilityCatalog.OperationFor(request.Method);
         var verified = BindingSnapshot;
-        if (capabilityOperation is not null && verified.IsVerified && verified.Context is { } projectContext
-            && !ProjectCapabilityCatalog.Supports(projectContext.ContainerKind, capabilityOperation))
-            return WorkerCallResult.Fail(WorkerFailureCategories.UnsupportedCapability,
-                $"{capabilityOperation} is unavailable for this project container.")
-                with { DispatchState = WorkerDispatchState.NotSent };
+        if (
+            capabilityOperation is not null
+            && verified.IsVerified
+            && verified.Context is { } projectContext
+            && !ProjectCapabilityCatalog.Supports(projectContext.ContainerKind, capabilityOperation)
+        )
+            return WorkerCallResult.Fail(
+                WorkerFailureCategories.UnsupportedCapability,
+                $"{capabilityOperation} is unavailable for this project container."
+            ) with
+            {
+                DispatchState = WorkerDispatchState.NotSent,
+            };
 
         try
         {
             // Exactly one transport request per call: SendAsync neither loops nor retries: on any
             // failure below the transport already killed/will-recreate its process on the NEXT
             // call, and this method never re-invokes SendAsync for the request that just failed.
-            var previewDispatch = PreviewMutationDispatch.IsMutationRequest(request.Method) ? _previewDispatch.Value : null;
-            var response = await GetOrCreateTransport().SendAsync(request, previewDispatch).ConfigureAwait(false);
+            var previewDispatch = PreviewMutationDispatch.IsMutationRequest(request.Method)
+                ? _previewDispatch.Value
+                : null;
+            var response = await GetOrCreateTransport()
+                .SendAsync(request, previewDispatch)
+                .ConfigureAwait(false);
             var warnings = CapWarnings(response.Warnings);
             foreach (var warning in warnings)
             {
@@ -232,7 +276,7 @@ public partial class OpennessWorkerClient
                     LibraryWriteOutcome = response.LibraryWriteOutcome,
                     BlockImportOutcome = response.BlockImportOutcome,
                     PlcWriteExecution = response.PlcWriteExecution,
-                    DispatchState = WorkerDispatchState.Sent
+                    DispatchState = WorkerDispatchState.Sent,
                 };
             }
 
@@ -242,7 +286,8 @@ public partial class OpennessWorkerClient
             var failure = WorkerCallResult.Fail(
                 failureCategory,
                 response.Error ?? "The TIA Openness worker failed without an error message.",
-                warnings) with
+                warnings
+            ) with
             {
                 ResolvedProjectPath = response.ResolvedProjectPath,
                 SessionIdentity = response.SessionIdentity,
@@ -256,22 +301,31 @@ public partial class OpennessWorkerClient
                 LibraryWriteOutcome = response.LibraryWriteOutcome,
                 BlockImportOutcome = response.BlockImportOutcome,
                 PlcWriteExecution = response.PlcWriteExecution,
-                DispatchState = WorkerDispatchState.Sent
+                DispatchState = WorkerDispatchState.Sent,
             };
-            if ((failureCategory is WorkerFailureCategories.BindingConflict or WorkerFailureCategories.PortalLost)
-                && _projectSessionBinding.IsVerified)
+            if (
+                (
+                    failureCategory
+                    is WorkerFailureCategories.BindingConflict
+                        or WorkerFailureCategories.PortalLost
+                ) && _projectSessionBinding.IsVerified
+            )
             {
-                _projectSessionBinding.Invalidate(failure.Error ?? "worker rejected the expected session identity");
+                _projectSessionBinding.Invalidate(
+                    failure.Error ?? "worker rejected the expected session identity"
+                );
             }
 
             return failure;
         }
         catch (PreviewDispatchRefusedException)
         {
-            return WorkerCallResult.Fail(WorkerFailureCategories.BindingConflict,
-                "The preview reference expired or its execution context changed before dispatch. Request a fresh preview.") with
+            return WorkerCallResult.Fail(
+                WorkerFailureCategories.BindingConflict,
+                "The preview reference expired or its execution context changed before dispatch. Request a fresh preview."
+            ) with
             {
-                DispatchState = WorkerDispatchState.NotSent
+                DispatchState = WorkerDispatchState.NotSent,
             };
         }
         catch (Win32Exception ex)
@@ -279,34 +333,40 @@ public partial class OpennessWorkerClient
             // The worker process never started (e.g. missing/invalid executable): a distinct,
             // more actionable failure than a mid-request crash, so it keeps its own message and
             // the generic worker-operation-failed category rather than worker_crashed.
-            InvalidateVerifiedBinding("the Openness worker could not be started, so its prior session no longer exists");
+            InvalidateVerifiedBinding(
+                "the Openness worker could not be started, so its prior session no longer exists"
+            );
             return WorkerCallResult.Fail(
                 WorkerFailureCategories.WorkerOperationFailed,
                 $"Failed to launch the TIA Openness worker process ({ex.Message}). "
-                + "Verify that .NET Framework 4.8 is installed and that the 'openness-worker' folder "
-                + "beside the MCP server executable is complete; rebuild or reinstall if files are missing.") with
+                    + "Verify that .NET Framework 4.8 is installed and that the 'openness-worker' folder "
+                    + "beside the MCP server executable is complete; rebuild or reinstall if files are missing."
+            ) with
             {
-                DispatchState = WorkerDispatchState.NotSent
+                DispatchState = WorkerDispatchState.NotSent,
             };
         }
         catch (TimeoutException)
         {
-            InvalidateVerifiedBinding("the Openness worker timed out and its session outcome is unknown");
+            InvalidateVerifiedBinding(
+                "the Openness worker timed out and its session outcome is unknown"
+            );
             return WorkerCallResult.Fail(
                 WorkerFailureCategories.WorkerTimeout,
-                WorkerTransportFailureGuidance.TimeoutGuidance(request.Method)) with
+                WorkerTransportFailureGuidance.TimeoutGuidance(request.Method)
+            ) with
             {
-                DispatchState = WorkerDispatchState.Unknown
+                DispatchState = WorkerDispatchState.Unknown,
             };
         }
         catch (PersistentWorkerTransport.WorkerProtocolMismatchException ex)
         {
-            InvalidateVerifiedBinding("the Openness worker protocol is incompatible with this host");
-            return WorkerCallResult.Fail(
-                WorkerFailureCategories.ProtocolError,
-                ex.Message) with
+            InvalidateVerifiedBinding(
+                "the Openness worker protocol is incompatible with this host"
+            );
+            return WorkerCallResult.Fail(WorkerFailureCategories.ProtocolError, ex.Message) with
             {
-                DispatchState = WorkerDispatchState.NotSent
+                DispatchState = WorkerDispatchState.NotSent,
             };
         }
         catch (PersistentWorkerTransport.WorkerTransportDisposedException)
@@ -314,9 +374,10 @@ public partial class OpennessWorkerClient
             // Shutdown rejected the request before it was written: the session is untouched.
             return WorkerCallResult.Fail(
                 WorkerFailureCategories.WorkerOperationFailed,
-                "The MCP server is shutting down; the request was not sent to the TIA Openness worker.") with
+                "The MCP server is shutting down; the request was not sent to the TIA Openness worker."
+            ) with
             {
-                DispatchState = WorkerDispatchState.NotSent
+                DispatchState = WorkerDispatchState.NotSent,
             };
         }
         catch (Exception ex) when (ex is IOException or InvalidOperationException or JsonException)
@@ -324,12 +385,15 @@ public partial class OpennessWorkerClient
             // Broken pipe (IOException), a crashed/null response or a failed process launch
             // (InvalidOperationException), or malformed/protocol-desynced JSON (JsonException) —
             // all mean the worker cannot be trusted to have completed the request as sent.
-            InvalidateVerifiedBinding("the Openness worker crashed or its protocol stream was lost");
+            InvalidateVerifiedBinding(
+                "the Openness worker crashed or its protocol stream was lost"
+            );
             return WorkerCallResult.Fail(
                 WorkerFailureCategories.WorkerCrashed,
-                WorkerTransportFailureGuidance.CrashGuidance(request.Method)) with
+                WorkerTransportFailureGuidance.CrashGuidance(request.Method)
+            ) with
             {
-                DispatchState = WorkerDispatchState.Unknown
+                DispatchState = WorkerDispatchState.Unknown,
             };
         }
     }
@@ -348,7 +412,8 @@ public partial class OpennessWorkerClient
                 _workerExecutablePathOverride ?? LocateWorkerExecutable(),
                 _requestTimeout,
                 _logger,
-                workerArgs);
+                workerArgs
+            );
             return _transport;
         }
     }
@@ -402,6 +467,6 @@ public partial class OpennessWorkerClient
             + WarningTruncationTrailer;
     }
 
-    private static string LocateWorkerExecutable()
-        => OpennessWorkerLocator.LocateOrThrow(AppContext.BaseDirectory, FileSystemService.Instance);
+    private static string LocateWorkerExecutable() =>
+        OpennessWorkerLocator.LocateOrThrow(AppContext.BaseDirectory, FileSystemService.Instance);
 }

@@ -1,9 +1,9 @@
 using Siemens.Engineering;
-using TiaMcpServer.OpennessWorker.Openness.Infrastructure;
 using Siemens.Engineering.HmiUnified;
 using Siemens.Engineering.HW;
 using Siemens.Engineering.HW.Features;
 using TiaMcpServer.Contracts.Worker;
+using TiaMcpServer.OpennessWorker.Openness.Infrastructure;
 using TiaMcpServer.OpennessWorker.Openness.Project;
 using TiaMcpServer.OpennessWorker.Worker;
 
@@ -26,7 +26,13 @@ public sealed class DiscoveredHmiSoftware
 
 public sealed class DiscoveredHmiEntry
 {
-    public DiscoveredHmiEntry(string deviceName, string softwareName, string kind, string? typeIdentifier, HmiSoftware? unified)
+    public DiscoveredHmiEntry(
+        string deviceName,
+        string softwareName,
+        string kind,
+        string? typeIdentifier,
+        HmiSoftware? unified
+    )
     {
         DeviceName = deviceName;
         SoftwareName = softwareName;
@@ -75,10 +81,14 @@ public static class HmiSoftwareLocator
     /// <c>target_not_found</c>, several <c>target_ambiguous</c>, a Classic match <c>target_kind_unsupported</c>.
     /// Unreadable device items fail the call; original Openness exceptions reach the worker boundary for Portal-loss classification.
     /// </summary>
-    public static DiscoveredHmiSoftware FindUnique(ProjectBase project, string? hmiName)
-        => FindUnique(project, hmiName, describeClassicDefault: true);
+    public static DiscoveredHmiSoftware FindUnique(ProjectBase project, string? hmiName) =>
+        FindUnique(project, hmiName, describeClassicDefault: true);
 
-    internal static DiscoveredHmiSoftware FindUnique(ProjectBase project, string? hmiName, bool describeClassicDefault)
+    internal static DiscoveredHmiSoftware FindUnique(
+        ProjectBase project,
+        string? hmiName,
+        bool describeClassicDefault
+    )
     {
         lock (CacheGate)
         {
@@ -96,7 +106,8 @@ public static class HmiSoftwareLocator
                 {
                     var softwareName = ((HmiSoftware)cached.Software).Name;
                     var deviceName = cached.Device.Name;
-                    live = string.Equals(softwareName, hmiName, StringComparison.OrdinalIgnoreCase)
+                    live =
+                        string.Equals(softwareName, hmiName, StringComparison.OrdinalIgnoreCase)
                         || string.Equals(deviceName, hmiName, StringComparison.OrdinalIgnoreCase);
                 }
                 catch (Exception exception) when (OpennessExceptions.IsRecoverable(exception))
@@ -105,7 +116,8 @@ public static class HmiSoftwareLocator
                 }
 
                 // Liveness cannot prove uniqueness after another device or software is added or renamed.
-                if (live) return Locate(project, hmiName, describeClassicDefault);
+                if (live)
+                    return Locate(project, hmiName, describeClassicDefault);
                 Cache.Remove(hmiName);
             }
 
@@ -113,16 +125,30 @@ public static class HmiSoftwareLocator
         }
     }
 
-    private static DiscoveredHmiSoftware Locate(ProjectBase project, string? hmiName, bool describeClassicDefault)
+    private static DiscoveredHmiSoftware Locate(
+        ProjectBase project,
+        string? hmiName,
+        bool describeClassicDefault
+    )
     {
         Found? match = null;
         Found? classicSeen = null;
         foreach (var found in Walk(project, messages: null))
         {
-            if (hmiName is null
-                ? found.Kind != KindUnified
-                : !string.Equals(found.SoftwareName, hmiName, StringComparison.OrdinalIgnoreCase)
-                    && !string.Equals(found.DeviceName, hmiName, StringComparison.OrdinalIgnoreCase))
+            if (
+                hmiName is null
+                    ? found.Kind != KindUnified
+                    : !string.Equals(
+                        found.SoftwareName,
+                        hmiName,
+                        StringComparison.OrdinalIgnoreCase
+                    )
+                        && !string.Equals(
+                            found.DeviceName,
+                            hmiName,
+                            StringComparison.OrdinalIgnoreCase
+                        )
+            )
             {
                 classicSeen ??= found.Kind == KindClassic ? found : null;
                 continue;
@@ -132,7 +158,8 @@ public static class HmiSoftwareLocator
             {
                 throw new WorkerOperationException(
                     WorkerFailureCategories.TargetAmbiguous,
-                    $"Several HMI software instances match{Describe(hmiName)}. Specify an unambiguous hmiName (see list_hmi_devices).");
+                    $"Several HMI software instances match{Describe(hmiName)}. Specify an unambiguous hmiName (see list_hmi_devices)."
+                );
             }
 
             match = found;
@@ -142,21 +169,24 @@ public static class HmiSoftwareLocator
         {
             throw new WorkerOperationException(
                 WorkerFailureCategories.TargetKindUnsupported,
-                $"The project's HMI '{classicSeen.SoftwareName}' on device '{classicSeen.DeviceName}' is a Classic (WinCC) HMI; only WinCC Unified HMIs are supported.");
+                $"The project's HMI '{classicSeen.SoftwareName}' on device '{classicSeen.DeviceName}' is a Classic (WinCC) HMI; only WinCC Unified HMIs are supported."
+            );
         }
 
         if (match is null)
         {
             throw new WorkerOperationException(
                 WorkerFailureCategories.TargetNotFound,
-                $"No Unified HMI software{Describe(hmiName)} was found in the project. Use list_hmi_devices to see the HMI devices.");
+                $"No Unified HMI software{Describe(hmiName)} was found in the project. Use list_hmi_devices to see the HMI devices."
+            );
         }
 
         if (match.Software is not HmiSoftware unified)
         {
             throw new WorkerOperationException(
                 WorkerFailureCategories.TargetKindUnsupported,
-                $"HMI '{match.SoftwareName}' on device '{match.DeviceName}' is a Classic (WinCC) HMI; only WinCC Unified HMIs are supported.");
+                $"HMI '{match.SoftwareName}' on device '{match.DeviceName}' is a Classic (WinCC) HMI; only WinCC Unified HMIs are supported."
+            );
         }
 
         if (hmiName is not null)
@@ -171,7 +201,10 @@ public static class HmiSoftwareLocator
     /// Every Unified and Classic HMI in the project (root, grouped and ungrouped devices). With
     /// <paramref name="messages"/> an unreadable device item is reported there and skipped; without it the call fails.
     /// </summary>
-    public static IEnumerable<DiscoveredHmiEntry> EnumerateAll(ProjectBase project, ICollection<string>? messages = null)
+    public static IEnumerable<DiscoveredHmiEntry> EnumerateAll(
+        ProjectBase project,
+        ICollection<string>? messages = null
+    )
     {
         foreach (var found in Walk(project, messages))
         {
@@ -180,15 +213,24 @@ public static class HmiSoftwareLocator
                 found.SoftwareName,
                 found.Kind,
                 ReadTypeIdentifier(found, messages),
-                found.Software as HmiSoftware);
+                found.Software as HmiSoftware
+            );
         }
     }
 
-    private static string Describe(string? hmiName) => hmiName is null ? string.Empty : $" named '{hmiName}'";
+    private static string Describe(string? hmiName) =>
+        hmiName is null ? string.Empty : $" named '{hmiName}'";
 
     private sealed class Found
     {
-        public Found(Device device, string deviceName, DeviceItem host, object software, string softwareName, string kind)
+        public Found(
+            Device device,
+            string deviceName,
+            DeviceItem host,
+            object software,
+            string softwareName,
+            string kind
+        )
         {
             Device = device;
             DeviceName = deviceName;
@@ -222,7 +264,9 @@ public static class HmiSoftwareLocator
             }
             catch (EngineeringException ex) when (messages is not null)
             {
-                messages.Add($"A device name could not be read while locating HMI software: {ex.Message}");
+                messages.Add(
+                    $"A device name could not be read while locating HMI software: {ex.Message}"
+                );
                 continue;
             }
 
@@ -234,7 +278,11 @@ public static class HmiSoftwareLocator
     }
 
     private static IEnumerable<Found> WalkItems(
-        Device device, string deviceName, DeviceItemComposition items, ICollection<string>? messages)
+        Device device,
+        string deviceName,
+        DeviceItemComposition items,
+        ICollection<string>? messages
+    )
     {
         using var enumerator = items.GetEnumerator();
         while (true)
@@ -249,7 +297,9 @@ public static class HmiSoftwareLocator
             }
             catch (EngineeringException ex) when (messages is not null)
             {
-                messages.Add($"A device item could not be read while locating HMI software: {ex.Message}");
+                messages.Add(
+                    $"A device item could not be read while locating HMI software: {ex.Message}"
+                );
             }
 
             if (item is null)
@@ -264,12 +314,21 @@ public static class HmiSoftwareLocator
                 var kind = KindOf(software);
                 if (kind is not null)
                 {
-                    found = new Found(device, deviceName, item, software!, ((Software)software!).Name, kind);
+                    found = new Found(
+                        device,
+                        deviceName,
+                        item,
+                        software!,
+                        ((Software)software!).Name,
+                        kind
+                    );
                 }
             }
             catch (EngineeringException ex) when (messages is not null)
             {
-                messages.Add($"A device item could not be read while locating HMI software: {ex.Message}");
+                messages.Add(
+                    $"A device item could not be read while locating HMI software: {ex.Message}"
+                );
             }
 
             if (found is not null)
@@ -291,7 +350,9 @@ public static class HmiSoftwareLocator
             return KindUnified;
         }
 
-        return software is not null && software.GetType().FullName == ClassicSoftwareTypeName ? KindClassic : null;
+        return software is not null && software.GetType().FullName == ClassicSoftwareTypeName
+            ? KindClassic
+            : null;
     }
 
     /// <summary>
@@ -314,7 +375,10 @@ public static class HmiSoftwareLocator
             }
         }
 
-        var id = Read(() => found.Host.TypeIdentifier, $"the software item of '{found.SoftwareName}'");
+        var id = Read(
+            () => found.Host.TypeIdentifier,
+            $"the software item of '{found.SoftwareName}'"
+        );
         if (id is not null)
         {
             return id;

@@ -11,15 +11,18 @@ namespace TiaMcpServer.Tests.Worker;
 /// </summary>
 public sealed class LifecycleSecondIdentityValidationContractTests
 {
-    private static string ProgramSource => File.ReadAllText(
-        RepositoryFiles.Path("TiaMcpServer.OpennessWorker", "Program.cs"));
+    private static string ProgramSource =>
+        File.ReadAllText(RepositoryFiles.Path("TiaMcpServer.OpennessWorker", "Program.cs"));
 
-    private static string LifecycleServiceSource => File.ReadAllText(
-        RepositoryFiles.Path(
-            "TiaMcpServer.OpennessWorker",
-            "Openness",
-            "Project",
-            "ProjectLifecycleService.cs"));
+    private static string LifecycleServiceSource =>
+        File.ReadAllText(
+            RepositoryFiles.Path(
+                "TiaMcpServer.OpennessWorker",
+                "Openness",
+                "Project",
+                "ProjectLifecycleService.cs"
+            )
+        );
 
     [Theory]
     [InlineData("SaveProject", "SaveProject")]
@@ -28,18 +31,25 @@ public sealed class LifecycleSecondIdentityValidationContractTests
     [InlineData("CloseProject", "CloseProject")]
     public void Program_ForwardsExpectedIdentityIntoLifecycleMutation(
         string programMethod,
-        string serviceMethod)
+        string serviceMethod
+    )
     {
         var body = ExtractMethod(
             ProgramSource,
-            $"private static WorkerResponse {programMethod}(WorkerRequest request)");
+            $"private static WorkerResponse {programMethod}(WorkerRequest request)"
+        );
 
-        Assert.Contains($"ProjectLifecycleService.{serviceMethod}(", body, StringComparison.Ordinal);
+        Assert.Contains(
+            $"ProjectLifecycleService.{serviceMethod}(",
+            body,
+            StringComparison.Ordinal
+        );
         Assert.Contains("request.ExpectedSessionIdentity", body, StringComparison.Ordinal);
         AssertOrdered(
             body,
             $"ProjectLifecycleService.{serviceMethod}(",
-            "request.ExpectedSessionIdentity");
+            "request.ExpectedSessionIdentity"
+        );
     }
 
     [Fact]
@@ -53,15 +63,18 @@ public sealed class LifecycleSecondIdentityValidationContractTests
             "ValidateExpectedImmediatelyBeforeMutation(session, expectedSessionIdentity)",
             "local.LocalSession.Save();",
             "ValidateExpectedImmediatelyBeforeMutation(session, expectedSessionIdentity)",
-            "project.Save();");
+            "project.Save();"
+        );
         AssertAdjacent(
             body,
             "ValidateExpectedImmediatelyBeforeMutation(session, expectedSessionIdentity);",
-            "local.LocalSession.Save();");
+            "local.LocalSession.Save();"
+        );
         AssertAdjacent(
             body[body.IndexOf("RequireStandaloneOwner", StringComparison.Ordinal)..],
             "ValidateExpectedImmediatelyBeforeMutation(session, expectedSessionIdentity);",
-            "project.Save();");
+            "project.Save();"
+        );
     }
 
     [Fact]
@@ -75,11 +88,13 @@ public sealed class LifecycleSecondIdentityValidationContractTests
             "RequireAbsoluteDirectory(targetDirectory, \"TargetDirectory\", mustExist: true)",
             "RequireName(targetName, \"TargetName\")",
             "ValidateExpectedImmediatelyBeforeMutation(session, expectedSessionIdentity)",
-            "project.SaveAs(");
+            "project.SaveAs("
+        );
         AssertAdjacent(
             body,
             "ValidateExpectedImmediatelyBeforeMutation(session, expectedSessionIdentity);",
-            "project.SaveAs(");
+            "project.SaveAs("
+        );
     }
 
     [Fact]
@@ -93,15 +108,18 @@ public sealed class LifecycleSecondIdentityValidationContractTests
             "ValidateExpectedImmediatelyBeforeMutation(session, expectedSessionIdentity)",
             "project.Save();",
             "ValidateExpectedImmediatelyBeforeMutation(session, expectedSessionIdentity)",
-            "project.Archive(");
+            "project.Archive("
+        );
         AssertAdjacent(
             body,
             "ValidateExpectedImmediatelyBeforeMutation(session, expectedSessionIdentity);",
-            "project.Save();");
+            "project.Save();"
+        );
         AssertAdjacent(
             body,
             "ValidateExpectedImmediatelyBeforeMutation(session, expectedSessionIdentity);",
-            "project.Archive(");
+            "project.Archive("
+        );
     }
 
     [Fact]
@@ -116,15 +134,18 @@ public sealed class LifecycleSecondIdentityValidationContractTests
             "ValidateExpectedImmediatelyBeforeMutation(session, expectedSessionIdentity)",
             "project.Save();",
             "ValidateExpectedImmediatelyBeforeMutation(session, expectedSessionIdentity)",
-            "project.Close();");
+            "project.Close();"
+        );
         AssertAdjacent(
             body,
             "ValidateExpectedImmediatelyBeforeMutation(session, expectedSessionIdentity);",
-            "project.Save();");
+            "project.Save();"
+        );
         AssertAdjacent(
             body,
             "ValidateExpectedImmediatelyBeforeMutation(session, expectedSessionIdentity);",
-            "project.Close();");
+            "project.Close();"
+        );
     }
 
     [Fact]
@@ -132,17 +153,19 @@ public sealed class LifecycleSecondIdentityValidationContractTests
     {
         var body = ExtractMethod(
             LifecycleServiceSource,
-            "private static void ValidateExpectedImmediatelyBeforeMutation(");
+            "private static void ValidateExpectedImmediatelyBeforeMutation("
+        );
 
         Assert.Contains("session.ValidateExpectedSessionIdentity(", body, StringComparison.Ordinal);
         Assert.Contains("expectedSessionIdentity", body, StringComparison.Ordinal);
         Assert.Contains("allowMissingExpectedIdentity: false", body, StringComparison.Ordinal);
     }
 
-    private static string ServiceMethod(string methodName)
-        => ExtractMethod(
+    private static string ServiceMethod(string methodName) =>
+        ExtractMethod(
             LifecycleServiceSource,
-            $"public static ProjectLifecycleResultInfo {methodName}(");
+            $"public static ProjectLifecycleResultInfo {methodName}("
+        );
 
     private static void AssertOrdered(string source, params string[] fragments)
     {
@@ -152,7 +175,8 @@ public sealed class LifecycleSecondIdentityValidationContractTests
             var index = source.IndexOf(fragment, previous + 1, StringComparison.Ordinal);
             Assert.True(
                 index >= 0,
-                $"Expected '{fragment}' after source offset {previous}, but it was absent or out of order.\n{source}");
+                $"Expected '{fragment}' after source offset {previous}, but it was absent or out of order.\n{source}"
+            );
             previous = index;
         }
     }
@@ -162,8 +186,10 @@ public sealed class LifecycleSecondIdentityValidationContractTests
         Assert.Matches(
             new Regex(
                 Regex.Escape(first) + @"\s*" + Regex.Escape(second),
-                RegexOptions.CultureInvariant),
-            source);
+                RegexOptions.CultureInvariant
+            ),
+            source
+        );
     }
 
     private static string ExtractMethod(string source, string declaration)

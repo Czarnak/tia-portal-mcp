@@ -16,15 +16,29 @@ public sealed class ModeDerivedConfirmationTests
         var domain = new FakeWriteDomain(gate);
         var audit = new RecordingAuditSink(gate);
         var prompts = 0;
-        var confirmation = new UserConfirmation(true, (_, _) =>
-        {
-            prompts++;
-            return ValueTask.FromResult(new ElicitResult { Action = "decline" });
-        }, TimeSpan.FromSeconds(1));
-        var execution = new WriteExecution(gate, audit, FakeWriteDomain.Catalog, TimeProvider.System);
-        var result = await execution.RunAsync(domain,
-            new WriteCall<FakeWriteItem>([new("a", Guards: [FakeWriteDomain.AcknowledgeGuard])], false),
-            new WriteConfirmationContext(confirmation));
+        var confirmation = new UserConfirmation(
+            true,
+            (_, _) =>
+            {
+                prompts++;
+                return ValueTask.FromResult(new ElicitResult { Action = "decline" });
+            },
+            TimeSpan.FromSeconds(1)
+        );
+        var execution = new WriteExecution(
+            gate,
+            audit,
+            FakeWriteDomain.Catalog,
+            TimeProvider.System
+        );
+        var result = await execution.RunAsync(
+            domain,
+            new WriteCall<FakeWriteItem>(
+                [new("a", Guards: [FakeWriteDomain.AcknowledgeGuard])],
+                false
+            ),
+            new WriteConfirmationContext(confirmation)
+        );
 
         Assert.Equal(0, prompts);
         Assert.False(result.IsError == true);
@@ -36,29 +50,48 @@ public sealed class ModeDerivedConfirmationTests
     public void Policy_FullIsPolicy_EveryOtherValueAsksUser()
     {
         Assert.Equal(ConfirmationMode.Policy, WriteConfirmationPolicy.For(McpAccessMode.Full));
-        foreach (var mode in new[] { McpAccessMode.ReadOnly, McpAccessMode.ReadWrite, (McpAccessMode)(-1), (McpAccessMode)99 })
+        foreach (
+            var mode in new[]
+            {
+                McpAccessMode.ReadOnly,
+                McpAccessMode.ReadWrite,
+                (McpAccessMode)(-1),
+                (McpAccessMode)99,
+            }
+        )
             Assert.Equal(ConfirmationMode.AskUser, WriteConfirmationPolicy.For(mode));
     }
 
     [Theory]
     [InlineData(true, 1)]
     [InlineData(false, 0)]
-    public async Task ReadWrite_EveryCallDomain_PromptsOnceBeforeMutation(bool everyCall, int expectedPrompts)
+    public async Task ReadWrite_EveryCallDomain_PromptsOnceBeforeMutation(
+        bool everyCall,
+        int expectedPrompts
+    )
     {
         var gate = new FakeWriteBindingGate { AccessMode = McpAccessMode.ReadWrite };
         var domain = new FakeWriteDomain(gate) { ConfirmsEveryCall = everyCall };
         var audit = new RecordingAuditSink(gate);
         var prompts = 0;
-        var confirmation = new UserConfirmation(true, (request, _) =>
-        {
-            Assert.Equal(0, domain.MutationCount);
-            Assert.True(gate.LeaseActive);
-            Assert.Contains("delete target-a", request.Message);
-            prompts++;
-            return ValueTask.FromResult(Confirmed());
-        }, TimeSpan.FromSeconds(1));
-        var result = await new WriteExecution(gate, audit, FakeWriteDomain.Catalog, TimeProvider.System)
-            .RunAsync(domain, new WriteCall<FakeWriteItem>([new("a")], false), new(confirmation));
+        var confirmation = new UserConfirmation(
+            true,
+            (request, _) =>
+            {
+                Assert.Equal(0, domain.MutationCount);
+                Assert.True(gate.LeaseActive);
+                Assert.Contains("delete target-a", request.Message);
+                prompts++;
+                return ValueTask.FromResult(Confirmed());
+            },
+            TimeSpan.FromSeconds(1)
+        );
+        var result = await new WriteExecution(
+            gate,
+            audit,
+            FakeWriteDomain.Catalog,
+            TimeProvider.System
+        ).RunAsync(domain, new WriteCall<FakeWriteItem>([new("a")], false), new(confirmation));
         Assert.False(result.IsError == true);
         Assert.Equal(expectedPrompts, prompts);
         Assert.Equal(1, domain.MutationCount);
@@ -67,32 +100,54 @@ public sealed class ModeDerivedConfirmationTests
     [Theory]
     [InlineData(true, 1)]
     [InlineData(false, 0)]
-    public async Task ReadWrite_ItemAwareDomain_PromptsOnlyWhenItemsRequire(bool requires, int expectedPrompts)
+    public async Task ReadWrite_ItemAwareDomain_PromptsOnlyWhenItemsRequire(
+        bool requires,
+        int expectedPrompts
+    )
     {
         var gate = new FakeWriteBindingGate { AccessMode = McpAccessMode.ReadWrite };
         var domain = new FakeWriteDomain(gate)
         {
             ConfirmsEveryCall = !requires,
-            ConfirmsCallOverride = items => items.Any(item => item.Operation == "lifecycle")
+            ConfirmsCallOverride = items => items.Any(item => item.Operation == "lifecycle"),
         };
         var audit = new RecordingAuditSink(gate);
         var prompts = 0;
-        var confirmation = new UserConfirmation(true, (_, _) =>
-        {
-            Assert.Equal(0, domain.MutationCount);
-            Assert.True(gate.LeaseActive);
-            prompts++;
-            return ValueTask.FromResult(Confirmed());
-        }, TimeSpan.FromSeconds(1));
-        var result = await new WriteExecution(gate, audit, FakeWriteDomain.Catalog, TimeProvider.System)
-            .RunAsync(domain, new WriteCall<FakeWriteItem>(
-                [new("a", "content"), new("b", requires ? "lifecycle" : "content")], false), new(confirmation));
+        var confirmation = new UserConfirmation(
+            true,
+            (_, _) =>
+            {
+                Assert.Equal(0, domain.MutationCount);
+                Assert.True(gate.LeaseActive);
+                prompts++;
+                return ValueTask.FromResult(Confirmed());
+            },
+            TimeSpan.FromSeconds(1)
+        );
+        var result = await new WriteExecution(
+            gate,
+            audit,
+            FakeWriteDomain.Catalog,
+            TimeProvider.System
+        ).RunAsync(
+            domain,
+            new WriteCall<FakeWriteItem>(
+                [new("a", "content"), new("b", requires ? "lifecycle" : "content")],
+                false
+            ),
+            new(confirmation)
+        );
 
         Assert.False(result.IsError == true);
         Assert.Equal(expectedPrompts, prompts);
         Assert.Equal(2, domain.MutationCount);
-        Assert.Equal(new WriteAuditConfirmation(expectedPrompts == 1 ? "client" : "none",
-            expectedPrompts == 1 ? "confirmed" : "not_requested"), Assert.Single(audit.Records).Confirmation);
+        Assert.Equal(
+            new WriteAuditConfirmation(
+                expectedPrompts == 1 ? "client" : "none",
+                expectedPrompts == 1 ? "confirmed" : "not_requested"
+            ),
+            Assert.Single(audit.Records).Confirmation
+        );
     }
 
     [Theory]
@@ -103,23 +158,40 @@ public sealed class ModeDerivedConfirmationTests
         var gate = new FakeWriteBindingGate { AccessMode = McpAccessMode.Full };
         var domain = new FakeWriteDomain(gate)
         {
-            ConfirmsCallOverride = items => items.Any(item => item.Operation == "lifecycle")
+            ConfirmsCallOverride = items => items.Any(item => item.Operation == "lifecycle"),
         };
         var audit = new RecordingAuditSink(gate);
         var prompts = 0;
-        var confirmation = new UserConfirmation(true, (_, _) =>
-        {
-            prompts++;
-            return ValueTask.FromResult(new ElicitResult { Action = "decline" });
-        }, TimeSpan.FromSeconds(1));
-        var result = await new WriteExecution(gate, audit, FakeWriteDomain.Catalog, TimeProvider.System)
-            .RunAsync(domain, new WriteCall<FakeWriteItem>(
-                [new("a", "content"), new("b", requires ? "lifecycle" : "content")], false), new(confirmation));
+        var confirmation = new UserConfirmation(
+            true,
+            (_, _) =>
+            {
+                prompts++;
+                return ValueTask.FromResult(new ElicitResult { Action = "decline" });
+            },
+            TimeSpan.FromSeconds(1)
+        );
+        var result = await new WriteExecution(
+            gate,
+            audit,
+            FakeWriteDomain.Catalog,
+            TimeProvider.System
+        ).RunAsync(
+            domain,
+            new WriteCall<FakeWriteItem>(
+                [new("a", "content"), new("b", requires ? "lifecycle" : "content")],
+                false
+            ),
+            new(confirmation)
+        );
 
         Assert.False(result.IsError == true);
         Assert.Equal(0, prompts);
         Assert.Equal(2, domain.MutationCount);
-        Assert.Equal(new WriteAuditConfirmation("policy", "not_requested"), Assert.Single(audit.Records).Confirmation);
+        Assert.Equal(
+            new WriteAuditConfirmation("policy", "not_requested"),
+            Assert.Single(audit.Records).Confirmation
+        );
     }
 
     [Theory]
@@ -134,27 +206,40 @@ public sealed class ModeDerivedConfirmationTests
         var gate = new FakeWriteBindingGate { AccessMode = McpAccessMode.ReadWrite };
         var domain = new FakeWriteDomain(gate) { ConfirmsEveryCall = true };
         var audit = new RecordingAuditSink(gate);
-        var confirmation = new UserConfirmation(outcome != UserConfirmationOutcomes.Unsupported, async (_, ct) =>
-        {
-            if (outcome == UserConfirmationOutcomes.Failed) throw new IOException("private detail");
-            if (outcome == UserConfirmationOutcomes.TimedOut) await Task.Delay(Timeout.Infinite, ct);
-            return new ElicitResult
+        var confirmation = new UserConfirmation(
+            outcome != UserConfirmationOutcomes.Unsupported,
+            async (_, ct) =>
             {
-                Action = outcome switch
+                if (outcome == UserConfirmationOutcomes.Failed)
+                    throw new IOException("private detail");
+                if (outcome == UserConfirmationOutcomes.TimedOut)
+                    await Task.Delay(Timeout.Infinite, ct);
+                return new ElicitResult
                 {
-                    UserConfirmationOutcomes.Declined => "decline",
-                    UserConfirmationOutcomes.Unconfirmed => "accept",
-                    _ => "cancel",
-                }
-            };
-        }, TimeSpan.FromMilliseconds(10));
-        var result = await new WriteExecution(gate, audit, FakeWriteDomain.Catalog, TimeProvider.System)
-            .RunAsync(domain, new WriteCall<FakeWriteItem>([new("a")], false), new(confirmation));
+                    Action = outcome switch
+                    {
+                        UserConfirmationOutcomes.Declined => "decline",
+                        UserConfirmationOutcomes.Unconfirmed => "accept",
+                        _ => "cancel",
+                    },
+                };
+            },
+            TimeSpan.FromMilliseconds(10)
+        );
+        var result = await new WriteExecution(
+            gate,
+            audit,
+            FakeWriteDomain.Catalog,
+            TimeProvider.System
+        ).RunAsync(domain, new WriteCall<FakeWriteItem>([new("a")], false), new(confirmation));
         Assert.True(result.IsError);
         Assert.Equal(0, domain.MutationCount);
         var record = Assert.Single(audit.Records);
         using var doc = JsonDocument.Parse(record.ResponseText);
-        Assert.Equal(WorkerFailureCategories.AccessDenied, doc.RootElement.GetProperty("error").GetProperty("category").GetString());
+        Assert.Equal(
+            WorkerFailureCategories.AccessDenied,
+            doc.RootElement.GetProperty("error").GetProperty("category").GetString()
+        );
         Assert.Equal(new WriteAuditConfirmation("client", outcome), record.Confirmation);
         Assert.DoesNotContain("private detail", record.ResponseText);
     }
@@ -165,19 +250,42 @@ public sealed class ModeDerivedConfirmationTests
     [InlineData(McpAccessMode.Full, true, false, "none", "not_requested")]
     [InlineData(McpAccessMode.ReadWrite, true, false, "none", "not_requested")]
     [InlineData(McpAccessMode.ReadWrite, false, true, "client", "declined")]
-    public async Task AuditV2_RecordsConfirmation(McpAccessMode mode, bool dryRun, bool declined, string by, string outcome)
+    public async Task AuditV2_RecordsConfirmation(
+        McpAccessMode mode,
+        bool dryRun,
+        bool declined,
+        string by,
+        string outcome
+    )
     {
         var gate = new FakeWriteBindingGate { AccessMode = mode };
         var domain = new FakeWriteDomain(gate) { ConfirmsEveryCall = true };
         var audit = new RecordingAuditSink(gate);
         var prompts = 0;
-        var confirmation = new UserConfirmation(true, (_, _) =>
-        {
-            prompts++;
-            return ValueTask.FromResult(declined ? new ElicitResult { Action = "decline" } : Confirmed());
-        }, TimeSpan.FromSeconds(1));
-        await new WriteExecution(gate, audit, FakeWriteDomain.Catalog, TimeProvider.System)
-            .RunAsync(domain, new WriteCall<FakeWriteItem>([new("a", Guards: [FakeWriteDomain.AcknowledgeGuard])], dryRun), new(confirmation));
+        var confirmation = new UserConfirmation(
+            true,
+            (_, _) =>
+            {
+                prompts++;
+                return ValueTask.FromResult(
+                    declined ? new ElicitResult { Action = "decline" } : Confirmed()
+                );
+            },
+            TimeSpan.FromSeconds(1)
+        );
+        await new WriteExecution(
+            gate,
+            audit,
+            FakeWriteDomain.Catalog,
+            TimeProvider.System
+        ).RunAsync(
+            domain,
+            new WriteCall<FakeWriteItem>(
+                [new("a", Guards: [FakeWriteDomain.AcknowledgeGuard])],
+                dryRun
+            ),
+            new(confirmation)
+        );
         var record = Assert.Single(audit.Records);
         Assert.Equal(2, record.RecordVersion);
         Assert.Equal(new WriteAuditConfirmation(by, outcome), record.Confirmation);
@@ -191,22 +299,37 @@ public sealed class ModeDerivedConfirmationTests
         var gate = new FakeWriteBindingGate { AccessMode = McpAccessMode.ReadWrite };
         var domain = new FakeWriteDomain(gate) { ConfirmsEveryCall = true };
         var audit = new RecordingAuditSink(gate);
-        var confirmation = new UserConfirmation(true, (_, _) =>
-        {
-            domain.EffectChange = "new consequence";
-            return ValueTask.FromResult(Confirmed());
-        }, TimeSpan.FromSeconds(1));
-        var result = await new WriteExecution(gate, audit, FakeWriteDomain.Catalog, TimeProvider.System)
-            .RunAsync(domain, new WriteCall<FakeWriteItem>([new("a")], false), new(confirmation));
+        var confirmation = new UserConfirmation(
+            true,
+            (_, _) =>
+            {
+                domain.EffectChange = "new consequence";
+                return ValueTask.FromResult(Confirmed());
+            },
+            TimeSpan.FromSeconds(1)
+        );
+        var result = await new WriteExecution(
+            gate,
+            audit,
+            FakeWriteDomain.Catalog,
+            TimeProvider.System
+        ).RunAsync(domain, new WriteCall<FakeWriteItem>([new("a")], false), new(confirmation));
         Assert.True(result.IsError);
         Assert.Equal(0, domain.MutationCount);
         using var doc = JsonDocument.Parse(Assert.Single(audit.Records).ResponseText);
-        Assert.Equal(WorkerFailureCategories.BindingConflict, doc.RootElement.GetProperty("error").GetProperty("category").GetString());
+        Assert.Equal(
+            WorkerFailureCategories.BindingConflict,
+            doc.RootElement.GetProperty("error").GetProperty("category").GetString()
+        );
     }
 
-    private static ElicitResult Confirmed() => new()
-    {
-        Action = "accept",
-        Content = new Dictionary<string, JsonElement> { ["confirm"] = JsonSerializer.SerializeToElement(true) }
-    };
+    private static ElicitResult Confirmed() =>
+        new()
+        {
+            Action = "accept",
+            Content = new Dictionary<string, JsonElement>
+            {
+                ["confirm"] = JsonSerializer.SerializeToElement(true),
+            },
+        };
 }

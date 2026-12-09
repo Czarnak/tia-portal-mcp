@@ -22,9 +22,10 @@ public sealed class ProjectTreeWorkerProtocolTests
         var call = await client.BrowseProjectTreeV3SnapshotAsync(
             startSelector: new[]
             {
-                new ProjectTreeSelectorSegment { NodeType = "Device", Name = "PLC_1" }
+                new ProjectTreeSelectorSegment { NodeType = "Device", Name = "PLC_1" },
             },
-            depth: 1);
+            depth: 1
+        );
 
         var result = call.WorkerResult;
         Assert.True(result.Success, result.Error);
@@ -32,7 +33,13 @@ public sealed class ProjectTreeWorkerProtocolTests
         using var response = JsonDocument.Parse(result.Payload);
         Assert.False(response.RootElement.TryGetProperty("hostBinding", out _));
         Assert.False(response.RootElement.TryGetProperty("workerResult", out _));
-        Assert.Equal("Device", response.RootElement.GetProperty("startSelector")[0].GetProperty("nodeType").GetString());
-        Assert.Equal("PLC_1", response.RootElement.GetProperty("roots")[0].GetProperty("name").GetString());
+        Assert.Equal(
+            "Device",
+            response.RootElement.GetProperty("startSelector")[0].GetProperty("nodeType").GetString()
+        );
+        Assert.Equal(
+            "PLC_1",
+            response.RootElement.GetProperty("roots")[0].GetProperty("name").GetString()
+        );
     }
 }

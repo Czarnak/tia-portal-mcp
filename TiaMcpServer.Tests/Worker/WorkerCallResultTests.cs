@@ -58,7 +58,10 @@ public class WorkerCallResultTests
     {
         Assert.Single(WorkerCallResult.Ok("x", new[] { "w1" }).Warnings);
         Assert.Single(
-            WorkerCallResult.Fail(WorkerFailureCategories.WorkerOperationFailed, "e", new[] { "w1" }).Warnings);
+            WorkerCallResult
+                .Fail(WorkerFailureCategories.WorkerOperationFailed, "e", new[] { "w1" })
+                .Warnings
+        );
     }
 
     [Fact]
@@ -66,15 +69,23 @@ public class WorkerCallResultTests
     {
         var outcome = new BlockImportOutcomeInfo
         {
-            ImportStage = "completed", ImportResultState = "success",
-            TargetMutationCommitted = true, CompileStage = "unavailable",
-            FinalReadStage = "unavailable", TemporarySourceState = "not_applicable",
-            ContentRelation = "unknown"
+            ImportStage = "completed",
+            ImportResultState = "success",
+            TargetMutationCommitted = true,
+            CompileStage = "unavailable",
+            FinalReadStage = "unavailable",
+            TemporarySourceState = "not_applicable",
+            ContentRelation = "unknown",
         };
         var ok = WorkerCallResult.Ok("old payload") with { BlockImportOutcome = outcome };
         var failed = WorkerCallResult.Fail(
-            WorkerFailureCategories.PostconditionFailed, "bounded failure",
-            new[] { "bounded warning" }) with { BlockImportOutcome = outcome };
+            WorkerFailureCategories.PostconditionFailed,
+            "bounded failure",
+            new[] { "bounded warning" }
+        ) with
+        {
+            BlockImportOutcome = outcome,
+        };
 
         Assert.Same(outcome, ok.BlockImportOutcome);
         Assert.Same(outcome, failed.BlockImportOutcome);

@@ -1,8 +1,8 @@
-using TiaMcpServer.OpennessWorker.Openness.Infrastructure;
 using Siemens.Engineering;
 using Siemens.Engineering.HW;
 using Siemens.Engineering.HW.Features;
 using TiaMcpServer.Contracts.Network;
+using TiaMcpServer.OpennessWorker.Openness.Infrastructure;
 using TiaMcpServer.OpennessWorker.Openness.Project;
 using static TiaMcpServer.OpennessWorker.Openness.Network.NetworkOpennessRead;
 
@@ -15,12 +15,19 @@ public static class HardwareConfigReader
         string? deviceName,
         string? plcName,
         bool includeIoDetails,
-        bool includeTagMatches)
+        bool includeTagMatches
+    )
     {
         var result = new HardwareConfigInfo();
-        var capture = new HardwareDiscoveryEvidenceCapture(deviceName is null ? "project" : "device", result.Messages.Add);
+        var capture = new HardwareDiscoveryEvidenceCapture(
+            deviceName is null ? "project" : "device",
+            result.Messages.Add
+        );
         result.DiscoveryEvidence = capture.Evidence;
-        try { result.RootDeviceCount = project.Devices.Count; }
+        try
+        {
+            result.RootDeviceCount = project.Devices.Count;
+        }
         catch (Exception exception) when (OpennessExceptions.IsRecoverable(exception))
         {
             result.Messages.Add($"Could not read root device count: {exception.Message}");
@@ -32,22 +39,43 @@ public static class HardwareConfigReader
             tagIndex = ResolveTagIndex(project, plcName, result.Messages);
         }
 
-        var selectedDevices = SelectDevices(project, deviceName, result.Messages, capture, out var deviceNamespaceVerified);
-        capture.Traverse(() => selectedDevices,
-            selected => result.Devices.Add(ReadDevice(selected.Device, selected.NameEvidence,
-                result.Messages, includeIoDetails, tagIndex, capture)),
-            "deviceEnumeration", "deviceMaterialization");
-        capture.Traverse(() => project.Subnets.Cast<Subnet>(),
+        var selectedDevices = SelectDevices(
+            project,
+            deviceName,
+            result.Messages,
+            capture,
+            out var deviceNamespaceVerified
+        );
+        capture.Traverse(
+            () => selectedDevices,
+            selected =>
+                result.Devices.Add(
+                    ReadDevice(
+                        selected.Device,
+                        selected.NameEvidence,
+                        result.Messages,
+                        includeIoDetails,
+                        tagIndex,
+                        capture
+                    )
+                ),
+            "deviceEnumeration",
+            "deviceMaterialization"
+        );
+        capture.Traverse(
+            () => project.Subnets.Cast<Subnet>(),
             subnet => result.Subnets.Add(ReadSubnet(subnet, result.Messages, capture)),
-            "subnetEnumeration", "subnetMaterialization");
+            "subnetEnumeration",
+            "subnetMaterialization"
+        );
         // Use final evidence: a later traversal failure must invalidate earlier certifications.
         NetworkNodeReadSelectorBuilder.ApplyInventory(result, deviceNamespaceVerified);
 
-        result.Devices = result.Devices
-            .OrderBy(device => device.Name, StringComparer.Ordinal)
+        result.Devices = result
+            .Devices.OrderBy(device => device.Name, StringComparer.Ordinal)
             .ToList();
-        result.Subnets = result.Subnets
-            .OrderBy(subnet => subnet.SubnetId, StringComparer.Ordinal)
+        result.Subnets = result
+            .Subnets.OrderBy(subnet => subnet.SubnetId, StringComparer.Ordinal)
             .ToList();
         result.Messages = result.Messages.Distinct(StringComparer.Ordinal).ToList();
 
@@ -59,32 +87,57 @@ public static class HardwareConfigReader
         NetworkObjectDiscoveryEvidenceValue<string> nameEvidence,
         bool includeIoDetails,
         IoTagIndex? tagIndex,
-        bool deviceNamespaceVerified)
+        bool deviceNamespaceVerified
+    )
     {
         var messages = new List<string>();
         // Page materialization keeps diagnostics but cannot emit ordinary project evidence.
         var capture = new HardwareDiscoveryEvidenceCapture("device", messages.Add);
-        var materialized = ReadDevice(device, nameEvidence, messages, includeIoDetails, tagIndex, capture);
-        NetworkNodeReadSelectorBuilder.ApplyPage(materialized, deviceNamespaceVerified, capture.Evidence.Complete);
+        var materialized = ReadDevice(
+            device,
+            nameEvidence,
+            messages,
+            includeIoDetails,
+            tagIndex,
+            capture
+        );
+        NetworkNodeReadSelectorBuilder.ApplyPage(
+            materialized,
+            deviceNamespaceVerified,
+            capture.Evidence.Complete
+        );
         return HardwarePageCandidateMaterialization.ForDevice(materialized, messages);
     }
 
     internal static HardwarePageCandidateMaterialization ReadSubnetPageCandidate(
         Subnet subnet,
-        NetworkObjectDiscoveryEvidenceValue<string> subnetId)
+        NetworkObjectDiscoveryEvidenceValue<string> subnetId
+    )
     {
         var messages = new List<string>();
-        var materialized = ReadSubnet(subnet, subnetId, messages,
-            new HardwareDiscoveryEvidenceCapture("device", messages.Add));
+        var materialized = ReadSubnet(
+            subnet,
+            subnetId,
+            messages,
+            new HardwareDiscoveryEvidenceCapture("device", messages.Add)
+        );
         return HardwarePageCandidateMaterialization.ForSubnet(materialized, messages);
     }
 
-    internal static IoTagIndex? ResolvePageTagIndex(ProjectBase project, string? plcName, List<string> messages)
+    internal static IoTagIndex? ResolvePageTagIndex(
+        ProjectBase project,
+        string? plcName,
+        List<string> messages
+    )
     {
         return ResolveTagIndex(project, plcName, messages);
     }
 
-    private static IoTagIndex? ResolveTagIndex(ProjectBase project, string? plcName, List<string> messages)
+    private static IoTagIndex? ResolveTagIndex(
+        ProjectBase project,
+        string? plcName,
+        List<string> messages
+    )
     {
         try
         {
@@ -92,7 +145,9 @@ public static class HardwareConfigReader
         }
         catch (EngineeringException exception)
         {
-            messages.Add($"Could not build the PLC tag index: {exception.Message}; no tag matches are reported.");
+            messages.Add(
+                $"Could not build the PLC tag index: {exception.Message}; no tag matches are reported."
+            );
             return null;
         }
     }
@@ -103,22 +158,39 @@ public static class HardwareConfigReader
     /// Filtered reads match readable candidate names ordinal-ignore-case; exactly one match reads
     /// only that device, while zero or multiple matches report a non-fatal message and no devices.
     /// </summary>
-    private static IReadOnlyList<(Device Device, NetworkObjectDiscoveryEvidenceValue<string> NameEvidence)> SelectDevices(
+    private static IReadOnlyList<(
+        Device Device,
+        NetworkObjectDiscoveryEvidenceValue<string> NameEvidence
+    )> SelectDevices(
         ProjectBase project,
         string? deviceName,
         List<string> messages,
         HardwareDiscoveryEvidenceCapture capture,
-        out bool deviceNamespaceVerified)
+        out bool deviceNamespaceVerified
+    )
     {
-        var candidates = new List<(Device Device, NetworkObjectDiscoveryEvidenceValue<string> NameEvidence)>();
-        capture.Traverse(() => ProjectDeviceEnumerator.Enumerate(project), device =>
-        {
-            var nameEvidence = ReadTypedIdentityString(() => device.Name, "Device name");
-            candidates.Add((device, nameEvidence));
-        }, "deviceEnumeration", "deviceMaterialization");
-        deviceNamespaceVerified = capture.Evidence.Complete && candidates.All(candidate => candidate.NameEvidence.IsUsable);
+        var candidates =
+            new List<(Device Device, NetworkObjectDiscoveryEvidenceValue<string> NameEvidence)>();
+        capture.Traverse(
+            () => ProjectDeviceEnumerator.Enumerate(project),
+            device =>
+            {
+                var nameEvidence = ReadTypedIdentityString(() => device.Name, "Device name");
+                candidates.Add((device, nameEvidence));
+            },
+            "deviceEnumeration",
+            "deviceMaterialization"
+        );
+        deviceNamespaceVerified =
+            capture.Evidence.Complete
+            && candidates.All(candidate => candidate.NameEvidence.IsUsable);
 
-        var selected = FilterByDeviceName(candidates, deviceName, candidate => candidate.NameEvidence, out var failureMessage);
+        var selected = FilterByDeviceName(
+            candidates,
+            deviceName,
+            candidate => candidate.NameEvidence,
+            out var failureMessage
+        );
         if (failureMessage is not null)
         {
             capture.RecordFailure("deviceSelection", failureMessage);
@@ -132,14 +204,16 @@ public static class HardwareConfigReader
         List<string> messages,
         bool includeIoDetails,
         IoTagIndex? tagIndex,
-        HardwareDiscoveryEvidenceCapture capture)
+        HardwareDiscoveryEvidenceCapture capture
+    )
     {
         NetworkObjectDiscoveryEvidence.AddReadMessage(messages, deviceName);
         var deviceDescription = deviceName.IsUsable ? deviceName.Value : "(unnamed)";
         var typeIdentifier = ReadOptionalString(
             () => device.TypeIdentifier,
             $"device '{deviceDescription}' type identifier",
-            messages);
+            messages
+        );
         var deviceInfo = new DeviceInfo
         {
             Name = deviceName.IsUsable ? deviceName.Value : null,
@@ -154,7 +228,8 @@ public static class HardwareConfigReader
             Array.Empty<string>(),
             includeIoDetails,
             tagIndex,
-            capture);
+            capture
+        );
         // Node selectors are certified by the caller (ApplyInventory/ApplyPage) from final evidence.
         return deviceInfo;
     }
@@ -168,26 +243,35 @@ public static class HardwareConfigReader
         IReadOnlyList<string> parentPathDiagnostics,
         bool includeIoDetails,
         IoTagIndex? tagIndex,
-        HardwareDiscoveryEvidenceCapture capture)
+        HardwareDiscoveryEvidenceCapture capture
+    )
     {
         var result = new List<DeviceItemInfo>();
         var siblingIndex = 0;
 
-        capture.Traverse(enumerateItems, item =>
-        {
-            // Preserve the source sibling index even when this candidate is skipped.
-            var currentIndex = siblingIndex++;
-            result.Add(ReadDeviceItem(
-                item,
-                messages,
-                deviceName,
-                parentPath,
-                parentPathDiagnostics,
-                currentIndex,
-                includeIoDetails,
-                tagIndex,
-                capture));
-        }, "deviceItemEnumeration", "deviceItemMaterialization");
+        capture.Traverse(
+            enumerateItems,
+            item =>
+            {
+                // Preserve the source sibling index even when this candidate is skipped.
+                var currentIndex = siblingIndex++;
+                result.Add(
+                    ReadDeviceItem(
+                        item,
+                        messages,
+                        deviceName,
+                        parentPath,
+                        parentPathDiagnostics,
+                        currentIndex,
+                        includeIoDetails,
+                        tagIndex,
+                        capture
+                    )
+                );
+            },
+            "deviceItemEnumeration",
+            "deviceItemMaterialization"
+        );
 
         return result;
     }
@@ -201,16 +285,19 @@ public static class HardwareConfigReader
         int siblingIndex,
         bool includeIoDetails,
         IoTagIndex? tagIndex,
-        HardwareDiscoveryEvidenceCapture capture)
+        HardwareDiscoveryEvidenceCapture capture
+    )
     {
         var itemName = ReadTypedIdentityString(() => item.Name, "Device item name");
         var itemDescription = itemName.IsUsable ? itemName.Value : "(unnamed)";
         var typeIdentifier = ReadTypedIdentityString(
             () => item.TypeIdentifier,
-            $"Device item '{itemDescription}' type identifier");
+            $"Device item '{itemDescription}' type identifier"
+        );
         var positionNumber = ReadTypedIdentityInt(
             () => item.PositionNumber,
-            $"Device item '{itemDescription}' position number");
+            $"Device item '{itemDescription}' position number"
+        );
         NetworkObjectDiscoveryEvidence.AddReadMessage(messages, itemName);
         NetworkObjectDiscoveryEvidence.AddReadMessage(messages, typeIdentifier, reportNull: false);
         NetworkObjectDiscoveryEvidence.AddReadMessage(messages, positionNumber);
@@ -227,7 +314,8 @@ public static class HardwareConfigReader
             parentPathDiagnostics,
             itemName.Diagnostic,
             positionNumber.Diagnostic,
-            typeIdentifier.Diagnostic);
+            typeIdentifier.Diagnostic
+        );
         var selectorDiagnostics = CombineDiagnostics(pathDiagnostics, deviceName.Diagnostic);
 
         var itemInfo = new DeviceItemInfo
@@ -247,7 +335,12 @@ public static class HardwareConfigReader
 
         if (includeIoDetails)
         {
-            itemInfo.IoDetails = HardwareIoMapReader.Read(item, itemDescription, messages, tagIndex);
+            itemInfo.IoDetails = HardwareIoMapReader.Read(
+                item,
+                itemDescription,
+                messages,
+                tagIndex
+            );
         }
 
         itemInfo.CommunicationConnections = CommunicationConnectionReader
@@ -261,7 +354,8 @@ public static class HardwareConfigReader
             deviceName,
             itemPath,
             pathDiagnostics,
-            capture);
+            capture
+        );
         itemInfo.Items = ReadDeviceItems(
             () => item.DeviceItems.Cast<DeviceItem>(),
             $"device item '{itemDescription}'",
@@ -271,7 +365,8 @@ public static class HardwareConfigReader
             pathDiagnostics,
             includeIoDetails,
             tagIndex,
-            capture);
+            capture
+        );
 
         return itemInfo;
     }
@@ -283,21 +378,35 @@ public static class HardwareConfigReader
         NetworkObjectDiscoveryEvidenceValue<string> deviceName,
         IReadOnlyList<DeviceItemPathSegmentInfo> itemPath,
         IReadOnlyList<string> itemPathDiagnostics,
-        HardwareDiscoveryEvidenceCapture capture)
+        HardwareDiscoveryEvidenceCapture capture
+    )
     {
         var result = new List<NetworkInterfaceInfo>();
 
-        capture.Traverse(() =>
-        {
-            var networkInterface = ((IEngineeringServiceProvider)item).GetService<NetworkInterface>();
-            return networkInterface is null ? Array.Empty<NetworkInterface>() : new[] { networkInterface };
-        }, networkInterface => result.Add(ReadNetworkInterface(
-            networkInterface,
-            messages,
-            deviceName,
-            itemPath,
-            itemPathDiagnostics,
-            capture)), "interfaceDiscovery", "interfaceDiscovery");
+        capture.Traverse(
+            () =>
+            {
+                var networkInterface = (
+                    (IEngineeringServiceProvider)item
+                ).GetService<NetworkInterface>();
+                return networkInterface is null
+                    ? Array.Empty<NetworkInterface>()
+                    : new[] { networkInterface };
+            },
+            networkInterface =>
+                result.Add(
+                    ReadNetworkInterface(
+                        networkInterface,
+                        messages,
+                        deviceName,
+                        itemPath,
+                        itemPathDiagnostics,
+                        capture
+                    )
+                ),
+            "interfaceDiscovery",
+            "interfaceDiscovery"
+        );
 
         return result;
     }
@@ -308,13 +417,15 @@ public static class HardwareConfigReader
         NetworkObjectDiscoveryEvidenceValue<string> deviceName,
         IReadOnlyList<DeviceItemPathSegmentInfo> itemPath,
         IReadOnlyList<string> itemPathDiagnostics,
-        HardwareDiscoveryEvidenceCapture capture)
+        HardwareDiscoveryEvidenceCapture capture
+    )
     {
         var interfaceName = ReadExactStringAttribute(
             (IEngineeringObject)networkInterface,
             "Name",
             "network interface name",
-            messages);
+            messages
+        );
         var selectorDiagnostics = CombineDiagnostics(itemPathDiagnostics, deviceName.Diagnostic);
         var interfaceInfo = new NetworkInterfaceInfo
         {
@@ -329,12 +440,15 @@ public static class HardwareConfigReader
                 itemPath,
                 interfaceName,
                 interfaceType: null,
-                interfaceOperatingMode: null);
+                interfaceOperatingMode: null
+            );
         }
 
         interfaceInfo.Nodes = NetworkNodeReadSelectorBuilder.ReadNodes(
             () => networkInterface.Nodes.Cast<Node>(),
-            node => ReadNode(node, networkInterface, messages, deviceName), capture);
+            node => ReadNode(node, networkInterface, messages, deviceName),
+            capture
+        );
         return interfaceInfo;
     }
 
@@ -342,13 +456,15 @@ public static class HardwareConfigReader
         Node node,
         NetworkInterface networkInterface,
         List<string> messages,
-        NetworkObjectDiscoveryEvidenceValue<string> deviceName)
+        NetworkObjectDiscoveryEvidenceValue<string> deviceName
+    )
     {
         var nodeName = ReadOptionalString(() => node.Name, "node name", messages);
         var nodeDescription = nodeName ?? "(unnamed)";
         var nodeId = ReadTypedIdentityString(
             () => node.NodeId,
-            $"Node '{nodeDescription}' identity");
+            $"Node '{nodeDescription}' identity"
+        );
         NetworkObjectDiscoveryEvidence.AddReadMessage(messages, nodeId);
         // Selectable/Selector/SelectorDiagnostics are certified later by NetworkNodeReadSelectorBuilder.
         var nodeInfo = new NodeInfo
@@ -358,41 +474,60 @@ public static class HardwareConfigReader
             NodeType = ReadOptionalEnumName(
                 () => node.NodeType,
                 $"node '{nodeDescription}' node type",
-                messages),
+                messages
+            ),
             IpAddress = ReadExactStringAttribute(
                 (IEngineeringObject)node,
                 "Address",
                 $"node '{nodeDescription}' IP address",
-                messages),
+                messages
+            ),
             SubnetMask = ReadExactStringAttribute(
                 (IEngineeringObject)node,
                 "SubnetMask",
                 $"node '{nodeDescription}' subnet mask",
-                messages),
+                messages
+            ),
             PnDeviceName = ReadExactStringAttribute(
                 (IEngineeringObject)node,
                 "PnDeviceName",
                 $"node '{nodeDescription}' PROFINET device name",
-                messages),
+                messages
+            ),
         };
         nodeInfo.ConnectionEvidence = NetworkConnectionEvidenceCapture.CaptureNode(
             () => node.ConnectedSubnet is { } subnet ? RequireSubnetIdentity(subnet) : null,
             () => ReadIoSystemIdentity(networkInterface),
             relationshipMessages =>
             {
-                nodeInfo.SubnetName = ReadConnectedSubnetName(node, nodeDescription, relationshipMessages);
-                nodeInfo.IoSystemName = ReadIoSystemName(networkInterface, nodeDescription, relationshipMessages);
-            });
+                nodeInfo.SubnetName = ReadConnectedSubnetName(
+                    node,
+                    nodeDescription,
+                    relationshipMessages
+                );
+                nodeInfo.IoSystemName = ReadIoSystemName(
+                    networkInterface,
+                    nodeDescription,
+                    relationshipMessages
+                );
+            }
+        );
         if (!nodeId.IsUsable || !deviceName.IsUsable)
         {
             nodeInfo.ConnectionEvidence.Complete = false;
-            nodeInfo.ConnectionEvidence.Messages.Add("Node identity or device owner identity was unreadable.");
+            nodeInfo.ConnectionEvidence.Messages.Add(
+                "Node identity or device owner identity was unreadable."
+            );
         }
 
         return nodeInfo;
     }
 
-    private static SubnetInfo ReadSubnet(Subnet subnet, List<string> messages, HardwareDiscoveryEvidenceCapture capture)
+    private static SubnetInfo ReadSubnet(
+        Subnet subnet,
+        List<string> messages,
+        HardwareDiscoveryEvidenceCapture capture
+    )
     {
         var subnetName = ReadOptionalString(() => subnet.Name, "subnet name", messages);
         var subnetDescription = subnetName ?? "(unnamed)";
@@ -404,7 +539,8 @@ public static class HardwareConfigReader
         Subnet subnet,
         NetworkObjectDiscoveryEvidenceValue<string> subnetId,
         List<string> messages,
-        HardwareDiscoveryEvidenceCapture capture)
+        HardwareDiscoveryEvidenceCapture capture
+    )
     {
         var subnetName = ReadOptionalString(() => subnet.Name, "subnet name", messages);
         var subnetDescription = subnetName ?? "(unnamed)";
@@ -417,12 +553,11 @@ public static class HardwareConfigReader
         string subnetDescription,
         NetworkObjectDiscoveryEvidenceValue<string> subnetId,
         List<string> messages,
-        HardwareDiscoveryEvidenceCapture capture)
+        HardwareDiscoveryEvidenceCapture capture
+    )
     {
         NetworkObjectDiscoveryEvidence.AddReadMessage(messages, subnetId);
-        var selectorDiagnostics = CombineDiagnostics(
-            Array.Empty<string>(),
-            subnetId.Diagnostic);
+        var selectorDiagnostics = CombineDiagnostics(Array.Empty<string>(), subnetId.Diagnostic);
         var subnetInfo = new SubnetInfo
         {
             Name = subnetName ?? string.Empty,
@@ -430,11 +565,13 @@ public static class HardwareConfigReader
             NetworkType = ReadOptionalEnumName(
                 () => subnet.NetType,
                 $"subnet '{subnetDescription}' network type",
-                messages),
+                messages
+            ),
             TypeIdentifier = ReadOptionalString(
                 () => subnet.TypeIdentifier,
                 $"subnet '{subnetDescription}' type identifier",
-                messages),
+                messages
+            ),
             Selectable = selectorDiagnostics.Count == 0,
             SelectorDiagnostics = selectorDiagnostics,
         };
@@ -448,23 +585,30 @@ public static class HardwareConfigReader
             node => ReadConnectedNodeIdentity(node),
             (node, relationshipMessages) =>
             {
-                var connectedNodeName = ReadOptionalString(() => node.Name,
-                    $"subnet '{subnetDescription}' connected node name", relationshipMessages);
+                var connectedNodeName = ReadOptionalString(
+                    () => node.Name,
+                    $"subnet '{subnetDescription}' connected node name",
+                    relationshipMessages
+                );
                 if (!string.IsNullOrWhiteSpace(connectedNodeName))
                     subnetInfo.ConnectedNodeNames.Add(connectedNodeName!);
-            });
+            }
+        );
         if (!subnetId.IsUsable)
         {
             subnetInfo.ConnectionEvidence.Complete = false;
             subnetInfo.ConnectionEvidence.Messages.Add(subnetId.Diagnostic);
         }
 
-        capture.Traverse(() => subnet.IoSystems.Cast<IoSystem>(),
+        capture.Traverse(
+            () => subnet.IoSystems.Cast<IoSystem>(),
             ioSystem => subnetInfo.IoSystems.Add(ReadIoSystem(ioSystem, subnetId, messages)),
-            "ioSystemEnumeration", "ioSystemMaterialization");
+            "ioSystemEnumeration",
+            "ioSystemMaterialization"
+        );
 
-        subnetInfo.IoSystems = subnetInfo.IoSystems
-            .OrderBy(ioSystem => ioSystem.Number)
+        subnetInfo.IoSystems = subnetInfo
+            .IoSystems.OrderBy(ioSystem => ioSystem.Number)
             .ThenBy(ioSystem => ioSystem.Name, StringComparer.Ordinal)
             .ToList();
         return subnetInfo;
@@ -473,56 +617,108 @@ public static class HardwareConfigReader
     internal static string RequireSubnetIdentity(Subnet subnet)
     {
         var identity = SubnetIdentity.Read(subnet, "Connected subnet identity");
-        if (!identity.IsUsable) throw new InvalidOperationException(identity.Diagnostic);
+        if (!identity.IsUsable)
+            throw new InvalidOperationException(identity.Diagnostic);
         return identity.Value;
     }
 
     internal static NetworkNodeIdentityInfo ReadConnectedNodeIdentity(Node node)
     {
         var nodeId = ReadTypedIdentityString(() => node.NodeId, "Connected node identity");
-        if (!nodeId.IsUsable) throw new InvalidOperationException(nodeId.Diagnostic);
+        if (!nodeId.IsUsable)
+            throw new InvalidOperationException(nodeId.Diagnostic);
         IEngineeringObject? current = node;
         var ancestors = new List<IEngineeringObject>();
         ProjectBase? project = null;
         while (current is not null)
         {
-            if (ancestors.Any(value => ReferenceEquals(value, current))) throw new InvalidOperationException("Connected node hierarchy contains a cycle.");
+            if (ancestors.Any(value => ReferenceEquals(value, current)))
+                throw new InvalidOperationException("Connected node hierarchy contains a cycle.");
             ancestors.Add(current);
-            if (current is ProjectBase owningProject) { project = owningProject; break; }
+            if (current is ProjectBase owningProject)
+            {
+                project = owningProject;
+                break;
+            }
             current = current.Parent;
         }
-        if (project is null) throw new InvalidOperationException("Connected node project was unavailable.");
-        return NetworkConnectionEvidenceCapture.CaptureOwner<IEngineeringObject>(node, nodeId.Value,
+        if (project is null)
+            throw new InvalidOperationException("Connected node project was unavailable.");
+        return NetworkConnectionEvidenceCapture.CaptureOwner<IEngineeringObject>(
+            node,
+            nodeId.Value,
             value => value.Parent,
-            value => value is DeviceItem item ? new NetworkInterfacePathSegmentInfo { Name = item.Name, PositionNumber = item.PositionNumber } : null,
+            value =>
+                value is DeviceItem item
+                    ? new NetworkInterfacePathSegmentInfo
+                    {
+                        Name = item.Name,
+                        PositionNumber = item.PositionNumber,
+                    }
+                    : null,
             value => value is Device device ? device.Name : null,
             identity =>
             {
-                var name = ReadTypedIdentityString(() => identity.DeviceName, "Connected node owner name");
-                if (!name.IsUsable) throw new InvalidOperationException(name.Diagnostic);
+                var name = ReadTypedIdentityString(
+                    () => identity.DeviceName,
+                    "Connected node owner name"
+                );
+                if (!name.IsUsable)
+                    throw new InvalidOperationException(name.Diagnostic);
                 var unreadableOwner = false;
-                var matches = ProjectDeviceNameMatcher.FindMatches(project, name.Value, _ => unreadableOwner = true);
-                if (unreadableOwner || matches.Count != 1 || !NetworkConnectionEvidenceCapture.ContainsSameObject(ancestors, (IEngineeringObject)matches[0].Device))
-                    throw new InvalidOperationException("Connected node owner could not be resolved uniquely across all device scopes.");
-                var resolved = NetworkObjectSelectorResolver.ResolveNode(project, NetworkSelectorFactory.QualifiedNode(identity.DeviceName, identity.NodeId, identity.InterfacePath!));
-                if (!resolved.Success) throw new InvalidOperationException(resolved.Error);
+                var matches = ProjectDeviceNameMatcher.FindMatches(
+                    project,
+                    name.Value,
+                    _ => unreadableOwner = true
+                );
+                if (
+                    unreadableOwner
+                    || matches.Count != 1
+                    || !NetworkConnectionEvidenceCapture.ContainsSameObject(
+                        ancestors,
+                        (IEngineeringObject)matches[0].Device
+                    )
+                )
+                    throw new InvalidOperationException(
+                        "Connected node owner could not be resolved uniquely across all device scopes."
+                    );
+                var resolved = NetworkObjectSelectorResolver.ResolveNode(
+                    project,
+                    NetworkSelectorFactory.QualifiedNode(
+                        identity.DeviceName,
+                        identity.NodeId,
+                        identity.InterfacePath!
+                    )
+                );
+                if (!resolved.Success)
+                    throw new InvalidOperationException(resolved.Error);
                 return (IEngineeringObject)resolved.Resolved!.Value;
-            });
+            }
+        );
     }
 
-    internal static (string? SubnetId, int? Number) ReadIoSystemIdentity(NetworkInterface networkInterface)
+    internal static (string? SubnetId, int? Number) ReadIoSystemIdentity(
+        NetworkInterface networkInterface
+    )
     {
         var systems = new List<IoSystem>();
         foreach (IoController controller in networkInterface.IoControllers)
-            if (controller.IoSystem is { } system) systems.Add(system);
+            if (controller.IoSystem is { } system)
+                systems.Add(system);
         foreach (IoConnector connector in networkInterface.IoConnectors)
-            if (connector.ConnectedToIoSystem is { } system) systems.Add(system);
+            if (connector.ConnectedToIoSystem is { } system)
+                systems.Add(system);
         (string? SubnetId, int? Number) identity = (null, null);
         foreach (var system in systems)
         {
-            var candidate = (SubnetId: RequireSubnetIdentity(system.Subnet), Number: (int?)system.Number);
+            var candidate = (
+                SubnetId: RequireSubnetIdentity(system.Subnet),
+                Number: (int?)system.Number
+            );
             if (candidate.Number < 0 || identity.Number is not null && identity != candidate)
-                throw new InvalidOperationException("IO system relationship was ambiguous or invalid.");
+                throw new InvalidOperationException(
+                    "IO system relationship was ambiguous or invalid."
+                );
             identity = candidate;
         }
         return identity;
@@ -531,17 +727,20 @@ public static class HardwareConfigReader
     private static IoSystemInfo ReadIoSystem(
         IoSystem ioSystem,
         NetworkObjectDiscoveryEvidenceValue<string> subnetId,
-        List<string> messages)
+        List<string> messages
+    )
     {
         var ioSystemName = ReadOptionalString(() => ioSystem.Name, "IO system name", messages);
         var number = ReadTypedIdentityInt(
             () => ioSystem.Number,
-            $"IO system '{ioSystemName ?? "(unnamed)"}' number");
+            $"IO system '{ioSystemName ?? "(unnamed)"}' number"
+        );
         NetworkObjectDiscoveryEvidence.AddReadMessage(messages, number);
         var selectorDiagnostics = CombineDiagnostics(
             Array.Empty<string>(),
             subnetId.Diagnostic,
-            number.Diagnostic);
+            number.Diagnostic
+        );
         var ioSystemInfo = new IoSystemInfo
         {
             Name = ioSystemName ?? string.Empty,
@@ -570,7 +769,8 @@ public static class HardwareConfigReader
     private static string? ReadConnectedSubnetName(
         Node node,
         string nodeDescription,
-        List<string> messages)
+        List<string> messages
+    )
     {
         try
         {
@@ -580,12 +780,14 @@ public static class HardwareConfigReader
                 : ReadOptionalString(
                     () => connectedSubnet.Name,
                     $"node '{nodeDescription}' connected subnet name",
-                    messages);
+                    messages
+                );
         }
         catch (EngineeringException exception)
         {
             messages.Add(
-                $"Could not read node '{nodeDescription}' connected subnet: {exception.Message}");
+                $"Could not read node '{nodeDescription}' connected subnet: {exception.Message}"
+            );
             return null;
         }
     }
@@ -593,7 +795,8 @@ public static class HardwareConfigReader
     private static string? ReadIoSystemName(
         NetworkInterface networkInterface,
         string nodeDescription,
-        List<string> messages)
+        List<string> messages
+    )
     {
         try
         {
@@ -608,7 +811,8 @@ public static class HardwareConfigReader
                 var name = ReadOptionalString(
                     () => ioSystem.Name,
                     $"node '{nodeDescription}' IO system name",
-                    messages);
+                    messages
+                );
                 if (!string.IsNullOrWhiteSpace(name))
                 {
                     return name;
@@ -626,7 +830,8 @@ public static class HardwareConfigReader
                 var name = ReadOptionalString(
                     () => ioSystem.Name,
                     $"node '{nodeDescription}' IO system name",
-                    messages);
+                    messages
+                );
                 if (!string.IsNullOrWhiteSpace(name))
                 {
                     return name;
@@ -643,7 +848,8 @@ public static class HardwareConfigReader
 
     internal static string? FindParentDeviceName(
         IEngineeringObject? candidate,
-        List<string> messages)
+        List<string> messages
+    )
     {
         var current = candidate;
         while (current is not null)
@@ -666,5 +872,4 @@ public static class HardwareConfigReader
 
         return null;
     }
-
 }

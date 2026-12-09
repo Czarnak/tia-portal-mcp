@@ -16,7 +16,11 @@ public class NetworkOperationRequestJsonTests
     [InlineData("null")]
     public void QualifiedNodeTarget_ValidatesOwnerPath(string segment)
     {
-        var json = """{"operationId":"inspect","operation":"inspect_network_object","target":{"kind":"node","deviceName":"PLC_1","nodeId":"E1","interfacePath":[SEGMENT]}}""".Replace("SEGMENT", segment);
+        var json =
+            """{"operationId":"inspect","operation":"inspect_network_object","target":{"kind":"node","deviceName":"PLC_1","nodeId":"E1","interfacePath":[SEGMENT]}}""".Replace(
+                "SEGMENT",
+                segment
+            );
         var operation = JsonSerializer.Deserialize<NetworkOperationRequest>(json, WebOptions)!;
         var invalidTargetValidation = NetworkOperationCatalog.ValidateRead(new[] { operation });
         Assert.False(invalidTargetValidation.IsValid);
@@ -25,14 +29,18 @@ public class NetworkOperationRequestJsonTests
     [Fact]
     public void QualifiedNodeTarget_RejectsUnknownOwnerPathFields()
     {
-        const string json = """{"operationId":"inspect","operation":"inspect_network_object","target":{"kind":"node","deviceName":"PLC_1","nodeId":"E1","interfacePath":[{"name":"X1","positionNumber":1,"index":0}]}}""";
-        Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<NetworkOperationRequest>(json, WebOptions));
+        const string json =
+            """{"operationId":"inspect","operation":"inspect_network_object","target":{"kind":"node","deviceName":"PLC_1","nodeId":"E1","interfacePath":[{"name":"X1","positionNumber":1,"index":0}]}}""";
+        Assert.Throws<JsonException>(() =>
+            JsonSerializer.Deserialize<NetworkOperationRequest>(json, WebOptions)
+        );
     }
 
     [Fact]
     public void HardwarePaginationFields_BindFromCamelCaseJson()
     {
-        const string json = """{"operationId":"op1","operation":"read_hardware_config","pageSize":25,"cursor":"opaque"}""";
+        const string json =
+            """{"operationId":"op1","operation":"read_hardware_config","pageSize":25,"cursor":"opaque"}""";
 
         var operation = JsonSerializer.Deserialize<NetworkOperationRequest>(json, WebOptions);
 
@@ -44,10 +52,12 @@ public class NetworkOperationRequestJsonTests
     [Fact]
     public void UnknownTopLevelField_IsRejectedUnderTheStrictInputContract()
     {
-        const string json = """{"operationId":"op1","operation":"read_hardware_config","unknownField":true}""";
+        const string json =
+            """{"operationId":"op1","operation":"read_hardware_config","unknownField":true}""";
 
-        var exception = Assert.Throws<JsonException>(
-            () => JsonSerializer.Deserialize<NetworkOperationRequest>(json, WebOptions));
+        var exception = Assert.Throws<JsonException>(() =>
+            JsonSerializer.Deserialize<NetworkOperationRequest>(json, WebOptions)
+        );
 
         Assert.Contains("unknownField", exception.Message);
     }
@@ -102,8 +112,9 @@ public class NetworkOperationRequestJsonTests
              "changes":{"ip_adress":"192.168.0.10"}}
             """;
 
-        var exception = Assert.Throws<JsonException>(
-            () => JsonSerializer.Deserialize<NetworkOperationRequest>(json, WebOptions));
+        var exception = Assert.Throws<JsonException>(() =>
+            JsonSerializer.Deserialize<NetworkOperationRequest>(json, WebOptions)
+        );
 
         Assert.Contains("ip_adress", exception.Message);
     }
@@ -117,8 +128,9 @@ public class NetworkOperationRequestJsonTests
              "target":{"deviceName":"IO_Device_1","nodeId":"7","xUnknownField":"PROFINET"}}
             """;
 
-        var exception = Assert.Throws<JsonException>(
-            () => JsonSerializer.Deserialize<NetworkOperationRequest>(json, WebOptions));
+        var exception = Assert.Throws<JsonException>(() =>
+            JsonSerializer.Deserialize<NetworkOperationRequest>(json, WebOptions)
+        );
 
         Assert.Contains("xUnknownField", exception.Message);
     }
@@ -128,12 +140,16 @@ public class NetworkOperationRequestJsonTests
     [InlineData("ioSystem")]
     public void UnknownNestedSelectorField_IsRejected(string selector)
     {
-        var json = "{\"operationId\":\"op1\",\"operation\":\"configure_network_device\","
+        var json =
+            "{\"operationId\":\"op1\",\"operation\":\"configure_network_device\","
             + "\"target\":{\"deviceName\":\"IO_Device_1\",\"nodeId\":\"7\"},"
-            + "\"changes\":{\"" + selector + "\":{\"subnetName\":\"PN/IE_1\"}}}";
+            + "\"changes\":{\""
+            + selector
+            + "\":{\"subnetName\":\"PN/IE_1\"}}}";
 
-        var exception = Assert.Throws<JsonException>(
-            () => JsonSerializer.Deserialize<NetworkOperationRequest>(json, WebOptions));
+        var exception = Assert.Throws<JsonException>(() =>
+            JsonSerializer.Deserialize<NetworkOperationRequest>(json, WebOptions)
+        );
 
         Assert.Contains("subnetName", exception.Message);
     }
@@ -146,10 +162,12 @@ public class NetworkOperationRequestJsonTests
     [InlineData("ioSystemName")]
     public void LegacyFlatConfigureField_IsRejected(string field)
     {
-        var json = $$"""{"operationId":"op1","operation":"configure_network_device","{{field}}":"x"}""";
+        var json =
+            $$"""{"operationId":"op1","operation":"configure_network_device","{{field}}":"x"}""";
 
-        var exception = Assert.Throws<JsonException>(
-            () => JsonSerializer.Deserialize<NetworkOperationRequest>(json, WebOptions));
+        var exception = Assert.Throws<JsonException>(() =>
+            JsonSerializer.Deserialize<NetworkOperationRequest>(json, WebOptions)
+        );
 
         Assert.Contains(field, exception.Message);
     }
@@ -282,8 +300,9 @@ public class NetworkOperationRequestJsonTests
              "subnet":{"name":"PN/IE_1","networkType":"Ethernet","xUnknownField":"x"}}
             """;
 
-        var exception = Assert.Throws<JsonException>(
-            () => JsonSerializer.Deserialize<NetworkOperationRequest>(json, WebOptions));
+        var exception = Assert.Throws<JsonException>(() =>
+            JsonSerializer.Deserialize<NetworkOperationRequest>(json, WebOptions)
+        );
 
         Assert.Contains("xUnknownField", exception.Message);
     }
@@ -297,8 +316,9 @@ public class NetworkOperationRequestJsonTests
              "subnetChanges":{"name":"Renamed","xUnknownField":"x"}}
             """;
 
-        var exception = Assert.Throws<JsonException>(
-            () => JsonSerializer.Deserialize<NetworkOperationRequest>(json, WebOptions));
+        var exception = Assert.Throws<JsonException>(() =>
+            JsonSerializer.Deserialize<NetworkOperationRequest>(json, WebOptions)
+        );
 
         Assert.Contains("xUnknownField", exception.Message);
     }
@@ -306,12 +326,17 @@ public class NetworkOperationRequestJsonTests
     [Theory]
     [InlineData("subnet", """{"name":"PN/IE_1","networkType":"Ethernet","subnetId":"S1"}""")]
     [InlineData("subnetChanges", """{"name":"Renamed","subnetId":"S1"}""")]
-    public void WritableSubnetId_UnderSubnetOrSubnetChanges_IsRejectedAsUnmapped(string field, string nestedJson)
+    public void WritableSubnetId_UnderSubnetOrSubnetChanges_IsRejectedAsUnmapped(
+        string field,
+        string nestedJson
+    )
     {
-        var json = $$"""{"operationId":"op1","operation":"create_subnet","{{field}}":{{nestedJson}}}""";
+        var json =
+            $$"""{"operationId":"op1","operation":"create_subnet","{{field}}":{{nestedJson}}}""";
 
-        var exception = Assert.Throws<JsonException>(
-            () => JsonSerializer.Deserialize<NetworkOperationRequest>(json, WebOptions));
+        var exception = Assert.Throws<JsonException>(() =>
+            JsonSerializer.Deserialize<NetworkOperationRequest>(json, WebOptions)
+        );
 
         Assert.Contains("subnetId", exception.Message);
     }
@@ -325,8 +350,9 @@ public class NetworkOperationRequestJsonTests
              "subnetChanges":{"name":"Renamed","networkType":"Ethernet"}}
             """;
 
-        var exception = Assert.Throws<JsonException>(
-            () => JsonSerializer.Deserialize<NetworkOperationRequest>(json, WebOptions));
+        var exception = Assert.Throws<JsonException>(() =>
+            JsonSerializer.Deserialize<NetworkOperationRequest>(json, WebOptions)
+        );
 
         Assert.Contains("networkType", exception.Message);
     }

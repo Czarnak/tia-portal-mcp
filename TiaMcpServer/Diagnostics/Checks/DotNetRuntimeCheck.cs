@@ -22,6 +22,7 @@ public sealed class DotNetRuntimeCheck : IDiagnosticCheck
             DiagnosticStatus.Passed,
             $"{_appInfo.RuntimeDescription} ({_appInfo.ProcessArchitecture})",
             null,
-            evidence);
+            evidence
+        );
     }
 }

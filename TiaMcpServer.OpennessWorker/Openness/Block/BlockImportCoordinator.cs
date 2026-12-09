@@ -10,14 +10,21 @@ internal static class BlockImportCoordinator
     public static BlockImportResult Execute(
         string documentName,
         string rawContent,
-        Action<DirectoryInfo, ParsedBlockImportBundle, BlockImportInvocationBoundary> importDocuments,
+        Action<
+            DirectoryInfo,
+            ParsedBlockImportBundle,
+            BlockImportInvocationBoundary
+        > importDocuments,
         Func<bool, BlockPostconditionEvidence> observePostcondition,
         Action<string>? cleanupDirectory = null,
         Action<string>? createStagingDirectory = null,
-        Func<string, ParsedBlockImportBundle, IReadOnlyList<string>>? stageDocuments = null)
+        Func<string, ParsedBlockImportBundle, IReadOnlyList<string>>? stageDocuments = null
+    )
     {
-        if (importDocuments is null) throw new ArgumentNullException(nameof(importDocuments));
-        if (observePostcondition is null) throw new ArgumentNullException(nameof(observePostcondition));
+        if (importDocuments is null)
+            throw new ArgumentNullException(nameof(importDocuments));
+        if (observePostcondition is null)
+            throw new ArgumentNullException(nameof(observePostcondition));
 
         ParsedBlockImportBundle bundle;
         try
@@ -33,7 +40,9 @@ internal static class BlockImportCoordinator
         try
         {
             stagingPath = Path.Combine(
-                Path.GetTempPath(), "tia-mcp-import-" + Guid.NewGuid().ToString("N"));
+                Path.GetTempPath(),
+                "tia-mcp-import-" + Guid.NewGuid().ToString("N")
+            );
         }
         catch (Exception failure)
         {
@@ -66,39 +75,45 @@ internal static class BlockImportCoordinator
             (boundary, _) => importDocuments(new DirectoryInfo(stagingPath), bundle, boundary),
             observePostcondition,
             BlockImportDiagnosticContext.Import,
-            () => TryCleanupStaging(stagingPath, cleanupDirectory));
+            () => TryCleanupStaging(stagingPath, cleanupDirectory)
+        );
     }
 
     public static BlockImportResult ExecuteSource(
         Action<BlockImportInvocationBoundary, BlockSourceArtifactTracker> importSource,
-        Func<bool, BlockPostconditionEvidence> observePostcondition)
+        Func<bool, BlockPostconditionEvidence> observePostcondition
+    )
     {
-        if (importSource is null) throw new ArgumentNullException(nameof(importSource));
-        if (observePostcondition is null) throw new ArgumentNullException(nameof(observePostcondition));
+        if (importSource is null)
+            throw new ArgumentNullException(nameof(importSource));
+        if (observePostcondition is null)
+            throw new ArgumentNullException(nameof(observePostcondition));
 
         return RunOutcome(
             new BlockSourceArtifactTracker(sourceApplicable: true),
             importSource,
             observePostcondition,
             BlockImportDiagnosticContext.Generation,
-            cleanup: null);
+            cleanup: null
+        );
     }
 
-    internal static T ExecuteWithPreTargetOutcome<T>(
-        Func<T> operation,
-        bool sourceApplicable)
+    internal static T ExecuteWithPreTargetOutcome<T>(Func<T> operation, bool sourceApplicable)
     {
-        if (operation is null) throw new ArgumentNullException(nameof(operation));
+        if (operation is null)
+            throw new ArgumentNullException(nameof(operation));
 
         try
         {
             return operation();
         }
-        catch (WorkerOperationException failure) when (failure.BlockImportOutcome is null && IsRecoverableFailure(failure))
+        catch (WorkerOperationException failure)
+            when (failure.BlockImportOutcome is null && IsRecoverableFailure(failure))
         {
             throw CreatePreTargetFailure(failure, sourceApplicable);
         }
-        catch (Exception failure) when (failure is not WorkerOperationException && IsRecoverableFailure(failure))
+        catch (Exception failure)
+            when (failure is not WorkerOperationException && IsRecoverableFailure(failure))
         {
             throw CreatePreTargetFailure(failure, sourceApplicable);
         }
@@ -109,7 +124,8 @@ internal static class BlockImportCoordinator
         Action<BlockImportInvocationBoundary, BlockSourceArtifactTracker> invokeTarget,
         Func<bool, BlockPostconditionEvidence> observePostcondition,
         BlockImportDiagnosticContext failureContext,
-        Func<string?>? cleanup)
+        Func<string?>? cleanup
+    )
     {
         var boundary = new BlockImportInvocationBoundary();
         var warnings = new List<string>();
@@ -127,8 +143,13 @@ internal static class BlockImportCoordinator
         {
             // A fatal target failure keeps its original identity. XML staging still
             // belongs to this operation and must be cleaned before propagating that failure.
-            try { cleanup?.Invoke(); }
-            catch { /* Cleanup cannot replace the original fatal failure. */ }
+            try
+            {
+                cleanup?.Invoke();
+            }
+            catch
+            { /* Cleanup cannot replace the original fatal failure. */
+            }
             throw;
         }
 
@@ -144,30 +165,44 @@ internal static class BlockImportCoordinator
                 sourceTracker,
                 observePostcondition,
                 failureContext,
-                cleanup);
+                cleanup
+            );
         }
 
         BlockPostconditionEvidence evidence;
         if (invocation.ImportStage == "not_started")
         {
             evidence = BlockPostconditionEvidence.Import(
-                BlockCompileObservation.NotStarted(), "not_started", null);
+                BlockCompileObservation.NotStarted(),
+                "not_started",
+                null
+            );
         }
         else
         {
             try
             {
-                evidence = observePostcondition(invocation.ImportStage == "completed")
-                    ?? throw new InvalidOperationException("Block update observation returned no evidence.");
+                evidence =
+                    observePostcondition(invocation.ImportStage == "completed")
+                    ?? throw new InvalidOperationException(
+                        "Block update observation returned no evidence."
+                    );
             }
             catch (Exception observationFailure)
             {
                 if (primaryFailure is null)
                     primaryFailure = observationFailure;
-                warnings.Add(BlockImportDiagnosticSanitizer.Failure(
-                    BlockImportDiagnosticContext.Verification, observationFailure));
+                warnings.Add(
+                    BlockImportDiagnosticSanitizer.Failure(
+                        BlockImportDiagnosticContext.Verification,
+                        observationFailure
+                    )
+                );
                 evidence = BlockPostconditionEvidence.Import(
-                    BlockCompileObservation.Unavailable(null), "unavailable", null);
+                    BlockCompileObservation.Unavailable(null),
+                    "unavailable",
+                    null
+                );
             }
         }
 
@@ -183,7 +218,8 @@ internal static class BlockImportCoordinator
         var outcome = BlockPostconditionVerifier.CreateImportOutcome(
             evidence,
             invocation,
-            sourceTracker.Snapshot());
+            sourceTracker.Snapshot()
+        );
 
         if (primaryFailure is not null)
         {
@@ -194,14 +230,16 @@ internal static class BlockImportCoordinator
                     workerFailure.FailureCategory,
                     BlockImportDiagnosticSanitizer.Failure(failureContext, workerFailure),
                     BlockImportDiagnosticSanitizer.SanitizeWarnings(warnings),
-                    outcome);
+                    outcome
+                );
             }
 
             throw new WorkerOperationException(
                 WorkerFailureCategories.WorkerOperationFailed,
                 BlockImportDiagnosticSanitizer.Failure(failureContext, primaryFailure),
                 warnings,
-                outcome);
+                outcome
+            );
         }
 
         try
@@ -209,7 +247,8 @@ internal static class BlockImportCoordinator
             outcome = BlockPostconditionVerifier.VerifyImport(
                 evidence,
                 invocation,
-                sourceTracker.Snapshot());
+                sourceTracker.Snapshot()
+            );
         }
         catch (WorkerOperationException failure)
         {
@@ -218,13 +257,15 @@ internal static class BlockImportCoordinator
                 failure.FailureCategory,
                 failure.Message,
                 BlockImportDiagnosticSanitizer.SanitizeWarnings(warnings),
-                failure.BlockImportOutcome ?? outcome);
+                failure.BlockImportOutcome ?? outcome
+            );
         }
 
         return new BlockImportResult(
             "Import succeeded.",
             outcome,
-            BlockImportDiagnosticSanitizer.SanitizeWarnings(warnings));
+            BlockImportDiagnosticSanitizer.SanitizeWarnings(warnings)
+        );
     }
 
     private static WorkerOperationException CreateAmbiguousBoundaryFailure(
@@ -232,7 +273,8 @@ internal static class BlockImportCoordinator
         BlockSourceArtifactTracker sourceTracker,
         Func<bool, BlockPostconditionEvidence> observePostcondition,
         BlockImportDiagnosticContext failureContext,
-        Func<string?>? cleanup)
+        Func<string?>? cleanup
+    )
     {
         var warnings = new List<string>();
         if (failure is WorkerOperationException workerFailure)
@@ -241,20 +283,31 @@ internal static class BlockImportCoordinator
         BlockPostconditionEvidence evidence;
         try
         {
-            var observed = observePostcondition(false)
-                ?? throw new InvalidOperationException("Block update observation returned no evidence.");
+            var observed =
+                observePostcondition(false)
+                ?? throw new InvalidOperationException(
+                    "Block update observation returned no evidence."
+                );
             evidence = BlockPostconditionEvidence.Import(
                 BlockCompileObservation.Unavailable(report: null),
                 observed.FinalReadStage,
                 observed.TargetPresent,
-                observed.Warnings);
+                observed.Warnings
+            );
         }
         catch (Exception observationFailure)
         {
-            warnings.Add(BlockImportDiagnosticSanitizer.Failure(
-                BlockImportDiagnosticContext.Verification, observationFailure));
+            warnings.Add(
+                BlockImportDiagnosticSanitizer.Failure(
+                    BlockImportDiagnosticContext.Verification,
+                    observationFailure
+                )
+            );
             evidence = BlockPostconditionEvidence.Import(
-                BlockCompileObservation.Unavailable(report: null), "unavailable", null);
+                BlockCompileObservation.Unavailable(report: null),
+                "unavailable",
+                null
+            );
         }
 
         AddWarnings(warnings, evidence.Warnings);
@@ -275,7 +328,8 @@ internal static class BlockImportCoordinator
         var outcome = BlockPostconditionVerifier.CreateImportOutcome(
             evidence,
             new BlockImportInvocationSnapshot("unknown", "unavailable", null),
-            sourceTracker.Snapshot());
+            sourceTracker.Snapshot()
+        );
 
         return new WorkerOperationException(
             failure is WorkerOperationException categorized
@@ -283,13 +337,15 @@ internal static class BlockImportCoordinator
                 : WorkerFailureCategories.WorkerOperationFailed,
             BlockImportDiagnosticSanitizer.Failure(failureContext, failure),
             BlockImportDiagnosticSanitizer.SanitizeWarnings(warnings),
-            outcome);
+            outcome
+        );
     }
 
     private static WorkerOperationException CreatePreTargetFailure(
         Exception failure,
         bool sourceApplicable,
-        IReadOnlyList<string>? warnings = null)
+        IReadOnlyList<string>? warnings = null
+    )
     {
         var combinedWarnings = new List<string>();
         if (failure is WorkerOperationException workerFailure)
@@ -300,11 +356,13 @@ internal static class BlockImportCoordinator
         var evidence = BlockPostconditionEvidence.Import(
             BlockCompileObservation.NotStarted(),
             finalReadStage: "not_started",
-            targetPresent: null);
+            targetPresent: null
+        );
         var outcome = BlockPostconditionVerifier.CreateImportOutcome(
             evidence,
             new BlockImportInvocationBoundary().Snapshot(),
-            new BlockSourceArtifactTracker(sourceApplicable).Snapshot());
+            new BlockSourceArtifactTracker(sourceApplicable).Snapshot()
+        );
         var context = sourceApplicable
             ? BlockImportDiagnosticContext.Generation
             : BlockImportDiagnosticContext.Import;
@@ -315,13 +373,15 @@ internal static class BlockImportCoordinator
                 : WorkerFailureCategories.WorkerOperationFailed,
             BlockImportDiagnosticSanitizer.Failure(context, failure),
             BlockImportDiagnosticSanitizer.SanitizeWarnings(combinedWarnings),
-            outcome);
+            outcome
+        );
     }
 
     private static string? TryCleanupStaging(
         string stagingPath,
         Action<string>? cleanupDirectory,
-        List<string>? warnings = null)
+        List<string>? warnings = null
+    )
     {
         try
         {
@@ -342,23 +402,33 @@ internal static class BlockImportCoordinator
     private static void VerifyStagedDocuments(
         string stagingPath,
         ParsedBlockImportBundle bundle,
-        IReadOnlyList<string> stagedPaths)
+        IReadOnlyList<string> stagedPaths
+    )
     {
         if (stagedPaths.Count != bundle.Documents.Count)
-            throw new InvalidOperationException("Block import staging did not produce every declared document.");
+            throw new InvalidOperationException(
+                "Block import staging did not produce every declared document."
+            );
 
         for (var index = 0; index < bundle.Documents.Count; index++)
         {
-            var expectedPath = Path.GetFullPath(Path.Combine(stagingPath, bundle.Documents[index].SafeFileName));
-            if (!string.Equals(expectedPath, stagedPaths[index], StringComparison.OrdinalIgnoreCase)
-                || !File.Exists(stagedPaths[index]))
-                throw new InvalidOperationException("Block import staging did not preserve the declared document order.");
+            var expectedPath = Path.GetFullPath(
+                Path.Combine(stagingPath, bundle.Documents[index].SafeFileName)
+            );
+            if (
+                !string.Equals(expectedPath, stagedPaths[index], StringComparison.OrdinalIgnoreCase)
+                || !File.Exists(stagedPaths[index])
+            )
+                throw new InvalidOperationException(
+                    "Block import staging did not preserve the declared document order."
+                );
         }
     }
 
-    private static bool IsRecoverableFailure(Exception failure)
-        => OpennessExceptions.IsRecoverable(failure)
-           && failure is not WorkerOperationException { FailureCategory: WorkerFailureCategories.PortalLost };
+    private static bool IsRecoverableFailure(Exception failure) =>
+        OpennessExceptions.IsRecoverable(failure)
+        && failure
+            is not WorkerOperationException { FailureCategory: WorkerFailureCategories.PortalLost };
 
     private static void AddWarnings(List<string> destination, IReadOnlyList<string> source)
     {

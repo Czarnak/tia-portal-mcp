@@ -9,26 +9,42 @@ public class BlockImporterRouteSourceTests
     [Fact]
     public void AllThreeTargetCallsAreBracketedInOrderAndUseOneOutcomeRunner()
     {
-        var source = RepositoryFiles.ReadSource(
-            "TiaMcpServer.OpennessWorker", "Openness", "Block", "BlockImporter.cs");
+        var source = SourcePins.Read(
+            "TiaMcpServer.OpennessWorker",
+            "Openness",
+            "Block",
+            "BlockImporter.cs"
+        );
 
-        AssertBracketed(source,
+        AssertBracketed(
+            source,
             "target.Group.Blocks.Import(new FileInfo(xmlPath), ImportOptions.Override);",
-            "boundary.RecordReturnedResult(BlockImportReturnedState.Success);");
-        AssertBracketed(source,
+            "boundary.RecordReturnedResult(BlockImportReturnedState.Success);"
+        );
+        AssertBracketed(
+            source,
             "target.Group.Blocks.ImportFromDocuments(",
-            "boundary.RecordReturnedResult(result.State == DocumentResultState.Success");
-        AssertBracketed(source,
+            "boundary.RecordReturnedResult(result.State == DocumentResultState.Success"
+        );
+        AssertBracketed(
+            source,
             "scope.Source.GenerateBlocksFromSource(target.UserGroup, GenerateBlockOption.None);",
-            "boundary.RecordReturnedResult(BlockImportReturnedState.Success);");
-        AssertBracketed(source,
+            "boundary.RecordReturnedResult(BlockImportReturnedState.Success);"
+        );
+        AssertBracketed(
+            source,
             "scope.Source.GenerateBlocksFromSource(GenerateBlockOption.None);",
-            "boundary.RecordReturnedResult(BlockImportReturnedState.Success);");
+            "boundary.RecordReturnedResult(BlockImportReturnedState.Success);"
+        );
 
-        Assert.Contains("BlockImportCoordinator.Execute(", source, StringComparison.Ordinal);
-        Assert.Contains("BlockImportCoordinator.ExecuteSource(", source, StringComparison.Ordinal);
-        var coordinator = RepositoryFiles.ReadSource(
-            "TiaMcpServer.OpennessWorker", "Openness", "Block", "BlockImportCoordinator.cs");
+        SourcePins.Contains("BlockImportCoordinator.Execute(", source);
+        SourcePins.Contains("BlockImportCoordinator.ExecuteSource(", source);
+        var coordinator = SourcePins.Read(
+            "TiaMcpServer.OpennessWorker",
+            "Openness",
+            "Block",
+            "BlockImportCoordinator.cs"
+        );
         Assert.Equal(1, Count(coordinator, "private static BlockImportResult RunOutcome"));
         Assert.Equal(3, Count(source, "boundary.BeforeSiemensCall();"));
         Assert.Equal(3, Count(source, "boundary.AfterSiemensCallReturned();"));
@@ -37,108 +53,177 @@ public class BlockImporterRouteSourceTests
     [Fact]
     public void ExternalSourceLifecycleCallbacksBracketCreationAndRecordDeletion()
     {
-        var source = RepositoryFiles.ReadSource(
-            "TiaMcpServer.OpennessWorker", "Openness", "Plc", "ExternalSourceScope.cs");
+        var source = SourcePins.Read(
+            "TiaMcpServer.OpennessWorker",
+            "Openness",
+            "Plc",
+            "ExternalSourceScope.cs"
+        );
 
-        AssertBefore(source, "observer?.BeforeCreateFromFile();", "ExternalSources.CreateFromFile(");
-        AssertBefore(source, "ExternalSources.CreateFromFile(", "observer?.AfterCreateFromFileReturned();");
-        Assert.Contains("observer?.AfterDeleteAttempt(ProjectNodeRemoved);", source, StringComparison.Ordinal);
-        Assert.Contains("BlockSourceArtifactTracker? observer = null", source, StringComparison.Ordinal);
+        AssertBefore(
+            source,
+            "observer?.BeforeCreateFromFile();",
+            "ExternalSources.CreateFromFile("
+        );
+        AssertBefore(
+            source,
+            "ExternalSources.CreateFromFile(",
+            "observer?.AfterCreateFromFileReturned();"
+        );
+        SourcePins.Contains("observer?.AfterDeleteAttempt(ProjectNodeRemoved);", source);
+        SourcePins.Contains("BlockSourceArtifactTracker? observer = null", source);
     }
 
     [Fact]
     public void CompileObservedPreservesBlockNamedAndAllPlcSelectionWithoutProseParsing()
     {
-        var source = RepositoryFiles.ReadSource(
-            "TiaMcpServer.OpennessWorker", "Openness", "Block", "CompileChecker.cs");
+        var source = SourcePins.Read(
+            "TiaMcpServer.OpennessWorker",
+            "Openness",
+            "Block",
+            "CompileChecker.cs"
+        );
 
-        Assert.Contains("CompileObserved(", source, StringComparison.Ordinal);
-        Assert.Contains("ProjectBase project,", source, StringComparison.Ordinal);
-        Assert.Contains("string? plcName,", source, StringComparison.Ordinal);
-        Assert.Contains("string? blockPath)", source, StringComparison.Ordinal);
-        Assert.Contains("!string.IsNullOrWhiteSpace(blockPath)", source, StringComparison.Ordinal);
-        Assert.DoesNotContain("DiagnosticNotes.Any", source, StringComparison.Ordinal);
-        Assert.DoesNotContain("Contains(\"Compilation failed\"", source, StringComparison.Ordinal);
+        SourcePins.Contains("CompileObserved(", source);
+        SourcePins.Contains("ProjectBase project,", source);
+        SourcePins.Contains("string? plcName,", source);
+        SourcePins.Contains("string? blockPath)", source);
+        SourcePins.Contains("!string.IsNullOrWhiteSpace(blockPath)", source);
+        SourcePins.DoesNotContain("DiagnosticNotes.Any", source);
+        SourcePins.DoesNotContain("Contains(\"Compilation failed\"", source);
     }
 
     [Fact]
     public void XmlAndSourceRoutesUseTheCommonFreshFinalReader()
     {
-        var source = RepositoryFiles.ReadSource(
-            "TiaMcpServer.OpennessWorker", "Openness", "Block", "BlockImporter.cs");
+        var source = SourcePins.Read(
+            "TiaMcpServer.OpennessWorker",
+            "Openness",
+            "Block",
+            "BlockImporter.cs"
+        );
 
         Assert.Equal(2, Count(source, "compileAllowed => ObservePostconditions("));
         Assert.Equal(1, Count(source, "return ObserveFinalState("));
-        Assert.Equal(1, Count(source,
-            "private static BlockPostconditionEvidence ObserveFinalState("));
-        Assert.Contains("BlockTargetResolver.ResolveForImport(project, address)", source, StringComparison.Ordinal);
-        Assert.Contains("BlockExporter.VerifyPrimaryDocument(", source, StringComparison.Ordinal);
-        Assert.Contains("BlockExporter.Export(project, blockPath, SourceFormatNames.Source)", source, StringComparison.Ordinal);
+        Assert.Equal(
+            1,
+            Count(source, "private static BlockPostconditionEvidence ObserveFinalState(")
+        );
+        SourcePins.Contains("BlockTargetResolver.ResolveForImport(project, address)", source);
+        SourcePins.Contains("BlockExporter.VerifyPrimaryDocument(", source);
+        SourcePins.Contains(
+            "BlockExporter.Export(project, blockPath, SourceFormatNames.Source)",
+            source
+        );
     }
 
     [Fact]
     public void DeferredFlagWithXml_IsValidationErrorBeforeReads()
     {
-        var source = RepositoryFiles.ReadSource(
-            "TiaMcpServer.OpennessWorker", "Openness", "Block", "BlockImporter.cs");
+        var source = SourcePins.Read(
+            "TiaMcpServer.OpennessWorker",
+            "Openness",
+            "Block",
+            "BlockImporter.cs"
+        );
 
-        const string guard = "if (deferCompilation && !string.Equals(format, SourceFormatNames.Source, StringComparison.Ordinal))";
+        const string guard =
+            "if (deferCompilation && !string.Equals(format, SourceFormatNames.Source, StringComparison.Ordinal))";
         AssertBefore(source, guard, "return ImportSource(");
         AssertBefore(source, guard, "BlockImportCoordinator.ExecuteWithPreTargetOutcome(");
-        var guardStart = source.IndexOf(guard, StringComparison.Ordinal);
-        var guardEnd = source.IndexOf("return ImportSource(", guardStart, StringComparison.Ordinal);
-        Assert.Contains("WorkerFailureCategories.ValidationError", source[guardStart..guardEnd], StringComparison.Ordinal);
+        var guardStart = SourcePins.IndexOf(source, guard);
+        var guardEnd = SourcePins.IndexOf(source, "return ImportSource(", guardStart);
+        SourcePins.Contains(
+            "WorkerFailureCategories.ValidationError",
+            source[guardStart..guardEnd]
+        );
     }
 
     [Fact]
     public void DeferredSourceRoute_SkipsCompileAndKeepsFreshFinalReader()
     {
-        var source = RepositoryFiles.ReadSource(
-            "TiaMcpServer.OpennessWorker", "Openness", "Block", "BlockImporter.cs");
+        var source = SourcePins.Read(
+            "TiaMcpServer.OpennessWorker",
+            "Openness",
+            "Block",
+            "BlockImporter.cs"
+        );
 
-        Assert.Contains("bool deferCompilation = false", source, StringComparison.Ordinal);
-        Assert.Contains("expectedContentHash, deferCompilation)", source, StringComparison.Ordinal);
-        Assert.Contains("deferCompilation: false,", source, StringComparison.Ordinal);
-        var observationStart = source.IndexOf("var compile = compileAllowed", StringComparison.Ordinal);
-        var observationEnd = source.IndexOf("return ObserveFinalState(", observationStart, StringComparison.Ordinal);
+        SourcePins.Contains("bool deferCompilation = false", source);
+        SourcePins.Contains("expectedContentHash, deferCompilation)", source);
+        SourcePins.Contains("deferCompilation: false,", source);
+        var observationStart = SourcePins.IndexOf(source, "var compile = compileAllowed");
+        var observationEnd = SourcePins.IndexOf(
+            source,
+            "return ObserveFinalState(",
+            observationStart
+        );
         var observation = source[observationStart..observationEnd];
         AssertBefore(observation, "? deferCompilation", "? BlockCompileObservation.Deferred()");
-        AssertBefore(observation, "? BlockCompileObservation.Deferred()", ": BlockCompileObservation.Observe(CompileChecker.CompileObserved(");
-        Assert.Contains(": BlockCompileObservation.Unavailable(report: null)", observation, StringComparison.Ordinal);
+        AssertBefore(
+            observation,
+            "? BlockCompileObservation.Deferred()",
+            ": BlockCompileObservation.Observe(CompileChecker.CompileObserved("
+        );
+        SourcePins.Contains(": BlockCompileObservation.Unavailable(report: null)", observation);
 
-        var dispatch = RepositoryFiles.ReadSource("TiaMcpServer.OpennessWorker", "Program.PlcDispatch.cs");
-        Assert.Contains("request.ExpectedContentHash, request.DeferBlockCompilation)", dispatch, StringComparison.Ordinal);
+        var dispatch = SourcePins.Read("TiaMcpServer.OpennessWorker", "Program.PlcDispatch.cs");
+        SourcePins.Contains(
+            "request.ExpectedContentHash, request.DeferBlockCompilation)",
+            dispatch
+        );
     }
 
     [Fact]
     public void XmlAndSourcePreflightDecorationEndsBeforeCoordinatorEntry()
     {
-        var source = RepositoryFiles.ReadSource(
-            "TiaMcpServer.OpennessWorker", "Openness", "Block", "BlockImporter.cs");
+        var source = SourcePins.Read(
+            "TiaMcpServer.OpennessWorker",
+            "Openness",
+            "Block",
+            "BlockImporter.cs"
+        );
 
         Assert.Equal(2, Count(source, "BlockImportCoordinator.ExecuteWithPreTargetOutcome("));
 
-        var xmlWrapper = source.IndexOf(
-            "BlockImportCoordinator.ExecuteWithPreTargetOutcome(", StringComparison.Ordinal);
-        var xmlPreflight = source.IndexOf(
-            "BlockWritePreflight.PrepareUpdate(", xmlWrapper, StringComparison.Ordinal);
-        var xmlWrapperEnd = source.IndexOf(
-            "sourceApplicable: false);", xmlPreflight, StringComparison.Ordinal);
-        var xmlCoordinator = source.IndexOf(
-            "return BlockImportCoordinator.Execute(", xmlWrapperEnd, StringComparison.Ordinal);
+        var xmlWrapper = SourcePins.IndexOf(
+            source,
+            "BlockImportCoordinator.ExecuteWithPreTargetOutcome("
+        );
+        var xmlPreflight = SourcePins.IndexOf(
+            source,
+            "BlockWritePreflight.PrepareUpdate(",
+            xmlWrapper
+        );
+        var xmlWrapperEnd = SourcePins.IndexOf(source, "sourceApplicable: false);", xmlPreflight);
+        var xmlCoordinator = SourcePins.IndexOf(
+            source,
+            "return BlockImportCoordinator.Execute(",
+            xmlWrapperEnd
+        );
         Assert.True(xmlWrapper >= 0 && xmlWrapper < xmlPreflight);
         Assert.True(xmlPreflight < xmlWrapperEnd && xmlWrapperEnd < xmlCoordinator);
 
-        var sourceWrapper = source.IndexOf(
-            "BlockImportCoordinator.ExecuteWithPreTargetOutcome(", xmlWrapper + 1,
-            StringComparison.Ordinal);
-        var sourcePreflight = source.IndexOf(
-            "PlcTypeSourcePreflight.TryReadDeclaredName(", sourceWrapper, StringComparison.Ordinal);
-        var sourceWrapperEnd = source.IndexOf(
-            "sourceApplicable: true);", sourcePreflight, StringComparison.Ordinal);
-        var sourceCoordinator = source.IndexOf(
-            "return BlockImportCoordinator.ExecuteSource(", sourceWrapperEnd,
-            StringComparison.Ordinal);
+        var sourceWrapper = SourcePins.IndexOf(
+            source,
+            "BlockImportCoordinator.ExecuteWithPreTargetOutcome(",
+            xmlWrapper + 1
+        );
+        var sourcePreflight = SourcePins.IndexOf(
+            source,
+            "PlcTypeSourcePreflight.TryReadDeclaredName(",
+            sourceWrapper
+        );
+        var sourceWrapperEnd = SourcePins.IndexOf(
+            source,
+            "sourceApplicable: true);",
+            sourcePreflight
+        );
+        var sourceCoordinator = SourcePins.IndexOf(
+            source,
+            "return BlockImportCoordinator.ExecuteSource(",
+            sourceWrapperEnd
+        );
         Assert.True(sourceWrapper > xmlCoordinator && sourceWrapper < sourcePreflight);
         Assert.True(sourcePreflight < sourceWrapperEnd && sourceWrapperEnd < sourceCoordinator);
     }
@@ -146,24 +231,37 @@ public class BlockImporterRouteSourceTests
     [Fact]
     public void OutcomeProjectionBudgetIncludesNullsLikeTheHostValidator()
     {
-        var source = RepositoryFiles.ReadSource(
-            "TiaMcpServer.OpennessWorker", "Openness", "Block", "BlockImportOutcomeProjection.cs");
+        var source = SourcePins.Read(
+            "TiaMcpServer.OpennessWorker",
+            "Openness",
+            "Block",
+            "BlockImportOutcomeProjection.cs"
+        );
 
-        Assert.Contains("PropertyNamingPolicy = JsonNamingPolicy.CamelCase", source,
-            StringComparison.Ordinal);
-        Assert.DoesNotContain("DefaultIgnoreCondition", source, StringComparison.Ordinal);
-        Assert.DoesNotContain("JsonIgnoreCondition.WhenWritingNull", source, StringComparison.Ordinal);
+        SourcePins.Contains("PropertyNamingPolicy = JsonNamingPolicy.CamelCase", source);
+        SourcePins.DoesNotContain("DefaultIgnoreCondition", source);
+        SourcePins.DoesNotContain("JsonIgnoreCondition.WhenWritingNull", source);
     }
 
     private static void AssertBracketed(string source, string call, string resultMarker)
     {
         Assert.Equal(1, Count(source, call));
-        var callIndex = source.IndexOf(call, StringComparison.Ordinal);
+        var callIndex = SourcePins.IndexOf(source, call);
         Assert.True(callIndex >= 0, $"Expected target call '{call}'.");
 
-        var beforeIndex = source.LastIndexOf("boundary.BeforeSiemensCall();", callIndex, StringComparison.Ordinal);
-        var returnedIndex = source.IndexOf("boundary.AfterSiemensCallReturned();", callIndex, StringComparison.Ordinal);
-        var resultIndex = source.IndexOf(resultMarker, returnedIndex, StringComparison.Ordinal);
+        var beforeIndex = SourcePins
+            .Compact(source)
+            .LastIndexOf(
+                SourcePins.Compact("boundary.BeforeSiemensCall();"),
+                callIndex,
+                StringComparison.Ordinal
+            );
+        var returnedIndex = SourcePins.IndexOf(
+            source,
+            "boundary.AfterSiemensCallReturned();",
+            callIndex
+        );
+        var resultIndex = SourcePins.IndexOf(source, resultMarker, returnedIndex);
         Assert.True(beforeIndex >= 0 && beforeIndex < callIndex);
         Assert.True(returnedIndex > callIndex);
         Assert.True(resultIndex > returnedIndex);
@@ -171,8 +269,8 @@ public class BlockImporterRouteSourceTests
 
     private static void AssertBefore(string source, string first, string second)
     {
-        var firstIndex = source.IndexOf(first, StringComparison.Ordinal);
-        var secondIndex = source.IndexOf(second, StringComparison.Ordinal);
+        var firstIndex = SourcePins.IndexOf(source, first);
+        var secondIndex = SourcePins.IndexOf(source, second);
         Assert.True(firstIndex >= 0, $"Expected '{first}'.");
         Assert.True(secondIndex >= 0, $"Expected '{second}'.");
         Assert.True(firstIndex < secondIndex, $"Expected '{first}' before '{second}'.");
@@ -182,7 +280,7 @@ public class BlockImporterRouteSourceTests
     {
         var count = 0;
         var index = 0;
-        while ((index = source.IndexOf(value, index, StringComparison.Ordinal)) >= 0)
+        while ((index = SourcePins.IndexOf(source, value, index)) >= 0)
         {
             count++;
             index += value.Length;

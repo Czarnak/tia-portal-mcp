@@ -7,7 +7,13 @@ namespace TiaMcpServer.Diagnostics;
 
 public static class DoctorJsonRenderer
 {
-    public static string Render(DoctorReport report, bool verbose, McpAccessMode? accessMode = null, WorkerTimeoutParseResult? workerTimeout = null, AccessModeSource accessModeSource = AccessModeSource.Default)
+    public static string Render(
+        DoctorReport report,
+        bool verbose,
+        McpAccessMode? accessMode = null,
+        WorkerTimeoutParseResult? workerTimeout = null,
+        AccessModeSource accessModeSource = AccessModeSource.Default
+    )
     {
         using var stream = new MemoryStream();
         using (var writer = new Utf8JsonWriter(stream, new JsonWriterOptions { Indented = true }))
@@ -19,13 +25,19 @@ public static class DoctorJsonRenderer
             if (accessMode.HasValue)
             {
                 writer.WriteString("accessMode", McpAccessModeNames.ToName(accessMode.Value));
-                writer.WriteString("accessModeSource", AccessModeParseResult.SourceName(accessModeSource));
+                writer.WriteString(
+                    "accessModeSource",
+                    AccessModeParseResult.SourceName(accessModeSource)
+                );
             }
 
             if (workerTimeout is not null)
             {
                 writer.WriteNumber("workerTimeoutMinutes", workerTimeout.Minutes);
-                writer.WriteString("workerTimeoutSource", WorkerTimeoutParseResult.SourceName(workerTimeout.Source));
+                writer.WriteString(
+                    "workerTimeoutSource",
+                    WorkerTimeoutParseResult.SourceName(workerTimeout.Source)
+                );
             }
 
             writer.WritePropertyName("summary");
@@ -81,13 +93,14 @@ public static class DoctorJsonRenderer
         return Encoding.UTF8.GetString(stream.ToArray());
     }
 
-    private static string StatusString(DiagnosticStatus status) => status switch
-    {
-        DiagnosticStatus.Passed => "passed",
-        DiagnosticStatus.Warning => "warning",
-        DiagnosticStatus.Failed => "failed",
-        _ => "unknown"
-    };
+    private static string StatusString(DiagnosticStatus status) =>
+        status switch
+        {
+            DiagnosticStatus.Passed => "passed",
+            DiagnosticStatus.Warning => "warning",
+            DiagnosticStatus.Failed => "failed",
+            _ => "unknown",
+        };
 
     private static string FormatTimestamp(DateTimeOffset timestamp)
     {

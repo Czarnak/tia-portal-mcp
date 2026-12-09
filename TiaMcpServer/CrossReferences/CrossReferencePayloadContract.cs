@@ -1,9 +1,9 @@
 using System.Text.Json;
+using TiaMcpServer.Contracts.CrossReferences;
 using TiaMcpServer.Json;
 using TiaMcpServer.OperationBatches;
 using TiaMcpServer.Tools;
 using TiaMcpServer.Worker;
-using TiaMcpServer.Contracts.CrossReferences;
 
 namespace TiaMcpServer.CrossReferences;
 
@@ -13,7 +13,12 @@ internal static class CrossReferencePayloadContract
     internal static StandaloneToolOutcome<CrossReferenceReport> Project(WorkerCallResult result)
     {
         if (!result.Success)
-            return new(OperationBatchStatus.Failed, null, StandalonePayloadContract.Failure(result), null);
+            return new(
+                OperationBatchStatus.Failed,
+                null,
+                StandalonePayloadContract.Failure(result),
+                null
+            );
         try
         {
             var report = CrossReferenceBudget.Apply(Decode(result));
@@ -29,11 +34,18 @@ internal static class CrossReferencePayloadContract
     internal static CrossReferenceReport Decode(WorkerCallResult result)
     {
         var report = CanonicalJson.DeserializeWorkerPayload<CrossReferenceReport>(result.Payload);
-        if (report.Target is null || report.Sources is null || report.Messages is null
+        if (
+            report.Target is null
+            || report.Sources is null
+            || report.Messages is null
             || !CrossReferenceFilterNames.Allowed.Contains(report.Filter)
-            || report.OwnerQueryCount < 0 || report.SuccessfulOwnerQueryCount < 0
-            || report.TotalSourceCount < 0 || report.TotalReferenceCount < 0
-            || report.TotalLocationCount < 0 || report.OmittedSourceCount < 0)
+            || report.OwnerQueryCount < 0
+            || report.SuccessfulOwnerQueryCount < 0
+            || report.TotalSourceCount < 0
+            || report.TotalReferenceCount < 0
+            || report.TotalLocationCount < 0
+            || report.OmittedSourceCount < 0
+        )
             throw new JsonException();
         StandalonePayloadContract.RejectNullElements(report.Messages);
         ValidateSources(report.Sources);
@@ -44,14 +56,18 @@ internal static class CrossReferencePayloadContract
     {
         foreach (var source in sources)
         {
-            if (source is null || source.References is null || source.Children is null) throw new JsonException();
+            if (source is null || source.References is null || source.Children is null)
+                throw new JsonException();
             foreach (var reference in source.References)
             {
-                if (reference is null || reference.Locations is null) throw new JsonException();
+                if (reference is null || reference.Locations is null)
+                    throw new JsonException();
                 foreach (var location in reference.Locations)
-                    if (location is null
+                    if (
+                        location is null
                         || !CrossReferenceAccessNames.All.Contains(location.Access)
-                        || !CrossReferenceTypeNames.All.Contains(location.ReferenceType))
+                        || !CrossReferenceTypeNames.All.Contains(location.ReferenceType)
+                    )
                         throw new JsonException();
             }
             ValidateSources(source.Children);

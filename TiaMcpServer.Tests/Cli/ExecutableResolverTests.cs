@@ -1,5 +1,5 @@
-using TiaMcpServer.Tests.TestSupport;
 using TiaMcpServer.Cli.Install;
+using TiaMcpServer.Tests.TestSupport;
 using Xunit;
 
 namespace TiaMcpServer.Tests.Cli;
@@ -123,7 +123,10 @@ public class ExecutableResolverTests
     [Fact]
     public void ResolveClientExecutable_AbsolutePathWithSpaces_IsResolved()
     {
-        var tempDir = Path.Combine(Path.GetTempPath(), "test dir with spaces " + Guid.NewGuid().ToString("N"));
+        var tempDir = Path.Combine(
+            Path.GetTempPath(),
+            "test dir with spaces " + Guid.NewGuid().ToString("N")
+        );
         Directory.CreateDirectory(tempDir);
         var tempFile = Path.Combine(tempDir, "myclient.exe");
         File.WriteAllText(tempFile, "");
@@ -175,7 +178,10 @@ public class ExecutableResolverTests
     [Fact]
     public void ResolveClientExecutable_UnicodePath_IsHandled()
     {
-        var tempDir = Path.Combine(Path.GetTempPath(), "test_unicode_" + Guid.NewGuid().ToString("N"));
+        var tempDir = Path.Combine(
+            Path.GetTempPath(),
+            "test_unicode_" + Guid.NewGuid().ToString("N")
+        );
         Directory.CreateDirectory(tempDir);
         var tempFile = Path.Combine(tempDir, "client.exe");
         File.WriteAllText(tempFile, "");
@@ -204,7 +210,9 @@ public class ExecutableResolverTests
 
         // Should not throw even with cancelled token
         var result = await resolver.DetectAsync(
-            ExecutableResolver.ResolveClientExecutable, cts.Token);
+            ExecutableResolver.ResolveClientExecutable,
+            cts.Token
+        );
 
         // Result depends on environment, but should not throw
         Assert.NotNull(result);

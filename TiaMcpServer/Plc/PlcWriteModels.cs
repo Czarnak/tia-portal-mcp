@@ -18,7 +18,8 @@ public sealed record PlcWriteEffect(
     string? Placement,
     PlcRemoval? Removes,
     PlcContentDiffEvidence? ContentDiff,
-    string? DependsOn);
+    string? DependsOn
+);
 
 /// <summary>Kind is Tag, UserConstant, TagTable, Block, BlockGroup or Type; inapplicable members are null.</summary>
 public sealed record PlcTargetIdentity(
@@ -29,7 +30,8 @@ public sealed record PlcTargetIdentity(
     string? TableName,
     string? Name,
     string? BlockPath,
-    string? TypePath);
+    string? TypePath
+);
 
 public sealed record PlcFieldChange(string Field, string? Current, string? Requested);
 
@@ -39,63 +41,124 @@ public sealed record PlcRemoval(
     IReadOnlyList<string> Blocks,
     IReadOnlyList<string> Groups,
     string? BlockType,
-    string? Language);
+    string? Language
+);
 
-public sealed record PlcWriteEffectPresentation(string OperationId, PlcWriteEffect? Effect, StructuredOperationOmission? Omission);
+public sealed record PlcWriteEffectPresentation(
+    string OperationId,
+    PlcWriteEffect? Effect,
+    StructuredOperationOmission? Omission
+);
 
 /// <summary>Informational compilation for one exact PLC selector after committed source imports.</summary>
-public sealed record PlcSharedCompilation(string? PlcName, IReadOnlyList<string> OperationIds, string Stage,
-    CompileCheckReport? Report, StructuredOperationFailure? Failure, StructuredOperationOmission? Omission);
+public sealed record PlcSharedCompilation(
+    string? PlcName,
+    IReadOnlyList<string> OperationIds,
+    string Stage,
+    CompileCheckReport? Report,
+    StructuredOperationFailure? Failure,
+    StructuredOperationOmission? Omission
+);
 
 /// <summary>The plc_write response document; <see cref="Omission"/> is set when diagnostics were compacted.</summary>
-public sealed record PlcGuardedWriteResponse(string Tool, string ContractVersion, string Phase, bool Success,
-    WriteToolError? Error, IReadOnlyList<string> Warnings, IReadOnlyList<WriteGuardReport> Guards,
-    IReadOnlyList<PlcWriteEffectPresentation> Effects, StructuredOperationBatch? Batch, PlcWriteVerification? Verification,
-    string CompilationMode, IReadOnlyList<PlcSharedCompilation>? SharedCompilations, StructuredOperationOmission? Omission)
-    : IWritePreviewResponse
+public sealed record PlcGuardedWriteResponse(
+    string Tool,
+    string ContractVersion,
+    string Phase,
+    bool Success,
+    WriteToolError? Error,
+    IReadOnlyList<string> Warnings,
+    IReadOnlyList<WriteGuardReport> Guards,
+    IReadOnlyList<PlcWriteEffectPresentation> Effects,
+    StructuredOperationBatch? Batch,
+    PlcWriteVerification? Verification,
+    string CompilationMode,
+    IReadOnlyList<PlcSharedCompilation>? SharedCompilations,
+    StructuredOperationOmission? Omission
+) : IWritePreviewResponse
 {
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? PreviewId { get; init; }
 
     // The effect can still describe the operation when its diagnostic diff was omitted.
-    bool IWritePreviewResponse.HasRequiredPreviewEvidence => Effects.Count > 0 && Effects.All(item => item.Effect is not null);
+    bool IWritePreviewResponse.HasRequiredPreviewEvidence =>
+        Effects.Count > 0 && Effects.All(item => item.Effect is not null);
 }
 
 /// <summary>One item resolved against the working state: an effect with its guards, or a call-stopping error.</summary>
-public sealed record PlcResolution(PlcWriteEffect? Effect, IReadOnlyList<FiredGuard> Guards, WriteToolError? Error);
+public sealed record PlcResolution(
+    PlcWriteEffect? Effect,
+    IReadOnlyList<FiredGuard> Guards,
+    WriteToolError? Error
+);
 
 /// <summary>
 /// One post-write check of one attempted item. <see cref="Check"/> is <c>contentHash</c> (a content
 /// item reports its new <see cref="ContentHash"/>), <c>trusted</c> (the Openness call completed
 /// without rejection; nothing was read back) or <c>superseded</c>.
 /// </summary>
-public sealed record PlcOperationVerification(string OperationId, bool Success, string Check,
-    string? Expected, string? Actual, string? ContentHash, string? Message)
+public sealed record PlcOperationVerification(
+    string OperationId,
+    bool Success,
+    string Check,
+    string? Expected,
+    string? Actual,
+    string? ContentHash,
+    string? Message
+)
 {
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    [Description("Present only when written PLC content was successfully re-exported and compared with the submitted execution content.")]
+    [Description(
+        "Present only when written PLC content was successfully re-exported and compared with the submitted execution content."
+    )]
     public PlcReadBackEvidence? ReadBack { get; init; }
 }
 
 /// <summary>Selected-text comparison; side hashes are diagnostics, not concurrency hashes.</summary>
 public sealed record PlcReadBackEvidence(
     string ComparisonScope,
-    bool RawTextEqual, bool NormalizedLinesEqual, bool LineEndingOnly,
-    PlcContentDiffSide Submitted, PlcContentDiffSide Observed,
-    int SubmittedChangedSpanLineCount, int ObservedChangedSpanLineCount,
-    bool BudgetExhausted, StructuredOperationOmission? Omission);
+    bool RawTextEqual,
+    bool NormalizedLinesEqual,
+    bool LineEndingOnly,
+    PlcContentDiffSide Submitted,
+    PlcContentDiffSide Observed,
+    int SubmittedChangedSpanLineCount,
+    int ObservedChangedSpanLineCount,
+    bool BudgetExhausted,
+    StructuredOperationOmission? Omission
+);
 
-public sealed record PlcWriteVerification(bool Success, IReadOnlyList<PlcOperationVerification> Operations,
-    StructuredOperationOmission? Omission)
+public sealed record PlcWriteVerification(
+    bool Success,
+    IReadOnlyList<PlcOperationVerification> Operations,
+    StructuredOperationOmission? Omission
+)
 {
     /// <summary>ContentHash = Actual for "contentHash" entries, null otherwise.</summary>
-    public static PlcWriteVerification From(WriteVerification shared,
-        IReadOnlyDictionary<string, PlcReadBackEvidence>? readBack = null)
-        => new(shared.Success, shared.Operations.Select(o => new PlcOperationVerification(
-            o.OperationId, o.Success, o.Check, o.Expected, o.Actual,
-            o.Check == "contentHash" ? o.Actual : null, o.Message)
-        {
-            ReadBack = readBack is not null && readBack.TryGetValue(o.OperationId, out var evidence)
-                ? evidence : null,
-        }).ToArray(), shared.Omission);
+    public static PlcWriteVerification From(
+        WriteVerification shared,
+        IReadOnlyDictionary<string, PlcReadBackEvidence>? readBack = null
+    ) =>
+        new(
+            shared.Success,
+            shared
+                .Operations.Select(o => new PlcOperationVerification(
+                    o.OperationId,
+                    o.Success,
+                    o.Check,
+                    o.Expected,
+                    o.Actual,
+                    o.Check == "contentHash" ? o.Actual : null,
+                    o.Message
+                )
+                {
+                    ReadBack =
+                        readBack is not null
+                        && readBack.TryGetValue(o.OperationId, out var evidence)
+                            ? evidence
+                            : null,
+                })
+                .ToArray(),
+            shared.Omission
+        );
 }

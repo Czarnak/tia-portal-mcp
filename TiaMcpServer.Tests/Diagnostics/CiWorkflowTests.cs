@@ -10,7 +10,8 @@ public class CiWorkflowTests
 {
     private static readonly Regex RepositoryScriptReferencePattern = new(
         @"[\w./\\-]+\.(?:ps1|cmd|bat)\b",
-        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+        RegexOptions.IgnoreCase | RegexOptions.Compiled
+    );
 
     /// <summary>
     /// Matches the "-m:1" MSBuild node-count flag only as a whole, standalone token —
@@ -20,7 +21,8 @@ public class CiWorkflowTests
     /// </summary>
     private static readonly Regex SingleNodeBuildFlagPattern = new(
         @"(?<=^|\s)-m:1(?=\s|$)",
-        RegexOptions.Compiled);
+        RegexOptions.Compiled
+    );
 
     [Fact]
     public void EverySolutionBuild_IsSerialized()
@@ -29,20 +31,35 @@ public class CiWorkflowTests
             .SelectMany(ReadRunCommandBlocks)
             .SelectMany(ExpandRepositoryBuildScripts)
             .Where(command => command.Contains("dotnet build", StringComparison.OrdinalIgnoreCase))
-            .Where(command => command.Contains("TiaMcpServer.slnx", StringComparison.OrdinalIgnoreCase))
+            .Where(command =>
+                command.Contains("TiaMcpServer.slnx", StringComparison.OrdinalIgnoreCase)
+            )
             .ToArray();
 
         Assert.NotEmpty(solutionBuildCommands);
-        Assert.All(solutionBuildCommands, command => Assert.True(
-            SingleNodeBuildFlagPattern.IsMatch(command),
-            $"Expected solution build command to contain the exact '-m:1' flag as a standalone token, but it did not: {command}"));
+        Assert.All(
+            solutionBuildCommands,
+            command =>
+                Assert.True(
+                    SingleNodeBuildFlagPattern.IsMatch(command),
+                    $"Expected solution build command to contain the exact '-m:1' flag as a standalone token, but it did not: {command}"
+                )
+        );
     }
 
     [Fact]
     public void LinuxWorkflow_BuildsWithStubsAndRunsTheDefaultSuiteWithoutCoverage()
     {
-        var linuxWorkflowPath = Path.Combine(RepositoryFiles.Root, ".github", "workflows", "linux.yml");
-        Assert.True(File.Exists(linuxWorkflowPath), $"Expected the Linux workflow to exist at {linuxWorkflowPath}");
+        var linuxWorkflowPath = Path.Combine(
+            RepositoryFiles.Root,
+            ".github",
+            "workflows",
+            "linux.yml"
+        );
+        Assert.True(
+            File.Exists(linuxWorkflowPath),
+            $"Expected the Linux workflow to exist at {linuxWorkflowPath}"
+        );
 
         var workflowText = File.ReadAllText(linuxWorkflowPath);
         Assert.Contains("runs-on: ubuntu-latest", workflowText, StringComparison.Ordinal);
@@ -51,10 +68,17 @@ public class CiWorkflowTests
             .SelectMany(block => block.Split('\n'))
             .Select(command => command.Trim())
             .ToArray();
-        var build = Assert.Single(commands, command => command.StartsWith("dotnet build TiaMcpServer.slnx", StringComparison.Ordinal));
+        var build = Assert.Single(
+            commands,
+            command =>
+                command.StartsWith("dotnet build TiaMcpServer.slnx", StringComparison.Ordinal)
+        );
         Assert.Matches(SingleNodeBuildFlagPattern, build);
         Assert.Contains("/p:UseTiaPortalReferenceStubs=true", build, StringComparison.Ordinal);
-        var test = Assert.Single(commands, command => command.StartsWith("dotnet test", StringComparison.Ordinal));
+        var test = Assert.Single(
+            commands,
+            command => command.StartsWith("dotnet test", StringComparison.Ordinal)
+        );
         Assert.Contains("--filter \"Category!=Packaging\"", test, StringComparison.Ordinal);
         Assert.DoesNotContain("--collect", test, StringComparison.Ordinal);
     }
@@ -68,29 +92,54 @@ public class CiWorkflowTests
             .Select(command => command.Trim())
             .ToArray();
 
-        var mainRestore = Assert.Single(commands, command =>
-            command.StartsWith("dotnet restore TiaMcpServer.slnx", StringComparison.Ordinal));
-        var referenceRestore = Assert.Single(commands, command =>
-            command.StartsWith("dotnet restore reference-stubs/TiaMcpServer.ReferenceStubs.sln", StringComparison.Ordinal));
-        var verifier = Assert.Single(commands, command =>
-            command.Contains("scripts/verify-reference-stubs.ps1", StringComparison.Ordinal));
-        var releaseBuild = Assert.Single(commands, command =>
-            command.StartsWith("dotnet build TiaMcpServer.slnx", StringComparison.Ordinal) &&
-            command.Contains("--configuration Release", StringComparison.Ordinal));
+        var mainRestore = Assert.Single(
+            commands,
+            command =>
+                command.StartsWith("dotnet restore TiaMcpServer.slnx", StringComparison.Ordinal)
+        );
+        var referenceRestore = Assert.Single(
+            commands,
+            command =>
+                command.StartsWith(
+                    "dotnet restore reference-stubs/TiaMcpServer.ReferenceStubs.sln",
+                    StringComparison.Ordinal
+                )
+        );
+        var verifier = Assert.Single(
+            commands,
+            command =>
+                command.Contains("scripts/verify-reference-stubs.ps1", StringComparison.Ordinal)
+        );
+        var releaseBuild = Assert.Single(
+            commands,
+            command =>
+                command.StartsWith("dotnet build TiaMcpServer.slnx", StringComparison.Ordinal)
+                && command.Contains("--configuration Release", StringComparison.Ordinal)
+        );
 
         Assert.Matches(SingleNodeBuildFlagPattern, mainRestore);
         Assert.Matches(SingleNodeBuildFlagPattern, referenceRestore);
-        Assert.Contains("pwsh -NoProfile -File scripts/verify-reference-stubs.ps1", verifier, StringComparison.Ordinal);
+        Assert.Contains(
+            "pwsh -NoProfile -File scripts/verify-reference-stubs.ps1",
+            verifier,
+            StringComparison.Ordinal
+        );
         Assert.Matches(@"(?<=^|\s)-Configuration\s+Release(?=\s|$)", verifier);
         Assert.Matches(@"(?<=^|\s)-NoRestore(?=\s|$)", verifier);
         Assert.DoesNotMatch(@"(?i)(?<=^|\s)-Update(?=\s|:|$)", verifier);
 
-        Assert.True(Array.IndexOf(commands, mainRestore) < Array.IndexOf(commands, referenceRestore),
-            "Expected the main restore to precede the dedicated reference-stub restore.");
-        Assert.True(Array.IndexOf(commands, referenceRestore) < Array.IndexOf(commands, verifier),
-            "Expected the dedicated reference-stub restore to precede verification.");
-        Assert.True(Array.IndexOf(commands, verifier) < Array.IndexOf(commands, releaseBuild),
-            "Expected reference-stub verification to precede the Release solution build.");
+        Assert.True(
+            Array.IndexOf(commands, mainRestore) < Array.IndexOf(commands, referenceRestore),
+            "Expected the main restore to precede the dedicated reference-stub restore."
+        );
+        Assert.True(
+            Array.IndexOf(commands, referenceRestore) < Array.IndexOf(commands, verifier),
+            "Expected the dedicated reference-stub restore to precede verification."
+        );
+        Assert.True(
+            Array.IndexOf(commands, verifier) < Array.IndexOf(commands, releaseBuild),
+            "Expected reference-stub verification to precede the Release solution build."
+        );
     }
 
     [Theory]
@@ -123,27 +172,45 @@ public class CiWorkflowTests
         var runsettingsPath = Path.Combine(
             RepositoryFiles.Root,
             "TiaMcpServer.Tests",
-            "coverage.runsettings");
+            "coverage.runsettings"
+        );
 
-        Assert.True(File.Exists(runsettingsPath), $"Expected coverage.runsettings to exist at {runsettingsPath}");
+        Assert.True(
+            File.Exists(runsettingsPath),
+            $"Expected coverage.runsettings to exist at {runsettingsPath}"
+        );
 
         var doc = XDocument.Load(runsettingsPath);
-        var config = doc.Root?
-            .Element("DataCollectionRunSettings")?
-            .Element("DataCollectors")?
-            .Element("DataCollector")?
-            .Element("Configuration");
+        var config = doc
+            .Root?.Element("DataCollectionRunSettings")
+            ?.Element("DataCollectors")
+            ?.Element("DataCollector")
+            ?.Element("Configuration");
 
         Assert.NotNull(config);
 
         string Value(string elementName) => config.Element(elementName)?.Value ?? string.Empty;
 
         Assert.Equal("cobertura", Value("Format"));
-        Assert.Equal("[TiaMcpServer]*,[TiaMcpServer.Contracts]*,[TiaMcpServer.Tests]TiaMcpServer.*", Value("Include"));
-        Assert.Equal("[TiaMcpServer.Tests]TiaMcpServer.Tests.*,[TiaMcpServer.Tests]TiaMcpServer.OpennessWorker.*,[TiaMcpServer.FakeWorker]*,[TiaMcpServer.OpennessWorker]*", Value("Exclude"));
+        Assert.Equal(
+            "[TiaMcpServer]*,[TiaMcpServer.Contracts]*,[TiaMcpServer.Tests]TiaMcpServer.*",
+            Value("Include")
+        );
+        Assert.Equal(
+            "[TiaMcpServer.Tests]TiaMcpServer.Tests.*,[TiaMcpServer.Tests]TiaMcpServer.OpennessWorker.*,[TiaMcpServer.FakeWorker]*,[TiaMcpServer.OpennessWorker]*",
+            Value("Exclude")
+        );
         Assert.Equal("true", Value("IncludeTestAssembly"));
-        Assert.Contains("GeneratedCodeAttribute", Value("ExcludeByAttribute"), StringComparison.Ordinal);
-        Assert.Contains("CompilerGeneratedAttribute", Value("ExcludeByAttribute"), StringComparison.Ordinal);
+        Assert.Contains(
+            "GeneratedCodeAttribute",
+            Value("ExcludeByAttribute"),
+            StringComparison.Ordinal
+        );
+        Assert.Contains(
+            "CompilerGeneratedAttribute",
+            Value("ExcludeByAttribute"),
+            StringComparison.Ordinal
+        );
         Assert.Contains("**/*.g.cs", Value("ExcludeByFile"), StringComparison.Ordinal);
         Assert.Contains("**/*.Designer.cs", Value("ExcludeByFile"), StringComparison.Ordinal);
     }
@@ -153,7 +220,8 @@ public class CiWorkflowTests
     {
         var repositoryRoot = RepositoryFiles.Root;
         using var globalJson = JsonDocument.Parse(
-            File.ReadAllText(Path.Combine(repositoryRoot, "global.json")));
+            File.ReadAllText(Path.Combine(repositoryRoot, "global.json"))
+        );
         var sdk = globalJson.RootElement.GetProperty("sdk");
 
         Assert.Equal("10.0.400", sdk.GetProperty("version").GetString());
@@ -162,8 +230,9 @@ public class CiWorkflowTests
 
         foreach (var workflow in new[] { "ci.yml", "publish.yml" })
         {
-            var text = File.ReadAllText(Path.Combine(
-                repositoryRoot, ".github", "workflows", workflow));
+            var text = File.ReadAllText(
+                Path.Combine(repositoryRoot, ".github", "workflows", workflow)
+            );
             Assert.Contains("10.0.x", text, StringComparison.Ordinal);
             Assert.DoesNotContain("8.0.x", text, StringComparison.Ordinal);
         }
@@ -175,10 +244,11 @@ public class CiWorkflowTests
         var projectPath = Path.Combine(
             RepositoryFiles.Root,
             "TiaMcpServer.Tests",
-            "TiaMcpServer.Tests.csproj");
+            "TiaMcpServer.Tests.csproj"
+        );
         var project = XDocument.Load(projectPath);
-        var marker = project.Root?
-            .Elements("PropertyGroup")
+        var marker = project
+            .Root?.Elements("PropertyGroup")
             .Elements("IsTestProject")
             .SingleOrDefault();
 
@@ -190,44 +260,67 @@ public class CiWorkflowTests
     public void CiCoverage_CollectsThenEnforcesBeforeUpload()
     {
         var ciWorkflowPath = Path.Combine(RepositoryFiles.Root, ".github", "workflows", "ci.yml");
-        Assert.True(File.Exists(ciWorkflowPath), $"Expected CI workflow to exist at {ciWorkflowPath}");
+        Assert.True(
+            File.Exists(ciWorkflowPath),
+            $"Expected CI workflow to exist at {ciWorkflowPath}"
+        );
 
         var workflowText = File.ReadAllText(ciWorkflowPath);
-        var coverageCommand = Assert.Single(ReadRunCommandBlocks(ciWorkflowPath), command =>
-            command.Contains("dotnet test", StringComparison.Ordinal) &&
-            command.Contains("--collect:\"XPlat Code Coverage\"", StringComparison.Ordinal));
+        var coverageCommand = Assert.Single(
+            ReadRunCommandBlocks(ciWorkflowPath),
+            command =>
+                command.Contains("dotnet test", StringComparison.Ordinal)
+                && command.Contains("--collect:\"XPlat Code Coverage\"", StringComparison.Ordinal)
+        );
         // The coverage run uses xUnit's default parallelism; no serializing runsettings overrides.
         Assert.DoesNotContain("xUnit.", coverageCommand, StringComparison.Ordinal);
         Assert.DoesNotContain("RunConfiguration.", coverageCommand, StringComparison.Ordinal);
-        Assert.Contains("--filter \"Category!=Packaging\"", coverageCommand, StringComparison.Ordinal);
+        Assert.Contains(
+            "--filter \"Category!=Packaging\"",
+            coverageCommand,
+            StringComparison.Ordinal
+        );
 
         var runsettingsIndex = workflowText.IndexOf(
             "--settings TiaMcpServer.Tests/coverage.runsettings",
-            StringComparison.Ordinal);
+            StringComparison.Ordinal
+        );
         var thresholdScriptIndex = workflowText.IndexOf(
             "verify-coverage-threshold.ps1",
-            StringComparison.Ordinal);
+            StringComparison.Ordinal
+        );
         var minimumLineRateIndex = workflowText.IndexOf(
             "-MinimumLineRate 0.80",
-            StringComparison.Ordinal);
-        var codecovIndex = workflowText.IndexOf(
-            "codecov/codecov-action",
-            StringComparison.Ordinal);
+            StringComparison.Ordinal
+        );
+        var codecovIndex = workflowText.IndexOf("codecov/codecov-action", StringComparison.Ordinal);
 
-        Assert.True(runsettingsIndex >= 0, "Expected the CI workflow to collect coverage using coverage.runsettings.");
-        Assert.True(thresholdScriptIndex >= 0, "Expected the CI workflow to invoke verify-coverage-threshold.ps1.");
-        Assert.True(minimumLineRateIndex >= 0, "Expected the CI workflow to pass -MinimumLineRate 0.80.");
+        Assert.True(
+            runsettingsIndex >= 0,
+            "Expected the CI workflow to collect coverage using coverage.runsettings."
+        );
+        Assert.True(
+            thresholdScriptIndex >= 0,
+            "Expected the CI workflow to invoke verify-coverage-threshold.ps1."
+        );
+        Assert.True(
+            minimumLineRateIndex >= 0,
+            "Expected the CI workflow to pass -MinimumLineRate 0.80."
+        );
         Assert.True(codecovIndex >= 0, "Expected the CI workflow to upload to Codecov.");
 
         Assert.True(
             runsettingsIndex < thresholdScriptIndex,
-            "Expected scoped coverage collection to precede the threshold script.");
+            "Expected scoped coverage collection to precede the threshold script."
+        );
         Assert.True(
             thresholdScriptIndex < minimumLineRateIndex,
-            "Expected the threshold script invocation to precede its -MinimumLineRate argument.");
+            "Expected the threshold script invocation to precede its -MinimumLineRate argument."
+        );
         Assert.True(
             minimumLineRateIndex < codecovIndex,
-            "Expected the threshold enforcement to precede the Codecov upload.");
+            "Expected the threshold enforcement to precede the Codecov upload."
+        );
     }
 
     /// <summary>
@@ -237,11 +330,21 @@ public class CiWorkflowTests
     [Fact]
     public void PackagingTests_RunOnlyInPathFilteredWorkflowWithoutCoverage()
     {
-        var packagingWorkflowPath = Path.Combine(RepositoryFiles.Root, ".github", "workflows", "packaging.yml");
-        Assert.True(File.Exists(packagingWorkflowPath), $"Expected packaging workflow to exist at {packagingWorkflowPath}");
+        var packagingWorkflowPath = Path.Combine(
+            RepositoryFiles.Root,
+            ".github",
+            "workflows",
+            "packaging.yml"
+        );
+        Assert.True(
+            File.Exists(packagingWorkflowPath),
+            $"Expected packaging workflow to exist at {packagingWorkflowPath}"
+        );
 
-        var testCommand = Assert.Single(ReadRunCommandBlocks(packagingWorkflowPath), command =>
-            command.Contains("dotnet test", StringComparison.Ordinal));
+        var testCommand = Assert.Single(
+            ReadRunCommandBlocks(packagingWorkflowPath),
+            command => command.Contains("dotnet test", StringComparison.Ordinal)
+        );
         Assert.Contains("--filter \"Category=Packaging\"", testCommand, StringComparison.Ordinal);
         Assert.DoesNotContain("--collect", testCommand, StringComparison.Ordinal);
 
@@ -257,15 +360,31 @@ public class CiWorkflowTests
     [Fact]
     public void DocsWorkflow_IsPathFilteredAndRunsTheChecker()
     {
-        var docsWorkflowPath = Path.Combine(RepositoryFiles.Root, ".github", "workflows", "docs.yml");
-        Assert.True(File.Exists(docsWorkflowPath), $"Expected docs workflow to exist at {docsWorkflowPath}");
+        var docsWorkflowPath = Path.Combine(
+            RepositoryFiles.Root,
+            ".github",
+            "workflows",
+            "docs.yml"
+        );
+        Assert.True(
+            File.Exists(docsWorkflowPath),
+            $"Expected docs workflow to exist at {docsWorkflowPath}"
+        );
 
         var workflow = File.ReadAllText(docsWorkflowPath);
         Assert.Contains("paths:", workflow, StringComparison.Ordinal);
         Assert.Contains("scripts/verify-docs.py", workflow, StringComparison.Ordinal);
-        Assert.Contains("--archive-tag docs-archive-2026-10-30", workflow, StringComparison.Ordinal);
+        Assert.Contains(
+            "--archive-tag docs-archive-2026-10-30",
+            workflow,
+            StringComparison.Ordinal
+        );
         Assert.Contains("scripts/tests/test_verify_docs.py", workflow, StringComparison.Ordinal);
-        Assert.Contains("scripts/timing/test_measure_write_timing.py", workflow, StringComparison.Ordinal);
+        Assert.Contains(
+            "scripts/timing/test_measure_write_timing.py",
+            workflow,
+            StringComparison.Ordinal
+        );
         Assert.DoesNotContain("dotnet", workflow, StringComparison.OrdinalIgnoreCase);
     }
 
@@ -283,29 +402,45 @@ public class CiWorkflowTests
 
         var readmeText = File.ReadAllText(readmePath);
         var headingIndex = readmeText.IndexOf("## Build From Source", StringComparison.Ordinal);
-        Assert.True(headingIndex >= 0, "Expected docs/development/building.md to contain a 'Build From Source' section.");
+        Assert.True(
+            headingIndex >= 0,
+            "Expected docs/development/building.md to contain a 'Build From Source' section."
+        );
 
-        var nextHeadingIndex = readmeText.IndexOf("\n## ", headingIndex + 1, StringComparison.Ordinal);
-        var sectionLength = nextHeadingIndex >= 0 ? nextHeadingIndex - headingIndex : readmeText.Length - headingIndex;
+        var nextHeadingIndex = readmeText.IndexOf(
+            "\n## ",
+            headingIndex + 1,
+            StringComparison.Ordinal
+        );
+        var sectionLength =
+            nextHeadingIndex >= 0
+                ? nextHeadingIndex - headingIndex
+                : readmeText.Length - headingIndex;
         var section = readmeText.Substring(headingIndex, sectionLength);
 
         var solutionBuildLine = section
             .Split('\n')
             .FirstOrDefault(line =>
-                line.Contains("dotnet build", StringComparison.OrdinalIgnoreCase) &&
-                line.Contains("TiaMcpServer.slnx", StringComparison.OrdinalIgnoreCase));
+                line.Contains("dotnet build", StringComparison.OrdinalIgnoreCase)
+                && line.Contains("TiaMcpServer.slnx", StringComparison.OrdinalIgnoreCase)
+            );
 
-        Assert.True(solutionBuildLine is not null, "Expected README.md 'Build From Source' section to contain a 'dotnet build TiaMcpServer.slnx' command.");
+        Assert.True(
+            solutionBuildLine is not null,
+            "Expected README.md 'Build From Source' section to contain a 'dotnet build TiaMcpServer.slnx' command."
+        );
         Assert.True(
             SingleNodeBuildFlagPattern.IsMatch(solutionBuildLine!),
-            $"Expected the README 'Build From Source' solution build command to contain the exact '-m:1' flag as a standalone token, but it did not: {solutionBuildLine}");
+            $"Expected the README 'Build From Source' solution build command to contain the exact '-m:1' flag as a standalone token, but it did not: {solutionBuildLine}"
+        );
     }
 
     private static IEnumerable<string> EnumerateWorkflowFiles()
     {
         var workflowsDirectory = Path.Combine(RepositoryFiles.Root, ".github", "workflows");
 
-        return Directory.EnumerateFiles(workflowsDirectory, "*.yml")
+        return Directory
+            .EnumerateFiles(workflowsDirectory, "*.yml")
             .Concat(Directory.EnumerateFiles(workflowsDirectory, "*.yaml"))
             .OrderBy(path => path, StringComparer.Ordinal);
     }
@@ -337,7 +472,8 @@ public class CiWorkflowTests
 
             var indentLength = keyIndent.Length;
             var afterKeyword = line[(runKeywordIndex + "run:".Length)..].Trim();
-            var isBlockScalarHeader = afterKeyword is "" or "|" or ">" or "|-" or ">-" or "|+" or ">+";
+            var isBlockScalarHeader =
+                afterKeyword is "" or "|" or ">" or "|-" or ">-" or "|+" or ">+";
 
             if (!isBlockScalarHeader)
             {
@@ -394,7 +530,8 @@ public class CiWorkflowTests
 
             var isInsideRepository = resolvedPath.StartsWith(
                 repositoryRoot + Path.DirectorySeparatorChar,
-                StringComparison.OrdinalIgnoreCase);
+                StringComparison.OrdinalIgnoreCase
+            );
             if (!isInsideRepository)
             {
                 continue;

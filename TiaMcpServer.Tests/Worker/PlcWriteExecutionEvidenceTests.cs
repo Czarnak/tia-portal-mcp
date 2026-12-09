@@ -27,7 +27,9 @@ public sealed class PlcWriteExecutionEvidenceTests
         public Fixture()
         {
             var device = new Device { Name = "ActualDevice" };
-            device.DeviceItems.Items.Add(new DeviceItem { Container = new SoftwareContainer { Software = Plc } });
+            device.DeviceItems.Items.Add(
+                new DeviceItem { Container = new SoftwareContainer { Software = Plc } }
+            );
             Project.Devices.Items.Add(device);
             var folder = new PlcTagTableGroup { Name = "Area" };
             Plc.TagTableGroup.Groups.Items.Add(folder);
@@ -48,7 +50,11 @@ public sealed class PlcWriteExecutionEvidenceTests
     [InlineData("create_user_constant", "UserConstant", "CreatedConstant")]
     [InlineData("update_user_constant", "UserConstant", "ExistingConstant")]
     [InlineData("delete_user_constant", "UserConstant", "ExistingConstant")]
-    public void TagWrites_CaptureResolvedOwnerFolderAndActualMember(string operation, string kind, string? name)
+    public void TagWrites_CaptureResolvedOwnerFolderAndActualMember(
+        string operation,
+        string kind,
+        string? name
+    )
     {
         var f = new Fixture();
         using var scope = new PlcWriteExecutionScope(operation);
@@ -56,29 +62,81 @@ public sealed class PlcWriteExecutionEvidenceTests
         switch (operation)
         {
             case "create_tag_table":
-                TagMutationService.CreateTagTable(f.Project, "actualdevice", "CreatedTable", "/area");
+                TagMutationService.CreateTagTable(
+                    f.Project,
+                    "actualdevice",
+                    "CreatedTable",
+                    "/area"
+                );
                 break;
             case "delete_tag_table":
                 TagMutationService.DeleteTagTable(f.Project, "actualdevice", "main", "/area");
                 break;
             case "create_tag":
-                TagMutationService.CreateTag(f.Project, "actualdevice", "main", "/area", "CreatedTag", "Bool", null);
+                TagMutationService.CreateTag(
+                    f.Project,
+                    "actualdevice",
+                    "main",
+                    "/area",
+                    "CreatedTag",
+                    "Bool",
+                    null
+                );
                 break;
             case "update_tag":
-                TagMutationService.UpdateTag(f.Project, "actualdevice", "main", "/area", "existingtag", "RenamedTag",
-                    "Int", "%IW2", true, true, true);
+                TagMutationService.UpdateTag(
+                    f.Project,
+                    "actualdevice",
+                    "main",
+                    "/area",
+                    "existingtag",
+                    "RenamedTag",
+                    "Int",
+                    "%IW2",
+                    true,
+                    true,
+                    true
+                );
                 break;
             case "delete_tag":
-                TagMutationService.DeleteTag(f.Project, "actualdevice", "main", "/area", "existingtag");
+                TagMutationService.DeleteTag(
+                    f.Project,
+                    "actualdevice",
+                    "main",
+                    "/area",
+                    "existingtag"
+                );
                 break;
             case "create_user_constant":
-                TagMutationService.CreateUserConstant(f.Project, "actualdevice", "main", "/area", "CreatedConstant", "Int", "2");
+                TagMutationService.CreateUserConstant(
+                    f.Project,
+                    "actualdevice",
+                    "main",
+                    "/area",
+                    "CreatedConstant",
+                    "Int",
+                    "2"
+                );
                 break;
             case "update_user_constant":
-                TagMutationService.UpdateUserConstant(f.Project, "actualdevice", "main", "/area", "existingconstant", "Int", "2");
+                TagMutationService.UpdateUserConstant(
+                    f.Project,
+                    "actualdevice",
+                    "main",
+                    "/area",
+                    "existingconstant",
+                    "Int",
+                    "2"
+                );
                 break;
             case "delete_user_constant":
-                TagMutationService.DeleteUserConstant(f.Project, "actualdevice", "main", "/area", "existingconstant");
+                TagMutationService.DeleteUserConstant(
+                    f.Project,
+                    "actualdevice",
+                    "main",
+                    "/area",
+                    "existingconstant"
+                );
                 break;
         }
 
@@ -98,23 +156,44 @@ public sealed class PlcWriteExecutionEvidenceTests
     [InlineData("delete_block", "Block", "PLC_1/Blocks/Area/ExistingBlock")]
     [InlineData("create_block_group", "BlockGroup", "PLC_1/Blocks/Area/CreatedGroup")]
     [InlineData("delete_block_group", "BlockGroup", "PLC_1/Blocks/Area")]
-    public void BlockWrites_CaptureCanonicalPathInsteadOfCallerAlias(string operation, string kind, string path)
+    public void BlockWrites_CaptureCanonicalPathInsteadOfCallerAlias(
+        string operation,
+        string kind,
+        string path
+    )
     {
         var f = new Fixture();
-        var created = new FB { Name = "CREATED", Number = 19, CompilerService = new SuccessCompiler() };
+        var created = new FB
+        {
+            Name = "CREATED",
+            Number = 19,
+            CompilerService = new SuccessCompiler(),
+        };
         f.Area.Blocks.ImportResult.Add(created);
         using var scope = new PlcWriteExecutionScope(operation);
 
         switch (operation)
         {
             case "create_block":
-                BlockMutationService.CreateBlock(f.Project, "actualdevice/Blocks/area/created", "FB", "SCL", null);
+                BlockMutationService.CreateBlock(
+                    f.Project,
+                    "actualdevice/Blocks/area/created",
+                    "FB",
+                    "SCL",
+                    null
+                );
                 break;
             case "delete_block":
-                BlockMutationService.DeleteBlock(f.Project, "actualdevice/Blocks/area/existingblock");
+                BlockMutationService.DeleteBlock(
+                    f.Project,
+                    "actualdevice/Blocks/area/existingblock"
+                );
                 break;
             case "create_block_group":
-                BlockMutationService.CreateBlockGroup(f.Project, "actualdevice/Blocks/area/CreatedGroup");
+                BlockMutationService.CreateBlockGroup(
+                    f.Project,
+                    "actualdevice/Blocks/area/CreatedGroup"
+                );
                 break;
             case "delete_block_group":
                 BlockMutationService.DeleteBlockGroup(f.Project, "actualdevice/area");
@@ -138,8 +217,21 @@ public sealed class PlcWriteExecutionEvidenceTests
         tag.IgnoreNameWrites = true;
         using var scope = new PlcWriteExecutionScope("update_tag");
 
-        var exception = Assert.Throws<WorkerOperationException>(() => TagMutationService.UpdateTag(
-            f.Project, "ActualDevice", "Main", "/Area", "ExistingTag", "CollidingName", "Int", "%IW2", true, true, true));
+        var exception = Assert.Throws<WorkerOperationException>(() =>
+            TagMutationService.UpdateTag(
+                f.Project,
+                "ActualDevice",
+                "Main",
+                "/Area",
+                "ExistingTag",
+                "CollidingName",
+                "Int",
+                "%IW2",
+                true,
+                true,
+                true
+            )
+        );
 
         Assert.Equal(WorkerFailureCategories.PostconditionFailed, exception.FailureCategory);
         Assert.Equal("Bool", tag.DataTypeName);
@@ -156,16 +248,32 @@ public sealed class PlcWriteExecutionEvidenceTests
     {
         var f = new Fixture();
         var tag = f.Table.Tags.Single();
-        var failure = new EngineeringException(throwInSetter ? "setter failed after renaming" : "rename read-back failed");
+        var failure = new EngineeringException(
+            throwInSetter ? "setter failed after renaming" : "rename read-back failed"
+        );
         tag.AfterNameWrite = () =>
         {
-            if (throwInSetter) throw failure;
+            if (throwInSetter)
+                throw failure;
             tag.NameFailure = failure;
         };
         using var scope = new PlcWriteExecutionScope("update_tag");
 
-        var observed = Assert.Throws<EngineeringException>(() => TagMutationService.UpdateTag(
-            f.Project, "ActualDevice", "Main", "/Area", "ExistingTag", "RenamedTag", "Int", "%IW2", true, true, true));
+        var observed = Assert.Throws<EngineeringException>(() =>
+            TagMutationService.UpdateTag(
+                f.Project,
+                "ActualDevice",
+                "Main",
+                "/Area",
+                "ExistingTag",
+                "RenamedTag",
+                "Int",
+                "%IW2",
+                true,
+                true,
+                true
+            )
+        );
 
         Assert.Same(failure, observed);
         tag.AfterNameWrite = null;
@@ -182,10 +290,20 @@ public sealed class PlcWriteExecutionEvidenceTests
     public void NoSetterConstantUpdate_SucceedsWithKnownTargetAndNoMutation()
     {
         var f = new Fixture();
-        f.Table.UserConstants.Single().ValueFailure = new EngineeringException("old value is descriptive");
+        f.Table.UserConstants.Single().ValueFailure = new EngineeringException(
+            "old value is descriptive"
+        );
         using var scope = new PlcWriteExecutionScope("update_user_constant");
 
-        TagMutationService.UpdateUserConstant(f.Project, "ActualDevice", "Main", "/Area", "ExistingConstant", null, null);
+        TagMutationService.UpdateUserConstant(
+            f.Project,
+            "ActualDevice",
+            "Main",
+            "/Area",
+            "ExistingConstant",
+            null,
+            null
+        );
 
         Assert.Equal(PlcWriteMutationStates.None, scope.Snapshot()!.MutationState);
         Assert.Equal("ExistingConstant", scope.Snapshot()!.Target!.Name);
@@ -198,7 +316,8 @@ public sealed class PlcWriteExecutionEvidenceTests
         using var scope = new PlcWriteExecutionScope("delete_tag");
 
         var exception = Assert.Throws<WorkerOperationException>(() =>
-            TagMutationService.DeleteTag(f.Project, "ActualDevice", "Main", "/Area", "Missing"));
+            TagMutationService.DeleteTag(f.Project, "ActualDevice", "Main", "/Area", "Missing")
+        );
 
         Assert.Equal(WorkerFailureCategories.TargetNotFound, exception.FailureCategory);
         Assert.Equal(PlcWriteMutationStates.None, scope.Snapshot()!.MutationState);
@@ -211,11 +330,17 @@ public sealed class PlcWriteExecutionEvidenceTests
     {
         using var scope = new PlcWriteExecutionScope("delete_tag");
         PlcWriteExecutionScope.SetTarget(Target("BeforeLoss"));
-        var response = scope.Complete(WorkerExecution.Execute(() =>
-        {
-            PlcWriteExecutionScope.MarkPossible();
-            throw new NonRecoverableException("lost");
-        }, () => 0, mutates: true));
+        var response = scope.Complete(
+            WorkerExecution.Execute(
+                () =>
+                {
+                    PlcWriteExecutionScope.MarkPossible();
+                    throw new NonRecoverableException("lost");
+                },
+                () => 0,
+                mutates: true
+            )
+        );
 
         Assert.Equal(WorkerFailureCategories.PortalLost, response.FailureCategory);
         Assert.Equal(PlcWriteMutationStates.Possible, response.PlcWriteExecution!.MutationState);
@@ -260,15 +385,15 @@ public sealed class PlcWriteExecutionEvidenceTests
         Assert.Equal(PlcWriteMutationStates.Possible, scope.Snapshot()!.MutationState);
     }
 
-    private static PlcWriteExecutionTargetInfo Target(string name)
-        => new()
+    private static PlcWriteExecutionTargetInfo Target(string name) =>
+        new()
         {
             DeviceName = "Device",
             PlcName = "PLC",
             Kind = "Tag",
             FolderPath = "/",
             TableName = "Main",
-            Name = name
+            Name = name,
         };
 
     private sealed class SuccessCompiler : ICompilable

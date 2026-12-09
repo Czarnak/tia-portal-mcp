@@ -17,7 +17,9 @@ public sealed class BlockTargetResolverTests
     {
         var plc = new PlcSoftware { Name = plcName };
         var device = new Device { Name = deviceName };
-        device.DeviceItems.Items.Add(new DeviceItem { Container = new SoftwareContainer { Software = plc } });
+        device.DeviceItems.Items.Add(
+            new DeviceItem { Container = new SoftwareContainer { Software = plc } }
+        );
         project.Devices.Items.Add(device);
         return plc;
     }
@@ -31,8 +33,9 @@ public sealed class BlockTargetResolverTests
         area.Blocks.Items.Add(new FB { Name = "Elsewhere" });
         plc.BlockGroup.Groups.Items.Add(area);
 
-        var ex = Assert.Throws<WorkerOperationException>(
-            () => BlockTargetResolver.ResolveForImport(project, BlockAddress.Parse("PLC_1/Ghost")));
+        var ex = Assert.Throws<WorkerOperationException>(() =>
+            BlockTargetResolver.ResolveForImport(project, BlockAddress.Parse("PLC_1/Ghost"))
+        );
 
         Assert.Equal(WorkerFailureCategories.TargetNotFound, ex.FailureCategory);
     }
@@ -47,8 +50,9 @@ public sealed class BlockTargetResolverTests
         area.Blocks.Items.Add(new FB { Name = "Dup" });
         plc.BlockGroup.Groups.Items.Add(area);
 
-        var ex = Assert.Throws<WorkerOperationException>(
-            () => BlockTargetResolver.ResolveForImport(project, BlockAddress.Parse("PLC_1/Dup")));
+        var ex = Assert.Throws<WorkerOperationException>(() =>
+            BlockTargetResolver.ResolveForImport(project, BlockAddress.Parse("PLC_1/Dup"))
+        );
 
         Assert.Equal(WorkerFailureCategories.TargetAmbiguous, ex.FailureCategory);
     }
@@ -59,7 +63,10 @@ public sealed class BlockTargetResolverTests
         var project = new SiemensProject();
         var plc = AddPlc(project, "Device", "PLC_1");
 
-        var target = BlockTargetResolver.ResolveForImport(project, BlockAddress.Parse("PLC_1/Blocks/Ghost"));
+        var target = BlockTargetResolver.ResolveForImport(
+            project,
+            BlockAddress.Parse("PLC_1/Blocks/Ghost")
+        );
 
         Assert.Same(plc.BlockGroup, target.Group);
         Assert.Null(target.Block);
@@ -75,8 +82,9 @@ public sealed class BlockTargetResolverTests
         var project = new SiemensProject();
         AddPlc(project, "Device", "PLC_1");
 
-        var ex = Assert.Throws<WorkerOperationException>(
-            () => BlockTargetResolver.ResolveForExport(project, BlockAddress.Parse(path)));
+        var ex = Assert.Throws<WorkerOperationException>(() =>
+            BlockTargetResolver.ResolveForExport(project, BlockAddress.Parse(path))
+        );
 
         Assert.Equal(WorkerFailureCategories.TargetNotFound, ex.FailureCategory);
     }
@@ -91,8 +99,9 @@ public sealed class BlockTargetResolverTests
         area.Blocks.Items.Add(new FB { Name = "Dup" });
         plc.BlockGroup.Groups.Items.Add(area);
 
-        var ex = Assert.Throws<WorkerOperationException>(
-            () => BlockTargetResolver.ResolveForExport(project, BlockAddress.Parse("PLC_1/Dup")));
+        var ex = Assert.Throws<WorkerOperationException>(() =>
+            BlockTargetResolver.ResolveForExport(project, BlockAddress.Parse("PLC_1/Dup"))
+        );
 
         Assert.Equal(WorkerFailureCategories.TargetAmbiguous, ex.FailureCategory);
     }
@@ -104,8 +113,9 @@ public sealed class BlockTargetResolverTests
         AddPlc(project, "A", "Same");
         AddPlc(project, "B", "same");
 
-        var ex = Assert.Throws<WorkerOperationException>(
-            () => BlockTargetResolver.ResolveForExport(project, BlockAddress.Parse("Same/Blocks/Main")));
+        var ex = Assert.Throws<WorkerOperationException>(() =>
+            BlockTargetResolver.ResolveForExport(project, BlockAddress.Parse("Same/Blocks/Main"))
+        );
 
         Assert.Equal(WorkerFailureCategories.TargetAmbiguous, ex.FailureCategory);
     }

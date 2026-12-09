@@ -11,14 +11,21 @@ namespace TiaMcpServer.Plc;
 /// </summary>
 internal static class PlcContentDiffSides
 {
-    public static (string Current, string Requested) Select(string format, string currentExport, string submitted)
+    public static (string Current, string Requested) Select(
+        string format,
+        string currentExport,
+        string submitted
+    )
     {
         var sides = SelectWithScope(format, currentExport, submitted);
         return (sides.Current, sides.Requested);
     }
 
     public static (string Current, string Requested, string ComparisonScope) SelectWithScope(
-        string format, string currentExport, string submitted)
+        string format,
+        string currentExport,
+        string submitted
+    )
     {
         if (!string.Equals(format, SourceFormatNames.Xml, StringComparison.Ordinal))
             return (currentExport, submitted, "wholeText");
@@ -31,15 +38,19 @@ internal static class PlcContentDiffSides
             return (currentXml.Content, submitted, "xmlDocument");
 
         var submittedBundle = TryParse("submitted.xml", submitted);
-        if (submittedBundle is { Documents.Count: 1 }
-            && BlockBundleText.FindSimaticMlDocument(submittedBundle) is { } submittedXml)
+        if (
+            submittedBundle is { Documents.Count: 1 }
+            && BlockBundleText.FindSimaticMlDocument(submittedBundle) is { } submittedXml
+        )
             return (currentXml.Content, submittedXml.Content, "xmlDocument");
 
         return (currentExport, submitted, "wholeText");
     }
 
-    private static BlockImportDocument? SimaticMlDocument(string text, string fallbackName)
-        => TryParse(fallbackName, text) is { } bundle ? BlockBundleText.FindSimaticMlDocument(bundle) : null;
+    private static BlockImportDocument? SimaticMlDocument(string text, string fallbackName) =>
+        TryParse(fallbackName, text) is { } bundle
+            ? BlockBundleText.FindSimaticMlDocument(bundle)
+            : null;
 
     private static ParsedBlockImportBundle? TryParse(string fallbackName, string text)
     {

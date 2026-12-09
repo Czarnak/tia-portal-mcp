@@ -1,5 +1,5 @@
-using TiaMcpServer.Contracts.Shared;
 using TiaMcpServer.Contracts.Plc;
+using TiaMcpServer.Contracts.Shared;
 using TiaMcpServer.Contracts.Worker;
 using TiaMcpServer.OperationBatches;
 using TiaMcpServer.Plc;
@@ -16,30 +16,64 @@ public sealed class PlcWriteVerifierTests
 {
     private const string Scenario = "plc-write-roundtrip";
 
-    private static StructuredOperationBatch Succeeded(params PlcOperationRequest[] items)
-        => StructuredOperationBatch.FromItems(items.Select(i => new StructuredOperationItem(i.OperationId, i.Operation,
-            OperationBatchStatus.Succeeded, null, null, null, null, Array.Empty<string>())).ToArray());
+    private static StructuredOperationBatch Succeeded(params PlcOperationRequest[] items) =>
+        StructuredOperationBatch.FromItems(
+            items
+                .Select(i => new StructuredOperationItem(
+                    i.OperationId,
+                    i.Operation,
+                    OperationBatchStatus.Succeeded,
+                    null,
+                    null,
+                    null,
+                    null,
+                    Array.Empty<string>()
+                ))
+                .ToArray()
+        );
 
     /// <summary>
     /// Retains execution evidence, optionally invoking native mutations, then measures verification reads.
     /// </summary>
-    private static async Task<(PlcWriteVerification Verification, string[] PostWriteMethods)> VerifyAsync(
-        PlcGuardedWriteFixture fixture, FakeWorkerRequestLog requests, bool mutate, params PlcOperationRequest[] items)
+    private static async Task<(
+        PlcWriteVerification Verification,
+        string[] PostWriteMethods
+    )> VerifyAsync(
+        PlcGuardedWriteFixture fixture,
+        FakeWorkerRequestLog requests,
+        bool mutate,
+        params PlcOperationRequest[] items
+    )
     {
         var ledger = new PlcExecutionLedger();
         foreach (var item in items)
         {
-            var result = mutate ? PlcWriteExecutionContract.Normalize(item, await PlcWorkerInvoker.InvokeWriteAsync(fixture.Client, item))
-                : ReportedSuccess(new PlcWriteExecutionTargetInfo
-                {
-                    Kind = "Tag", DeviceName = "PLC_1", PlcName = "PLC_2", FolderPath = "/",
-                    TableName = "Default tag table", Name = item.Name,
-                });
+            var result = mutate
+                ? PlcWriteExecutionContract.Normalize(
+                    item,
+                    await PlcWorkerInvoker.InvokeWriteAsync(fixture.Client, item)
+                )
+                : ReportedSuccess(
+                    new PlcWriteExecutionTargetInfo
+                    {
+                        Kind = "Tag",
+                        DeviceName = "PLC_1",
+                        PlcName = "PLC_2",
+                        FolderPath = "/",
+                        TableName = "Default tag table",
+                        Name = item.Name,
+                    }
+                );
             Assert.True(result.Success, result.Error);
             ledger.Record(item, item, result);
         }
         var before = requests.Methods().Length;
-        var verification = await PlcVerificationPolicy.VerifyAsync(fixture.Client, items, ledger, Succeeded(items));
+        var verification = await PlcVerificationPolicy.VerifyAsync(
+            fixture.Client,
+            items,
+            ledger,
+            Succeeded(items)
+        );
         return (verification, requests.Methods().Skip(before).ToArray());
     }
 
@@ -49,7 +83,11 @@ public sealed class PlcWriteVerifierTests
         using var audit = new TempAuditDirectory();
         using var requests = new FakeWorkerRequestLog(audit.Path);
         using var fixture = await PlcGuardedWriteFixture.CreateAsync(audit, Scenario);
-        var item = PlcGuardedWriteFixture.UpdateBlock("content", "PLC_2/Main", await fixture.ReadHashAsync("PLC_2/Main", "xml"));
+        var item = PlcGuardedWriteFixture.UpdateBlock(
+            "content",
+            "PLC_2/Main",
+            await fixture.ReadHashAsync("PLC_2/Main", "xml")
+        );
 
         var (verification, postWrite) = await VerifyAsync(fixture, requests, mutate: true, item);
 
@@ -67,15 +105,42 @@ public sealed class PlcWriteVerifierTests
         using var audit = new TempAuditDirectory();
         using var requests = new FakeWorkerRequestLog(audit.Path);
         using var fixture = await PlcGuardedWriteFixture.CreateAsync(audit, Scenario);
-        var read = await PlcWorkerInvoker.InvokeReadAsync(fixture.Client,
-            new PlcOperationRequest { OperationId = "r", Operation = "get_type_content", TypePath = TypePath });
-        var hash = PlcPayloadContract.Project(new PlcOperationRequest { OperationId = "r", Operation = "get_type_content", TypePath = TypePath }, read)
-            .Result!.Value.GetProperty("contentHash").GetString()!;
-        var item = new PlcOperationRequest { OperationId = "type", Operation = "update_type_content", TypePath = TypePath, Content = "TYPE x", ExpectedContentHash = hash };
+        var read = await PlcWorkerInvoker.InvokeReadAsync(
+            fixture.Client,
+            new PlcOperationRequest
+            {
+                OperationId = "r",
+                Operation = "get_type_content",
+                TypePath = TypePath,
+            }
+        );
+        var hash = PlcPayloadContract
+            .Project(
+                new PlcOperationRequest
+                {
+                    OperationId = "r",
+                    Operation = "get_type_content",
+                    TypePath = TypePath,
+                },
+                read
+            )
+            .Result!.Value.GetProperty("contentHash")
+            .GetString()!;
+        var item = new PlcOperationRequest
+        {
+            OperationId = "type",
+            Operation = "update_type_content",
+            TypePath = TypePath,
+            Content = "TYPE x",
+            ExpectedContentHash = hash,
+        };
 
         var (verification, postWrite) = await VerifyAsync(fixture, requests, mutate: true, item);
 
-        Assert.True(verification.Success, string.Join("; ", verification.Operations.Select(o => o.Message)));
+        Assert.True(
+            verification.Success,
+            string.Join("; ", verification.Operations.Select(o => o.Message))
+        );
         Assert.Equal("contentHash", Assert.Single(verification.Operations).Check);
         Assert.Equal(new[] { "get_type_content" }, postWrite);
     }
@@ -92,19 +157,29 @@ public sealed class PlcWriteVerifierTests
         {
             PlcGuardedWriteFixture.CreateTable("table"),
             PlcGuardedWriteFixture.CreateTag("tag", "Fresh"),
-            new PlcOperationRequest { OperationId = "delete", Operation = "delete_tag", PlcName = "PLC_2", TableName = "Default tag table", Name = "Start" },
+            new PlcOperationRequest
+            {
+                OperationId = "delete",
+                Operation = "delete_tag",
+                PlcName = "PLC_2",
+                TableName = "Default tag table",
+                Name = "Start",
+            },
             PlcGuardedWriteFixture.CreateBlock("block", "PLC_2/FC_Fresh"),
         };
 
         var (verification, postWrite) = await VerifyAsync(fixture, requests, mutate: true, items);
 
         Assert.True(verification.Success);
-        Assert.All(verification.Operations, o =>
-        {
-            Assert.Equal("trusted", o.Check);
-            Assert.True(o.Success);
-            Assert.Contains("without rejection", o.Message);
-        });
+        Assert.All(
+            verification.Operations,
+            o =>
+            {
+                Assert.Equal("trusted", o.Check);
+                Assert.True(o.Success);
+                Assert.Contains("without rejection", o.Message);
+            }
+        );
         Assert.Equal(4, verification.Operations.Count);
         Assert.Empty(postWrite);
     }
@@ -116,7 +191,12 @@ public sealed class PlcWriteVerifierTests
         using var requests = new FakeWorkerRequestLog(audit.Path);
         using var fixture = await PlcGuardedWriteFixture.CreateAsync(audit, Scenario);
 
-        var (verification, postWrite) = await VerifyAsync(fixture, requests, mutate: false, PlcGuardedWriteFixture.CreateTag("ghost", "Ghost"));
+        var (verification, postWrite) = await VerifyAsync(
+            fixture,
+            requests,
+            mutate: false,
+            PlcGuardedWriteFixture.CreateTag("ghost", "Ghost")
+        );
 
         Assert.True(verification.Success);
         Assert.Equal("trusted", Assert.Single(verification.Operations).Check);
@@ -132,12 +212,27 @@ public sealed class PlcWriteVerifierTests
         // Empty_DB exports empty text, so the written content cannot be hashed.
         var item = PlcGuardedWriteFixture.UpdateBlock("content", "Station_1/Empty_DB", "unused");
         var ledger = new PlcExecutionLedger();
-        ledger.Record(item, item, ReportedSuccess(new PlcWriteExecutionTargetInfo
-        {
-            Kind = "Block", DeviceName = "Station_1", PlcName = "PLC_1", Name = "Empty_DB", BlockPath = "PLC_1/Blocks/Empty_DB",
-        }));
+        ledger.Record(
+            item,
+            item,
+            ReportedSuccess(
+                new PlcWriteExecutionTargetInfo
+                {
+                    Kind = "Block",
+                    DeviceName = "Station_1",
+                    PlcName = "PLC_1",
+                    Name = "Empty_DB",
+                    BlockPath = "PLC_1/Blocks/Empty_DB",
+                }
+            )
+        );
 
-        var verification = await PlcVerificationPolicy.VerifyAsync(fixture.Client, new[] { item }, ledger, Succeeded(item));
+        var verification = await PlcVerificationPolicy.VerifyAsync(
+            fixture.Client,
+            new[] { item },
+            ledger,
+            Succeeded(item)
+        );
 
         Assert.False(verification.Success);
         var check = Assert.Single(verification.Operations);
@@ -145,23 +240,54 @@ public sealed class PlcWriteVerifierTests
         Assert.Contains("could not be re-exported", check.Message);
     }
 
-    private static PlcOperationRequest Tag(string id, string operation, string name, Action<PlcOperationRequest>? set = null)
+    private static PlcOperationRequest Tag(
+        string id,
+        string operation,
+        string name,
+        Action<PlcOperationRequest>? set = null
+    )
     {
-        var item = new PlcOperationRequest { OperationId = id, Operation = operation, PlcName = "PLC_2", TableName = "Default tag table", Name = name };
-        if (operation == "create_tag") item.DataType = "Bool";
+        var item = new PlcOperationRequest
+        {
+            OperationId = id,
+            Operation = operation,
+            PlcName = "PLC_2",
+            TableName = "Default tag table",
+            Name = name,
+        };
+        if (operation == "create_tag")
+            item.DataType = "Bool";
         set?.Invoke(item);
         return item;
     }
 
-    public static TheoryData<string> Sequences => new() { "create-delete", "create-update", "delete-recreate", "rename-use" };
+    public static TheoryData<string> Sequences =>
+        new() { "create-delete", "create-update", "delete-recreate", "rename-use" };
 
-    private static PlcOperationRequest[] Sequence(string name) => name switch
-    {
-        "create-delete" => new[] { Tag("first", "create_tag", "Temp"), Tag("second", "delete_tag", "Temp") },
-        "create-update" => new[] { Tag("first", "create_tag", "Temp"), Tag("second", "update_tag", "Temp", i => i.DataType = "Int") },
-        "delete-recreate" => new[] { Tag("first", "delete_tag", "Start"), Tag("second", "create_tag", "Start") },
-        _ => new[] { Tag("first", "update_tag", "Start", i => i.NewName = "Go"), Tag("second", "update_tag", "Go", i => i.LogicalAddress = "%I0.7") },
-    };
+    private static PlcOperationRequest[] Sequence(string name) =>
+        name switch
+        {
+            "create-delete" => new[]
+            {
+                Tag("first", "create_tag", "Temp"),
+                Tag("second", "delete_tag", "Temp"),
+            },
+            "create-update" => new[]
+            {
+                Tag("first", "create_tag", "Temp"),
+                Tag("second", "update_tag", "Temp", i => i.DataType = "Int"),
+            },
+            "delete-recreate" => new[]
+            {
+                Tag("first", "delete_tag", "Start"),
+                Tag("second", "create_tag", "Start"),
+            },
+            _ => new[]
+            {
+                Tag("first", "update_tag", "Start", i => i.NewName = "Go"),
+                Tag("second", "update_tag", "Go", i => i.LogicalAddress = "%I0.7"),
+            },
+        };
 
     [Theory]
     [MemberData(nameof(Sequences))]
@@ -188,30 +314,69 @@ public sealed class PlcWriteVerifierTests
     [InlineData(WorkerFailureCategories.EngineeringRejected, "none", "trusted")]
     [InlineData(WorkerFailureCategories.EngineeringRejected, "possible", "superseded")]
     [InlineData(WorkerFailureCategories.PostconditionFailed, "possible", "superseded")]
-    public async Task FailedNonContentItemIsOmittedAndPossibleMutationLeavesFinalStateUnverified(string category, string mutationState, string expectedCheck)
+    public async Task FailedNonContentItemIsOmittedAndPossibleMutationLeavesFinalStateUnverified(
+        string category,
+        string mutationState,
+        string expectedCheck
+    )
     {
         using var audit = new TempAuditDirectory();
         using var requests = new FakeWorkerRequestLog(audit.Path);
         using var fixture = await PlcGuardedWriteFixture.CreateAsync(audit, Scenario);
         var create = Tag("create", "create_tag", "Temp");
         var update = Tag("update", "update_tag", "Temp", i => i.DataType = "Int");
-        var created = PlcWriteExecutionContract.Normalize(create, await PlcWorkerInvoker.InvokeWriteAsync(fixture.Client, create));
+        var created = PlcWriteExecutionContract.Normalize(
+            create,
+            await PlcWorkerInvoker.InvokeWriteAsync(fixture.Client, create)
+        );
         Assert.True(created.Success, created.Error);
         var ledger = new PlcExecutionLedger();
         ledger.Record(create, create, created);
-        ledger.Record(update, update, WorkerCallResult.Fail(category, "The update failed.") with
-        {
-            PlcWriteExecution = new() { Target = created.PlcWriteExecution!.Target, MutationState = mutationState },
-        });
-        var batch = StructuredOperationBatch.FromItems(new[]
-        {
-            new StructuredOperationItem("create", "create_tag", OperationBatchStatus.Succeeded, null, null, null, null, Array.Empty<string>()),
-            new StructuredOperationItem("update", "update_tag", OperationBatchStatus.Failed, null,
-                new StructuredOperationFailure(category, "The update failed."), null, null, Array.Empty<string>()),
-        });
+        ledger.Record(
+            update,
+            update,
+            WorkerCallResult.Fail(category, "The update failed.") with
+            {
+                PlcWriteExecution = new()
+                {
+                    Target = created.PlcWriteExecution!.Target,
+                    MutationState = mutationState,
+                },
+            }
+        );
+        var batch = StructuredOperationBatch.FromItems(
+            new[]
+            {
+                new StructuredOperationItem(
+                    "create",
+                    "create_tag",
+                    OperationBatchStatus.Succeeded,
+                    null,
+                    null,
+                    null,
+                    null,
+                    Array.Empty<string>()
+                ),
+                new StructuredOperationItem(
+                    "update",
+                    "update_tag",
+                    OperationBatchStatus.Failed,
+                    null,
+                    new StructuredOperationFailure(category, "The update failed."),
+                    null,
+                    null,
+                    Array.Empty<string>()
+                ),
+            }
+        );
         var before = requests.Methods().Length;
 
-        var verification = await PlcVerificationPolicy.VerifyAsync(fixture.Client, new[] { create, update }, ledger, batch);
+        var verification = await PlcVerificationPolicy.VerifyAsync(
+            fixture.Client,
+            new[] { create, update },
+            ledger,
+            batch
+        );
 
         Assert.True(verification.Success);
         var check = Assert.Single(verification.Operations);
@@ -225,8 +390,8 @@ public sealed class PlcWriteVerifierTests
         Assert.Equal(before, requests.Methods().Length);
     }
 
-    private static WorkerCallResult ReportedSuccess(PlcWriteExecutionTargetInfo target)
-        => WorkerCallResult.Ok("unused") with
+    private static WorkerCallResult ReportedSuccess(PlcWriteExecutionTargetInfo target) =>
+        WorkerCallResult.Ok("unused") with
         {
             PlcWriteExecution = new() { Target = target, MutationState = "possible" },
         };
@@ -237,12 +402,22 @@ public sealed class PlcWriteVerifierTests
         using var audit = new TempAuditDirectory();
         using var fixture = await PlcGuardedWriteFixture.CreateAsync(audit, Scenario);
 
-        var response = await fixture.RunAsync(false, Tag("create", "create_tag", "Temp"),
-            Tag("duplicate", "create_tag", "Temp"), Tag("after", "create_tag", "After"));
+        var response = await fixture.RunAsync(
+            false,
+            Tag("create", "create_tag", "Temp"),
+            Tag("duplicate", "create_tag", "Temp"),
+            Tag("after", "create_tag", "After")
+        );
 
         Assert.False(response.Success);
-        Assert.Equal(new[] { "succeeded", "failed", "skipped" }, response.Batch!.Operations.Select(o => o.Status));
-        Assert.Equal(WorkerFailureCategories.EngineeringRejected, response.Batch.Operations[1].Failure!.Category);
+        Assert.Equal(
+            new[] { "succeeded", "failed", "skipped" },
+            response.Batch!.Operations.Select(o => o.Status)
+        );
+        Assert.Equal(
+            WorkerFailureCategories.EngineeringRejected,
+            response.Batch.Operations[1].Failure!.Category
+        );
         var check = Assert.Single(response.Verification!.Operations);
         Assert.Equal(("create", "superseded"), (check.OperationId, check.Check));
         Assert.True(check.Success);

@@ -48,10 +48,22 @@ public static class IoLogicalAddressFormatter
     private const string WordPattern = @"^%(?<area>[IQ])W(?<byte>\d+)$";
     private const string DWordPattern = @"^%(?<area>[IQ])D(?<byte>\d+)$";
 
-    private static readonly Regex BitRegex = new(BitPattern, RegexOptions.Compiled | RegexOptions.CultureInvariant);
-    private static readonly Regex ByteRegex = new(BytePattern, RegexOptions.Compiled | RegexOptions.CultureInvariant);
-    private static readonly Regex WordRegex = new(WordPattern, RegexOptions.Compiled | RegexOptions.CultureInvariant);
-    private static readonly Regex DWordRegex = new(DWordPattern, RegexOptions.Compiled | RegexOptions.CultureInvariant);
+    private static readonly Regex BitRegex = new(
+        BitPattern,
+        RegexOptions.Compiled | RegexOptions.CultureInvariant
+    );
+    private static readonly Regex ByteRegex = new(
+        BytePattern,
+        RegexOptions.Compiled | RegexOptions.CultureInvariant
+    );
+    private static readonly Regex WordRegex = new(
+        WordPattern,
+        RegexOptions.Compiled | RegexOptions.CultureInvariant
+    );
+    private static readonly Regex DWordRegex = new(
+        DWordPattern,
+        RegexOptions.Compiled | RegexOptions.CultureInvariant
+    );
 
     /// <summary>
     /// Normalizes an Openness I/O-type enum name to this repository's I/O area vocabulary:
@@ -68,8 +80,10 @@ public static class IoLogicalAddressFormatter
 
         return opennessIoType!.Trim() switch
         {
-            var value when string.Equals(value, "Input", StringComparison.OrdinalIgnoreCase) => InputArea,
-            var value when string.Equals(value, "Output", StringComparison.OrdinalIgnoreCase) => OutputArea,
+            var value when string.Equals(value, "Input", StringComparison.OrdinalIgnoreCase) =>
+                InputArea,
+            var value when string.Equals(value, "Output", StringComparison.OrdinalIgnoreCase) =>
+                OutputArea,
             _ => null,
         };
     }
@@ -92,8 +106,20 @@ public static class IoLogicalAddressFormatter
         var bitMatch = BitRegex.Match(normalized);
         if (bitMatch.Success)
         {
-            if (!int.TryParse(bitMatch.Groups["byte"].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var byteNumber)
-                || !int.TryParse(bitMatch.Groups["bit"].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var bitNumber))
+            if (
+                !int.TryParse(
+                    bitMatch.Groups["byte"].Value,
+                    NumberStyles.None,
+                    CultureInfo.InvariantCulture,
+                    out var byteNumber
+                )
+                || !int.TryParse(
+                    bitMatch.Groups["bit"].Value,
+                    NumberStyles.None,
+                    CultureInfo.InvariantCulture,
+                    out var bitNumber
+                )
+            )
             {
                 return false;
             }
@@ -111,14 +137,22 @@ public static class IoLogicalAddressFormatter
             var startBit = byteNumber * 8 + bitNumber;
             address = new IoAbsoluteIoAddress(
                 bitMatch.Groups["area"].Value,
-                new IoAbsoluteBitInterval(startBit, 1));
+                new IoAbsoluteBitInterval(startBit, 1)
+            );
             return true;
         }
 
         var byteMatch = ByteRegex.Match(normalized);
         if (byteMatch.Success)
         {
-            if (!int.TryParse(byteMatch.Groups["byte"].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var byteNumber))
+            if (
+                !int.TryParse(
+                    byteMatch.Groups["byte"].Value,
+                    NumberStyles.None,
+                    CultureInfo.InvariantCulture,
+                    out var byteNumber
+                )
+            )
             {
                 return false;
             }
@@ -131,14 +165,22 @@ public static class IoLogicalAddressFormatter
             var startBit = byteNumber * 8;
             address = new IoAbsoluteIoAddress(
                 byteMatch.Groups["area"].Value,
-                new IoAbsoluteBitInterval(startBit, 8));
+                new IoAbsoluteBitInterval(startBit, 8)
+            );
             return true;
         }
 
         var wordMatch = WordRegex.Match(normalized);
         if (wordMatch.Success)
         {
-            if (!int.TryParse(wordMatch.Groups["byte"].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var byteNumber))
+            if (
+                !int.TryParse(
+                    wordMatch.Groups["byte"].Value,
+                    NumberStyles.None,
+                    CultureInfo.InvariantCulture,
+                    out var byteNumber
+                )
+            )
             {
                 return false;
             }
@@ -151,14 +193,22 @@ public static class IoLogicalAddressFormatter
             var startBit = byteNumber * 8;
             address = new IoAbsoluteIoAddress(
                 wordMatch.Groups["area"].Value,
-                new IoAbsoluteBitInterval(startBit, 16));
+                new IoAbsoluteBitInterval(startBit, 16)
+            );
             return true;
         }
 
         var dwordMatch = DWordRegex.Match(normalized);
         if (dwordMatch.Success)
         {
-            if (!int.TryParse(dwordMatch.Groups["byte"].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var byteNumber))
+            if (
+                !int.TryParse(
+                    dwordMatch.Groups["byte"].Value,
+                    NumberStyles.None,
+                    CultureInfo.InvariantCulture,
+                    out var byteNumber
+                )
+            )
             {
                 return false;
             }
@@ -171,7 +221,8 @@ public static class IoLogicalAddressFormatter
             var startBit = byteNumber * 8;
             address = new IoAbsoluteIoAddress(
                 dwordMatch.Groups["area"].Value,
-                new IoAbsoluteBitInterval(startBit, 32));
+                new IoAbsoluteBitInterval(startBit, 32)
+            );
             return true;
         }
 
@@ -206,7 +257,8 @@ public static class IoLogicalAddressFormatter
 
         var expected = new IoAbsoluteIoAddress(
             area,
-            new IoAbsoluteBitInterval(startBit.Value, widthBits.Value));
+            new IoAbsoluteBitInterval(startBit.Value, widthBits.Value)
+        );
         return candidate is not null && TryParse(candidate, out var parsed) && parsed == expected
             ? candidate
             : null;

@@ -55,7 +55,9 @@ public class CanonicalJsonWorkerPayloadTests
         const string json =
             """{"nullableString":null,"requiredList":["x"],"nested":{"requiredValue":"n"},"nestedList":[{"requiredValue":"m"}]}""";
 
-        Assert.Throws<JsonException>(() => CanonicalJson.DeserializeWorkerPayload<TopLevelDto>(json));
+        Assert.Throws<JsonException>(() =>
+            CanonicalJson.DeserializeWorkerPayload<TopLevelDto>(json)
+        );
     }
 
     [Fact]
@@ -65,7 +67,9 @@ public class CanonicalJsonWorkerPayloadTests
         const string json =
             """{"requiredString":"a","nullableString":null,"requiredList":["x"],"nested":{},"nestedList":[{"requiredValue":"m"}]}""";
 
-        Assert.Throws<JsonException>(() => CanonicalJson.DeserializeWorkerPayload<TopLevelDto>(json));
+        Assert.Throws<JsonException>(() =>
+            CanonicalJson.DeserializeWorkerPayload<TopLevelDto>(json)
+        );
     }
 
     [Fact]
@@ -75,7 +79,9 @@ public class CanonicalJsonWorkerPayloadTests
         const string json =
             """{"requiredString":"a","nullableString":null,"requiredList":["x"],"nested":{"requiredValue":"n"},"nestedList":[{}]}""";
 
-        Assert.Throws<JsonException>(() => CanonicalJson.DeserializeWorkerPayload<TopLevelDto>(json));
+        Assert.Throws<JsonException>(() =>
+            CanonicalJson.DeserializeWorkerPayload<TopLevelDto>(json)
+        );
     }
 
     [Fact]
@@ -85,7 +91,9 @@ public class CanonicalJsonWorkerPayloadTests
         const string json =
             """{"requiredString":null,"nullableString":null,"requiredList":["x"],"nested":{"requiredValue":"n"},"nestedList":[{"requiredValue":"m"}]}""";
 
-        Assert.Throws<JsonException>(() => CanonicalJson.DeserializeWorkerPayload<TopLevelDto>(json));
+        Assert.Throws<JsonException>(() =>
+            CanonicalJson.DeserializeWorkerPayload<TopLevelDto>(json)
+        );
     }
 
     [Fact]
@@ -95,7 +103,9 @@ public class CanonicalJsonWorkerPayloadTests
         const string json =
             """{"requiredString":"a","nullableString":null,"requiredList":null,"nested":{"requiredValue":"n"},"nestedList":[{"requiredValue":"m"}]}""";
 
-        Assert.Throws<JsonException>(() => CanonicalJson.DeserializeWorkerPayload<TopLevelDto>(json));
+        Assert.Throws<JsonException>(() =>
+            CanonicalJson.DeserializeWorkerPayload<TopLevelDto>(json)
+        );
     }
 
     [Fact]
@@ -105,7 +115,9 @@ public class CanonicalJsonWorkerPayloadTests
         const string json =
             """{"requiredString":"a","nullableString":null,"requiredList":["x"],"nested":{"requiredValue":"n"},"nestedList":[{"requiredValue":"m"}],"unknown":1}""";
 
-        Assert.Throws<JsonException>(() => CanonicalJson.DeserializeWorkerPayload<TopLevelDto>(json));
+        Assert.Throws<JsonException>(() =>
+            CanonicalJson.DeserializeWorkerPayload<TopLevelDto>(json)
+        );
     }
 
     [Fact]
@@ -114,21 +126,25 @@ public class CanonicalJsonWorkerPayloadTests
         const string json =
             """{"requiredString":"a","requiredString":"b","nullableString":null,"requiredList":["x"],"nested":{"requiredValue":"n"},"nestedList":[{"requiredValue":"m"}]}""";
 
-        Assert.Throws<JsonException>(() => CanonicalJson.DeserializeWorkerPayload<TopLevelDto>(json));
+        Assert.Throws<JsonException>(() =>
+            CanonicalJson.DeserializeWorkerPayload<TopLevelDto>(json)
+        );
     }
 
     [Theory]
-
     // Each case is HardwarePaginationInfo's valid fixture with exactly one non-conditional member
     // removed. NextCursor is conditional and is covered separately.
     [InlineData("""{"totalSubnets":3,"returnedDevices":2,"returnedSubnets":1}""")]
     [InlineData("""{"totalDevices":10,"returnedDevices":2,"returnedSubnets":1}""")]
     [InlineData("""{"totalDevices":10,"totalSubnets":3,"returnedSubnets":1}""")]
     [InlineData("""{"totalDevices":10,"totalSubnets":3,"returnedDevices":2}""")]
-    public void DeserializeWorkerPayload_RejectsHardwarePaginationInfoMissingAnyOtherMember(string json)
+    public void DeserializeWorkerPayload_RejectsHardwarePaginationInfoMissingAnyOtherMember(
+        string json
+    )
     {
-        Assert.Throws<JsonException>(
-            () => CanonicalJson.DeserializeWorkerPayload<HardwarePaginationInfo>(json));
+        Assert.Throws<JsonException>(() =>
+            CanonicalJson.DeserializeWorkerPayload<HardwarePaginationInfo>(json)
+        );
     }
 
     [Fact]
@@ -136,8 +152,9 @@ public class CanonicalJsonWorkerPayloadTests
     {
         const string json = """[{"typeName":"A","typeIdentifier":"1"},{"typeName":"B"}]""";
 
-        Assert.Throws<JsonException>(
-            () => CanonicalJson.DeserializeWorkerPayload<ArrayElementDto[]>(json));
+        Assert.Throws<JsonException>(() =>
+            CanonicalJson.DeserializeWorkerPayload<ArrayElementDto[]>(json)
+        );
     }
 
     [Fact]
@@ -147,8 +164,9 @@ public class CanonicalJsonWorkerPayloadTests
         const string json =
             """[{"typeName":"A","articleNumber":"6ES7 123-4BB00","version":"V1.0","typeIdentifier":"1","typeIdentifierNormalized":"1-normalized","catalogPath":"TypeCatalog/A","description":"Desc A"},{"typeName":"B","articleNumber":null,"version":null,"typeIdentifier":"2","typeIdentifierNormalized":null,"catalogPath":null}]""";
 
-        Assert.Throws<JsonException>(
-            () => CanonicalJson.DeserializeWorkerPayload<CatalogEntryInfo[]>(json));
+        Assert.Throws<JsonException>(() =>
+            CanonicalJson.DeserializeWorkerPayload<CatalogEntryInfo[]>(json)
+        );
     }
 
     // --- Accepted -------------------------------------------------------------------------------
@@ -196,7 +214,8 @@ public class CanonicalJsonWorkerPayloadTests
     [Fact]
     public void DeserializeWorkerPayload_AcceptsHardwarePaginationInfoWithNextCursorAbsent()
     {
-        const string json = """{"totalDevices":10,"totalSubnets":3,"returnedDevices":2,"returnedSubnets":1}""";
+        const string json =
+            """{"totalDevices":10,"totalSubnets":3,"returnedDevices":2,"returnedSubnets":1}""";
 
         var value = CanonicalJson.DeserializeWorkerPayload<HardwarePaginationInfo>(json);
 
@@ -206,7 +225,8 @@ public class CanonicalJsonWorkerPayloadTests
     [Fact]
     public void DeserializeWorkerPayload_AcceptsArrayRoot()
     {
-        const string json = """[{"typeName":"A","typeIdentifier":"1"},{"typeName":"B","typeIdentifier":"2"}]""";
+        const string json =
+            """[{"typeName":"A","typeIdentifier":"1"},{"typeName":"B","typeIdentifier":"2"}]""";
 
         var value = CanonicalJson.DeserializeWorkerPayload<ArrayElementDto[]>(json);
 

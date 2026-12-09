@@ -71,9 +71,17 @@ public static class StructuredOperationBatchPayloadBudget
         Func<StructuredOperationItem, string> guidance,
         int? maxItemChars = null,
         int? maxDocumentChars = null,
-        Func<StructuredOperationItem, bool>? protectResult = null)
-        => ApplyCore(batch, compose, retryTool, guidance,
-            maxItemChars ?? MaxItemChars, maxDocumentChars ?? MaxDocumentChars, protectResult);
+        Func<StructuredOperationItem, bool>? protectResult = null
+    ) =>
+        ApplyCore(
+            batch,
+            compose,
+            retryTool,
+            guidance,
+            maxItemChars ?? MaxItemChars,
+            maxDocumentChars ?? MaxDocumentChars,
+            protectResult
+        );
 
     private static StructuredOperationBatch ApplyCore<TResponse>(
         StructuredOperationBatch batch,
@@ -82,7 +90,8 @@ public static class StructuredOperationBatchPayloadBudget
         Func<StructuredOperationItem, string> guidance,
         int maxItemChars,
         int maxDocumentChars,
-        Func<StructuredOperationItem, bool>? protectResult)
+        Func<StructuredOperationItem, bool>? protectResult
+    )
     {
         var items = batch.Operations.ToList();
         var originalChars = Measure(compose, StructuredOperationBatch.FromItems(items));
@@ -91,16 +100,18 @@ public static class StructuredOperationBatchPayloadBudget
         var omittedWarnings = 0;
         var changed = false;
 
-        StructuredBatchTruncation? Draft() => changed
-            ? new StructuredBatchTruncation(
-                Truncated: true,
-                originalChars,
-                // A conservative width placeholder: no real value can be wider than the limit.
-                PresentedChars: maxDocumentChars,
-                omittedResults,
-                omittedWarnings,
-                affected.ToArray())
-            : null;
+        StructuredBatchTruncation? Draft() =>
+            changed
+                ? new StructuredBatchTruncation(
+                    Truncated: true,
+                    originalChars,
+                    // A conservative width placeholder: no real value can be wider than the limit.
+                    PresentedChars: maxDocumentChars,
+                    omittedResults,
+                    omittedWarnings,
+                    affected.ToArray()
+                )
+                : null;
 
         // Counts and statuses are re-derived on every measurement, so the projected document is
         // always the document that would actually be returned at that moment.
@@ -129,7 +140,14 @@ public static class StructuredOperationBatchPayloadBudget
                 continue;
             }
 
-            items[index] = Omit(items[index], ItemLimitReason, maxItemChars, resultChars, retryTool, guidance);
+            items[index] = Omit(
+                items[index],
+                ItemLimitReason,
+                maxItemChars,
+                resultChars,
+                retryTool,
+                guidance
+            );
             omittedResults++;
             Record(items[index].OperationId);
         }
@@ -137,7 +155,13 @@ public static class StructuredOperationBatchPayloadBudget
         // 3. Document budget: drop complete successful results, largest first so the fewest
         // operations lose their data, ties broken by request order so the choice is deterministic.
         var candidates = items
-            .Select((item, index) => (Index: index, Chars: protectResult?.Invoke(item) == true ? 0 : ResultChars(item)))
+            .Select(
+                (item, index) =>
+                    (
+                        Index: index,
+                        Chars: protectResult?.Invoke(item) == true ? 0 : ResultChars(item)
+                    )
+            )
             .Where(candidate => candidate.Chars > 0)
             .OrderByDescending(candidate => candidate.Chars)
             .ThenBy(candidate => candidate.Index)
@@ -151,7 +175,13 @@ public static class StructuredOperationBatchPayloadBudget
             }
 
             items[index] = Omit(
-                items[index], DocumentLimitReason, maxDocumentChars, resultChars, retryTool, guidance);
+                items[index],
+                DocumentLimitReason,
+                maxDocumentChars,
+                resultChars,
+                retryTool,
+                guidance
+            );
             omittedResults++;
             Record(items[index].OperationId);
         }
@@ -188,18 +218,23 @@ public static class StructuredOperationBatchPayloadBudget
         if (!Fits())
         {
             throw new InvalidOperationException(
-                $"A {maxDocumentChars}-character budget is too small to report every operation status.");
+                $"A {maxDocumentChars}-character budget is too small to report every operation status."
+            );
         }
 
         return changed
-            ? StructuredOperationBatch.FromItems(items, ResolvePresentedChars(compose, items, Draft()!))
+            ? StructuredOperationBatch.FromItems(
+                items,
+                ResolvePresentedChars(compose, items, Draft()!)
+            )
             : batch;
     }
 
     private static StructuredBatchTruncation ResolvePresentedChars<TResponse>(
         Func<StructuredOperationBatch, TResponse> compose,
         IReadOnlyList<StructuredOperationItem> items,
-        StructuredBatchTruncation truncation)
+        StructuredBatchTruncation truncation
+    )
     {
         for (var attempt = 0; attempt < PresentedCharsFixedPointAttempts; attempt++)
         {
@@ -217,12 +252,12 @@ public static class StructuredOperationBatchPayloadBudget
 
     private static int Measure<TResponse>(
         Func<StructuredOperationBatch, TResponse> compose,
-        StructuredOperationBatch batch)
-        => CanonicalJson.Serialize(compose(batch)).Length;
+        StructuredOperationBatch batch
+    ) => CanonicalJson.Serialize(compose(batch)).Length;
 
     /// <summary>Canonical length of an item's result, or 0 when it has none to drop.</summary>
-    private static int ResultChars(StructuredOperationItem item)
-        => item.Result is { } result ? CanonicalJson.Serialize(result).Length : 0;
+    private static int ResultChars(StructuredOperationItem item) =>
+        item.Result is { } result ? CanonicalJson.Serialize(result).Length : 0;
 
     private static StructuredOperationItem Omit(
         StructuredOperationItem item,
@@ -230,8 +265,9 @@ public static class StructuredOperationBatchPayloadBudget
         int limitChars,
         int originalChars,
         string retryTool,
-        Func<StructuredOperationItem, string> guidance)
-        => item with
+        Func<StructuredOperationItem, string> guidance
+    ) =>
+        item with
         {
             Status = OperationBatchStatus.Omitted,
             Result = null,
@@ -240,7 +276,8 @@ public static class StructuredOperationBatchPayloadBudget
                 limitChars,
                 originalChars,
                 retryTool,
-                guidance(item)),
+                guidance(item)
+            ),
         };
 
     /// <summary>Shortens one failure message, or returns null when there is nothing left to gain.</summary>
@@ -251,12 +288,16 @@ public static class StructuredOperationBatchPayloadBudget
             return null;
         }
 
-        var shortened = failure.Message.Length <= retainedChars
-            ? failure.Message
-            : failure.Message[..retainedChars] + ShortenedMessageMarker;
+        var shortened =
+            failure.Message.Length <= retainedChars
+                ? failure.Message
+                : failure.Message[..retainedChars] + ShortenedMessageMarker;
 
         return shortened.Length < failure.Message.Length
-            ? item with { Failure = failure with { Message = shortened } }
+            ? item with
+            {
+                Failure = failure with { Message = shortened },
+            }
             : null;
     }
 }

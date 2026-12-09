@@ -83,7 +83,8 @@ public class HmiFaceplateInstanceListInfo
 
     public HmiPage Page { get; set; } = new HmiPage(0, 0, 0, null);
 
-    public List<HmiFaceplateInstanceInfo> Instances { get; set; } = new List<HmiFaceplateInstanceInfo>();
+    public List<HmiFaceplateInstanceInfo> Instances { get; set; } =
+        new List<HmiFaceplateInstanceInfo>();
 }
 
 public class HmiFaceplateInstanceInfo
@@ -96,7 +97,8 @@ public class HmiFaceplateInstanceInfo
     public string? ContainedType { get; set; }
 
     /// <summary>Interface bindings ordered by property name; an unreadable interface fails the item.</summary>
-    public List<HmiFaceplateBindingInfo> Bindings { get; set; } = new List<HmiFaceplateBindingInfo>();
+    public List<HmiFaceplateBindingInfo> Bindings { get; set; } =
+        new List<HmiFaceplateBindingInfo>();
 }
 
 public class HmiFaceplateBindingInfo

@@ -29,8 +29,7 @@ public static class WriteGuardSeverities
     public const string Block = "block";
 
     /// <summary>True when <paramref name="value"/> is exactly one of the severity constants.</summary>
-    public static bool IsKnown(string? value)
-        => value is Info or Acknowledge or Block;
+    public static bool IsKnown(string? value) => value is Info or Acknowledge or Block;
 }
 
 /// <summary>Who may satisfy an acknowledge guard.</summary>

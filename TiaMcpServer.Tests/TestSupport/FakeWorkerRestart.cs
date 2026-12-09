@@ -15,9 +15,12 @@ internal static class FakeWorkerRestart
 
     public static void KillWorkerProcess(OpennessWorkerClient client)
     {
-        var transport = typeof(OpennessWorkerClient).GetField("_transport", Private)!.GetValue(client);
+        var transport = typeof(OpennessWorkerClient)
+            .GetField("_transport", Private)!
+            .GetValue(client);
         var process = Assert.IsType<Process>(
-            typeof(PersistentWorkerTransport).GetField("_process", Private)!.GetValue(transport));
+            typeof(PersistentWorkerTransport).GetField("_process", Private)!.GetValue(transport)
+        );
         process.Kill();
         process.WaitForExit();
     }

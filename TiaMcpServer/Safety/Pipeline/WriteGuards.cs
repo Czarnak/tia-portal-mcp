@@ -8,7 +8,12 @@ public sealed record FiredGuard(string Id, string? OperationId, string Message);
 /// <c>info</c> and <c>block</c> guards, and true/false for <c>acknowledge</c> guards.
 /// </summary>
 public sealed record WriteGuardReport(
-    string Id, string Severity, string? OperationId, string Message, bool? Acknowledged);
+    string Id,
+    string Severity,
+    string? OperationId,
+    string Message,
+    bool? Acknowledged
+);
 
 /// <summary>A guard's catalog entry; severity is fixed here, never chosen at fire time.</summary>
 public sealed record WriteGuardDefinition(string Id, string Severity, string Description);
@@ -25,7 +30,8 @@ public sealed class WriteGuardCatalog
     private static readonly WriteGuardDefinition PartialWrite = new(
         PartialWriteGuardId,
         WriteGuardSeverities.Info,
-        "A multi-item call failed part-way; earlier items stay applied and are not rolled back.");
+        "A multi-item call failed part-way; earlier items stay applied and are not rolled back."
+    );
 
     private readonly Dictionary<string, WriteGuardDefinition> _guards = new(StringComparer.Ordinal);
 
@@ -44,13 +50,18 @@ public sealed class WriteGuardCatalog
     /// Also runs the catalog's id, severity, duplicate and pipeline-guard checks.
     /// </summary>
     public static IReadOnlyList<WriteGuardDefinition> NonInteractive(
-        IEnumerable<WriteGuardDefinition> definitions, string domain)
+        IEnumerable<WriteGuardDefinition> definitions,
+        string domain
+    )
     {
         ArgumentNullException.ThrowIfNull(definitions);
         var all = definitions.ToArray();
         if (all.Any(d => d is not null && d.Severity == WriteGuardSeverities.Acknowledge))
         {
-            throw new ArgumentException($"{domain} guards cannot require acknowledgement.", nameof(definitions));
+            throw new ArgumentException(
+                $"{domain} guards cannot require acknowledgement.",
+                nameof(definitions)
+            );
         }
 
         _ = new WriteGuardCatalog(all);
@@ -70,10 +81,12 @@ public sealed class WriteGuardCatalog
     }
 
     /// <summary>Returns the definition, or throws: firing an unregistered guard is a programming error.</summary>
-    public WriteGuardDefinition Get(string id)
-        => TryGet(id, out var guard)
+    public WriteGuardDefinition Get(string id) =>
+        TryGet(id, out var guard)
             ? guard
-            : throw new InvalidOperationException($"Write guard '{id}' is not registered in the catalog.");
+            : throw new InvalidOperationException(
+                $"Write guard '{id}' is not registered in the catalog."
+            );
 
     private void Register(WriteGuardDefinition guard)
     {
@@ -85,14 +98,17 @@ public sealed class WriteGuardCatalog
         if (!WriteGuardSeverities.IsKnown(guard.Severity))
         {
             throw new ArgumentException(
-                $"Write guard '{guard.Id}' has unknown severity '{guard.Severity}'.", nameof(guard));
+                $"Write guard '{guard.Id}' has unknown severity '{guard.Severity}'.",
+                nameof(guard)
+            );
         }
 
         if (!_guards.TryAdd(guard.Id, guard))
         {
             throw new ArgumentException(
                 $"Write guard '{guard.Id}' is already defined; the pipeline guard cannot be redefined.",
-                nameof(guard));
+                nameof(guard)
+            );
         }
     }
 }

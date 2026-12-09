@@ -38,6 +38,11 @@ public sealed class NetworkWriteExecutionTargetInfo
 
 public static class NetworkWriteExecutionMethods
 {
-    public static bool Contains(string? method) => method is
-        "add_network_device" or "configure_network_device" or "create_subnet" or "update_subnet" or "delete_subnet";
+    public static bool Contains(string? method) =>
+        method
+            is "add_network_device"
+                or "configure_network_device"
+                or "create_subnet"
+                or "update_subnet"
+                or "delete_subnet";
 }

@@ -11,7 +11,8 @@ public sealed record OpennessGroupMembership(
     bool GroupExists,
     bool IsMember,
     string? GroupSid,
-    string? ErrorMessage);
+    string? ErrorMessage
+);
 
 public interface IWindowsIdentityService
 {

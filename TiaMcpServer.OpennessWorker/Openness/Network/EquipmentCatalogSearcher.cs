@@ -17,17 +17,16 @@ public static class EquipmentCatalogSearcher
         "Children",
         "SubFolders",
         "Folders",
-        "Groups"
+        "Groups",
     };
 
-    private static readonly string[] ItemCollectionNames =
-    {
-        "Items",
-        "Entries",
-        "CatalogEntries"
-    };
+    private static readonly string[] ItemCollectionNames = { "Items", "Entries", "CatalogEntries" };
 
-    public static List<CatalogEntryInfo> Search(TiaPortal tiaPortal, string query, int? maxResults = null)
+    public static List<CatalogEntryInfo> Search(
+        TiaPortal tiaPortal,
+        string query,
+        int? maxResults = null
+    )
     {
         var limit = maxResults ?? DefaultMaxResults;
         var results = new List<CatalogEntryInfo>();
@@ -55,7 +54,9 @@ public static class EquipmentCatalogSearcher
             }
             catch (Exception ex) when (ex is EngineeringException or TargetInvocationException)
             {
-                Console.Error.WriteLine($"Skipping hardware catalog root while searching equipment catalog: {ex.Message}");
+                Console.Error.WriteLine(
+                    $"Skipping hardware catalog root while searching equipment catalog: {ex.Message}"
+                );
             }
         }
 
@@ -64,7 +65,8 @@ public static class EquipmentCatalogSearcher
             // Rides back as a response warning via the per-request stderr capture.
             Console.Error.WriteLine(
                 $"search_equipment_catalog: returned the first {limit} matches; more may exist. "
-                + "Refine the query or raise maxResults.");
+                    + "Refine the query or raise maxResults."
+            );
         }
 
         return results;
@@ -75,7 +77,8 @@ public static class EquipmentCatalogSearcher
         string query,
         List<CatalogEntryInfo> results,
         HashSet<string> seenEntries,
-        int limit)
+        int limit
+    )
     {
         try
         {
@@ -101,20 +104,32 @@ public static class EquipmentCatalogSearcher
         // UNVERIFIED SDK CALL: TIA Portal V21 catalog root property name varies across SDK references.
         foreach (var propertyName in new[] { "HardwareCatalog", "GlobalHardwareCatalog" })
         {
-            var catalog = OpennessReflection.ReadProperty(tiaPortal, propertyName, $"TIA Portal {propertyName}");
+            var catalog = OpennessReflection.ReadProperty(
+                tiaPortal,
+                propertyName,
+                $"TIA Portal {propertyName}"
+            );
             if (catalog is not null)
             {
                 yield return catalog;
             }
         }
 
-        var projects = OpennessReflection.ReadProperty(tiaPortal, "Projects", "TIA Portal projects"); // UNVERIFIED SDK CALL
+        var projects = OpennessReflection.ReadProperty(
+            tiaPortal,
+            "Projects",
+            "TIA Portal projects"
+        ); // UNVERIFIED SDK CALL
         foreach (var project in OpennessReflection.Enumerate(projects, "TIA Portal projects"))
         {
             // UNVERIFIED SDK CALL: project-specific hardware catalog availability is not confirmed in V21 stubs.
             foreach (var propertyName in new[] { "HardwareCatalog", "GlobalHardwareCatalog" })
             {
-                var catalog = OpennessReflection.ReadProperty(project, propertyName, $"project {propertyName}");
+                var catalog = OpennessReflection.ReadProperty(
+                    project,
+                    propertyName,
+                    $"project {propertyName}"
+                );
                 if (catalog is not null)
                 {
                     yield return catalog;
@@ -130,7 +145,8 @@ public static class EquipmentCatalogSearcher
         List<CatalogEntryInfo> results,
         HashSet<string> seenEntries,
         HashSet<int> visited,
-        int limit)
+        int limit
+    )
     {
         if (results.Count >= limit)
         {
@@ -142,27 +158,39 @@ public static class EquipmentCatalogSearcher
             return;
         }
 
-        var nodeName = ReadStringProperty(node, "Name", "catalog node name") ??
-            ReadStringProperty(node, "TypeName", "catalog node type name");
+        var nodeName =
+            ReadStringProperty(node, "Name", "catalog node name")
+            ?? ReadStringProperty(node, "TypeName", "catalog node type name");
 
-        var hasEntryIdentity = HasReadableProperty(node, "TypeIdentifier") ||
-            HasReadableProperty(node, "ArticleNumber") ||
-            HasReadableProperty(node, "OrderNumber");
+        var hasEntryIdentity =
+            HasReadableProperty(node, "TypeIdentifier")
+            || HasReadableProperty(node, "ArticleNumber")
+            || HasReadableProperty(node, "OrderNumber");
 
         if (hasEntryIdentity)
         {
             AddMatch(node, catalogPath, query, results, seenEntries);
         }
 
-        var childPath = hasEntryIdentity || string.IsNullOrWhiteSpace(nodeName)
-            ? catalogPath
-            : AppendPath(catalogPath, nodeName!);
+        var childPath =
+            hasEntryIdentity || string.IsNullOrWhiteSpace(nodeName)
+                ? catalogPath
+                : AppendPath(catalogPath, nodeName!);
 
         foreach (var propertyName in FolderCollectionNames.Concat(ItemCollectionNames))
         {
             // UNVERIFIED SDK CALL: catalog tree collection property names are reflection-discovered.
-            var collection = OpennessReflection.ReadProperty(node, propertyName, $"catalog node {propertyName}");
-            foreach (var child in OpennessReflection.Enumerate(collection, $"catalog node {propertyName}"))
+            var collection = OpennessReflection.ReadProperty(
+                node,
+                propertyName,
+                $"catalog node {propertyName}"
+            );
+            foreach (
+                var child in OpennessReflection.Enumerate(
+                    collection,
+                    $"catalog node {propertyName}"
+                )
+            )
             {
                 Traverse(child, childPath, query, results, seenEntries, visited, limit);
             }
@@ -174,23 +202,30 @@ public static class EquipmentCatalogSearcher
         string catalogPath,
         string query,
         List<CatalogEntryInfo> results,
-        HashSet<string> seenEntries)
+        HashSet<string> seenEntries
+    )
     {
-        var typeName = ReadStringProperty(candidate, "TypeName", "catalog entry type name") ??
-            ReadStringProperty(candidate, "Name", "catalog entry name") ??
-            string.Empty;
-        var articleNumber = ReadStringProperty(candidate, "ArticleNumber", "catalog entry article number") ??
-            ReadStringProperty(candidate, "OrderNumber", "catalog entry order number");
+        var typeName =
+            ReadStringProperty(candidate, "TypeName", "catalog entry type name")
+            ?? ReadStringProperty(candidate, "Name", "catalog entry name")
+            ?? string.Empty;
+        var articleNumber =
+            ReadStringProperty(candidate, "ArticleNumber", "catalog entry article number")
+            ?? ReadStringProperty(candidate, "OrderNumber", "catalog entry order number");
         var description = ReadStringProperty(candidate, "Description", "catalog entry description");
 
-        if (!Contains(typeName, query) &&
-            !Contains(articleNumber, query) &&
-            !Contains(description, query))
+        if (
+            !Contains(typeName, query)
+            && !Contains(articleNumber, query)
+            && !Contains(description, query)
+        )
         {
             return;
         }
 
-        var typeIdentifier = ReadStringProperty(candidate, "TypeIdentifier", "catalog entry type identifier") ?? string.Empty;
+        var typeIdentifier =
+            ReadStringProperty(candidate, "TypeIdentifier", "catalog entry type identifier")
+            ?? string.Empty;
         if (!CatalogTypeIdentifier.IsCreatable(typeIdentifier))
         {
             return;
@@ -201,30 +236,44 @@ public static class EquipmentCatalogSearcher
             typeIdentifier,
             typeName,
             articleNumber ?? string.Empty,
-            ReadStringProperty(candidate, "Version", "catalog entry version") ?? string.Empty);
+            ReadStringProperty(candidate, "Version", "catalog entry version") ?? string.Empty
+        );
 
         if (!seenEntries.Add(key))
         {
             return;
         }
 
-        results.Add(new CatalogEntryInfo
-        {
-            TypeName = typeName,
-            ArticleNumber = articleNumber,
-            Version = ReadStringProperty(candidate, "Version", "catalog entry version"),
-            TypeIdentifier = typeIdentifier,
-            TypeIdentifierNormalized =
-                ReadStringProperty(candidate, "TypeIdentifierNormalized", "catalog entry normalized type identifier") ??
-                ReadStringProperty(candidate, "NormalizedTypeIdentifier", "catalog entry normalized type identifier"),
-            CatalogPath = string.IsNullOrWhiteSpace(catalogPath) ? null : catalogPath,
-            Description = description
-        });
+        results.Add(
+            new CatalogEntryInfo
+            {
+                TypeName = typeName,
+                ArticleNumber = articleNumber,
+                Version = ReadStringProperty(candidate, "Version", "catalog entry version"),
+                TypeIdentifier = typeIdentifier,
+                TypeIdentifierNormalized =
+                    ReadStringProperty(
+                        candidate,
+                        "TypeIdentifierNormalized",
+                        "catalog entry normalized type identifier"
+                    )
+                    ?? ReadStringProperty(
+                        candidate,
+                        "NormalizedTypeIdentifier",
+                        "catalog entry normalized type identifier"
+                    ),
+                CatalogPath = string.IsNullOrWhiteSpace(catalogPath) ? null : catalogPath,
+                Description = description,
+            }
+        );
     }
 
     private static bool HasReadableProperty(object instance, string propertyName)
     {
-        return instance.GetType().GetProperty(propertyName, BindingFlags.Instance | BindingFlags.Public) is not null;
+        return instance
+            .GetType()
+            .GetProperty(propertyName, BindingFlags.Instance | BindingFlags.Public)
+            is not null;
     }
 
     private static string AppendPath(string catalogPath, string name)
@@ -239,7 +288,11 @@ public static class EquipmentCatalogSearcher
         return value?.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0;
     }
 
-    private static string? ReadStringProperty(object instance, string propertyName, string description)
+    private static string? ReadStringProperty(
+        object instance,
+        string propertyName,
+        string description
+    )
     {
         return OpennessReflection.ReadProperty(instance, propertyName, description)?.ToString();
     }

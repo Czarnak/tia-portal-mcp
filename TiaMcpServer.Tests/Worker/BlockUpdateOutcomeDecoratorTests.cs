@@ -15,26 +15,32 @@ public sealed class BlockUpdateOutcomeDecoratorTests
     [InlineData(WorkerFailureCategories.ValidationError, SourceFormatNames.Xml, "not_applicable")]
     [InlineData(WorkerFailureCategories.ValidationError, SourceFormatNames.Source, "not_created")]
     [InlineData(WorkerFailureCategories.AccessDenied, SourceFormatNames.Source, "not_created")]
-    [InlineData(WorkerFailureCategories.WorkerOperationFailed, SourceFormatNames.Xml, "not_applicable")]
+    [InlineData(
+        WorkerFailureCategories.WorkerOperationFailed,
+        SourceFormatNames.Xml,
+        "not_applicable"
+    )]
     [InlineData(WorkerFailureCategories.TargetNotFound, SourceFormatNames.Source, "not_created")]
     [InlineData(WorkerFailureCategories.BindingConflict, null, "unknown")]
     public void BeforeImporter_ResponseFailure_PreservesCategoryAndWarning_SanitizesText_AndAttachesNotStarted(
         string category,
         string? normalizedFormat,
-        string expectedTemporarySourceState)
+        string expectedTemporarySourceState
+    )
     {
         var response = new WorkerResponse
         {
             Success = false,
             FailureCategory = category,
             Error = "C:\\secret\\submitted-source.scl: rejected private payload",
-            Warnings = new List<string> { ControlledWarning }
+            Warnings = new List<string> { ControlledWarning },
         };
 
         var decorated = BlockUpdateOutcomeDecorator.Decorate(
             response,
             normalizedFormat,
-            importerEntered: false);
+            importerEntered: false
+        );
 
         Assert.Same(response, decorated);
         Assert.Equal(category, decorated.FailureCategory);
@@ -45,7 +51,10 @@ public sealed class BlockUpdateOutcomeDecoratorTests
         Assert.False(decorated.BlockImportOutcome.TargetMutationCommitted);
         Assert.Equal("not_started", decorated.BlockImportOutcome.CompileStage);
         Assert.Equal("not_started", decorated.BlockImportOutcome.FinalReadStage);
-        Assert.Equal(expectedTemporarySourceState, decorated.BlockImportOutcome.TemporarySourceState);
+        Assert.Equal(
+            expectedTemporarySourceState,
+            decorated.BlockImportOutcome.TemporarySourceState
+        );
     }
 
     [Fact]
@@ -54,12 +63,14 @@ public sealed class BlockUpdateOutcomeDecoratorTests
         var exception = new WorkerOperationException(
             WorkerFailureCategories.WorkerOperationFailed,
             "private project path",
-            new[] { ControlledWarning });
+            new[] { ControlledWarning }
+        );
 
         var decorated = BlockUpdateOutcomeDecorator.Decorate(
             exception,
             SourceFormatNames.Xml,
-            importerEntered: false);
+            importerEntered: false
+        );
 
         Assert.False(decorated.Success);
         Assert.Equal(WorkerFailureCategories.WorkerOperationFailed, decorated.FailureCategory);
@@ -75,7 +86,8 @@ public sealed class BlockUpdateOutcomeDecoratorTests
         var decorated = BlockUpdateOutcomeDecorator.Decorate(
             new InvalidOperationException("C:\\private\\input.scl"),
             SourceFormatNames.Source,
-            importerEntered: true);
+            importerEntered: true
+        );
 
         Assert.Equal(WorkerFailureCategories.WorkerOperationFailed, decorated.FailureCategory);
         Assert.Equal("Block import did not complete.", decorated.Error);
@@ -98,18 +110,20 @@ public sealed class BlockUpdateOutcomeDecoratorTests
             TargetMutationCommitted = true,
             CompileStage = "unavailable",
             FinalReadStage = "unavailable",
-            TemporarySourceState = "not_applicable"
+            TemporarySourceState = "not_applicable",
         };
         var exception = new WorkerOperationException(
             WorkerFailureCategories.PostconditionFailed,
             "Temporary source cleanup could not be confirmed.",
             new[] { ControlledWarning },
-            outcome);
+            outcome
+        );
 
         var decorated = BlockUpdateOutcomeDecorator.Decorate(
             exception,
             SourceFormatNames.Xml,
-            importerEntered: true);
+            importerEntered: true
+        );
 
         Assert.Equal("Temporary source cleanup could not be confirmed.", decorated.Error);
         Assert.Same(outcome, decorated.BlockImportOutcome);

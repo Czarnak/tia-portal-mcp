@@ -10,7 +10,8 @@ public partial class OpennessWorkerClient
     public Task<WorkerCallResult> GetBlockContentAsync(
         string blockPath,
         string? format = null,
-        bool? withDependencies = null)
+        bool? withDependencies = null
+    )
     {
         return SendBoundProjectRequestAsync(
             "get_block_content",
@@ -21,7 +22,8 @@ public partial class OpennessWorkerClient
                 request.Format = format;
                 request.WithDependencies = withDependencies;
             },
-            string.Empty);
+            string.Empty
+        );
     }
 
     public async Task<WorkerCallResult> UpdateBlockLogicAsync(
@@ -29,37 +31,46 @@ public partial class OpennessWorkerClient
         string yamlContent,
         string? format = null,
         string? expectedContentHash = null,
-        bool deferCompilation = false)
+        bool deferCompilation = false
+    )
     {
         var hasNormalizedFormat = SourceFormatNames.TryNormalize(
             format,
             SourceFormatNames.Xml,
             out var normalizedFormat,
-            out _);
+            out _
+        );
         var requestFormat = hasNormalizedFormat ? normalizedFormat : format;
         var validationFormat = hasNormalizedFormat ? normalizedFormat : null;
 
         var result = await SendBoundProjectRequestAsync(
-            "update_block_logic",
-            null,
-            request =>
-            {
-                request.BlockPath = blockPath;
-                request.Content = yamlContent;
-                request.ExpectedContentHash = expectedContentHash;
-                request.Format = requestFormat;
-                request.DeferBlockCompilation = deferCompilation;
-            },
-            string.Empty).ConfigureAwait(false);
+                "update_block_logic",
+                null,
+                request =>
+                {
+                    request.BlockPath = blockPath;
+                    request.Content = yamlContent;
+                    request.ExpectedContentHash = expectedContentHash;
+                    request.Format = requestFormat;
+                    request.DeferBlockCompilation = deferCompilation;
+                },
+                string.Empty
+            )
+            .ConfigureAwait(false);
 
         return NormalizeBlockImportOutcome(result, validationFormat, deferCompilation);
     }
 
-    internal static WorkerCallResult NormalizeBlockImportOutcome(WorkerCallResult result,
-        string? validationFormat, bool deferCompilation = false)
+    internal static WorkerCallResult NormalizeBlockImportOutcome(
+        WorkerCallResult result,
+        string? validationFormat,
+        bool deferCompilation = false
+    )
     {
-        if (result.PlcWriteExecution is { MutationState: PlcWriteMutationStates.None }
-            && result.BlockImportOutcome?.TargetMutationCommitted == true)
+        if (
+            result.PlcWriteExecution is { MutationState: PlcWriteMutationStates.None }
+            && result.BlockImportOutcome?.TargetMutationCommitted == true
+        )
             return PlcWriteExecutionContract.Normalize(result);
 
         if (result.DispatchState != WorkerDispatchState.Sent)
@@ -68,17 +79,27 @@ public partial class OpennessWorkerClient
             {
                 BlockImportOutcome = BlockImportOutcomeSynthesizer.Synthesize(
                     result.DispatchState,
-                    validationFormat)
+                    validationFormat
+                ),
             };
         }
 
         // A preflight refusal before any native mutation has no import outcome to describe.
-        if (!result.Success && result.BlockImportOutcome is null
+        if (
+            !result.Success
+            && result.BlockImportOutcome is null
             && result.PlcWriteExecution is { MutationState: PlcWriteMutationStates.None }
-            && !PlcWriteExecutionContract.MayHaveMutated(result))
+            && !PlcWriteExecutionContract.MayHaveMutated(result)
+        )
             return result;
 
-        if (BlockImportOutcomeValidator.Validate(result.BlockImportOutcome, validationFormat, deferCompilation))
+        if (
+            BlockImportOutcomeValidator.Validate(
+                result.BlockImportOutcome,
+                validationFormat,
+                deferCompilation
+            )
+        )
         {
             return result;
         }
@@ -86,7 +107,8 @@ public partial class OpennessWorkerClient
         return WorkerCallResult.Fail(
             WorkerFailureCategories.ProtocolError,
             "The TIA Openness worker returned invalid block-import outcome evidence.",
-            result.Warnings) with
+            result.Warnings
+        ) with
         {
             ResolvedProjectPath = result.ResolvedProjectPath,
             SessionIdentity = result.SessionIdentity,
@@ -100,7 +122,8 @@ public partial class OpennessWorkerClient
             DispatchState = WorkerDispatchState.Sent,
             BlockImportOutcome = BlockImportOutcomeSynthesizer.Synthesize(
                 WorkerDispatchState.Sent,
-                validationFormat)
+                validationFormat
+            ),
         };
     }
 
@@ -111,7 +134,8 @@ public partial class OpennessWorkerClient
     public Task<WorkerCallResult> GetTypeContentAsync(
         string typePath,
         string? format,
-        bool? withDependencies = null)
+        bool? withDependencies = null
+    )
     {
         return SendBoundProjectRequestAsync(
             "get_type_content",
@@ -122,7 +146,8 @@ public partial class OpennessWorkerClient
                 request.Format = format;
                 request.WithDependencies = withDependencies;
             },
-            string.Empty);
+            string.Empty
+        );
     }
 
     /// <summary>
@@ -134,7 +159,8 @@ public partial class OpennessWorkerClient
         string typePath,
         string sourceContent,
         string? format,
-        string? expectedContentHash = null)
+        string? expectedContentHash = null
+    )
     {
         return SendBoundProjectRequestAsync(
             "update_type_content",
@@ -146,13 +172,15 @@ public partial class OpennessWorkerClient
                 request.ExpectedContentHash = expectedContentHash;
                 request.Format = format;
             },
-            string.Empty);
+            string.Empty
+        );
     }
 
     public Task<WorkerCallResult> ListTagTablesAsync(
         string? plcName,
         string? tableName = null,
-        string? folderPath = null)
+        string? folderPath = null
+    )
     {
         return SendBoundProjectRequestAsync(
             "list_tag_tables",
@@ -163,7 +191,8 @@ public partial class OpennessWorkerClient
                 request.TableName = tableName;
                 request.FolderPath = folderPath;
             },
-            "[]");
+            "[]"
+        );
     }
 
     public Task<WorkerCallResult> CompileCheckAsync(string? blockPath, string? plcName)
@@ -176,13 +205,15 @@ public partial class OpennessWorkerClient
                 request.BlockPath = blockPath;
                 request.PlcName = plcName;
             },
-            "{}");
+            "{}"
+        );
     }
 
     public Task<WorkerCallResult> CreateTagTableAsync(
         string? plcName,
         string tableName,
-        string? folderPath)
+        string? folderPath
+    )
     {
         return SendBoundProjectRequestAsync(
             "create_tag_table",
@@ -193,13 +224,15 @@ public partial class OpennessWorkerClient
                 request.TableName = tableName;
                 request.FolderPath = folderPath;
             },
-            "{}");
+            "{}"
+        );
     }
 
     public Task<WorkerCallResult> DeleteTagTableAsync(
         string? plcName,
         string tableName,
-        string? folderPath)
+        string? folderPath
+    )
     {
         return SendBoundProjectRequestAsync(
             "delete_tag_table",
@@ -210,7 +243,8 @@ public partial class OpennessWorkerClient
                 request.TableName = tableName;
                 request.FolderPath = folderPath;
             },
-            "{}");
+            "{}"
+        );
     }
 
     public Task<WorkerCallResult> CreateTagAsync(
@@ -219,7 +253,8 @@ public partial class OpennessWorkerClient
         string? folderPath,
         string name,
         string dataType,
-        string? logicalAddress)
+        string? logicalAddress
+    )
     {
         return SendBoundProjectRequestAsync(
             "create_tag",
@@ -233,7 +268,8 @@ public partial class OpennessWorkerClient
                 request.DataType = dataType;
                 request.LogicalAddress = logicalAddress;
             },
-            "{}");
+            "{}"
+        );
     }
 
     public Task<WorkerCallResult> UpdateTagAsync(
@@ -246,7 +282,8 @@ public partial class OpennessWorkerClient
         string? logicalAddress,
         bool? externalAccessible,
         bool? externalVisible,
-        bool? externalWritable)
+        bool? externalWritable
+    )
     {
         return SendBoundProjectRequestAsync(
             "update_tag",
@@ -264,14 +301,16 @@ public partial class OpennessWorkerClient
                 request.ExternalVisible = externalVisible;
                 request.ExternalWritable = externalWritable;
             },
-            "{}");
+            "{}"
+        );
     }
 
     public Task<WorkerCallResult> DeleteTagAsync(
         string? plcName,
         string tableName,
         string? folderPath,
-        string name)
+        string name
+    )
     {
         return SendBoundProjectRequestAsync(
             "delete_tag",
@@ -283,7 +322,8 @@ public partial class OpennessWorkerClient
                 request.FolderPath = folderPath;
                 request.Name = name;
             },
-            "{}");
+            "{}"
+        );
     }
 
     public Task<WorkerCallResult> CreateUserConstantAsync(
@@ -292,7 +332,8 @@ public partial class OpennessWorkerClient
         string? folderPath,
         string name,
         string dataType,
-        string value)
+        string value
+    )
     {
         return SendBoundProjectRequestAsync(
             "create_user_constant",
@@ -306,7 +347,8 @@ public partial class OpennessWorkerClient
                 request.DataType = dataType;
                 request.Value = value;
             },
-            "{}");
+            "{}"
+        );
     }
 
     public Task<WorkerCallResult> UpdateUserConstantAsync(
@@ -315,7 +357,8 @@ public partial class OpennessWorkerClient
         string? folderPath,
         string name,
         string? dataType,
-        string? value)
+        string? value
+    )
     {
         return SendBoundProjectRequestAsync(
             "update_user_constant",
@@ -329,14 +372,16 @@ public partial class OpennessWorkerClient
                 request.DataType = dataType;
                 request.Value = value;
             },
-            "{}");
+            "{}"
+        );
     }
 
     public Task<WorkerCallResult> DeleteUserConstantAsync(
         string? plcName,
         string tableName,
         string? folderPath,
-        string name)
+        string name
+    )
     {
         return SendBoundProjectRequestAsync(
             "delete_user_constant",
@@ -348,14 +393,16 @@ public partial class OpennessWorkerClient
                 request.FolderPath = folderPath;
                 request.Name = name;
             },
-            "{}");
+            "{}"
+        );
     }
 
     public Task<WorkerCallResult> CreateBlockAsync(
         string blockPath,
         string blockType,
         string? language,
-        string? obEventClass)
+        string? obEventClass
+    )
     {
         return SendBoundProjectRequestAsync(
             "create_block",
@@ -367,7 +414,8 @@ public partial class OpennessWorkerClient
                 request.Language = language;
                 request.OBEventClass = obEventClass;
             },
-            "{}");
+            "{}"
+        );
     }
 
     public Task<WorkerCallResult> DeleteBlockAsync(string blockPath)
@@ -379,7 +427,8 @@ public partial class OpennessWorkerClient
             {
                 request.BlockPath = blockPath;
             },
-            "{}");
+            "{}"
+        );
     }
 
     public Task<WorkerCallResult> CreateBlockGroupAsync(string blockPath)
@@ -391,7 +440,8 @@ public partial class OpennessWorkerClient
             {
                 request.BlockPath = blockPath;
             },
-            "{}");
+            "{}"
+        );
     }
 
     public Task<WorkerCallResult> DeleteBlockGroupAsync(string blockPath)
@@ -403,6 +453,7 @@ public partial class OpennessWorkerClient
             {
                 request.BlockPath = blockPath;
             },
-            "{}");
+            "{}"
+        );
     }
 }

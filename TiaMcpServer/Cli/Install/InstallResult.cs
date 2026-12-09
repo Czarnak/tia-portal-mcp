@@ -7,4 +7,5 @@ internal sealed record InstallResult(
     string? Stderr,
     int? VerificationExitCode,
     string? VerificationStdout,
-    string? VerificationStderr);
+    string? VerificationStderr
+);

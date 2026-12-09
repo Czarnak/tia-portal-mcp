@@ -1,7 +1,7 @@
-using TiaMcpServer.Json;
 using TiaMcpServer.Contracts.Project;
 using TiaMcpServer.Contracts.Shared;
 using TiaMcpServer.Contracts.Worker;
+using TiaMcpServer.Json;
 
 namespace TiaMcpServer.ProjectTree;
 
@@ -20,7 +20,8 @@ internal sealed record ProjectTreeBrowseRequest(
     IReadOnlyList<ProjectTreeSelectorSegment>? StartSelector = null,
     int? Depth = null,
     int? PageSize = null,
-    string? Cursor = null)
+    string? Cursor = null
+)
 {
     internal void Validate()
     {
@@ -29,14 +30,16 @@ internal sealed record ProjectTreeBrowseRequest(
         {
             throw new ProjectTreeRequestException(
                 WorkerFailureCategories.ValidationError,
-                "depth must be greater than or equal to 1.");
+                "depth must be greater than or equal to 1."
+            );
         }
 
         if (Cursor is not null && string.IsNullOrWhiteSpace(Cursor))
         {
             throw new ProjectTreeRequestException(
                 WorkerFailureCategories.InvalidCursor,
-                "cursor must not be blank when supplied.");
+                "cursor must not be blank when supplied."
+            );
         }
 
         try
@@ -56,7 +59,8 @@ internal sealed record ProjectTreeBrowseRequest(
         {
             throw new ProjectTreeRequestException(
                 WorkerFailureCategories.ValidationError,
-                "pageSize must be between 1 and 200.");
+                "pageSize must be between 1 and 200."
+            );
         }
 
         return value;
@@ -84,7 +88,8 @@ internal sealed record ProjectTreeBrowseRequest(
 
     private static bool SameSelector(
         IReadOnlyList<ProjectTreeSelectorSegment> first,
-        IReadOnlyList<ProjectTreeSelectorSegment>? second)
+        IReadOnlyList<ProjectTreeSelectorSegment>? second
+    )
     {
         if (second is null || first.Count != second.Count)
         {
@@ -95,10 +100,12 @@ internal sealed record ProjectTreeBrowseRequest(
         {
             var left = first[index];
             var right = second[index];
-            if (left is null
+            if (
+                left is null
                 || right is null
                 || !string.Equals(left.NodeType, right.NodeType, StringComparison.Ordinal)
-                || !string.Equals(left.Name, right.Name, StringComparison.OrdinalIgnoreCase))
+                || !string.Equals(left.Name, right.Name, StringComparison.OrdinalIgnoreCase)
+            )
             {
                 return false;
             }

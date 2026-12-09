@@ -7,4 +7,5 @@ namespace TiaMcpServer.Worker;
 /// </summary>
 public sealed record ProjectTreeSnapshotCallResult(
     WorkerCallResult WorkerResult,
-    ProjectBindingSnapshot HostBinding);
+    ProjectBindingSnapshot HostBinding
+);

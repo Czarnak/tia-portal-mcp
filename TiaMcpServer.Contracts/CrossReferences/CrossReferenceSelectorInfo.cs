@@ -10,7 +10,8 @@ namespace TiaMcpServer.Contracts.CrossReferences;
 /// </summary>
 public class CrossReferenceSelectorInfo
 {
-    public List<ProjectTreeSelectorSegment> Path { get; set; } = new List<ProjectTreeSelectorSegment>();
+    public List<ProjectTreeSelectorSegment> Path { get; set; } =
+        new List<ProjectTreeSelectorSegment>();
 
     public CrossReferenceMemberSelectorInfo? Member { get; set; }
 

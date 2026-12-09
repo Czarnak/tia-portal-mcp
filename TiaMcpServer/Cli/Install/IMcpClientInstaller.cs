@@ -6,12 +6,14 @@ internal interface IMcpClientInstaller
 
     Task<ClientDetectionResult> DetectAsync(
         Func<string, ExecutableResolutionResult> resolveClientExe,
-        CancellationToken cancellationToken);
+        CancellationToken cancellationToken
+    );
 
     NativeCommand BuildInstallCommand(
         InstallOptions options,
         McpLaunchSpec spec,
-        Func<string, ExecutableResolutionResult> resolveClientExe);
+        Func<string, ExecutableResolutionResult> resolveClientExe
+    );
 
     NativeCommand? BuildVerificationCommand(InstallOptions options, McpLaunchSpec spec);
 }

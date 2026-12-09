@@ -1,5 +1,5 @@
-using TiaMcpServer.OpennessWorker.Openness.Infrastructure;
 using TiaMcpServer.Contracts.Network;
+using TiaMcpServer.OpennessWorker.Openness.Infrastructure;
 
 namespace TiaMcpServer.OpennessWorker.Openness.Network;
 
@@ -18,31 +18,46 @@ public static class NetworkAttributeResultBuilder
     public static IReadOnlyList<NetworkAttributeInfo> Build(
         IEnumerable<NetworkAttributeObservation> modeled,
         IEnumerable<NetworkAttributeObservation> dynamic,
-        IReadOnlyList<string>? attributeNames = null)
+        IReadOnlyList<string>? attributeNames = null
+    )
     {
         var modeledByName = GroupByName(modeled);
         var dynamicByName = GroupByName(dynamic);
-        var names = attributeNames ?? modeledByName.Keys
-            .Concat(dynamicByName.Keys)
-            .Distinct(StringComparer.Ordinal)
-            .OrderBy(name => name, StringComparer.Ordinal)
-            .ToArray();
+        var names =
+            attributeNames
+            ?? modeledByName
+                .Keys.Concat(dynamicByName.Keys)
+                .Distinct(StringComparer.Ordinal)
+                .OrderBy(name => name, StringComparer.Ordinal)
+                .ToArray();
 
-        return names.Select(name => BuildAttribute(
-            name,
-            modeledByName.TryGetValue(name, out var modeledEntries) ? modeledEntries : Array.Empty<NetworkAttributeObservation>(),
-            dynamicByName.TryGetValue(name, out var dynamicEntries) ? dynamicEntries : Array.Empty<NetworkAttributeObservation>()))
+        return names
+            .Select(name =>
+                BuildAttribute(
+                    name,
+                    modeledByName.TryGetValue(name, out var modeledEntries)
+                        ? modeledEntries
+                        : Array.Empty<NetworkAttributeObservation>(),
+                    dynamicByName.TryGetValue(name, out var dynamicEntries)
+                        ? dynamicEntries
+                        : Array.Empty<NetworkAttributeObservation>()
+                )
+            )
             .ToArray();
     }
 
-    private static Dictionary<string, List<NetworkAttributeObservation>> GroupByName(IEnumerable<NetworkAttributeObservation> observations)
-        => observations.GroupBy(observation => observation.Name, StringComparer.Ordinal)
+    private static Dictionary<string, List<NetworkAttributeObservation>> GroupByName(
+        IEnumerable<NetworkAttributeObservation> observations
+    ) =>
+        observations
+            .GroupBy(observation => observation.Name, StringComparer.Ordinal)
             .ToDictionary(group => group.Key, group => group.ToList(), StringComparer.Ordinal);
 
     private static NetworkAttributeInfo BuildAttribute(
         string name,
         IReadOnlyList<NetworkAttributeObservation> modeled,
-        IReadOnlyList<NetworkAttributeObservation> dynamic)
+        IReadOnlyList<NetworkAttributeObservation> dynamic
+    )
     {
         if (modeled.Count == 0 && dynamic.Count == 0)
         {
@@ -54,7 +69,8 @@ public static class NetworkAttributeResultBuilder
                 Diagnostic = Diagnostic(
                     "unknown_attribute",
                     $"Attribute '{name}' was not recognized by the modeled or dynamic metadata surface.",
-                    null),
+                    null
+                ),
             };
         }
 
@@ -62,7 +78,10 @@ public static class NetworkAttributeResultBuilder
         var result = new NetworkAttributeInfo
         {
             Name = name,
-            Source = modeled.Count > 0 && dynamic.Count > 0 ? "modeledAndDynamic" : modeled.Count > 0 ? "modeled" : "dynamic",
+            Source =
+                modeled.Count > 0 && dynamic.Count > 0 ? "modeledAndDynamic"
+                : modeled.Count > 0 ? "modeled"
+                : "dynamic",
             Access = GetAccess(all),
             SupportedTypes = all.SelectMany(observation => observation.SupportedTypes)
                 .Distinct(StringComparer.Ordinal)
@@ -76,15 +95,29 @@ public static class NetworkAttributeResultBuilder
 
         if (preferred.Success)
         {
-            result.Availability = preferred.Normalization!.IsRepresentable ? "available" : "unrepresentable";
+            result.Availability = preferred.Normalization!.IsRepresentable
+                ? "available"
+                : "unrepresentable";
             result.Value = preferred.Normalization.Value;
             if (!preferred.Normalization.IsRepresentable)
             {
-                result.Diagnostic = Diagnostic("unrepresentable", "The attribute value cannot be represented by the public contract.", preferred.Normalization.ClrTypeName);
+                result.Diagnostic = Diagnostic(
+                    "unrepresentable",
+                    "The attribute value cannot be represented by the public contract.",
+                    preferred.Normalization.ClrTypeName
+                );
             }
-            else if (modeledRead.Success && dynamicRead.Success && !ValuesEqual(modeledRead.Normalization!.Value, dynamicRead.Normalization!.Value))
+            else if (
+                modeledRead.Success
+                && dynamicRead.Success
+                && !ValuesEqual(modeledRead.Normalization!.Value, dynamicRead.Normalization!.Value)
+            )
             {
-                result.Diagnostic = Diagnostic("source_disagreement", "Modeled and dynamic reads returned different values.", null);
+                result.Diagnostic = Diagnostic(
+                    "source_disagreement",
+                    "Modeled and dynamic reads returned different values.",
+                    null
+                );
             }
 
             return result;
@@ -98,12 +131,16 @@ public static class NetworkAttributeResultBuilder
             return result;
         }
 
-        result.Availability = all.Select(observation => observation.Availability)
-            .FirstOrDefault(availability => availability != "available") ?? "unreadable";
+        result.Availability =
+            all.Select(observation => observation.Availability)
+                .FirstOrDefault(availability => availability != "available")
+            ?? "unreadable";
         return result;
     }
 
-    private static AttributeReadResult ReadFirst(IEnumerable<NetworkAttributeObservation> observations)
+    private static AttributeReadResult ReadFirst(
+        IEnumerable<NetworkAttributeObservation> observations
+    )
     {
         Exception? failure = null;
         foreach (var observation in observations)
@@ -115,7 +152,9 @@ public static class NetworkAttributeResultBuilder
 
             try
             {
-                return AttributeReadResult.FromNormalization(NetworkAttributeValueNormalizer.Normalize(observation.ReadValue()));
+                return AttributeReadResult.FromNormalization(
+                    NetworkAttributeValueNormalizer.Normalize(observation.ReadValue())
+                );
             }
             catch (Exception exception) when (OpennessExceptions.IsRecoverable(exception))
             {
@@ -137,8 +176,12 @@ public static class NetworkAttributeResultBuilder
         }
 
         return canRead.Value
-            ? canWrite.Value ? "readWrite" : "readOnly"
-            : canWrite.Value ? "writeOnly" : "none";
+            ? canWrite.Value
+                ? "readWrite"
+                : "readOnly"
+            : canWrite.Value
+                ? "writeOnly"
+                : "none";
     }
 
     private static bool? CombineCapability(IEnumerable<bool?> capabilities)
@@ -149,7 +192,10 @@ public static class NetworkAttributeResultBuilder
             : null;
     }
 
-    private static bool ValuesEqual(NetworkAttributeValueInfo? left, NetworkAttributeValueInfo? right)
+    private static bool ValuesEqual(
+        NetworkAttributeValueInfo? left,
+        NetworkAttributeValueInfo? right
+    )
     {
         if (left is null || right is null)
         {
@@ -161,7 +207,10 @@ public static class NetworkAttributeResultBuilder
             return false;
         }
 
-        if (left.Value is NetworkEnumValueInfo leftEnum && right.Value is NetworkEnumValueInfo rightEnum)
+        if (
+            left.Value is NetworkEnumValueInfo leftEnum
+            && right.Value is NetworkEnumValueInfo rightEnum
+        )
         {
             return leftEnum.TypeName == rightEnum.TypeName
                 && leftEnum.Symbol == rightEnum.Symbol
@@ -171,8 +220,17 @@ public static class NetworkAttributeResultBuilder
         return Equals(left.Value, right.Value);
     }
 
-    private static NetworkAttributeDiagnosticInfo Diagnostic(string category, string message, string? clrTypeName)
-        => new() { Category = category, Message = message, ClrTypeName = clrTypeName };
+    private static NetworkAttributeDiagnosticInfo Diagnostic(
+        string category,
+        string message,
+        string? clrTypeName
+    ) =>
+        new()
+        {
+            Category = category,
+            Message = message,
+            ClrTypeName = clrTypeName,
+        };
 
     private sealed class AttributeReadResult
     {
@@ -180,10 +238,11 @@ public static class NetworkAttributeResultBuilder
         public NetworkAttributeNormalizationResult? Normalization { get; private set; }
         public Exception? Failure { get; private set; }
 
-        public static AttributeReadResult FromNormalization(NetworkAttributeNormalizationResult normalization)
-            => new() { Success = true, Normalization = normalization };
+        public static AttributeReadResult FromNormalization(
+            NetworkAttributeNormalizationResult normalization
+        ) => new() { Success = true, Normalization = normalization };
 
-        public static AttributeReadResult FromFailure(Exception? failure)
-            => new() { Failure = failure };
+        public static AttributeReadResult FromFailure(Exception? failure) =>
+            new() { Failure = failure };
     }
 }

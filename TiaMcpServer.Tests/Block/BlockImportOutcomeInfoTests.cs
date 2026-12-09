@@ -9,45 +9,55 @@ namespace TiaMcpServer.Tests.Block;
 
 public class BlockImportOutcomeInfoTests
 {
-    private static BlockImportOutcomeInfo Valid() => new()
-    {
-        ImportStage = "not_started",
-        ImportResultState = "unavailable",
-        TargetMutationCommitted = false,
-        CompileStage = "not_started",
-        FinalReadStage = "not_started",
-        TemporarySourceState = "not_applicable",
-        ContentRelation = "unknown"
-    };
+    private static BlockImportOutcomeInfo Valid() =>
+        new()
+        {
+            ImportStage = "not_started",
+            ImportResultState = "unavailable",
+            TargetMutationCommitted = false,
+            CompileStage = "not_started",
+            FinalReadStage = "not_started",
+            TemporarySourceState = "not_applicable",
+            ContentRelation = "unknown",
+        };
 
-    private static BlockImportOutcomeInfo Completed() => Valid() with
-    {
-        ImportStage = "completed",
-        ImportResultState = "success",
-        TargetMutationCommitted = true,
-        CompileStage = "unavailable",
-        FinalReadStage = "unavailable"
-    };
+    private static BlockImportOutcomeInfo Completed() =>
+        Valid() with
+        {
+            ImportStage = "completed",
+            ImportResultState = "success",
+            TargetMutationCommitted = true,
+            CompileStage = "unavailable",
+            FinalReadStage = "unavailable",
+        };
 
-    private static BlockImportOutcomeInfo Unknown() => Valid() with
-    {
-        ImportStage = "unknown",
-        TargetMutationCommitted = null,
-        CompileStage = "unavailable",
-        FinalReadStage = "unavailable"
-    };
+    private static BlockImportOutcomeInfo Unknown() =>
+        Valid() with
+        {
+            ImportStage = "unknown",
+            TargetMutationCommitted = null,
+            CompileStage = "unavailable",
+            FinalReadStage = "unavailable",
+        };
 
-    private static BlockImportOutcomeInfo Deferred() => Completed() with
-    {
-        CompileStage = "deferred",
-        FinalReadStage = "succeeded",
-        TargetPresent = true,
-        TemporarySourceState = "removed"
-    };
+    private static BlockImportOutcomeInfo Deferred() =>
+        Completed() with
+        {
+            CompileStage = "deferred",
+            FinalReadStage = "succeeded",
+            TargetPresent = true,
+            TemporarySourceState = "removed",
+        };
 
     [Fact]
-    public void Validate_DeferredStage_AcceptsCompletedSourceWithNoCompileEvidence()
-        => Assert.True(BlockImportOutcomeValidator.Validate(Deferred(), SourceFormatNames.Source, compilationDeferred: true));
+    public void Validate_DeferredStage_AcceptsCompletedSourceWithNoCompileEvidence() =>
+        Assert.True(
+            BlockImportOutcomeValidator.Validate(
+                Deferred(),
+                SourceFormatNames.Source,
+                compilationDeferred: true
+            )
+        );
 
     [Theory]
     [InlineData("request")]
@@ -64,21 +74,45 @@ public class BlockImportOutcomeInfoTests
         var requested = true;
         switch (violation)
         {
-            case "request": requested = false; break;
-            case "xml": format = SourceFormatNames.Xml; outcome = outcome with { TemporarySourceState = "not_applicable" }; break;
-            case "unknown-format": format = null; outcome = outcome with { TemporarySourceState = "unknown" }; break;
-            case "not_started": outcome = Valid() with { CompileStage = "deferred", TemporarySourceState = "not_created" }; break;
-            case "unknown": outcome = Unknown() with { CompileStage = "deferred", TemporarySourceState = "unknown" }; break;
-            case "report": outcome = outcome with { CompileReport = CompleteReport() }; break;
-            case "details-omitted": outcome = outcome with { CompileDetailsOmitted = true }; break;
+            case "request":
+                requested = false;
+                break;
+            case "xml":
+                format = SourceFormatNames.Xml;
+                outcome = outcome with { TemporarySourceState = "not_applicable" };
+                break;
+            case "unknown-format":
+                format = null;
+                outcome = outcome with { TemporarySourceState = "unknown" };
+                break;
+            case "not_started":
+                outcome = Valid() with
+                {
+                    CompileStage = "deferred",
+                    TemporarySourceState = "not_created",
+                };
+                break;
+            case "unknown":
+                outcome = Unknown() with
+                {
+                    CompileStage = "deferred",
+                    TemporarySourceState = "unknown",
+                };
+                break;
+            case "report":
+                outcome = outcome with { CompileReport = CompleteReport() };
+                break;
+            case "details-omitted":
+                outcome = outcome with { CompileDetailsOmitted = true };
+                break;
         }
 
         Assert.False(BlockImportOutcomeValidator.Validate(outcome, format, requested));
     }
 
     [Fact]
-    public void Validate_DeferredStageWithoutRequest_IsRejected()
-        => Assert.False(BlockImportOutcomeValidator.Validate(Deferred(), SourceFormatNames.Source));
+    public void Validate_DeferredStageWithoutRequest_IsRejected() =>
+        Assert.False(BlockImportOutcomeValidator.Validate(Deferred(), SourceFormatNames.Source));
 
     [Theory]
     [InlineData("succeeded")]
@@ -94,7 +128,13 @@ public class BlockImportOutcomeInfoTests
         }
         var outcome = Deferred() with { CompileStage = stage, CompileReport = report };
 
-        Assert.False(BlockImportOutcomeValidator.Validate(outcome, SourceFormatNames.Source, compilationDeferred: true));
+        Assert.False(
+            BlockImportOutcomeValidator.Validate(
+                outcome,
+                SourceFormatNames.Source,
+                compilationDeferred: true
+            )
+        );
     }
 
     [Theory]
@@ -104,36 +144,49 @@ public class BlockImportOutcomeInfoTests
     {
         var outcome = AtImportStage(importStage) with
         {
-            TemporarySourceState = importStage == "not_started" ? "not_created" : "unknown"
+            TemporarySourceState = importStage == "not_started" ? "not_created" : "unknown",
         };
-        Assert.True(BlockImportOutcomeValidator.Validate(outcome, SourceFormatNames.Source, compilationDeferred: true));
+        Assert.True(
+            BlockImportOutcomeValidator.Validate(
+                outcome,
+                SourceFormatNames.Source,
+                compilationDeferred: true
+            )
+        );
     }
 
-    private static BlockImportOutcomeInfo AtImportStage(string stage) => stage switch
-    {
-        "completed" => Completed(),
-        "unknown" => Unknown(),
-        _ => Valid()
-    };
-
-    private static CompileCheckReport CompleteReport() => new()
-    {
-        Scope = "plc",
-        OverallState = "Success",
-        Plcs = new List<PlcCompileInfo>
+    private static BlockImportOutcomeInfo AtImportStage(string stage) =>
+        stage switch
         {
-            new()
+            "completed" => Completed(),
+            "unknown" => Unknown(),
+            _ => Valid(),
+        };
+
+    private static CompileCheckReport CompleteReport() =>
+        new()
+        {
+            Scope = "plc",
+            OverallState = "Success",
+            Plcs = new List<PlcCompileInfo>
             {
-                PlcName = "PLC_1",
-                State = "Success",
-                Messages = new List<CompileMessageInfo>
+                new()
                 {
-                    new() { Description = "checked", Path = "Blocks/FB1", Severity = "Information" }
+                    PlcName = "PLC_1",
+                    State = "Success",
+                    Messages = new List<CompileMessageInfo>
+                    {
+                        new()
+                        {
+                            Description = "checked",
+                            Path = "Blocks/FB1",
+                            Severity = "Information",
+                        },
+                    },
+                    DiagnosticNotes = new List<string> { "available" },
                 },
-                DiagnosticNotes = new List<string> { "available" }
-            }
-        }
-    };
+            },
+        };
 
     [Theory]
     [InlineData("report.scope")]
@@ -150,19 +203,33 @@ public class BlockImportOutcomeInfoTests
         var message = plc.Messages[0];
         switch (field)
         {
-            case "report.scope": report.Scope = null!; break;
-            case "plc.plcName": plc.PlcName = null!; break;
-            case "plc.state": plc.State = null!; break;
-            case "message.description": message.Description = null!; break;
-            case "message.path": message.Path = null!; break;
-            case "message.severity": message.Severity = null!; break;
-            case "plc.diagnosticNotes[0]": plc.DiagnosticNotes[0] = null!; break;
+            case "report.scope":
+                report.Scope = null!;
+                break;
+            case "plc.plcName":
+                plc.PlcName = null!;
+                break;
+            case "plc.state":
+                plc.State = null!;
+                break;
+            case "message.description":
+                message.Description = null!;
+                break;
+            case "message.path":
+                message.Path = null!;
+                break;
+            case "message.severity":
+                message.Severity = null!;
+                break;
+            case "plc.diagnosticNotes[0]":
+                plc.DiagnosticNotes[0] = null!;
+                break;
         }
 
         var wireOptions = new JsonSerializerOptions
         {
             PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-            PropertyNameCaseInsensitive = true
+            PropertyNameCaseInsensitive = true,
         };
         var wireJson = JsonSerializer.Serialize(report, wireOptions);
         var wireReport = JsonSerializer.Deserialize<CompileCheckReport>(wireJson, wireOptions)!;
@@ -176,9 +243,16 @@ public class BlockImportOutcomeInfoTests
         var report = CompleteReport();
         report.BlockPath = null;
         report.Plcs[0].DeviceName = null;
-        Assert.True(BlockImportOutcomeValidator.Validate(
-            Completed() with { CompileStage = "succeeded", CompileReport = report },
-            SourceFormatNames.Xml));
+        Assert.True(
+            BlockImportOutcomeValidator.Validate(
+                Completed() with
+                {
+                    CompileStage = "succeeded",
+                    CompileReport = report,
+                },
+                SourceFormatNames.Xml
+            )
+        );
     }
 
     [Theory]
@@ -188,7 +262,11 @@ public class BlockImportOutcomeInfoTests
     [InlineData("completed", true, "non_success")]
     public void Validate_AcceptsClosedTargetMatrix(string stage, bool? committed, string result)
     {
-        var outcome = AtImportStage(stage) with { TargetMutationCommitted = committed, ImportResultState = result };
+        var outcome = AtImportStage(stage) with
+        {
+            TargetMutationCommitted = committed,
+            ImportResultState = result,
+        };
         Assert.True(BlockImportOutcomeValidator.Validate(outcome, SourceFormatNames.Xml));
     }
 
@@ -200,12 +278,15 @@ public class BlockImportOutcomeInfoTests
     [InlineData("completed", "not_started", "unavailable")]
     [InlineData("completed", "unavailable", "not_started")]
     public void Validate_RejectsCrossStageNotStartedOrUnavailableContradictions(
-        string importStage, string compileStage, string finalReadStage)
+        string importStage,
+        string compileStage,
+        string finalReadStage
+    )
     {
         var outcome = AtImportStage(importStage) with
         {
             CompileStage = compileStage,
-            FinalReadStage = finalReadStage
+            FinalReadStage = finalReadStage,
         };
         Assert.False(BlockImportOutcomeValidator.Validate(outcome, SourceFormatNames.Xml));
     }
@@ -226,9 +307,16 @@ public class BlockImportOutcomeInfoTests
     }
 
     [Fact]
-    public void Validate_UnavailableFinalReadRejectsObservedAbsence()
-        => Assert.False(BlockImportOutcomeValidator.Validate(
-            Completed() with { TargetPresent = false }, SourceFormatNames.Xml));
+    public void Validate_UnavailableFinalReadRejectsObservedAbsence() =>
+        Assert.False(
+            BlockImportOutcomeValidator.Validate(
+                Completed() with
+                {
+                    TargetPresent = false,
+                },
+                SourceFormatNames.Xml
+            )
+        );
 
     [Theory]
     [InlineData("unknown", "unavailable", null)]
@@ -240,12 +328,15 @@ public class BlockImportOutcomeInfoTests
     [InlineData("completed", "succeeded", true)]
     [InlineData("completed", "succeeded", false)]
     public void Validate_AcceptsPostImportFinalReadEvidence(
-        string importStage, string finalReadStage, bool? targetPresent)
+        string importStage,
+        string finalReadStage,
+        bool? targetPresent
+    )
     {
         var outcome = AtImportStage(importStage) with
         {
             FinalReadStage = finalReadStage,
-            TargetPresent = targetPresent
+            TargetPresent = targetPresent,
         };
         Assert.True(BlockImportOutcomeValidator.Validate(outcome, SourceFormatNames.Xml));
     }
@@ -254,7 +345,10 @@ public class BlockImportOutcomeInfoTests
     [InlineData("succeeded", "Success", 0)]
     [InlineData("failed", "Error", 1)]
     public void Validate_CompletedImportAcceptsObservedCompileResult(
-        string compileStage, string overallState, int errors)
+        string compileStage,
+        string overallState,
+        int errors
+    )
     {
         var report = CompleteReport();
         report.OverallState = overallState;
@@ -280,10 +374,14 @@ public class BlockImportOutcomeInfoTests
         {
             "completed" => ((bool?)true, "success"),
             "unknown" => ((bool?)null, "unavailable"),
-            _ => ((bool?)false, "unavailable")
+            _ => ((bool?)false, "unavailable"),
         };
-        var outcome = AtImportStage(stage) with { TargetMutationCommitted = committed,
-            ImportResultState = result, TemporarySourceState = sourceState };
+        var outcome = AtImportStage(stage) with
+        {
+            TargetMutationCommitted = committed,
+            ImportResultState = result,
+            TemporarySourceState = sourceState,
+        };
         Assert.True(BlockImportOutcomeValidator.Validate(outcome, SourceFormatNames.Source));
     }
 
@@ -305,7 +403,7 @@ public class BlockImportOutcomeInfoTests
             "CompileStage" => Valid() with { CompileStage = value },
             "FinalReadStage" => Valid() with { FinalReadStage = value },
             "TemporarySourceState" => Valid() with { TemporarySourceState = value },
-            _ => Valid() with { ContentRelation = value }
+            _ => Valid() with { ContentRelation = value },
         };
         Assert.False(BlockImportOutcomeValidator.Validate(outcome, SourceFormatNames.Xml));
     }
@@ -318,9 +416,17 @@ public class BlockImportOutcomeInfoTests
     [InlineData("not_started", null, "unavailable")]
     [InlineData("unknown", false, "unavailable")]
     [InlineData("completed", false, "success")]
-    public void Validate_RejectsContradictoryTargetMatrix(string stage, bool? committed, string result)
+    public void Validate_RejectsContradictoryTargetMatrix(
+        string stage,
+        bool? committed,
+        string result
+    )
     {
-        var outcome = AtImportStage(stage) with { TargetMutationCommitted = committed, ImportResultState = result };
+        var outcome = AtImportStage(stage) with
+        {
+            TargetMutationCommitted = committed,
+            ImportResultState = result,
+        };
         Assert.False(BlockImportOutcomeValidator.Validate(outcome, SourceFormatNames.Xml));
     }
 
@@ -329,16 +435,30 @@ public class BlockImportOutcomeInfoTests
     [InlineData("removed")]
     [InlineData("residue_possible")]
     [InlineData("unknown")]
-    public void Validate_XmlRejectsNonApplicableSourceState(string sourceState)
-        => Assert.False(BlockImportOutcomeValidator.Validate(
-            Valid() with { TemporarySourceState = sourceState }, SourceFormatNames.Xml));
+    public void Validate_XmlRejectsNonApplicableSourceState(string sourceState) =>
+        Assert.False(
+            BlockImportOutcomeValidator.Validate(
+                Valid() with
+                {
+                    TemporarySourceState = sourceState,
+                },
+                SourceFormatNames.Xml
+            )
+        );
 
     [Theory]
     [InlineData("not_applicable")]
     [InlineData("not_created")]
-    public void Validate_SourceRejectsImpossibleLifecycle(string sourceState)
-        => Assert.False(BlockImportOutcomeValidator.Validate(
-            Completed() with { TemporarySourceState = sourceState }, SourceFormatNames.Source));
+    public void Validate_SourceRejectsImpossibleLifecycle(string sourceState) =>
+        Assert.False(
+            BlockImportOutcomeValidator.Validate(
+                Completed() with
+                {
+                    TemporarySourceState = sourceState,
+                },
+                SourceFormatNames.Source
+            )
+        );
 
     [Theory]
     [InlineData(null)]
@@ -346,38 +466,69 @@ public class BlockImportOutcomeInfoTests
     public void Validate_UnnormalizedFormatRequiresUnknownSourceState(string? format)
     {
         Assert.False(BlockImportOutcomeValidator.Validate(Valid(), format));
-        Assert.True(BlockImportOutcomeValidator.Validate(
-            Valid() with { TemporarySourceState = "unknown" }, format));
+        Assert.True(
+            BlockImportOutcomeValidator.Validate(
+                Valid() with
+                {
+                    TemporarySourceState = "unknown",
+                },
+                format
+            )
+        );
     }
 
     [Fact]
-    public void Validate_NotStartedCompileRejectsReport()
-        => Assert.False(BlockImportOutcomeValidator.Validate(
-            Valid() with { CompileReport = new CompileCheckReport() }, SourceFormatNames.Xml));
+    public void Validate_NotStartedCompileRejectsReport() =>
+        Assert.False(
+            BlockImportOutcomeValidator.Validate(
+                Valid() with
+                {
+                    CompileReport = new CompileCheckReport(),
+                },
+                SourceFormatNames.Xml
+            )
+        );
 
     [Fact]
-    public void Validate_NotStartedFinalReadRejectsPresence()
-        => Assert.False(BlockImportOutcomeValidator.Validate(
-            Valid() with { TargetPresent = true }, SourceFormatNames.Xml));
+    public void Validate_NotStartedFinalReadRejectsPresence() =>
+        Assert.False(
+            BlockImportOutcomeValidator.Validate(
+                Valid() with
+                {
+                    TargetPresent = true,
+                },
+                SourceFormatNames.Xml
+            )
+        );
 
     [Fact]
     public void Validate_WarningOnlyReportMaySucceed()
     {
         var report = new CompileCheckReport { OverallState = "Warning", TotalWarningCount = 2 };
-        Assert.True(BlockImportOutcomeValidator.Validate(
-            Completed() with { CompileStage = "succeeded", CompileReport = report }, SourceFormatNames.Xml));
+        Assert.True(
+            BlockImportOutcomeValidator.Validate(
+                Completed() with
+                {
+                    CompileStage = "succeeded",
+                    CompileReport = report,
+                },
+                SourceFormatNames.Xml
+            )
+        );
     }
 
     [Fact]
-    public void Validate_UnavailableCompileMayLackReport()
-        => Assert.True(BlockImportOutcomeValidator.Validate(
-            Completed(), SourceFormatNames.Xml));
+    public void Validate_UnavailableCompileMayLackReport() =>
+        Assert.True(BlockImportOutcomeValidator.Validate(Completed(), SourceFormatNames.Xml));
 
     [Theory]
     [InlineData("not_started", false, "unavailable")]
     [InlineData("unknown", null, "unavailable")]
     public void Validate_NonCompletedImportRejectsCompletedCompile(
-        string importStage, bool? committed, string resultState)
+        string importStage,
+        bool? committed,
+        string resultState
+    )
     {
         var report = new CompileCheckReport { OverallState = "Success" };
         var outcome = AtImportStage(importStage) with
@@ -385,7 +536,7 @@ public class BlockImportOutcomeInfoTests
             TargetMutationCommitted = committed,
             ImportResultState = resultState,
             CompileStage = "succeeded",
-            CompileReport = report
+            CompileReport = report,
         };
         Assert.False(BlockImportOutcomeValidator.Validate(outcome, SourceFormatNames.Xml));
     }
@@ -393,10 +544,7 @@ public class BlockImportOutcomeInfoTests
     [Fact]
     public void Validate_NonCompletedImportRejectsPartialCompileReport()
     {
-        var outcome = Unknown() with
-        {
-            CompileReport = new CompileCheckReport()
-        };
+        var outcome = Unknown() with { CompileReport = new CompileCheckReport() };
         Assert.False(BlockImportOutcomeValidator.Validate(outcome, SourceFormatNames.Xml));
     }
 
@@ -406,49 +554,116 @@ public class BlockImportOutcomeInfoTests
     [InlineData("failed", "Success", 0, 0)]
     [InlineData("failed", "Warning", 0, 2)]
     public void Validate_RejectsCompileStageContradictingP1TotalsOrState(
-        string stage, string overallState, int errors, int warnings)
+        string stage,
+        string overallState,
+        int errors,
+        int warnings
+    )
     {
         var report = new CompileCheckReport
         {
-            OverallState = overallState, TotalErrorCount = errors, TotalWarningCount = warnings
+            OverallState = overallState,
+            TotalErrorCount = errors,
+            TotalWarningCount = warnings,
         };
-        Assert.False(BlockImportOutcomeValidator.Validate(
-            Completed() with { CompileStage = stage, CompileReport = report }, SourceFormatNames.Xml));
+        Assert.False(
+            BlockImportOutcomeValidator.Validate(
+                Completed() with
+                {
+                    CompileStage = stage,
+                    CompileReport = report,
+                },
+                SourceFormatNames.Xml
+            )
+        );
     }
 
     [Fact]
     public void Validate_RejectsExcessPlcsMessagesNotesAndDecodedFields()
     {
         var report = new CompileCheckReport();
-        for (var i = 0; i < 9; i++) report.Plcs.Add(new PlcCompileInfo { PlcName = $"PLC{i}" });
-        Assert.False(BlockImportOutcomeValidator.Validate(
-            Completed() with { CompileStage = "succeeded", CompileReport = report }, SourceFormatNames.Xml));
+        for (var i = 0; i < 9; i++)
+            report.Plcs.Add(new PlcCompileInfo { PlcName = $"PLC{i}" });
+        Assert.False(
+            BlockImportOutcomeValidator.Validate(
+                Completed() with
+                {
+                    CompileStage = "succeeded",
+                    CompileReport = report,
+                },
+                SourceFormatNames.Xml
+            )
+        );
 
         report.Plcs.RemoveAt(8);
-        report.Plcs[0].Messages.AddRange(Enumerable.Range(0, 21)
-            .Select(_ => new CompileMessageInfo { Description = "message" }));
-        Assert.False(BlockImportOutcomeValidator.Validate(
-            Completed() with { CompileStage = "succeeded", CompileReport = report }, SourceFormatNames.Xml));
+        report
+            .Plcs[0]
+            .Messages.AddRange(
+                Enumerable
+                    .Range(0, 21)
+                    .Select(_ => new CompileMessageInfo { Description = "message" })
+            );
+        Assert.False(
+            BlockImportOutcomeValidator.Validate(
+                Completed() with
+                {
+                    CompileStage = "succeeded",
+                    CompileReport = report,
+                },
+                SourceFormatNames.Xml
+            )
+        );
 
         report.Plcs[0].Messages.Clear();
         report.Plcs[0].DiagnosticNotes.AddRange(Enumerable.Repeat("note", 9));
-        Assert.False(BlockImportOutcomeValidator.Validate(
-            Completed() with { CompileStage = "succeeded", CompileReport = report }, SourceFormatNames.Xml));
+        Assert.False(
+            BlockImportOutcomeValidator.Validate(
+                Completed() with
+                {
+                    CompileStage = "succeeded",
+                    CompileReport = report,
+                },
+                SourceFormatNames.Xml
+            )
+        );
 
         report.Plcs[0].DiagnosticNotes.Clear();
         report.Plcs[0].PlcName = new string('x', 257);
-        Assert.False(BlockImportOutcomeValidator.Validate(
-            Completed() with { CompileStage = "succeeded", CompileReport = report }, SourceFormatNames.Xml));
+        Assert.False(
+            BlockImportOutcomeValidator.Validate(
+                Completed() with
+                {
+                    CompileStage = "succeeded",
+                    CompileReport = report,
+                },
+                SourceFormatNames.Xml
+            )
+        );
     }
 
     [Fact]
     public void Validate_RejectsCombinedDiagnosticCharactersAbove1024()
     {
         var report = new CompileCheckReport();
-        report.Plcs.Add(new PlcCompileInfo { Messages = Enumerable.Range(0, 5)
-            .Select(_ => new CompileMessageInfo { Description = new string('x', 205) }).ToList() });
-        Assert.False(BlockImportOutcomeValidator.Validate(
-            Completed() with { CompileStage = "succeeded", CompileReport = report }, SourceFormatNames.Xml));
+        report.Plcs.Add(
+            new PlcCompileInfo
+            {
+                Messages = Enumerable
+                    .Range(0, 5)
+                    .Select(_ => new CompileMessageInfo { Description = new string('x', 205) })
+                    .ToList(),
+            }
+        );
+        Assert.False(
+            BlockImportOutcomeValidator.Validate(
+                Completed() with
+                {
+                    CompileStage = "succeeded",
+                    CompileReport = report,
+                },
+                SourceFormatNames.Xml
+            )
+        );
     }
 
     [Fact]
@@ -456,8 +671,13 @@ public class BlockImportOutcomeInfoTests
     {
         var report = new CompileCheckReport();
         for (var i = 0; i < 8; i++)
-            report.Plcs.Add(new PlcCompileInfo { PlcName = new string('"', 256),
-                DeviceName = new string('"', 256) });
+            report.Plcs.Add(
+                new PlcCompileInfo
+                {
+                    PlcName = new string('"', 256),
+                    DeviceName = new string('"', 256),
+                }
+            );
         var outcome = Completed() with { CompileStage = "succeeded", CompileReport = report };
         Assert.True(JsonSerializer.Serialize(outcome, TiaJson.Presentation).Length > 12_000);
         Assert.False(BlockImportOutcomeValidator.Validate(outcome, SourceFormatNames.Xml));

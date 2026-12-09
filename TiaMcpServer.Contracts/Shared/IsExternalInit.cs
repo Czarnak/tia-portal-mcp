@@ -7,6 +7,4 @@ namespace System.Runtime.CompilerServices;
 /// otherwise used at runtime. See <see cref="TiaMcpServer.Contracts.Worker.WorkerResponse.FailureCategory"/>,
 /// the first `init`-only property in this assembly.
 /// </summary>
-internal static class IsExternalInit
-{
-}
+internal static class IsExternalInit { }

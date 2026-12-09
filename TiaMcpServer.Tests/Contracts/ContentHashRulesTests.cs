@@ -5,13 +5,14 @@ namespace TiaMcpServer.Tests.Contracts;
 
 public sealed class ContentHashRulesTests
 {
-    private const string AbcHex = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
+    private const string AbcHex =
+        "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
 
     [Theory]
     [InlineData("xml")]
     [InlineData("source")]
-    public void Compute_Abc_MatchesVectorWithFormatTag(string format)
-        => Assert.Equal($"{format}:sha256:{AbcHex}", ContentHashRules.Compute(format, "abc"));
+    public void Compute_Abc_MatchesVectorWithFormatTag(string format) =>
+        Assert.Equal($"{format}:sha256:{AbcHex}", ContentHashRules.Compute(format, "abc"));
 
     [Fact]
     public void Sha256Hex_IsLowerCaseHexOfUtf8()
@@ -20,8 +21,8 @@ public sealed class ContentHashRulesTests
     }
 
     [Fact]
-    public void Compute_UnknownFormat_Throws()
-        => Assert.Throws<ArgumentException>(() => ContentHashRules.Compute("json", "abc"));
+    public void Compute_UnknownFormat_Throws() =>
+        Assert.Throws<ArgumentException>(() => ContentHashRules.Compute("json", "abc"));
 
     [Fact]
     public void TryParse_AcceptsWellFormedHash()
@@ -38,6 +39,6 @@ public sealed class ContentHashRulesTests
     [InlineData("xml:sha256:abc")]
     [InlineData("json:sha256:ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")]
     [InlineData("xml:md5:ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")]
-    public void TryParse_RejectsUppercaseShortAndUnknownTag(string? hash)
-        => Assert.False(ContentHashRules.TryParse(hash, out _, out _));
+    public void TryParse_RejectsUppercaseShortAndUnknownTag(string? hash) =>
+        Assert.False(ContentHashRules.TryParse(hash, out _, out _));
 }

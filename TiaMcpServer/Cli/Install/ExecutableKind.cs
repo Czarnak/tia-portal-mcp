@@ -4,5 +4,5 @@ public enum ExecutableKind
 {
     Native,
     CommandScript,
-    BatchScript
+    BatchScript,
 }

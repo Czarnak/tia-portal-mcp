@@ -1,10 +1,13 @@
 using TiaMcpServer.Hmi;
 using TiaMcpServer.Tools;
 using Xunit;
+
 namespace TiaMcpServer.Tests.Hmi;
+
 public class HmiGuardDefinitionsTests
 {
-    [Fact] public void ProductionCatalog_RegistersExactlyThreeHmiGuards()
+    [Fact]
+    public void ProductionCatalog_RegistersExactlyThreeHmiGuards()
     {
         var catalog = WriteGuardRegistration.ProductionCatalog();
         Assert.Equal(3, HmiGuardDefinitions.Definitions.Count);

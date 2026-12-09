@@ -17,7 +17,8 @@ public static class StructuredOperationBatchExecutionEngine
     public static async Task<StructuredOperationBatch> ExecuteReadsAsync<T>(
         IReadOnlyList<T> operations,
         Func<T, Task<StructuredOperationItem>> execute,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
         where T : IOperationBatchItem
     {
         ArgumentNullException.ThrowIfNull(operations);
@@ -40,7 +41,8 @@ public static class StructuredOperationBatchExecutionEngine
         IReadOnlyList<T> operations,
         Func<T, Task<WorkerCallResult>> invoke,
         Func<T, WorkerCallResult, StructuredOperationItem> project,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
         where T : IOperationBatchItem
     {
         var items = new List<StructuredOperationItem>(operations.Count);

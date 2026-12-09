@@ -1,12 +1,12 @@
 using System.Text.Json;
-using TiaMcpServer.Json;
-using TiaMcpServer.OperationBatches;
-using TiaMcpServer.Tools;
-using TiaMcpServer.Worker;
 using TiaMcpServer.Contracts.Block;
 using TiaMcpServer.Contracts.Plc;
 using TiaMcpServer.Contracts.Worker;
+using TiaMcpServer.Json;
+using TiaMcpServer.OperationBatches;
 using TiaMcpServer.Safety.Pipeline;
+using TiaMcpServer.Tools;
+using TiaMcpServer.Worker;
 
 namespace TiaMcpServer.Plc;
 
@@ -16,30 +16,47 @@ namespace TiaMcpServer.Plc;
 /// </summary>
 public static class PlcPayloadContract
 {
-    public static StructuredOperationItem Project(PlcOperationRequest operation, WorkerCallResult workerResult)
-        => Project(operation, workerResult, Console.Error.WriteLine);
+    public static StructuredOperationItem Project(
+        PlcOperationRequest operation,
+        WorkerCallResult workerResult
+    ) => Project(operation, workerResult, Console.Error.WriteLine);
 
     internal static StructuredOperationItem Project(
         PlcOperationRequest operation,
         WorkerCallResult workerResult,
-        Action<string> writeProtocolDiagnostic)
-        => Run(operation, workerResult, writeProtocolDiagnostic, (op, payload, warnings, _) => Decode(op, payload, warnings));
+        Action<string> writeProtocolDiagnostic
+    ) =>
+        Run(
+            operation,
+            workerResult,
+            writeProtocolDiagnostic,
+            (op, payload, warnings, _) => Decode(op, payload, warnings)
+        );
 
     /// <summary>Projects the result of one plc_write operation; each operation decodes exactly one declared type.</summary>
-    public static StructuredOperationItem ProjectWrite(PlcOperationRequest operation, WorkerCallResult workerResult)
-        => ProjectWrite(operation, workerResult, Console.Error.WriteLine);
+    public static StructuredOperationItem ProjectWrite(
+        PlcOperationRequest operation,
+        WorkerCallResult workerResult
+    ) => ProjectWrite(operation, workerResult, Console.Error.WriteLine);
 
     internal static StructuredOperationItem ProjectWrite(
         PlcOperationRequest operation,
         WorkerCallResult workerResult,
-        Action<string> writeProtocolDiagnostic)
-        => Run(operation, workerResult, writeProtocolDiagnostic, DecodeWrite);
+        Action<string> writeProtocolDiagnostic
+    ) => Run(operation, workerResult, writeProtocolDiagnostic, DecodeWrite);
 
     private static StructuredOperationItem Run(
         PlcOperationRequest operation,
         WorkerCallResult workerResult,
         Action<string> writeProtocolDiagnostic,
-        Func<PlcOperationRequest, string, IReadOnlyList<string>, WorkerCallResult, JsonElement> decode)
+        Func<
+            PlcOperationRequest,
+            string,
+            IReadOnlyList<string>,
+            WorkerCallResult,
+            JsonElement
+        > decode
+    )
     {
         var warnings = workerResult.Warnings ?? Array.Empty<string>();
         if (!workerResult.Success)
@@ -49,7 +66,8 @@ public static class PlcPayloadContract
                 workerResult.FailureCategory ?? WorkerFailureCategories.WorkerOperationFailed,
                 workerResult.Error ?? $"PLC operation '{operation.Operation}' failed.",
                 warnings,
-                workerResult.BlockImportOutcome);
+                workerResult.BlockImportOutcome
+            );
         }
 
         try
@@ -62,37 +80,63 @@ public static class PlcPayloadContract
                 Failure: null,
                 Omission: null,
                 SkipReason: null,
-                warnings);
+                warnings
+            );
         }
         catch (JsonException)
         {
-            StructuredPayloadProjection.TryWriteProtocolDiagnostic(operation.Operation, writeProtocolDiagnostic);
+            StructuredPayloadProjection.TryWriteProtocolDiagnostic(
+                operation.Operation,
+                writeProtocolDiagnostic
+            );
             return StructuredOperationItem.Failed(
                 operation,
                 WorkerFailureCategories.ProtocolError,
                 $"The worker payload for '{operation.Operation}' did not match its declared result "
                     + "contract and was rejected.",
-                warnings);
+                warnings
+            );
         }
     }
 
-    private static JsonElement Decode(PlcOperationRequest operation, string payload, IReadOnlyList<string> warnings)
-        => operation.Operation switch
+    private static JsonElement Decode(
+        PlcOperationRequest operation,
+        string payload,
+        IReadOnlyList<string> warnings
+    ) =>
+        operation.Operation switch
         {
-            "get_block_content" or "get_type_content" => CanonicalJson.ToElement(Content(operation, payload, warnings)),
+            "get_block_content" or "get_type_content" => CanonicalJson.ToElement(
+                Content(operation, payload, warnings)
+            ),
             "list_tag_tables" => Inventory(payload),
-            _ => throw new JsonException($"No declared result contract for PLC operation '{operation.Operation}'."),
+            _ => throw new JsonException(
+                $"No declared result contract for PLC operation '{operation.Operation}'."
+            ),
         };
 
-    private static readonly IReadOnlySet<string> TagOperations = new HashSet<string>(StringComparer.Ordinal)
+    private static readonly IReadOnlySet<string> TagOperations = new HashSet<string>(
+        StringComparer.Ordinal
+    )
     {
-        "create_tag_table", "delete_tag_table", "create_tag", "update_tag", "delete_tag",
-        "create_user_constant", "update_user_constant", "delete_user_constant",
+        "create_tag_table",
+        "delete_tag_table",
+        "create_tag",
+        "update_tag",
+        "delete_tag",
+        "create_user_constant",
+        "update_user_constant",
+        "delete_user_constant",
     };
 
-    private static readonly IReadOnlySet<string> BlockOperations = new HashSet<string>(StringComparer.Ordinal)
+    private static readonly IReadOnlySet<string> BlockOperations = new HashSet<string>(
+        StringComparer.Ordinal
+    )
     {
-        "create_block", "delete_block", "create_block_group", "delete_block_group",
+        "create_block",
+        "delete_block",
+        "create_block_group",
+        "delete_block_group",
     };
 
     /// <exception cref="JsonException">The payload does not decode as the operation's one declared type.</exception>
@@ -100,7 +144,8 @@ public static class PlcPayloadContract
         PlcOperationRequest operation,
         string payload,
         IReadOnlyList<string> warnings,
-        WorkerCallResult workerResult)
+        WorkerCallResult workerResult
+    )
     {
         var name = operation.Operation;
         if (TagOperations.Contains(name))
@@ -116,31 +161,44 @@ public static class PlcPayloadContract
         switch (name)
         {
             case "update_type_content":
-                return CanonicalJson.NormalizeWorkerPayload<PlcTypeImportResultInfo>(payload).Element;
+                return CanonicalJson
+                    .NormalizeWorkerPayload<PlcTypeImportResultInfo>(payload)
+                    .Element;
             case "update_block_logic":
                 // The worker's text ("Import succeeded.") is not forwarded; the typed outcome is the result.
                 var outcome = workerResult.BlockImportOutcome ?? throw new JsonException();
-                return CanonicalJson.ToElement(new PlcBlockImportResult(
-                    PlcFormatNames.Normalize(name, operation.Format), outcome));
+                return CanonicalJson.ToElement(
+                    new PlcBlockImportResult(
+                        PlcFormatNames.Normalize(name, operation.Format),
+                        outcome
+                    )
+                );
             default:
-                throw new JsonException($"No declared result contract for PLC write operation '{name}'.");
+                throw new JsonException(
+                    $"No declared result contract for PLC write operation '{name}'."
+                );
         }
     }
 
     /// <exception cref="JsonException">A list or list element of the inventory is null.</exception>
     private static JsonElement Inventory(string payload)
     {
-        var (inventory, _, element) = CanonicalJson.NormalizeWorkerPayload<PlcTagInventoryInfo>(payload);
-        if (inventory.Messages is null || inventory.Plcs is null) throw new JsonException();
+        var (inventory, _, element) = CanonicalJson.NormalizeWorkerPayload<PlcTagInventoryInfo>(
+            payload
+        );
+        if (inventory.Messages is null || inventory.Plcs is null)
+            throw new JsonException();
         StandalonePayloadContract.RejectNullElements(inventory.Messages);
         StandalonePayloadContract.RejectNullElements(inventory.Plcs);
         foreach (var plc in inventory.Plcs)
         {
-            if (plc.Tables is null) throw new JsonException();
+            if (plc.Tables is null)
+                throw new JsonException();
             StandalonePayloadContract.RejectNullElements(plc.Tables);
             foreach (var table in plc.Tables)
             {
-                if (table.Tags is null || table.UserConstants is null) throw new JsonException();
+                if (table.Tags is null || table.UserConstants is null)
+                    throw new JsonException();
                 StandalonePayloadContract.RejectNullElements(table.Tags);
                 StandalonePayloadContract.RejectNullElements(table.UserConstants);
             }
@@ -149,10 +207,15 @@ public static class PlcPayloadContract
         return element;
     }
 
-    private static PlcContentResult Content(PlcOperationRequest operation, string payload, IReadOnlyList<string> warnings)
+    private static PlcContentResult Content(
+        PlcOperationRequest operation,
+        string payload,
+        IReadOnlyList<string> warnings
+    )
     {
         var format = PlcFormatNames.Normalize(operation.Operation, operation.Format);
-        var hash = operation.WithDependencies == true ? null : ContentHashes.Compute(format, payload);
+        var hash =
+            operation.WithDependencies == true ? null : ContentHashes.Compute(format, payload);
         return new PlcContentResult(format, payload, hash, warnings);
     }
 }

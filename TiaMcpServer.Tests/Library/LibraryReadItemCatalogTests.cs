@@ -12,7 +12,13 @@ public sealed class LibraryReadItemCatalogTests
     [InlineData(true)]
     public void IncludeMetadata_MapsToQuery(bool? includeMetadata)
     {
-        var item = new LibraryReadItem { Operation = "inspect_library", Scope = "global", LibraryName = "Fixture", IncludeMetadata = includeMetadata };
+        var item = new LibraryReadItem
+        {
+            Operation = "inspect_library",
+            Scope = "global",
+            LibraryName = "Fixture",
+            IncludeMetadata = includeMetadata,
+        };
         Assert.Equal(includeMetadata, LibraryReadCatalog.ToQuery(item).IncludeMetadata);
         Assert.Null(LibraryReadCatalog.Check(item));
     }
@@ -22,15 +28,28 @@ public sealed class LibraryReadItemCatalogTests
     [InlineData(true)]
     public void IncludeMetadata_OtherOperationsRejectExplicitFlag(bool includeMetadata)
     {
-        foreach (var operation in new[] { "list_global_libraries", "list_children", "list_versions", "list_dependencies" })
+        foreach (
+            var operation in new[]
+            {
+                "list_global_libraries",
+                "list_children",
+                "list_versions",
+                "list_dependencies",
+            }
+        )
         {
             var item = new LibraryReadItem
             {
-                Operation = operation, Scope = operation == "list_global_libraries" ? null : "project",
+                Operation = operation,
+                Scope = operation == "list_global_libraries" ? null : "project",
                 FolderKind = operation == "list_children" ? "types" : null,
-                TypeName = operation is "list_versions" or "list_dependencies" ? "Type" : null, IncludeMetadata = includeMetadata,
+                TypeName = operation is "list_versions" or "list_dependencies" ? "Type" : null,
+                IncludeMetadata = includeMetadata,
             };
-            Assert.Contains("includeMetadata is only valid for inspect_library", LibraryReadCatalog.Check(item));
+            Assert.Contains(
+                "includeMetadata is only valid for inspect_library",
+                LibraryReadCatalog.Check(item)
+            );
         }
     }
 
@@ -42,9 +61,17 @@ public sealed class LibraryReadItemCatalogTests
     {
         var item = new LibraryReadItem
         {
-            OperationId = "deps", Operation = "list_dependencies", Scope = "global", LibraryPath = @"C:\Libs\Fixture.al21",
-            LibraryName = "Fixture", FolderPath = new List<string> { "A", "B" }, TypeGuid = Guid1, VersionGuid = Guid2,
-            Direction = "dependents", Offset = 3, Limit = 7,
+            OperationId = "deps",
+            Operation = "list_dependencies",
+            Scope = "global",
+            LibraryPath = @"C:\Libs\Fixture.al21",
+            LibraryName = "Fixture",
+            FolderPath = new List<string> { "A", "B" },
+            TypeGuid = Guid1,
+            VersionGuid = Guid2,
+            Direction = "dependents",
+            Offset = 3,
+            Limit = 7,
         };
 
         var query = LibraryReadCatalog.ToQuery(item);
@@ -65,8 +92,12 @@ public sealed class LibraryReadItemCatalogTests
     [Fact]
     public void PagedItem_DefaultsPaging_InspectKeepsNone()
     {
-        var paged = LibraryReadCatalog.ToQuery(new LibraryReadItem { Operation = "list_global_libraries" });
-        var inspect = LibraryReadCatalog.ToQuery(new LibraryReadItem { Operation = "inspect_library" });
+        var paged = LibraryReadCatalog.ToQuery(
+            new LibraryReadItem { Operation = "list_global_libraries" }
+        );
+        var inspect = LibraryReadCatalog.ToQuery(
+            new LibraryReadItem { Operation = "inspect_library" }
+        );
 
         Assert.Equal(0, paged.Offset);
         Assert.Equal(LibraryReadCatalog.DefaultLimit, paged.Limit);
@@ -79,8 +110,12 @@ public sealed class LibraryReadItemCatalogTests
     {
         var item = new LibraryReadItem
         {
-            OperationId = "c", Operation = "list_children", Scope = "project", FolderKind = "types",
-            Cursor = "x", Offset = 1,
+            OperationId = "c",
+            Operation = "list_children",
+            Scope = "project",
+            FolderKind = "types",
+            Cursor = "x",
+            Offset = 1,
         };
 
         var validation = LibraryReadCatalog.ValidateRead(new[] { item });
@@ -94,7 +129,13 @@ public sealed class LibraryReadItemCatalogTests
     [InlineData("nope", "Unknown library read operation")]
     public void CursorOnNonPagedOrUnknownOperation_Rejected(string operation, string message)
     {
-        var item = new LibraryReadItem { OperationId = "c", Operation = operation, Scope = "project", Cursor = "x" };
+        var item = new LibraryReadItem
+        {
+            OperationId = "c",
+            Operation = operation,
+            Scope = "project",
+            Cursor = "x",
+        };
 
         Assert.Contains(message, LibraryReadCatalog.Check(item));
     }
@@ -102,12 +143,20 @@ public sealed class LibraryReadItemCatalogTests
     [Fact]
     public void ValidateRead_ReportsSelectorRulesAndDuplicateIds()
     {
-        var validation = LibraryReadCatalog.ValidateRead(new[]
-        {
-            new LibraryReadItem { OperationId = "ok", Operation = "list_global_libraries" },
-            new LibraryReadItem { OperationId = "ok", Operation = "list_global_libraries" },
-            new LibraryReadItem { OperationId = "bad", Operation = "inspect_library", Scope = "project", Offset = 0 },
-        });
+        var validation = LibraryReadCatalog.ValidateRead(
+            new[]
+            {
+                new LibraryReadItem { OperationId = "ok", Operation = "list_global_libraries" },
+                new LibraryReadItem { OperationId = "ok", Operation = "list_global_libraries" },
+                new LibraryReadItem
+                {
+                    OperationId = "bad",
+                    Operation = "inspect_library",
+                    Scope = "project",
+                    Offset = 0,
+                },
+            }
+        );
 
         Assert.False(validation.IsValid);
         Assert.Contains("inspect_library accepts only library selectors", validation.Error);
@@ -116,14 +165,46 @@ public sealed class LibraryReadItemCatalogTests
     [Fact]
     public void ValidateRead_AcceptsOneItemPerOperation()
     {
-        var validation = LibraryReadCatalog.ValidateRead(new[]
-        {
-            new LibraryReadItem { OperationId = "a", Operation = "list_global_libraries", Limit = 5 },
-            new LibraryReadItem { OperationId = "b", Operation = "inspect_library", Scope = "global", LibraryName = "F" },
-            new LibraryReadItem { OperationId = "c", Operation = "list_children", Scope = "project", FolderKind = "types" },
-            new LibraryReadItem { OperationId = "d", Operation = "list_versions", Scope = "project", TypeGuid = Guid1 },
-            new LibraryReadItem { OperationId = "e", Operation = "list_dependencies", Scope = "project", TypeGuid = Guid1, VersionGuid = Guid2 },
-        });
+        var validation = LibraryReadCatalog.ValidateRead(
+            new[]
+            {
+                new LibraryReadItem
+                {
+                    OperationId = "a",
+                    Operation = "list_global_libraries",
+                    Limit = 5,
+                },
+                new LibraryReadItem
+                {
+                    OperationId = "b",
+                    Operation = "inspect_library",
+                    Scope = "global",
+                    LibraryName = "F",
+                },
+                new LibraryReadItem
+                {
+                    OperationId = "c",
+                    Operation = "list_children",
+                    Scope = "project",
+                    FolderKind = "types",
+                },
+                new LibraryReadItem
+                {
+                    OperationId = "d",
+                    Operation = "list_versions",
+                    Scope = "project",
+                    TypeGuid = Guid1,
+                },
+                new LibraryReadItem
+                {
+                    OperationId = "e",
+                    Operation = "list_dependencies",
+                    Scope = "project",
+                    TypeGuid = Guid1,
+                    VersionGuid = Guid2,
+                },
+            }
+        );
 
         Assert.True(validation.IsValid, validation.Error);
     }

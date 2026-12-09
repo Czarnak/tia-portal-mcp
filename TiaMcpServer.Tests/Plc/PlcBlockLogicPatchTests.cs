@@ -17,7 +17,12 @@ public class PlcBlockLogicPatchTests
     [InlineData("A\nB", "B", "X\nY", "A\nX\r\nY")]
     [InlineData("A\rB", "A\rB", "X\rY", "X\rY")]
     [InlineData("before\nA\nB\nafter", "A\nB", "X\r\nY", "before\nX\nY\nafter")]
-    public void ResolvesExactOriginalSpansAndLineEndings(string original, string oldText, string newText, string expected)
+    public void ResolvesExactOriginalSpansAndLineEndings(
+        string original,
+        string oldText,
+        string newText,
+        string expected
+    )
     {
         Assert.Equal(expected, Apply(original, Edit(oldText, newText)));
     }
@@ -27,7 +32,11 @@ public class PlcBlockLogicPatchTests
     [InlineData("abc", "z", "matched zero times")]
     [InlineData("aaaa", "aaa", "matched several times")]
     [InlineData("A\rB", "A\nB", "matched zero times")]
-    public void RefusesInvalidAnchorsWithoutEchoingOriginal(string original, string oldText, string expectedMessage)
+    public void RefusesInvalidAnchorsWithoutEchoingOriginal(
+        string original,
+        string oldText,
+        string expectedMessage
+    )
     {
         var exception = Assert.Throws<ArgumentException>(() => Apply(original, Edit(oldText, "X")));
 
@@ -38,7 +47,9 @@ public class PlcBlockLogicPatchTests
     [Fact]
     public void RefusesIntersectingEditsWithBothIndices()
     {
-        var exception = Assert.Throws<ArgumentException>(() => Apply("abcdef", Edit("bcd", "X"), Edit("def", "Y")));
+        var exception = Assert.Throws<ArgumentException>(() =>
+            Apply("abcdef", Edit("bcd", "X"), Edit("def", "Y"))
+        );
 
         Assert.Contains("edits[0]", exception.Message);
         Assert.Contains("edits[1]", exception.Message);
@@ -60,7 +71,9 @@ public class PlcBlockLogicPatchTests
     [Fact]
     public void DoesNotCascadeAnchorsThroughEarlierReplacements()
     {
-        var exception = Assert.Throws<ArgumentException>(() => Apply("cat dog", Edit("cat", "wolf"), Edit("wolf", "fox")));
+        var exception = Assert.Throws<ArgumentException>(() =>
+            Apply("cat dog", Edit("cat", "wolf"), Edit("wolf", "fox"))
+        );
 
         Assert.Contains("edits[1]", exception.Message);
         Assert.Contains("matched zero times", exception.Message);
@@ -69,7 +82,12 @@ public class PlcBlockLogicPatchTests
     [Fact]
     public void RefusesRepeatedEditsOfTheSameSpan()
     {
-        Assert.Contains("overlap", Assert.Throws<ArgumentException>(() => Apply("abc", Edit("b", "B"), Edit("b", "B"))).Message);
+        Assert.Contains(
+            "overlap",
+            Assert
+                .Throws<ArgumentException>(() => Apply("abc", Edit("b", "B"), Edit("b", "B")))
+                .Message
+        );
     }
 
     [Theory]
@@ -79,7 +97,10 @@ public class PlcBlockLogicPatchTests
     {
         var bundle = Bundle((xmlName, "<Document>needle</Document>\n"), ("B.s7dcl", "needle\n"));
 
-        Assert.Equal("<Document>changed</Document>\n", PlcBlockLogicPatch.Apply("xml", bundle, [Edit("needle", "changed")]));
+        Assert.Equal(
+            "<Document>changed</Document>\n",
+            PlcBlockLogicPatch.Apply("xml", bundle, [Edit("needle", "changed")])
+        );
     }
 
     [Fact]
@@ -87,29 +108,46 @@ public class PlcBlockLogicPatchTests
     {
         var bundle = Bundle(("B.xml", "<Document/>\n"), ("B.s7dcl", "needle\n"));
 
-        Assert.Contains("matched zero times", Assert.Throws<ArgumentException>(() => PlcBlockLogicPatch.Apply("xml", bundle, [Edit("needle", "changed")])).Message);
+        Assert.Contains(
+            "matched zero times",
+            Assert
+                .Throws<ArgumentException>(() =>
+                    PlcBlockLogicPatch.Apply("xml", bundle, [Edit("needle", "changed")])
+                )
+                .Message
+        );
     }
 
     [Fact]
     public void RawXmlIsTheAuthoritativeDocument()
     {
-        Assert.Equal("<Document>B</Document>", PlcBlockLogicPatch.Apply("xml", "<Document>A</Document>", [Edit(">A<", ">B<")]));
+        Assert.Equal(
+            "<Document>B</Document>",
+            PlcBlockLogicPatch.Apply("xml", "<Document>A</Document>", [Edit(">A<", ">B<")])
+        );
     }
 
     [Fact]
     public void MissingXmlExplainsCompileAndReadRecovery()
     {
         var bundle = Bundle(("B.s7dcl", "source"));
-        var exception = Assert.Throws<ArgumentException>(() => PlcBlockLogicPatch.Apply("xml", bundle, [Edit("source", "changed")]));
+        var exception = Assert.Throws<ArgumentException>(() =>
+            PlcBlockLogicPatch.Apply("xml", bundle, [Edit("source", "changed")])
+        );
 
         Assert.Contains("This bundle contains no Simatic ML (.xml) document.", exception.Message);
-        Assert.Contains("compile it in TIA Portal and read it again before writing.", exception.Message);
+        Assert.Contains(
+            "compile it in TIA Portal and read it again before writing.",
+            exception.Message
+        );
     }
 
     [Fact]
     public void MalformedXmlBundleIsAValidationException()
     {
-        var exception = Assert.Throws<ArgumentException>(() => PlcBlockLogicPatch.Apply("xml", "--- FILE: bad\nsource", [Edit("source", "changed")]));
+        var exception = Assert.Throws<ArgumentException>(() =>
+            PlcBlockLogicPatch.Apply("xml", "--- FILE: bad\nsource", [Edit("source", "changed")])
+        );
 
         Assert.Contains("delimiter", exception.Message);
     }
@@ -127,7 +165,9 @@ public class PlcBlockLogicPatchTests
     [InlineData("\n--- FILE: bad")]
     public void RefusesDelimiterCandidatesInReplacement(string replacement)
     {
-        var exception = Assert.Throws<ArgumentException>(() => Apply("base", Edit("base", replacement)));
+        var exception = Assert.Throws<ArgumentException>(() =>
+            Apply("base", Edit("base", replacement))
+        );
 
         Assert.Contains("edits[0]", exception.Message);
         Assert.Contains("delimiter", exception.Message);
@@ -138,15 +178,26 @@ public class PlcBlockLogicPatchTests
     [InlineData("q--- FILE: B.xml ---", "q", "")]
     [InlineData("head x--- FILE: bad", "head x", "")]
     [InlineData("x--- FILE: bad", "x", "\n")]
-    public void RefusesDelimiterCandidatesCreatedAcrossBoundaries(string original, string oldText, string newText)
+    public void RefusesDelimiterCandidatesCreatedAcrossBoundaries(
+        string original,
+        string oldText,
+        string newText
+    )
     {
-        Assert.Contains("delimiter", Assert.Throws<ArgumentException>(() => Apply(original, Edit(oldText, newText))).Message);
+        Assert.Contains(
+            "delimiter",
+            Assert.Throws<ArgumentException>(() => Apply(original, Edit(oldText, newText))).Message
+        );
     }
 
     [Theory]
     [InlineData("value", "changed", "--- FILE: existing\nchanged")]
     [InlineData("existing", "changed", "--- FILE: changed\nvalue")]
-    public void RetainsAnInheritedSourceDelimiterPrefix(string oldText, string newText, string expected)
+    public void RetainsAnInheritedSourceDelimiterPrefix(
+        string oldText,
+        string newText,
+        string expected
+    )
     {
         Assert.Equal(expected, Apply("--- FILE: existing\nvalue", Edit(oldText, newText)));
     }
@@ -154,13 +205,27 @@ public class PlcBlockLogicPatchTests
     [Fact]
     public void EditingAnInheritedDelimiterPrefixDoesNotCreateAnExemption()
     {
-        Assert.Contains("delimiter", Assert.Throws<ArgumentException>(() => Apply("--- FILE: existing\nvalue", Edit("FILE", "FILE"))).Message);
+        Assert.Contains(
+            "delimiter",
+            Assert
+                .Throws<ArgumentException>(() =>
+                    Apply("--- FILE: existing\nvalue", Edit("FILE", "FILE"))
+                )
+                .Message
+        );
     }
 
     [Fact]
     public void IntroducingALineStartBeforeAnInheritedMidLinePrefixIsRefused()
     {
-        Assert.Contains("delimiter", Assert.Throws<ArgumentException>(() => Apply("prefix--- FILE: existing", Edit("prefix", "\n"))).Message);
+        Assert.Contains(
+            "delimiter",
+            Assert
+                .Throws<ArgumentException>(() =>
+                    Apply("prefix--- FILE: existing", Edit("prefix", "\n"))
+                )
+                .Message
+        );
     }
 
     [Fact]
@@ -168,14 +233,29 @@ public class PlcBlockLogicPatchTests
     {
         var original = "header\n--- FILE: first\nmiddle\n--- FILE: second\nvalue";
 
-        Assert.Equal("HEADER\n--- FILE: FIRST\nmiddle\n--- FILE: SECOND\nchanged",
-            Apply(original, Edit("header", "HEADER"), Edit("first", "FIRST"), Edit("second", "SECOND"), Edit("value", "changed")));
+        Assert.Equal(
+            "HEADER\n--- FILE: FIRST\nmiddle\n--- FILE: SECOND\nchanged",
+            Apply(
+                original,
+                Edit("header", "HEADER"),
+                Edit("first", "FIRST"),
+                Edit("second", "SECOND"),
+                Edit("value", "changed")
+            )
+        );
     }
 
     [Fact]
     public void RefusesDelimiterPrefixesAssembledFromAdjacentReplacements()
     {
-        Assert.Contains("delimiter", Assert.Throws<ArgumentException>(() => Apply("aaaBBB", Edit("aaa", "--- "), Edit("BBB", "FILE:"))).Message);
+        Assert.Contains(
+            "delimiter",
+            Assert
+                .Throws<ArgumentException>(() =>
+                    Apply("aaaBBB", Edit("aaa", "--- "), Edit("BBB", "FILE:"))
+                )
+                .Message
+        );
     }
 
     [Fact]
@@ -184,13 +264,26 @@ public class PlcBlockLogicPatchTests
         var original = new string('a', 36000) + "unique-anchor" + new string('z', 36128);
         Assert.Equal(72141, original.Length);
 
-        Assert.Equal(new string('a', 36000) + "changed" + new string('z', 36128), Apply(original, Edit("unique-anchor", "changed")));
+        Assert.Equal(
+            new string('a', 36000) + "changed" + new string('z', 36128),
+            Apply(original, Edit("unique-anchor", "changed"))
+        );
     }
 
-    private static string Apply(string current, params PlcTextEdit[] edits) => PlcBlockLogicPatch.Apply("source", current, edits);
+    private static string Apply(string current, params PlcTextEdit[] edits) =>
+        PlcBlockLogicPatch.Apply("source", current, edits);
 
-    private static PlcTextEdit Edit(string oldText, string newText) => new() { OldText = oldText, NewText = newText };
+    private static PlcTextEdit Edit(string oldText, string newText) =>
+        new() { OldText = oldText, NewText = newText };
 
-    private static string Bundle(params (string Name, string Content)[] documents) => BlockBundleText.Compose(
-        documents.Select(document => new BlockImportDocument(document.Name, document.Name, document.Content)).ToArray());
+    private static string Bundle(params (string Name, string Content)[] documents) =>
+        BlockBundleText.Compose(
+            documents
+                .Select(document => new BlockImportDocument(
+                    document.Name,
+                    document.Name,
+                    document.Content
+                ))
+                .ToArray()
+        );
 }

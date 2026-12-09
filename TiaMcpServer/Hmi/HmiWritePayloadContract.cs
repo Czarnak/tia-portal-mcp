@@ -9,7 +9,10 @@ namespace TiaMcpServer.Hmi;
 
 public static class HmiWritePayloadContract
 {
-    public static StructuredOperationItem Project(HmiWriteOperationRequest operation, WorkerCallResult result)
+    public static StructuredOperationItem Project(
+        HmiWriteOperationRequest operation,
+        WorkerCallResult result
+    )
     {
         var warnings = result.Warnings ?? Array.Empty<string>();
         try
@@ -17,27 +20,60 @@ public static class HmiWritePayloadContract
             if (!result.Success)
             {
                 if (result.HmiWriteOutcome is not { } failedOutcome)
-                    return StructuredOperationItem.Failed(operation,
-                        result.FailureCategory ?? WorkerFailureCategories.WorkerOperationFailed, result.Error ?? "The HMI write failed.", warnings);
+                    return StructuredOperationItem.Failed(
+                        operation,
+                        result.FailureCategory ?? WorkerFailureCategories.WorkerOperationFailed,
+                        result.Error ?? "The HMI write failed.",
+                        warnings
+                    );
                 Validate(failedOutcome);
-                return new(operation.OperationId, operation.Operation, OperationBatchStatus.Failed,
+                return new(
+                    operation.OperationId,
+                    operation.Operation,
+                    OperationBatchStatus.Failed,
                     CanonicalJson.ToElement(failedOutcome),
-                    new(result.FailureCategory ?? WorkerFailureCategories.WorkerOperationFailed, result.Error ?? "The HMI write failed."), null, null, warnings);
+                    new(
+                        result.FailureCategory ?? WorkerFailureCategories.WorkerOperationFailed,
+                        result.Error ?? "The HMI write failed."
+                    ),
+                    null,
+                    null,
+                    warnings
+                );
             }
-            var (outcome, _, element) = CanonicalJson.NormalizeWorkerPayload<HmiWriteOutcomeInfo>(result.Payload);
+            var (outcome, _, element) = CanonicalJson.NormalizeWorkerPayload<HmiWriteOutcomeInfo>(
+                result.Payload
+            );
             Validate(outcome);
-            return new(operation.OperationId, operation.Operation, OperationBatchStatus.Succeeded, element, null, null, null, warnings);
+            return new(
+                operation.OperationId,
+                operation.Operation,
+                OperationBatchStatus.Succeeded,
+                element,
+                null,
+                null,
+                null,
+                warnings
+            );
         }
         catch (JsonException)
         {
-            return StructuredOperationItem.Failed(operation, WorkerFailureCategories.ProtocolError,
-                "The HMI worker payload did not match its declared result contract and was rejected.", warnings);
+            return StructuredOperationItem.Failed(
+                operation,
+                WorkerFailureCategories.ProtocolError,
+                "The HMI worker payload did not match its declared result contract and was rejected.",
+                warnings
+            );
         }
     }
 
     private static void Validate(HmiWriteOutcomeInfo outcome)
     {
-        if (string.IsNullOrEmpty(outcome.ObjectName) || outcome.AppliedProperties is null || outcome.AppliedProperties.Any(p => p is null))
+        if (
+            string.IsNullOrEmpty(outcome.ObjectName)
+            || outcome.AppliedProperties is null
+            || outcome.AppliedProperties.Any(p => p is null)
+        )
             throw new JsonException();
     }
 }

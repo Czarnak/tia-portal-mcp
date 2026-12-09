@@ -16,16 +16,14 @@ public sealed class NetworkVerifiedWriteFixtureTests
         var binding = new ProjectSessionBinding(null);
         using var client = FakeWorkerClients.Create(binding: binding);
 
-        await NetworkVerifiedWriteFixture.VerifyAsync(
-            client,
-            binding,
-            "network-roundtrip");
+        await NetworkVerifiedWriteFixture.VerifyAsync(client, binding, "network-roundtrip");
 
         var snapshot = binding.CaptureSnapshot();
         Assert.True(snapshot.IsVerified);
         Assert.Equal(
             ProjectPathNormalization.Canonicalize("network-roundtrip"),
-            snapshot.ProjectPath);
+            snapshot.ProjectPath
+        );
 
         var followUp = await client.ReadHardwareConfigAsync();
         Assert.True(followUp.Success, followUp.Error);
@@ -42,16 +40,13 @@ public sealed class NetworkVerifiedWriteFixtureTests
         var binding = new ProjectSessionBinding(null);
         using var client = FakeWorkerClients.Create(binding: binding);
 
-        var exception = await Assert.ThrowsAsync<InvalidOperationException>(
-            () => NetworkVerifiedWriteFixture.VerifyAsync(
-                client,
-                binding,
-                "network-binding-mismatch"));
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            NetworkVerifiedWriteFixture.VerifyAsync(client, binding, "network-binding-mismatch")
+        );
 
         Assert.Contains("reported project", exception.Message, StringComparison.OrdinalIgnoreCase);
         var snapshot = binding.CaptureSnapshot();
         Assert.Equal(ProjectBindingSnapshot.UnboundState, snapshot.State);
         Assert.Null(snapshot.ProjectPath);
     }
-
 }

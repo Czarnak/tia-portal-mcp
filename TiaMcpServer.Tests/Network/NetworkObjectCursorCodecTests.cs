@@ -13,11 +13,17 @@ public class NetworkObjectCursorCodecTests
     public void QueryHash_SortsKindsButKeepsDeviceNameCaseSensitive()
     {
         var reordered = NetworkObjectCursorCodec.CreateQueryHash(
-            new[] { NetworkObjectKinds.Subnet, NetworkObjectKinds.Node }, "PLC_1");
+            new[] { NetworkObjectKinds.Subnet, NetworkObjectKinds.Node },
+            "PLC_1"
+        );
         var ordered = NetworkObjectCursorCodec.CreateQueryHash(
-            new[] { NetworkObjectKinds.Node, NetworkObjectKinds.Subnet }, "PLC_1");
+            new[] { NetworkObjectKinds.Node, NetworkObjectKinds.Subnet },
+            "PLC_1"
+        );
         var differentCase = NetworkObjectCursorCodec.CreateQueryHash(
-            new[] { NetworkObjectKinds.Node, NetworkObjectKinds.Subnet }, "plc_1");
+            new[] { NetworkObjectKinds.Node, NetworkObjectKinds.Subnet },
+            "plc_1"
+        );
 
         Assert.Equal(ordered, reordered);
         Assert.NotEqual(ordered, differentCase);
@@ -31,7 +37,12 @@ public class NetworkObjectCursorCodecTests
         var snapshotHash = Hash('b');
 
         var cursor = NetworkObjectCursorCodec.Encode(2, queryHash, snapshotHash);
-        var decoded = NetworkObjectCursorCodec.Decode(cursor, queryHash, snapshotHash, totalCount: 3);
+        var decoded = NetworkObjectCursorCodec.Decode(
+            cursor,
+            queryHash,
+            snapshotHash,
+            totalCount: 3
+        );
 
         Assert.DoesNotContain("=", cursor);
         Assert.DoesNotContain("+", cursor);
@@ -45,12 +56,30 @@ public class NetworkObjectCursorCodecTests
         var queryHash = Hash('a');
         var snapshotHash = Hash('b');
 
-        AssertCategory(WorkerFailureCategories.InvalidCursor, () =>
-            NetworkObjectCursorCodec.Decode("%%%", queryHash, snapshotHash, totalCount: 3));
-        AssertCategory(WorkerFailureCategories.InvalidCursor, () =>
-            NetworkObjectCursorCodec.Decode(Cursor(version: 2, offset: 0), queryHash, snapshotHash, totalCount: 3));
-        AssertCategory(WorkerFailureCategories.InvalidCursor, () =>
-            NetworkObjectCursorCodec.Decode(Cursor(offset: -1), queryHash, snapshotHash, totalCount: 3));
+        AssertCategory(
+            WorkerFailureCategories.InvalidCursor,
+            () => NetworkObjectCursorCodec.Decode("%%%", queryHash, snapshotHash, totalCount: 3)
+        );
+        AssertCategory(
+            WorkerFailureCategories.InvalidCursor,
+            () =>
+                NetworkObjectCursorCodec.Decode(
+                    Cursor(version: 2, offset: 0),
+                    queryHash,
+                    snapshotHash,
+                    totalCount: 3
+                )
+        );
+        AssertCategory(
+            WorkerFailureCategories.InvalidCursor,
+            () =>
+                NetworkObjectCursorCodec.Decode(
+                    Cursor(offset: -1),
+                    queryHash,
+                    snapshotHash,
+                    totalCount: 3
+                )
+        );
     }
 
     [Theory]
@@ -58,16 +87,22 @@ public class NetworkObjectCursorCodecTests
     [InlineData("{\"version\":1,\"queryHash\":\"{Q}\",\"snapshotHash\":\"{S}\"}")]
     [InlineData("{\"version\":1,\"offset\":0,\"snapshotHash\":\"{S}\"}")]
     [InlineData("{\"version\":1,\"offset\":0,\"queryHash\":\"{Q}\"}")]
-    [InlineData("{\"version\":1,\"offset\":0,\"queryHash\":\"{Q}\",\"snapshotHash\":\"{S}\",\"extra\":true}")]
-    [InlineData("{\"version\":1,\"version\":1,\"offset\":0,\"queryHash\":\"{Q}\",\"snapshotHash\":\"{S}\"}")]
+    [InlineData(
+        "{\"version\":1,\"offset\":0,\"queryHash\":\"{Q}\",\"snapshotHash\":\"{S}\",\"extra\":true}"
+    )]
+    [InlineData(
+        "{\"version\":1,\"version\":1,\"offset\":0,\"queryHash\":\"{Q}\",\"snapshotHash\":\"{S}\"}"
+    )]
     public void Decode_RejectsMissingUnknownAndDuplicateMembers(string json)
     {
         var queryHash = Hash('a');
         var snapshotHash = Hash('b');
         var cursor = RawCursor(json.Replace("{Q}", queryHash).Replace("{S}", snapshotHash));
 
-        AssertCategory(WorkerFailureCategories.InvalidCursor, () =>
-            NetworkObjectCursorCodec.Decode(cursor, queryHash, snapshotHash, totalCount: 3));
+        AssertCategory(
+            WorkerFailureCategories.InvalidCursor,
+            () => NetworkObjectCursorCodec.Decode(cursor, queryHash, snapshotHash, totalCount: 3)
+        );
     }
 
     [Fact]
@@ -78,31 +113,29 @@ public class NetworkObjectCursorCodecTests
         var encoded = NetworkObjectCursorCodec.Encode(0, queryHash, snapshotHash);
         var standard = StandardBase64Cursor(queryHash, snapshotHash);
 
-        AssertCategory(WorkerFailureCategories.InvalidCursor, () =>
-            NetworkObjectCursorCodec.Decode(encoded + "=", queryHash, snapshotHash, totalCount: 3));
+        AssertCategory(
+            WorkerFailureCategories.InvalidCursor,
+            () =>
+                NetworkObjectCursorCodec.Decode(
+                    encoded + "=",
+                    queryHash,
+                    snapshotHash,
+                    totalCount: 3
+                )
+        );
         Assert.True(standard.Contains('+') || standard.Contains('/'));
-        AssertCategory(WorkerFailureCategories.InvalidCursor, () =>
-            NetworkObjectCursorCodec.Decode(standard, queryHash, snapshotHash, totalCount: 3));
+        AssertCategory(
+            WorkerFailureCategories.InvalidCursor,
+            () => NetworkObjectCursorCodec.Decode(standard, queryHash, snapshotHash, totalCount: 3)
+        );
     }
 
     [Fact]
     public void SnapshotHash_BindsUnselectableEvidenceAndOrder()
     {
-        var original = new[]
-        {
-            Unselectable("first"),
-            Unselectable("second"),
-        };
-        var reordered = new[]
-        {
-            Unselectable("second"),
-            Unselectable("first"),
-        };
-        var changedIdentity = new[]
-        {
-            Unselectable("replacement"),
-            Unselectable("second"),
-        };
+        var original = new[] { Unselectable("first"), Unselectable("second") };
+        var reordered = new[] { Unselectable("second"), Unselectable("first") };
+        var changedIdentity = new[] { Unselectable("replacement"), Unselectable("second") };
 
         var hash = NetworkObjectCursorCodec.CreateSnapshotHash(original);
 
@@ -138,60 +171,79 @@ public class NetworkObjectCursorCodecTests
     [Fact]
     public void SnapshotHash_BindsNodeAndIoSystemDisambiguationFields()
     {
-        var node = Selectable(new NetworkObjectSelectorInfo
-        {
-            Kind = NetworkObjectKinds.Node,
-            DeviceName = "PLC_1",
-            NodeId = "node-1",
-            NodeIndex = 0,
-        });
-        var ioSystem = Selectable(new NetworkObjectSelectorInfo
-        {
-            Kind = NetworkObjectKinds.IoSystem,
-            SubnetId = "subnet-1",
-            Number = 100,
-            IoSystemIndex = 0,
-            IoSystemName = "PNIO_1",
-        });
+        var node = Selectable(
+            new NetworkObjectSelectorInfo
+            {
+                Kind = NetworkObjectKinds.Node,
+                DeviceName = "PLC_1",
+                NodeId = "node-1",
+                NodeIndex = 0,
+            }
+        );
+        var ioSystem = Selectable(
+            new NetworkObjectSelectorInfo
+            {
+                Kind = NetworkObjectKinds.IoSystem,
+                SubnetId = "subnet-1",
+                Number = 100,
+                IoSystemIndex = 0,
+                IoSystemName = "PNIO_1",
+            }
+        );
 
         Assert.NotEqual(
             NetworkObjectCursorCodec.CreateSnapshotHash(new[] { node }),
-            NetworkObjectCursorCodec.CreateSnapshotHash(new[]
-            {
-                Selectable(new NetworkObjectSelectorInfo
+            NetworkObjectCursorCodec.CreateSnapshotHash(
+                new[]
                 {
-                    Kind = NetworkObjectKinds.Node,
-                    DeviceName = "PLC_1",
-                    NodeId = "node-1",
-                    NodeIndex = 1,
-                }),
-            }));
+                    Selectable(
+                        new NetworkObjectSelectorInfo
+                        {
+                            Kind = NetworkObjectKinds.Node,
+                            DeviceName = "PLC_1",
+                            NodeId = "node-1",
+                            NodeIndex = 1,
+                        }
+                    ),
+                }
+            )
+        );
         Assert.NotEqual(
             NetworkObjectCursorCodec.CreateSnapshotHash(new[] { ioSystem }),
-            NetworkObjectCursorCodec.CreateSnapshotHash(new[]
-            {
-                Selectable(new NetworkObjectSelectorInfo
+            NetworkObjectCursorCodec.CreateSnapshotHash(
+                new[]
                 {
-                    Kind = NetworkObjectKinds.IoSystem,
-                    SubnetId = "subnet-1",
-                    Number = 100,
-                    IoSystemIndex = 1,
-                    IoSystemName = "PNIO_1",
-                }),
-            }));
+                    Selectable(
+                        new NetworkObjectSelectorInfo
+                        {
+                            Kind = NetworkObjectKinds.IoSystem,
+                            SubnetId = "subnet-1",
+                            Number = 100,
+                            IoSystemIndex = 1,
+                            IoSystemName = "PNIO_1",
+                        }
+                    ),
+                }
+            )
+        );
         Assert.NotEqual(
             NetworkObjectCursorCodec.CreateSnapshotHash(new[] { ioSystem }),
-            NetworkObjectCursorCodec.CreateSnapshotHash(new[]
-            {
-                Selectable(new NetworkObjectSelectorInfo
+            NetworkObjectCursorCodec.CreateSnapshotHash(
+                new[]
                 {
-                    Kind = NetworkObjectKinds.IoSystem,
-                    SubnetId = "subnet-1",
-                    Number = 100,
-                    IoSystemIndex = 0,
-                    IoSystemName = "PNIO_2",
-                }),
-            }));
+                    Selectable(
+                        new NetworkObjectSelectorInfo
+                        {
+                            Kind = NetworkObjectKinds.IoSystem,
+                            SubnetId = "subnet-1",
+                            Number = 100,
+                            IoSystemIndex = 0,
+                            IoSystemName = "PNIO_2",
+                        }
+                    ),
+                }
+            )
+        );
     }
 
     [Fact]
@@ -200,15 +252,36 @@ public class NetworkObjectCursorCodecTests
         var queryHash = Hash('a');
         var snapshotHash = Hash('b');
 
-        AssertCategory(WorkerFailureCategories.CursorFilterMismatch, () =>
-            NetworkObjectCursorCodec.Decode(
-                NetworkObjectCursorCodec.Encode(0, Hash('c'), snapshotHash), queryHash, snapshotHash, totalCount: 3));
-        AssertCategory(WorkerFailureCategories.CursorSnapshotMismatch, () =>
-            NetworkObjectCursorCodec.Decode(
-                NetworkObjectCursorCodec.Encode(0, queryHash, Hash('c')), queryHash, snapshotHash, totalCount: 3));
-        AssertCategory(WorkerFailureCategories.CursorOutOfRange, () =>
-            NetworkObjectCursorCodec.Decode(
-                NetworkObjectCursorCodec.Encode(4, queryHash, snapshotHash), queryHash, snapshotHash, totalCount: 3));
+        AssertCategory(
+            WorkerFailureCategories.CursorFilterMismatch,
+            () =>
+                NetworkObjectCursorCodec.Decode(
+                    NetworkObjectCursorCodec.Encode(0, Hash('c'), snapshotHash),
+                    queryHash,
+                    snapshotHash,
+                    totalCount: 3
+                )
+        );
+        AssertCategory(
+            WorkerFailureCategories.CursorSnapshotMismatch,
+            () =>
+                NetworkObjectCursorCodec.Decode(
+                    NetworkObjectCursorCodec.Encode(0, queryHash, Hash('c')),
+                    queryHash,
+                    snapshotHash,
+                    totalCount: 3
+                )
+        );
+        AssertCategory(
+            WorkerFailureCategories.CursorOutOfRange,
+            () =>
+                NetworkObjectCursorCodec.Decode(
+                    NetworkObjectCursorCodec.Encode(4, queryHash, snapshotHash),
+                    queryHash,
+                    snapshotHash,
+                    totalCount: 3
+                )
+        );
     }
 
     private static void AssertCategory(string expected, Action action)
@@ -227,30 +300,37 @@ public class NetworkObjectCursorCodecTests
             SnapshotHash = Hash('b'),
         };
 
-        return Convert.ToBase64String(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(payload)))
-            .TrimEnd('=').Replace('+', '-').Replace('/', '_');
+        return Convert
+            .ToBase64String(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(payload)))
+            .TrimEnd('=')
+            .Replace('+', '-')
+            .Replace('/', '_');
     }
 
-    private static string RawCursor(string json)
-        => Convert.ToBase64String(Encoding.UTF8.GetBytes(json))
-            .TrimEnd('=').Replace('+', '-').Replace('/', '_');
+    private static string RawCursor(string json) =>
+        Convert
+            .ToBase64String(Encoding.UTF8.GetBytes(json))
+            .TrimEnd('=')
+            .Replace('+', '-')
+            .Replace('/', '_');
 
     private static string StandardBase64Cursor(string queryHash, string snapshotHash)
     {
-        var json = $"{{\"version\":1,\"offset\":0,\"queryHash\":\"{queryHash}\",\"snapshotHash\":\"{snapshotHash}\",\"noise\":\"\U0001003e\"}}";
+        var json =
+            $"{{\"version\":1,\"offset\":0,\"queryHash\":\"{queryHash}\",\"snapshotHash\":\"{snapshotHash}\",\"noise\":\"\U0001003e\"}}";
         return Convert.ToBase64String(Encoding.UTF8.GetBytes(json)).TrimEnd('=');
     }
 
-    private static NetworkObjectSummaryInfo Unselectable(string name)
-        => new()
+    private static NetworkObjectSummaryInfo Unselectable(string name) =>
+        new()
         {
             Kind = NetworkObjectKinds.Node,
             Evidence = new NetworkObjectEvidenceInfo { Name = name },
             Diagnostics = new List<string> { "Node identity unavailable." },
         };
 
-    private static NetworkObjectSummaryInfo UnselectableWithPath(string pathEvidence)
-        => new()
+    private static NetworkObjectSummaryInfo UnselectableWithPath(string pathEvidence) =>
+        new()
         {
             Kind = NetworkObjectKinds.Node,
             Evidence = new NetworkObjectEvidenceInfo
@@ -260,8 +340,8 @@ public class NetworkObjectCursorCodecTests
             Diagnostics = new List<string> { "Node identity unavailable." },
         };
 
-    private static NetworkObjectSummaryInfo Selectable(NetworkObjectSelectorInfo selector)
-        => new()
+    private static NetworkObjectSummaryInfo Selectable(NetworkObjectSelectorInfo selector) =>
+        new()
         {
             Kind = selector.Kind!,
             Selectable = true,

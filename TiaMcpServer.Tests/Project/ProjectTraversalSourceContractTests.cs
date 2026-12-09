@@ -8,75 +8,111 @@ public class ProjectTraversalSourceContractTests
     [Fact]
     public void ProjectDeviceEnumerator_KeepsStructuralLocatorsInternalToTheWorkerTraversal()
     {
-        var source = RepositoryFiles.ReadSource(
-            "TiaMcpServer.OpennessWorker", "Openness", "Project", "ProjectDeviceEnumerator.cs");
+        var source = SourcePins.Read(
+            "TiaMcpServer.OpennessWorker",
+            "Openness",
+            "Project",
+            "ProjectDeviceEnumerator.cs"
+        );
 
-        Assert.Contains("internal sealed class LocatedProjectDevice", source, StringComparison.Ordinal);
-        Assert.Contains("StructuralLocator", source, StringComparison.Ordinal);
-        Assert.DoesNotContain("HardwareConfigInfo", source, StringComparison.Ordinal);
-        Assert.DoesNotContain("SubnetInfo", source, StringComparison.Ordinal);
+        SourcePins.Contains("internal sealed class LocatedProjectDevice", source);
+        SourcePins.Contains("StructuralLocator", source);
+        SourcePins.DoesNotContain("HardwareConfigInfo", source);
+        SourcePins.DoesNotContain("SubnetInfo", source);
     }
 
     [Fact]
     public void HardwareAndTreeReaders_UseTheSameProjectDeviceEnumerator()
     {
-        var hardware = RepositoryFiles.ReadSource(
-            "TiaMcpServer.OpennessWorker", "Openness", "Network", "HardwareConfigReader.cs");
-        var tree = RepositoryFiles.ReadSource(
-            "TiaMcpServer.OpennessWorker", "Openness", "Project", "ProjectTreeSnapshotWalker.cs");
+        var hardware = SourcePins.Read(
+            "TiaMcpServer.OpennessWorker",
+            "Openness",
+            "Network",
+            "HardwareConfigReader.cs"
+        );
+        var tree = SourcePins.Read(
+            "TiaMcpServer.OpennessWorker",
+            "Openness",
+            "Project",
+            "ProjectTreeSnapshotWalker.cs"
+        );
 
-        Assert.Contains("capture.Traverse(() => ProjectDeviceEnumerator.Enumerate(project), device =>", hardware, StringComparison.Ordinal);
-        Assert.Contains("candidates.Add((device, nameEvidence));", hardware, StringComparison.Ordinal);
-        Assert.Contains("}, \"deviceEnumeration\", \"deviceMaterialization\");", hardware, StringComparison.Ordinal);
-        Assert.Contains("result.DiscoveryEvidence = capture.Evidence;", hardware, StringComparison.Ordinal);
-        Assert.Contains("ProjectDeviceEnumerator.Enumerate(project).Cast<Device>().ToList()", tree, StringComparison.Ordinal);
-        Assert.DoesNotContain("foreach (Device device in project.Devices)", hardware, StringComparison.Ordinal);
-        Assert.DoesNotContain("foreach (Device device in project.Devices)", tree, StringComparison.Ordinal);
-        Assert.Contains("devices.Select(device => WalkDevice(device, skipped)).ToList()", tree, StringComparison.Ordinal);
+        SourcePins.Contains(
+            "capture.Traverse(() => ProjectDeviceEnumerator.Enumerate(project), device =>",
+            hardware
+        );
+        SourcePins.Contains("candidates.Add((device, nameEvidence));", hardware);
+        SourcePins.Contains("}, \"deviceEnumeration\", \"deviceMaterialization\");", hardware);
+        SourcePins.Contains("result.DiscoveryEvidence = capture.Evidence;", hardware);
+        SourcePins.Contains(
+            "ProjectDeviceEnumerator.Enumerate(project).Cast<Device>().ToList()",
+            tree
+        );
+        SourcePins.DoesNotContain("foreach (Device device in project.Devices)", hardware);
+        SourcePins.DoesNotContain("foreach (Device device in project.Devices)", tree);
+        SourcePins.Contains("devices.Select(device => WalkDevice(device, skipped)).ToList()", tree);
     }
 
     [Fact]
     public void ProjectTreeSnapshotWalker_TraversesEverySystemBlockGroupWithItsOwnTypedWalker()
     {
-        var source = RepositoryFiles.ReadSource(
-            "TiaMcpServer.OpennessWorker", "Openness", "Project", "ProjectTreeSnapshotWalker.cs");
+        var source = SourcePins.Read(
+            "TiaMcpServer.OpennessWorker",
+            "Openness",
+            "Project",
+            "ProjectTreeSnapshotWalker.cs"
+        );
 
-        Assert.Contains("group is PlcBlockSystemGroup systemGroup", source, StringComparison.Ordinal);
-        Assert.Contains("foreach (PlcSystemBlockGroup childGroup in systemGroup.SystemBlockGroups)", source, StringComparison.Ordinal);
-        Assert.Contains("WalkSystemBlockGroup(childGroup", source, StringComparison.Ordinal);
-        Assert.Contains("foreach (PlcBlock block in group.Blocks)", source, StringComparison.Ordinal);
-        Assert.Contains("foreach (PlcSystemBlockGroup childGroup in group.Groups)", source, StringComparison.Ordinal);
+        SourcePins.Contains("group is PlcBlockSystemGroup systemGroup", source);
+        SourcePins.Contains(
+            "foreach (PlcSystemBlockGroup childGroup in systemGroup.SystemBlockGroups)",
+            source
+        );
+        SourcePins.Contains("WalkSystemBlockGroup(childGroup", source);
+        SourcePins.Contains("foreach (PlcBlock block in group.Blocks)", source);
+        SourcePins.Contains("foreach (PlcSystemBlockGroup childGroup in group.Groups)", source);
     }
 
     [Fact]
     public void ProjectTreeSnapshotWalker_MarksSystemMembershipWithoutChangingFunctionalBlockTypes()
     {
-        var source = RepositoryFiles.ReadSource(
-            "TiaMcpServer.OpennessWorker", "Openness", "Project", "ProjectTreeSnapshotWalker.cs");
+        var source = SourcePins.Read(
+            "TiaMcpServer.OpennessWorker",
+            "Openness",
+            "Project",
+            "ProjectTreeSnapshotWalker.cs"
+        );
 
-        Assert.Contains("NodeType = ProjectTreeNodeTypes.SystemBlockFolder", source, StringComparison.Ordinal);
-        Assert.Contains("details[\"IsSystemBlock\"] = \"true\";", source, StringComparison.Ordinal);
-        Assert.Contains("BuildBlockNode(block, softwareUnitName, isSystemBlock: false)", source, StringComparison.Ordinal);
-        Assert.Contains("BuildBlockNode(block, softwareUnitName, isSystemBlock: true)", source, StringComparison.Ordinal);
-        Assert.Equal(1, RepositoryFiles.CountOccurrences(source, "NodeType = block switch"));
-        Assert.Contains("block.HeaderAuthor", source, StringComparison.Ordinal);
-        Assert.Contains("block.HeaderVersion", source, StringComparison.Ordinal);
-        Assert.Contains("block.HeaderFamily", source, StringComparison.Ordinal);
-        Assert.Contains("block.HeaderName", source, StringComparison.Ordinal);
-        Assert.DoesNotContain("GetAttribute(", source, StringComparison.Ordinal);
+        SourcePins.Contains("NodeType = ProjectTreeNodeTypes.SystemBlockFolder", source);
+        SourcePins.Contains("details[\"IsSystemBlock\"] = \"true\";", source);
+        SourcePins.Contains(
+            "BuildBlockNode(block, softwareUnitName, isSystemBlock: false)",
+            source
+        );
+        SourcePins.Contains("BuildBlockNode(block, softwareUnitName, isSystemBlock: true)", source);
+        Assert.Equal(1, SourcePins.Count(source, "NodeType = block switch"));
+        SourcePins.Contains("block.HeaderAuthor", source);
+        SourcePins.Contains("block.HeaderVersion", source);
+        SourcePins.Contains("block.HeaderFamily", source);
+        SourcePins.Contains("block.HeaderName", source);
+        SourcePins.DoesNotContain("GetAttribute(", source);
     }
 
     [Fact]
     public void SelectedDevice_IsResolvedBeforeAnyPlcSoftwareDiscovery()
     {
-        var source = RepositoryFiles.ReadSource(
-            "TiaMcpServer.OpennessWorker", "Openness", "Project", "ProjectTreeSnapshotWalker.cs");
-        var enumerate = source.IndexOf("ProjectDeviceEnumerator.Enumerate(project)", StringComparison.Ordinal);
-        var select = source.IndexOf("ProjectTreeDeviceSelector.Select", StringComparison.Ordinal);
-        var walk = source.IndexOf("WalkDevice(selectedDevice, skipped)", StringComparison.Ordinal);
+        var source = SourcePins.Read(
+            "TiaMcpServer.OpennessWorker",
+            "Openness",
+            "Project",
+            "ProjectTreeSnapshotWalker.cs"
+        );
+        var enumerate = SourcePins.IndexOf(source, "ProjectDeviceEnumerator.Enumerate(project)");
+        var select = SourcePins.IndexOf(source, "ProjectTreeDeviceSelector.Select");
+        var walk = SourcePins.IndexOf(source, "WalkDevice(selectedDevice, skipped)");
 
         Assert.True(enumerate >= 0 && select > enumerate && walk > select);
-        Assert.DoesNotContain("[\"Path\"]", source, StringComparison.Ordinal);
-        Assert.DoesNotContain("CombinePath", source, StringComparison.Ordinal);
+        SourcePins.DoesNotContain("[\"Path\"]", source);
+        SourcePins.DoesNotContain("CombinePath", source);
     }
 }
