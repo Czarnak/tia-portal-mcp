@@ -42,7 +42,9 @@ public class CursorStateRulesTests
     [Fact]
     public void IsValidSnapshotId_AcceptsUpToTheLimit()
     {
-        Assert.True(CursorStateRules.IsValidSnapshotId(new string('s', CursorStateRules.MaxSnapshotIdChars)));
+        Assert.True(
+            CursorStateRules.IsValidSnapshotId(new string('s', CursorStateRules.MaxSnapshotIdChars))
+        );
     }
 
     [Theory]
@@ -69,6 +71,8 @@ public class CursorStateRulesTests
     [Fact]
     public void SameProject_IgnoresCase()
     {
-        Assert.True(CursorStateRules.SameProject(@"C:\Projects\Sample.ap21", @"c:\projects\SAMPLE.AP21"));
+        Assert.True(
+            CursorStateRules.SameProject(@"C:\Projects\Sample.ap21", @"c:\projects\SAMPLE.AP21")
+        );
     }
 }

@@ -35,7 +35,8 @@ public sealed class OpennessGroupCheck : IDiagnosticCheck
                 DiagnosticStatus.Failed,
                 "Not running on Windows; group membership cannot be verified.",
                 "Run on Windows and add the current user to the local \"Siemens TIA Openness\" group, then sign out and sign in again.",
-                evidence);
+                evidence
+            );
         }
 
         var membership = _identity.CheckGroupMembership(OpennessGroupName);
@@ -48,7 +49,8 @@ public sealed class OpennessGroupCheck : IDiagnosticCheck
                 DiagnosticStatus.Warning,
                 $"Group membership could not be verified: {error}",
                 $"Verify manually that the current user is a member of the local \"{OpennessGroupName}\" group.",
-                evidence);
+                evidence
+            );
         }
 
         evidence["groupExists"] = membership.GroupExists.ToString().ToLowerInvariant();
@@ -63,7 +65,8 @@ public sealed class OpennessGroupCheck : IDiagnosticCheck
                 DiagnosticStatus.Failed,
                 $"The local group \"{OpennessGroupName}\" does not exist.",
                 "Install TIA Portal V21 with the Openness option to create the group, then add the current user to it and sign out and sign in again.",
-                evidence);
+                evidence
+            );
         }
 
         if (!membership.IsMember)
@@ -74,7 +77,8 @@ public sealed class OpennessGroupCheck : IDiagnosticCheck
                 DiagnosticStatus.Failed,
                 $"Current user is not a member of \"{OpennessGroupName}\".",
                 $"Add the current user to the local \"{OpennessGroupName}\" group, then sign out and sign in again.",
-                evidence);
+                evidence
+            );
         }
 
         return new DiagnosticCheckResult(
@@ -83,6 +87,7 @@ public sealed class OpennessGroupCheck : IDiagnosticCheck
             DiagnosticStatus.Passed,
             $"Current user is a member of \"{OpennessGroupName}\".",
             null,
-            evidence);
+            evidence
+        );
     }
 }

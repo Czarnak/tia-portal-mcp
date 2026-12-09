@@ -9,7 +9,8 @@ public sealed record DoctorCliOptions(
     bool Help,
     string? ProjectPath,
     McpAccessMode AccessMode,
-    string? ParseError)
+    string? ParseError
+)
 {
     public AccessModeSource AccessModeSource { get; init; }
     public WorkerTimeoutParseResult? WorkerTimeout { get; init; }
@@ -27,13 +28,20 @@ public static class DoctorCliParser
     private const string ReadOnlyFlag = "--read-only";
     private const string ReadWriteFlag = "--read-write";
 
-    public static DoctorCliOptions Parse(string[] args, Func<string, string?>? getEnvironmentVariable = null)
+    public static DoctorCliOptions Parse(
+        string[] args,
+        Func<string, string?>? getEnvironmentVariable = null
+    )
     {
         getEnvironmentVariable ??= Environment.GetEnvironmentVariable;
-        bool json = args.Any(arg => string.Equals(arg, JsonFlag, StringComparison.OrdinalIgnoreCase));
+        bool json = args.Any(arg =>
+            string.Equals(arg, JsonFlag, StringComparison.OrdinalIgnoreCase)
+        );
         bool verbose = false;
         // Detected up front so a parse error result still reports it; DoctorCommand lets help win.
-        bool help = args.Any(arg => string.Equals(arg, HelpFlag, StringComparison.OrdinalIgnoreCase));
+        bool help = args.Any(arg =>
+            string.Equals(arg, HelpFlag, StringComparison.OrdinalIgnoreCase)
+        );
         string? projectPath = null;
 
         var accessModeResult = AccessModeParser.Parse(args, getEnvironmentVariable);
@@ -46,14 +54,23 @@ public static class DoctorCliParser
                 help,
                 null,
                 default,
-                accessModeResult.Error);
+                accessModeResult.Error
+            );
         }
 
         var accessMode = accessModeResult.Mode;
         var workerTimeout = WorkerTimeoutParser.Parse(args, getEnvironmentVariable);
         if (!workerTimeout.IsValid)
         {
-            return new DoctorCliOptions(false, json, verbose, help, null, accessMode, workerTimeout.Error);
+            return new DoctorCliOptions(
+                false,
+                json,
+                verbose,
+                help,
+                null,
+                accessMode,
+                workerTimeout.Error
+            );
         }
 
         for (int i = 0; i < args.Length; i++)
@@ -78,9 +95,11 @@ public static class DoctorCliParser
                 continue;
             }
 
-            if (string.Equals(arg, ReadOnlyFlag, StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(arg, ReadWriteFlag, StringComparison.OrdinalIgnoreCase) ||
-                arg.StartsWith(AccessModePrefix, StringComparison.OrdinalIgnoreCase))
+            if (
+                string.Equals(arg, ReadOnlyFlag, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(arg, ReadWriteFlag, StringComparison.OrdinalIgnoreCase)
+                || arg.StartsWith(AccessModePrefix, StringComparison.OrdinalIgnoreCase)
+            )
             {
                 continue;
             }
@@ -106,16 +125,34 @@ public static class DoctorCliParser
 
             if (string.Equals(arg, ProjectFlag, StringComparison.OrdinalIgnoreCase))
             {
-                if (i + 1 >= args.Length ||
-                    string.IsNullOrWhiteSpace(args[i + 1]) ||
-                    args[i + 1].StartsWith("--", StringComparison.Ordinal))
+                if (
+                    i + 1 >= args.Length
+                    || string.IsNullOrWhiteSpace(args[i + 1])
+                    || args[i + 1].StartsWith("--", StringComparison.Ordinal)
+                )
                 {
-                    return new DoctorCliOptions(false, json, verbose, help, null, accessMode, "--project requires a value.");
+                    return new DoctorCliOptions(
+                        false,
+                        json,
+                        verbose,
+                        help,
+                        null,
+                        accessMode,
+                        "--project requires a value."
+                    );
                 }
 
                 if (projectPath is not null)
                 {
-                    return new DoctorCliOptions(false, json, verbose, help, projectPath, accessMode, "--project may be specified only once.");
+                    return new DoctorCliOptions(
+                        false,
+                        json,
+                        verbose,
+                        help,
+                        projectPath,
+                        accessMode,
+                        "--project may be specified only once."
+                    );
                 }
 
                 projectPath = args[++i];
@@ -127,13 +164,28 @@ public static class DoctorCliParser
                 var candidate = arg.Substring(ProjectPrefix.Length);
                 if (string.IsNullOrWhiteSpace(candidate))
                 {
-                    return new DoctorCliOptions(false, json, verbose, help, null, accessMode, "--project requires a value.");
+                    return new DoctorCliOptions(
+                        false,
+                        json,
+                        verbose,
+                        help,
+                        null,
+                        accessMode,
+                        "--project requires a value."
+                    );
                 }
-
 
                 if (projectPath is not null)
                 {
-                    return new DoctorCliOptions(false, json, verbose, help, projectPath, accessMode, "--project may be specified only once.");
+                    return new DoctorCliOptions(
+                        false,
+                        json,
+                        verbose,
+                        help,
+                        projectPath,
+                        accessMode,
+                        "--project may be specified only once."
+                    );
                 }
 
                 projectPath = candidate;
@@ -141,13 +193,21 @@ public static class DoctorCliParser
                 continue;
             }
 
-            return new DoctorCliOptions(false, json, verbose, help, projectPath, accessMode, $"Unknown doctor argument: '{arg}'.");
+            return new DoctorCliOptions(
+                false,
+                json,
+                verbose,
+                help,
+                projectPath,
+                accessMode,
+                $"Unknown doctor argument: '{arg}'."
+            );
         }
 
         return new DoctorCliOptions(true, json, verbose, help, projectPath, accessMode, null)
         {
             AccessModeSource = accessModeResult.Source,
-            WorkerTimeout = workerTimeout
+            WorkerTimeout = workerTimeout,
         };
     }
 }

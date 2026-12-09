@@ -14,7 +14,9 @@ internal static class TemporaryDirectoryCleanup
         catch (Exception exception)
         {
             // Cleanup must not replace exported content or the original export failure.
-            Console.Error.WriteLine("Temporary export directory cleanup failed: " + exception.Message);
+            Console.Error.WriteLine(
+                "Temporary export directory cleanup failed: " + exception.Message
+            );
         }
     }
 }

@@ -6,6 +6,6 @@ namespace TiaMcpServer.Tests.TestSupport;
 /// </summary>
 internal static class ExecutableName
 {
-    public static string For(string baseName)
-        => OperatingSystem.IsWindows() ? baseName + ".exe" : baseName;
+    public static string For(string baseName) =>
+        OperatingSystem.IsWindows() ? baseName + ".exe" : baseName;
 }

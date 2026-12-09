@@ -13,34 +13,25 @@ public sealed class ExecutableResolutionCoverageTests
 
         public Task<NativeCommandResult> RunAsync(
             NativeCommand command,
-            CancellationToken cancellationToken)
+            CancellationToken cancellationToken
+        )
         {
             ExecutedCommands.Add(command);
             return Task.FromResult(
                 Results.Count > 0
                     ? Results.Dequeue()
-                    : new NativeCommandResult(0, string.Empty, string.Empty));
+                    : new NativeCommandResult(0, string.Empty, string.Empty)
+            );
         }
     }
 
-    private static string? ResolveServerExecutable(string? path)
-        => path ?? @"C:\tools\tia-mcp.exe";
+    private static string? ResolveServerExecutable(string? path) => path ?? @"C:\tools\tia-mcp.exe";
 
-    private static ExecutableResolutionResult ResolveNativeClient(string executable)
-        => new(
-            true,
-            executable,
-            $@"C:\tools\{executable}.exe",
-            ExecutableKind.Native,
-            null);
+    private static ExecutableResolutionResult ResolveNativeClient(string executable) =>
+        new(true, executable, $@"C:\tools\{executable}.exe", ExecutableKind.Native, null);
 
-    private static ExecutableResolutionResult ResolveBatchClient(string executable)
-        => new(
-            true,
-            executable,
-            $@"C:\npm\{executable}.bat",
-            ExecutableKind.BatchScript,
-            null);
+    private static ExecutableResolutionResult ResolveBatchClient(string executable) =>
+        new(true, executable, $@"C:\npm\{executable}.bat", ExecutableKind.BatchScript, null);
 
     [Theory]
     [InlineData(".exe", ExecutableKind.Native)]
@@ -48,11 +39,13 @@ public sealed class ExecutableResolutionCoverageTests
     [InlineData(".bat", ExecutableKind.BatchScript)]
     public void ResolveClientExecutable_AbsolutePathWithoutExtension_ResolvesFile(
         string extension,
-        ExecutableKind expectedKind)
+        ExecutableKind expectedKind
+    )
     {
         var tempDirectory = Path.Combine(
             Path.GetTempPath(),
-            "tia_mcp_absolute_" + Guid.NewGuid().ToString("N"));
+            "tia_mcp_absolute_" + Guid.NewGuid().ToString("N")
+        );
         Directory.CreateDirectory(tempDirectory);
 
         var commandPath = Path.Combine(tempDirectory, "client");
@@ -79,7 +72,8 @@ public sealed class ExecutableResolutionCoverageTests
     [InlineData(".bat", ExecutableKind.BatchScript)]
     public void ResolveClientExecutable_CommonProgramsDirectory_ResolvesFile(
         string extension,
-        ExecutableKind expectedKind)
+        ExecutableKind expectedKind
+    )
     {
         if (!OperatingSystem.IsWindows())
         {
@@ -87,7 +81,8 @@ public sealed class ExecutableResolutionCoverageTests
         }
 
         var localAppData = Environment.GetFolderPath(
-            Environment.SpecialFolder.LocalApplicationData);
+            Environment.SpecialFolder.LocalApplicationData
+        );
         var programsDirectory = Path.Combine(localAppData, "Programs");
         Directory.CreateDirectory(programsDirectory);
 
@@ -118,7 +113,8 @@ public sealed class ExecutableResolutionCoverageTests
         }
 
         var localAppData = Environment.GetFolderPath(
-            Environment.SpecialFolder.LocalApplicationData);
+            Environment.SpecialFolder.LocalApplicationData
+        );
         var programsDirectory = Path.Combine(localAppData, "Programs");
         Directory.CreateDirectory(programsDirectory);
 
@@ -145,13 +141,12 @@ public sealed class ExecutableResolutionCoverageTests
     [InlineData(@"C:\tools\client.cmd", 1)]
     [InlineData(@"C:\tools\client.bat", 2)]
     [InlineData(@"C:\tools\client", 3)]
-    public void ExtensionPriority_OrdersSupportedExecutableKinds(
-        string path,
-        int expectedPriority)
+    public void ExtensionPriority_OrdersSupportedExecutableKinds(string path, int expectedPriority)
     {
         var method = typeof(ExecutableResolver).GetMethod(
             "ExtensionPriority",
-            BindingFlags.NonPublic | BindingFlags.Static);
+            BindingFlags.NonPublic | BindingFlags.Static
+        );
 
         Assert.NotNull(method);
         var priority = (int)method.Invoke(null, new object[] { path })!;
@@ -171,7 +166,8 @@ public sealed class ExecutableResolutionCoverageTests
             output,
             error,
             ResolveServerExecutable,
-            ResolveNativeClient);
+            ResolveNativeClient
+        );
 
         Assert.Equal(3, exitCode);
         Assert.Contains("\"success\":false", output.ToString());
@@ -192,7 +188,8 @@ public sealed class ExecutableResolutionCoverageTests
             output,
             error,
             ResolveServerExecutable,
-            ResolveNativeClient);
+            ResolveNativeClient
+        );
 
         Assert.Equal(0, exitCode);
         Assert.Empty(runner.ExecutedCommands);
@@ -215,7 +212,8 @@ public sealed class ExecutableResolutionCoverageTests
             output,
             error,
             ResolveServerExecutable,
-            ResolveNativeClient);
+            ResolveNativeClient
+        );
 
         Assert.Equal(6, exitCode);
         Assert.Contains("failure on stdout", error.ToString());
@@ -235,7 +233,8 @@ public sealed class ExecutableResolutionCoverageTests
             output,
             error,
             ResolveServerExecutable,
-            ResolveNativeClient);
+            ResolveNativeClient
+        );
 
         Assert.Equal(6, exitCode);
         Assert.Contains("\"error\":\"failure on stdout\"", output.ToString());
@@ -254,7 +253,8 @@ public sealed class ExecutableResolutionCoverageTests
             output,
             error,
             ResolveServerExecutable,
-            ResolveBatchClient);
+            ResolveBatchClient
+        );
 
         var json = output.ToString();
         Assert.Equal(0, exitCode);
@@ -276,7 +276,8 @@ public sealed class ExecutableResolutionCoverageTests
             output,
             error,
             ResolveServerExecutable,
-            ResolveNativeClient);
+            ResolveNativeClient
+        );
 
         Assert.Equal(0, exitCode);
         Assert.Contains("\"clientCommand\":\"opencode\"", output.ToString());
@@ -287,14 +288,16 @@ public sealed class ExecutableResolutionCoverageTests
     {
         var method = typeof(InstallCommand).GetMethod(
             "ResolveInstallExecutable",
-            BindingFlags.NonPublic | BindingFlags.Static);
+            BindingFlags.NonPublic | BindingFlags.Static
+        );
         Assert.NotNull(method);
 
         var detection = new ClientDetectionResult(
             true,
             @"C:\tools\mimo.exe",
             ExecutableKind.Native,
-            null);
+            null
+        );
         string? resolvedCommand = null;
         ExecutableResolutionResult Resolver(string executable)
         {
@@ -304,17 +307,20 @@ public sealed class ExecutableResolutionCoverageTests
                 executable,
                 @"C:\npm\claude.cmd",
                 ExecutableKind.CommandScript,
-                null);
+                null
+            );
         }
 
-        var result = (ExecutableResolutionResult)method.Invoke(
-            null,
-            new object[]
-            {
-                "claude",
-                detection,
-                (Func<string, ExecutableResolutionResult>)Resolver
-            })!;
+        var result = (ExecutableResolutionResult)
+            method.Invoke(
+                null,
+                new object[]
+                {
+                    "claude",
+                    detection,
+                    (Func<string, ExecutableResolutionResult>)Resolver,
+                }
+            )!;
 
         Assert.Equal("claude", resolvedCommand);
         Assert.Equal(@"C:\npm\claude.cmd", result.ResolvedPath);
@@ -326,14 +332,16 @@ public sealed class ExecutableResolutionCoverageTests
     {
         var method = typeof(InstallCommand).GetMethod(
             "PrintInteractiveGuide",
-            BindingFlags.NonPublic | BindingFlags.Static);
+            BindingFlags.NonPublic | BindingFlags.Static
+        );
         Assert.NotNull(method);
 
         var output = new StringWriter();
         var spec = new McpLaunchSpec(
             "tia-portal",
             @"C:\tools\tia-mcp.exe",
-            new[] { "--access-mode", "read-only" });
+            new[] { "--access-mode", "read-only" }
+        );
         var options = new InstallOptions(
             true,
             ClientKind.Codex,
@@ -344,7 +352,8 @@ public sealed class ExecutableResolutionCoverageTests
             false,
             false,
             false,
-            null);
+            null
+        );
 
         method.Invoke(null, new object[] { output, ClientKind.Codex, spec, options });
 
@@ -357,14 +366,16 @@ public sealed class ExecutableResolutionCoverageTests
         // The guide used to print only --access-mode and drop the requested --project.
         var method = typeof(InstallCommand).GetMethod(
             "PrintInteractiveGuide",
-            BindingFlags.NonPublic | BindingFlags.Static);
+            BindingFlags.NonPublic | BindingFlags.Static
+        );
         Assert.NotNull(method);
 
         var output = new StringWriter();
         var spec = new McpLaunchSpec(
             "tia-portal",
             @"C:\tools\tia-mcp.exe",
-            new[] { "--access-mode", "read-write", "--project", @"C:\My Projects\Line.ap21" });
+            new[] { "--access-mode", "read-write", "--project", @"C:\My Projects\Line.ap21" }
+        );
         var options = new InstallOptions(
             true,
             ClientKind.MiMoCode,
@@ -375,11 +386,15 @@ public sealed class ExecutableResolutionCoverageTests
             false,
             false,
             false,
-            null);
+            null
+        );
 
         method.Invoke(null, new object[] { output, ClientKind.MiMoCode, spec, options });
 
-        Assert.Contains(@"Server args:     --access-mode read-write --project ""C:\My Projects\Line.ap21""", output.ToString());
+        Assert.Contains(
+            @"Server args:     --access-mode read-write --project ""C:\My Projects\Line.ap21""",
+            output.ToString()
+        );
     }
 
     [Fact]
@@ -387,7 +402,8 @@ public sealed class ExecutableResolutionCoverageTests
     {
         var method = typeof(InstallCommand).GetMethod(
             "GetClientCommand",
-            BindingFlags.NonPublic | BindingFlags.Static);
+            BindingFlags.NonPublic | BindingFlags.Static
+        );
         Assert.NotNull(method);
 
         Assert.Equal("mimo", method.Invoke(null, new object[] { ClientKind.MiMoCode }));
@@ -399,14 +415,14 @@ public sealed class ExecutableResolutionCoverageTests
     {
         var method = typeof(InstallCommand).GetMethod(
             "FormatKind",
-            BindingFlags.NonPublic | BindingFlags.Static);
+            BindingFlags.NonPublic | BindingFlags.Static
+        );
         Assert.NotNull(method);
 
         Assert.Equal(
             "batch_script",
-            method.Invoke(null, new object[] { ExecutableKind.BatchScript }));
-        Assert.Equal(
-            "12345",
-            method.Invoke(null, new object[] { (ExecutableKind)12345 }));
+            method.Invoke(null, new object[] { ExecutableKind.BatchScript })
+        );
+        Assert.Equal("12345", method.Invoke(null, new object[] { (ExecutableKind)12345 }));
     }
 }

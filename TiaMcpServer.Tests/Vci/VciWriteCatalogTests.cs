@@ -28,14 +28,25 @@ public sealed class VciWriteCatalogTests : IDisposable
         }
     }
 
-    private readonly string directory = Path.Combine(Path.GetTempPath(), "vci-catalog-" + Guid.NewGuid().ToString("N"));
+    private readonly string directory = Path.Combine(
+        Path.GetTempPath(),
+        "vci-catalog-" + Guid.NewGuid().ToString("N")
+    );
+
     public VciWriteCatalogTests() => Directory.CreateDirectory(directory);
-    private VciOperationRequest Item(string operation = "export") => new()
-    {
-        OperationId = "a", Operation = operation, WorkspaceName = "Fixture",
-        RootPath = operation == "create_workspace" ? Path.Combine(directory, "workspace") : null,
-        Scope = operation is "create_workspace" or "delete_workspace" ? null : [new() { NodeType = "Device", Name = "Fixture" }],
-    };
+
+    private VciOperationRequest Item(string operation = "export") =>
+        new()
+        {
+            OperationId = "a",
+            Operation = operation,
+            WorkspaceName = "Fixture",
+            RootPath =
+                operation == "create_workspace" ? Path.Combine(directory, "workspace") : null,
+            Scope = operation is "create_workspace" or "delete_workspace"
+                ? null
+                : [new() { NodeType = "Device", Name = "Fixture" }],
+        };
 
     [Theory]
     [InlineData("create_workspace")]
@@ -53,16 +64,19 @@ public sealed class VciWriteCatalogTests : IDisposable
         item.WorkspaceName = "Fixture";
         item.WithStatus = false;
         Assert.False(VciWriteCatalog.ValidateWrite([item]).IsValid);
-        item.WithStatus = null; item.Offset = 0;
+        item.WithStatus = null;
+        item.Offset = 0;
         Assert.False(VciWriteCatalog.ValidateWrite([item]).IsValid);
-        item.Offset = null; item.Limit = 1;
+        item.Offset = null;
+        item.Limit = 1;
         Assert.False(VciWriteCatalog.ValidateWrite([item]).IsValid);
         item.Limit = null;
         if (operation != "export")
         {
             item.Format = "SCL";
             Assert.False(VciWriteCatalog.ValidateWrite([item]).IsValid);
-            item.Format = null; item.RelativeDirectory = "out";
+            item.Format = null;
+            item.RelativeDirectory = "out";
             Assert.False(VciWriteCatalog.ValidateWrite([item]).IsValid);
             item.RelativeDirectory = null;
         }
@@ -91,15 +105,21 @@ public sealed class VciWriteCatalogTests : IDisposable
     [InlineData(null)]
     public void FormatIsPreservedForWorkerResolution(string? format)
     {
-        var item = Item(); item.Format = format; item.RelativeDirectory = "out";
+        var item = Item();
+        item.Format = format;
+        item.RelativeDirectory = "out";
         Assert.True(VciWriteCatalog.ValidateWrite([item]).IsValid);
         var write = VciWriteCatalog.ToWorkerRequest(item, "request", "breadcrumb");
         Assert.Equal(format, write.Format);
-        Assert.Equal(item.OperationId, write.OperationId); Assert.Equal(item.Operation, write.Operation);
-        Assert.Equal(item.WorkspaceName, write.WorkspaceName); Assert.Equal(item.Scope, write.Scope);
-        Assert.Equal("out", write.RelativeDirectory); Assert.Equal("request", write.RequestId);
+        Assert.Equal(item.OperationId, write.OperationId);
+        Assert.Equal(item.Operation, write.Operation);
+        Assert.Equal(item.WorkspaceName, write.WorkspaceName);
+        Assert.Equal(item.Scope, write.Scope);
+        Assert.Equal("out", write.RelativeDirectory);
+        Assert.Equal("request", write.RequestId);
         Assert.Equal("breadcrumb", write.BreadcrumbPath);
-        item.Format = " "; Assert.False(VciWriteCatalog.ValidateWrite([item]).IsValid);
+        item.Format = " ";
+        Assert.False(VciWriteCatalog.ValidateWrite([item]).IsValid);
     }
 
     [Theory]
@@ -108,7 +128,8 @@ public sealed class VciWriteCatalogTests : IDisposable
     [InlineData("C:\\out")]
     public void InvalidRelativeDirectoryRejected(string relative)
     {
-        var item = Item(); item.RelativeDirectory = relative;
+        var item = Item();
+        item.RelativeDirectory = relative;
         Assert.False(VciWriteCatalog.ValidateWrite([item]).IsValid);
     }
 
@@ -120,7 +141,8 @@ public sealed class VciWriteCatalogTests : IDisposable
     [InlineData("C:\\out:stream")]
     public void InvalidRootRejected(string? root)
     {
-        var item = Item("create_workspace"); item.RootPath = root;
+        var item = Item("create_workspace");
+        item.RootPath = root;
         Assert.False(VciWriteCatalog.ValidateWrite([item]).IsValid);
     }
 
@@ -129,7 +151,8 @@ public sealed class VciWriteCatalogTests : IDisposable
     [InlineData("SystemBlockFolder")]
     public void UnsupportedScopePreservesTypedCategory(string nodeType)
     {
-        var item = Item(); item.Scope!.Add(new() { NodeType = "PlcSoftware", Name = "Fixture" });
+        var item = Item();
+        item.Scope!.Add(new() { NodeType = "PlcSoftware", Name = "Fixture" });
         item.Scope.Add(new() { NodeType = nodeType, Name = "Fixture" });
         Assert.Equal("target_kind_unsupported", VciWriteCatalog.ValidateWrite([item]).Category);
     }
@@ -138,8 +161,8 @@ public sealed class VciWriteCatalogTests : IDisposable
     [InlineData("list_workspaces")]
     [InlineData("list_mappings")]
     [InlineData("supported_formats")]
-    public void ReadsPointToReadTool(string operation)
-        => Assert.Contains("use vci_read", VciWriteCatalog.ValidateWrite([Item(operation)]).Error);
+    public void ReadsPointToReadTool(string operation) =>
+        Assert.Contains("use vci_read", VciWriteCatalog.ValidateWrite([Item(operation)]).Error);
 
     private VciOperationRequest Export(string id)
     {
@@ -193,18 +216,33 @@ public sealed class VciWriteCatalogTests : IDisposable
         Assert.False(VciWriteCatalog.ValidateWrite([]).IsValid);
         Assert.False(VciWriteCatalog.ValidateWrite([null!]).IsValid);
         Assert.False(VciWriteCatalog.ValidateWrite([Item(), Item()]).IsValid);
-        var item = Item(); item.OperationId = new string('x', 257);
+        var item = Item();
+        item.OperationId = new string('x', 257);
         Assert.False(VciWriteCatalog.ValidateWrite([item]).IsValid);
-        item = Item(); item.Scope = [];
+        item = Item();
+        item.Scope = [];
         Assert.False(VciWriteCatalog.ValidateWrite([item]).IsValid);
-        item.Scope = [null!]; Assert.False(VciWriteCatalog.ValidateWrite([item]).IsValid);
-        item = Item(); item.Operation = null!; Assert.False(VciWriteCatalog.ValidateWrite([item]).IsValid);
-        var items = Enumerable.Range(0, 50).Select(i => { var r = Item(); r.OperationId = i.ToString(); return r; }).ToList();
+        item.Scope = [null!];
+        Assert.False(VciWriteCatalog.ValidateWrite([item]).IsValid);
+        item = Item();
+        item.Operation = null!;
+        Assert.False(VciWriteCatalog.ValidateWrite([item]).IsValid);
+        var items = Enumerable
+            .Range(0, 50)
+            .Select(i =>
+            {
+                var r = Item();
+                r.OperationId = i.ToString();
+                return r;
+            })
+            .ToList();
         Assert.True(VciWriteCatalog.ValidateWrite(items).IsValid);
-        items.Add(Item()); Assert.False(VciWriteCatalog.ValidateWrite(items).IsValid);
+        items.Add(Item());
+        Assert.False(VciWriteCatalog.ValidateWrite(items).IsValid);
         Assert.Single(VciWriteCatalog.ValidateAccessMode([Item()], McpAccessMode.ReadOnly));
         Assert.Empty(VciWriteCatalog.ValidateAccessMode([Item()], McpAccessMode.ReadWrite));
         Assert.Empty(VciWriteCatalog.ValidateAccessMode([Item()], McpAccessMode.Full));
     }
+
     public void Dispose() => Directory.Delete(directory, true);
 }

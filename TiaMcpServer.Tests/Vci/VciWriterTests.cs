@@ -19,7 +19,11 @@ public class VciWriterTests
     public void RefusedExportLeaf_CountsFailedAndContinues()
     {
         using var f = new Fixture();
-        f.Workspace.OnExport = leaf => { if (Equals(leaf, f.First)) throw new EngineeringException("Refused fixture."); };
+        f.Workspace.OnExport = leaf =>
+        {
+            if (Equals(leaf, f.First))
+                throw new EngineeringException("Refused fixture.");
+        };
         var ex = f.Thrown("export");
         var outcome = ex.VciWriteOutcome!;
         Assert.Equal(WorkerFailureCategories.WorkerOperationFailed, ex.FailureCategory);
@@ -73,7 +77,10 @@ public class VciWriterTests
         Assert.Null(outcome.Failures[0].EngineeringErrorType);
         Assert.Equal("SimaticML", outcome.Failures[0].Format);
         Assert.Equal(WorkerFailureCategories.WorkerOperationFailed, outcome.Failures[0].Category);
-        Assert.Equal("EngineeringTargetInvocationException", outcome.Failures[1].EngineeringErrorType);
+        Assert.Equal(
+            "EngineeringTargetInvocationException",
+            outcome.Failures[1].EngineeringErrorType
+        );
     }
 
     [Fact]
@@ -81,10 +88,16 @@ public class VciWriterTests
     {
         using var f = new Fixture();
         f.Plc.BlockGroup.Blocks.Items.Clear();
-        var leaves = Enumerable.Range(0, 30).Select(i => new FC { Name = "Leaf" + i.ToString("D2") }).ToList();
-        foreach (var leaf in leaves) f.Plc.BlockGroup.Blocks.Items.Add(leaf);
+        var leaves = Enumerable
+            .Range(0, 30)
+            .Select(i => new FC { Name = "Leaf" + i.ToString("D2") })
+            .ToList();
+        foreach (var leaf in leaves)
+            f.Plc.BlockGroup.Blocks.Items.Add(leaf);
         for (var i = 0; i < 25; i++)
-            f.Workspace.ThrowOnLeaf[leaves[i]] = new EngineeringTargetInvocationException(i == 0 ? new string('x', 600) : "m" + i);
+            f.Workspace.ThrowOnLeaf[leaves[i]] = new EngineeringTargetInvocationException(
+                i == 0 ? new string('x', 600) : "m" + i
+            );
         var ex = f.Thrown("export");
         var outcome = ex.VciWriteOutcome!;
         Assert.Equal(20, outcome.Failures.Count);
@@ -101,7 +114,10 @@ public class VciWriterTests
     public void SyncToWorkspace_ReadOnlyTargetInvocation_IsListedAndContinues()
     {
         using var f = new Fixture();
-        var maps = f.MapBoth(CompareState.Unequal, IndividualObjectCompareDetails.ProjectObjectChanged);
+        var maps = f.MapBoth(
+            CompareState.Unequal,
+            IndividualObjectCompareDetails.ProjectObjectChanged
+        );
         maps[0].StatusFailure = new EngineeringTargetInvocationException("status");
         var ex = f.Thrown("sync_to_workspace");
         var outcome = ex.VciWriteOutcome!;
@@ -120,7 +136,8 @@ public class VciWriterTests
         f.Request.WorkspaceName = "NewWorkspace";
         f.Request.RootPath = Path.Combine(f.Root, "NewRoot");
         Directory.CreateDirectory(f.Root);
-        f.Service.WorkspaceGroup.Workspaces.CreateFailure = new EngineeringTargetInvocationException("dup");
+        f.Service.WorkspaceGroup.Workspaces.CreateFailure =
+            new EngineeringTargetInvocationException("dup");
         var ex = f.Thrown("create_workspace");
         Assert.Equal(WorkerFailureCategories.EngineeringRejected, ex.FailureCategory);
         Assert.Equal("EngineeringTargetInvocationException", ex.EngineeringError!.Type);
@@ -158,7 +175,9 @@ public class VciWriterTests
         using var f = new Fixture();
         f.Map(f.First).StatusResult.CompareState = CompareState.WorkspaceFileMissing;
         f.Map(f.Second);
-        f.Portal.VciExclusiveAccessDisposeFailure = new EngineeringException("Access release failed.");
+        f.Portal.VciExclusiveAccessDisposeFailure = new EngineeringException(
+            "Access release failed."
+        );
         var ex = f.Thrown("sync_to_project");
         Assert.Equal(WorkerFailureCategories.WorkerOperationFailed, ex.FailureCategory);
         Assert.NotNull(ex.EngineeringError);
@@ -206,7 +225,10 @@ public class VciWriterTests
         f.Workspace.OnExport = _ => Assert.True(Directory.Exists(f.Target));
         var outcome = f.Run("export");
         Assert.Equal(2, outcome.Succeeded);
-        Assert.All(f.Workspace.ExportCalls, call => Assert.Equal("\\FixtureSoftware\\Program blocks", call.Directory.ToString()));
+        Assert.All(
+            f.Workspace.ExportCalls,
+            call => Assert.Equal("\\FixtureSoftware\\Program blocks", call.Directory.ToString())
+        );
     }
 
     [Fact]
@@ -219,7 +241,14 @@ public class VciWriterTests
         Assert.False(outcome.ProjectModified);
         Assert.Empty(f.Portal.Transactions);
         Assert.Empty(f.Portal.ExclusiveAccessCalls);
-        Assert.All(maps, m => { Assert.Equal(1, m.GetStatusCalls); Assert.Empty(m.SynchronizeCalls); });
+        Assert.All(
+            maps,
+            m =>
+            {
+                Assert.Equal(1, m.GetStatusCalls);
+                Assert.Empty(m.SynchronizeCalls);
+            }
+        );
     }
 
     [Fact]
@@ -247,7 +276,10 @@ public class VciWriterTests
         var ex = f.Thrown("sync_to_project");
         var outcome = ex.VciWriteOutcome!;
         Assert.Equal(WorkerFailureCategories.WorkerOperationFailed, ex.FailureCategory);
-        Assert.Equal("The VCI import transaction could not commit; no candidate was imported.", ex.Message);
+        Assert.Equal(
+            "The VCI import transaction could not commit; no candidate was imported.",
+            ex.Message
+        );
         Assert.Null(ex.EngineeringError);
         Assert.Empty(outcome.Failures);
         Assert.Equal(2, outcome.Failed);
@@ -264,11 +296,17 @@ public class VciWriterTests
         using var f = new Fixture();
         f.MapBoth();
         f.Portal.VciExclusiveAccessDisposeFailure = fatal
-            ? new NonRecoverableException("Lost on access release.") : new EngineeringException("Access release failed.");
+            ? new NonRecoverableException("Lost on access release.")
+            : new EngineeringException("Access release failed.");
 
         var ex = Assert.Throws<WorkerOperationException>(() => f.Run("sync_to_project"));
 
-        Assert.Equal(fatal ? WorkerFailureCategories.PortalLost : WorkerFailureCategories.WorkerOperationFailed, ex.FailureCategory);
+        Assert.Equal(
+            fatal
+                ? WorkerFailureCategories.PortalLost
+                : WorkerFailureCategories.WorkerOperationFailed,
+            ex.FailureCategory
+        );
         var outcome = Assert.IsType<VciWriteOutcomeInfo>(ex.VciWriteOutcome);
         Assert.True(Assert.Single(f.Portal.Transactions).Committed);
         Assert.Equal(2, outcome.Succeeded);
@@ -285,12 +323,19 @@ public class VciWriterTests
     public void SyncToProject_TransactionDisposeFailure_DoesNotClaimCommit(bool fatal)
     {
         using var f = new Fixture();
-        f.MapBoth()[1].OnSynchronize = _ => f.Portal.Transactions[0].DisposeFailure = fatal
-            ? new NonRecoverableException("Lost on transaction disposal.") : new EngineeringException("Transaction disposal failed.");
+        f.MapBoth()[1].OnSynchronize = _ =>
+            f.Portal.Transactions[0].DisposeFailure = fatal
+                ? new NonRecoverableException("Lost on transaction disposal.")
+                : new EngineeringException("Transaction disposal failed.");
 
         var ex = Assert.Throws<WorkerOperationException>(() => f.Run("sync_to_project"));
 
-        Assert.Equal(fatal ? WorkerFailureCategories.PortalLost : WorkerFailureCategories.WorkerOperationFailed, ex.FailureCategory);
+        Assert.Equal(
+            fatal
+                ? WorkerFailureCategories.PortalLost
+                : WorkerFailureCategories.WorkerOperationFailed,
+            ex.FailureCategory
+        );
         var outcome = Assert.IsType<VciWriteOutcomeInfo>(ex.VciWriteOutcome);
         Assert.True(Assert.Single(f.Portal.Transactions).CommitRequested);
         Assert.False(f.Portal.Transactions[0].Committed);
@@ -331,16 +376,25 @@ public class VciWriterTests
     [InlineData("sync_to_project", true)]
     [InlineData("sync_to_workspace", false)]
     [InlineData("sync_to_workspace", true)]
-    public void Synchronize_RemappedKeyOutsideSelectedScope_RefusesReplacement(string operation, bool sameName)
+    public void Synchronize_RemappedKeyOutsideSelectedScope_RefusesReplacement(
+        string operation,
+        bool sameName
+    )
     {
         using var f = new Fixture();
-        var maps = f.MapBoth(CompareState.Unequal, operation == "sync_to_project"
-            ? IndividualObjectCompareDetails.WorkspaceFileChanged : IndividualObjectCompareDetails.ProjectObjectChanged);
+        var maps = f.MapBoth(
+            CompareState.Unequal,
+            operation == "sync_to_project"
+                ? IndividualObjectCompareDetails.WorkspaceFileChanged
+                : IndividualObjectCompareDetails.ProjectObjectChanged
+        );
         var other = new FC { Name = sameName ? f.Second.Name : "OtherFixture" };
         var otherPlc = new PlcSoftware { Name = "OtherSoftware" };
         otherPlc.BlockGroup.Blocks.Items.Add(other);
         var otherDevice = new Device { Name = "OtherDevice" };
-        otherDevice.DeviceItems.Items.Add(new DeviceItem { Container = new SoftwareContainer { Software = otherPlc } });
+        otherDevice.DeviceItems.Items.Add(
+            new DeviceItem { Container = new SoftwareContainer { Software = otherPlc } }
+        );
         f.Project.Devices.Items.Add(otherDevice);
         MappedObject? replacement = null;
         maps[0].OnSynchronize = _ =>
@@ -358,22 +412,58 @@ public class VciWriterTests
         Assert.False(outcome.ProjectModified);
         Assert.Empty(replacement!.SynchronizeCalls);
         Assert.Empty(maps[1].SynchronizeCalls);
-        if (operation == "sync_to_project") Assert.False(Assert.Single(f.Portal.Transactions).CommitRequested);
-        else Assert.Empty(f.Portal.ExclusiveAccessCalls);
+        if (operation == "sync_to_project")
+            Assert.False(Assert.Single(f.Portal.Transactions).CommitRequested);
+        else
+            Assert.Empty(f.Portal.ExclusiveAccessCalls);
     }
 
     [Theory]
-    [InlineData("sync_to_workspace", CompareState.Unequal, IndividualObjectCompareDetails.WorkspaceFileChanged, "target")]
-    [InlineData("sync_to_project", CompareState.Unequal, IndividualObjectCompareDetails.ProjectObjectChanged, "target")]
-    [InlineData("sync_to_workspace", CompareState.Unequal, IndividualObjectCompareDetails.ProjectObjectChanged | IndividualObjectCompareDetails.WorkspaceFileChanged, "conflict")]
-    [InlineData("sync_to_project", CompareState.Unknown, IndividualObjectCompareDetails.None, "conflict")]
-    [InlineData("sync_to_workspace", CompareState.WorkspaceFileMissing, IndividualObjectCompareDetails.None, "target")]
-    public void Skips_AreCounted(string operation, CompareState state, IndividualObjectCompareDetails details, string bucket)
+    [InlineData(
+        "sync_to_workspace",
+        CompareState.Unequal,
+        IndividualObjectCompareDetails.WorkspaceFileChanged,
+        "target"
+    )]
+    [InlineData(
+        "sync_to_project",
+        CompareState.Unequal,
+        IndividualObjectCompareDetails.ProjectObjectChanged,
+        "target"
+    )]
+    [InlineData(
+        "sync_to_workspace",
+        CompareState.Unequal,
+        IndividualObjectCompareDetails.ProjectObjectChanged
+            | IndividualObjectCompareDetails.WorkspaceFileChanged,
+        "conflict"
+    )]
+    [InlineData(
+        "sync_to_project",
+        CompareState.Unknown,
+        IndividualObjectCompareDetails.None,
+        "conflict"
+    )]
+    [InlineData(
+        "sync_to_workspace",
+        CompareState.WorkspaceFileMissing,
+        IndividualObjectCompareDetails.None,
+        "target"
+    )]
+    public void Skips_AreCounted(
+        string operation,
+        CompareState state,
+        IndividualObjectCompareDetails details,
+        string bucket
+    )
     {
         using var f = new Fixture();
         var maps = f.MapBoth(state, details);
         var outcome = f.Run(operation);
-        Assert.Equal(2, bucket == "target" ? outcome.Skipped.TargetChanged : outcome.Skipped.Conflict);
+        Assert.Equal(
+            2,
+            bucket == "target" ? outcome.Skipped.TargetChanged : outcome.Skipped.Conflict
+        );
         Assert.All(maps, m => Assert.Empty(m.SynchronizeCalls));
     }
 
@@ -393,7 +483,11 @@ public class VciWriterTests
     {
         using var f = new Fixture();
         if (operation == "export")
-            f.Workspace.OnExport = leaf => { if (Equals(leaf, f.Second)) throw new NonRecoverableException("Lost fixture."); };
+            f.Workspace.OnExport = leaf =>
+            {
+                if (Equals(leaf, f.Second))
+                    throw new NonRecoverableException("Lost fixture.");
+            };
         else
             f.MapBoth()[1].SynchronizeFailure = new NonRecoverableException("Lost fixture.");
         var ex = Assert.Throws<WorkerOperationException>(() => f.Run(operation));
@@ -445,7 +539,10 @@ public class VciWriterTests
             {
                 Assert.Empty(f.Portal.Transactions);
                 Assert.Empty(f.Portal.ExclusiveAccessCalls);
-                var breadcrumb = VciBreadcrumbFile.Take(f.Request.BreadcrumbPath!, f.Request.RequestId!);
+                var breadcrumb = VciBreadcrumbFile.Take(
+                    f.Request.BreadcrumbPath!,
+                    f.Request.RequestId!
+                );
                 Assert.Equal(mapping.FileNameWithoutExtension, breadcrumb!.Path.Last().Name);
                 Assert.Equal("sync_to_project", breadcrumb.Operation);
                 Assert.Equal(mapping.FileFormat, breadcrumb.Format);
@@ -463,7 +560,10 @@ public class VciWriterTests
         var recorded = new List<string>();
         f.Workspace.OnExport = leaf =>
         {
-            var breadcrumb = VciBreadcrumbFile.Take(f.Request.BreadcrumbPath!, f.Request.RequestId!);
+            var breadcrumb = VciBreadcrumbFile.Take(
+                f.Request.BreadcrumbPath!,
+                f.Request.RequestId!
+            );
             Assert.Equal(((FC)leaf).Name, breadcrumb!.Path.Last().Name);
             Assert.Equal("SimaticML", breadcrumb.Format);
             recorded.Add(breadcrumb.Path.Last().Name);
@@ -490,13 +590,16 @@ public class VciWriterTests
         using var f = new Fixture();
         f.MapBoth();
         Directory.CreateDirectory(f.Target);
-        var file = Path.Combine(f.Target, "Fixture.txt"); File.WriteAllText(file, "fixture");
+        var file = Path.Combine(f.Target, "Fixture.txt");
+        File.WriteAllText(file, "fixture");
         var outcome = f.Run(operation);
         Assert.Contains(VciNotes.FilesRemain, outcome.Notes);
         Assert.Contains(VciNotes.SaveProject, outcome.Notes);
         Assert.True(File.Exists(file));
-        if (operation == "delete_mapping") Assert.Empty(f.Workspace.MappedObjects);
-        else Assert.Empty(f.Service.WorkspaceGroup.Workspaces);
+        if (operation == "delete_mapping")
+            Assert.Empty(f.Workspace.MappedObjects);
+        else
+            Assert.Empty(f.Service.WorkspaceGroup.Workspaces);
     }
 
     [Fact]
@@ -520,7 +623,8 @@ public class VciWriterTests
     {
         using var f = new Fixture();
         Directory.CreateDirectory(f.Target);
-        if (mapping) f.Map(new FC { Name = "OtherFixture" }).FileNameWithoutExtension = f.Second.Name;
+        if (mapping)
+            f.Map(new FC { Name = "OtherFixture" }).FileNameWithoutExtension = f.Second.Name;
         else
         {
             // Files left by delete_mapping stay on disk (spec 7.6); Portal decides on the overwrite.
@@ -541,7 +645,8 @@ public class VciWriterTests
     public void Export_DoesNotScanExistingMappings(int backgroundMappings)
     {
         using var f = new Fixture();
-        for (var i = 0; i < backgroundMappings; i++) f.Map(new FC { Name = "Background" + i });
+        for (var i = 0; i < backgroundMappings; i++)
+            f.Map(new FC { Name = "Background" + i });
 
         var outcome = f.Run("export");
 
@@ -627,7 +732,8 @@ public class VciWriterTests
         f.Request.WorkspaceName = f.Workspace.Name;
         f.Request.RootPath = Path.Combine(f.Root, "NewRoot");
         Directory.CreateDirectory(f.Root);
-        f.Service.WorkspaceGroup.Workspaces.CreateFailure = new EngineeringTargetInvocationException("The workspace name must be unique");
+        f.Service.WorkspaceGroup.Workspaces.CreateFailure =
+            new EngineeringTargetInvocationException("The workspace name must be unique");
         var before = f.Service.WorkspaceGroup.Workspaces.CreateCalls.Count;
         var ex = f.Thrown("create_workspace");
         Assert.Equal(before + 1, f.Service.WorkspaceGroup.Workspaces.CreateCalls.Count);
@@ -641,7 +747,8 @@ public class VciWriterTests
         using var f = new Fixture();
         f.Request.WorkspaceName = "NewWorkspace";
         f.Request.RootPath = Path.Combine(f.Root, "NewRoot");
-        f.Service.WorkspaceGroup.Workspaces.EnumerationFailure = new EngineeringTargetInvocationException("Synthetic recheck failure.");
+        f.Service.WorkspaceGroup.Workspaces.EnumerationFailure =
+            new EngineeringTargetInvocationException("Synthetic recheck failure.");
         var before = f.Service.WorkspaceGroup.Workspaces.CreateCalls.Count;
         var ex = f.Thrown("create_workspace");
         Assert.Equal(WorkerFailureCategories.WorkerOperationFailed, ex.FailureCategory);
@@ -691,11 +798,15 @@ public class VciWriterTests
     public void MappedOperations_CountOnlyMappedScopeLeaves(string operation, int mapped)
     {
         using var f = new Fixture();
-        if (mapped == 1) f.Map(f.First).StatusResult.CompareState = CompareState.Equal;
+        if (mapped == 1)
+            f.Map(f.First).StatusResult.CompareState = CompareState.Equal;
         var outcome = f.Run(operation);
         Assert.Equal(mapped, outcome.Leaves);
         Assert.Equal(0, outcome.Failed);
-        Assert.Equal(mapped, operation == "delete_mapping" ? outcome.Succeeded : outcome.Skipped.Equal);
+        Assert.Equal(
+            mapped,
+            operation == "delete_mapping" ? outcome.Succeeded : outcome.Skipped.Equal
+        );
         Assert.Empty(f.Portal.Transactions);
     }
 
@@ -720,7 +831,10 @@ public class VciWriterTests
     public void SyncToWorkspace_RefusedLeafContinuesAndNoTransaction()
     {
         using var f = new Fixture();
-        var maps = f.MapBoth(CompareState.Unequal, IndividualObjectCompareDetails.ProjectObjectChanged);
+        var maps = f.MapBoth(
+            CompareState.Unequal,
+            IndividualObjectCompareDetails.ProjectObjectChanged
+        );
         maps[0].SynchronizeFailure = new EngineeringException("Refused fixture.");
         var outcome = f.Failure("sync_to_workspace");
         Assert.Equal(1, outcome.Succeeded);
@@ -732,20 +846,37 @@ public class VciWriterTests
     }
 
     [Theory]
-    [InlineData(CompareState.Unequal, IndividualObjectCompareDetails.ProjectObjectChanged | IndividualObjectCompareDetails.WorkspaceFileChanged, "conflict")]
-    [InlineData(CompareState.Unequal, IndividualObjectCompareDetails.WorkspaceFileChanged, "target")]
+    [InlineData(
+        CompareState.Unequal,
+        IndividualObjectCompareDetails.ProjectObjectChanged
+            | IndividualObjectCompareDetails.WorkspaceFileChanged,
+        "conflict"
+    )]
+    [InlineData(
+        CompareState.Unequal,
+        IndividualObjectCompareDetails.WorkspaceFileChanged,
+        "target"
+    )]
     [InlineData(CompareState.WorkspaceFileMissing, IndividualObjectCompareDetails.None, "target")]
     [InlineData(CompareState.Unknown, IndividualObjectCompareDetails.None, "conflict")]
     [InlineData(CompareState.Equal, IndividualObjectCompareDetails.None, "equal")]
     public void SyncToWorkspace_EarlierSyncChangesLaterStatus_UsesCurrentDecision(
-        CompareState state, IndividualObjectCompareDetails details, string bucket)
+        CompareState state,
+        IndividualObjectCompareDetails details,
+        string bucket
+    )
     {
         using var f = new Fixture();
-        var maps = f.MapBoth(CompareState.Unequal, IndividualObjectCompareDetails.ProjectObjectChanged);
-        maps[0].OnSynchronize = _ => maps[1].StatusResult = new()
-        {
-            CompareState = state, IndividualObjectCompareDetails = details
-        };
+        var maps = f.MapBoth(
+            CompareState.Unequal,
+            IndividualObjectCompareDetails.ProjectObjectChanged
+        );
+        maps[0].OnSynchronize = _ =>
+            maps[1].StatusResult = new()
+            {
+                CompareState = state,
+                IndividualObjectCompareDetails = details,
+            };
 
         var outcome = f.Run("sync_to_workspace");
 
@@ -765,13 +896,19 @@ public class VciWriterTests
     public void SyncToWorkspace_StatusRunsOnceAdjacentToEachSync_WithCurrentBreadcrumb()
     {
         using var f = new Fixture();
-        var maps = f.MapBoth(CompareState.Unequal, IndividualObjectCompareDetails.ProjectObjectChanged);
+        var maps = f.MapBoth(
+            CompareState.Unequal,
+            IndividualObjectCompareDetails.ProjectObjectChanged
+        );
         var seen = new List<string>();
         foreach (var mapping in maps)
         {
             mapping.OnGetStatus = () =>
             {
-                var breadcrumb = VciBreadcrumbFile.Take(f.Request.BreadcrumbPath!, f.Request.RequestId!);
+                var breadcrumb = VciBreadcrumbFile.Take(
+                    f.Request.BreadcrumbPath!,
+                    f.Request.RequestId!
+                );
                 Assert.Equal(mapping.FileNameWithoutExtension, breadcrumb!.Path.Last().Name);
                 Assert.Equal("sync_to_workspace", breadcrumb.Operation);
                 seen.Add("status:" + mapping.FileNameWithoutExtension);
@@ -781,7 +918,10 @@ public class VciWriterTests
 
         Assert.Equal(2, f.Run("sync_to_workspace").Succeeded);
 
-        Assert.Equal(new[] { "status:FixtureA", "sync:FixtureA", "status:FixtureB", "sync:FixtureB" }, seen);
+        Assert.Equal(
+            new[] { "status:FixtureA", "sync:FixtureA", "status:FixtureB", "sync:FixtureB" },
+            seen
+        );
         Assert.All(maps, mapping => Assert.Equal(1, mapping.GetStatusCalls));
         Assert.False(File.Exists(f.Request.BreadcrumbPath));
     }
@@ -792,18 +932,28 @@ public class VciWriterTests
     public void SyncToWorkspace_LaterStatusFails_PreservesEarlierSuccess(bool fatal)
     {
         using var f = new Fixture();
-        var maps = f.MapBoth(CompareState.Unequal, IndividualObjectCompareDetails.ProjectObjectChanged);
-        maps[1].StatusFailure = fatal ? new NonRecoverableException("Lost during status.")
+        var maps = f.MapBoth(
+            CompareState.Unequal,
+            IndividualObjectCompareDetails.ProjectObjectChanged
+        );
+        maps[1].StatusFailure = fatal
+            ? new NonRecoverableException("Lost during status.")
             : new EngineeringException("Status unavailable.");
 
         var ex = Assert.Throws<WorkerOperationException>(() => f.Run("sync_to_workspace"));
 
-        Assert.Equal(fatal ? WorkerFailureCategories.PortalLost : WorkerFailureCategories.WorkerOperationFailed, ex.FailureCategory);
+        Assert.Equal(
+            fatal
+                ? WorkerFailureCategories.PortalLost
+                : WorkerFailureCategories.WorkerOperationFailed,
+            ex.FailureCategory
+        );
         var outcome = Assert.IsType<VciWriteOutcomeInfo>(ex.VciWriteOutcome);
         Assert.Equal(1, outcome.Succeeded);
         Assert.Equal(1, outcome.Failed);
         Assert.Empty(maps[1].SynchronizeCalls);
-        if (fatal) Assert.Equal(f.Second.Name, outcome.LastAttempted!.Path.Last().Name);
+        if (fatal)
+            Assert.Equal(f.Second.Name, outcome.LastAttempted!.Path.Last().Name);
         Assert.False(File.Exists(f.Request.BreadcrumbPath));
     }
 
@@ -822,12 +972,27 @@ public class VciWriterTests
     public void Dispatch_RejectsLocalSessionAndMethodMismatch()
     {
         using var f = new Fixture();
-        Assert.Equal(WorkerFailureCategories.UnsupportedCapability,
-            Assert.Throws<WorkerOperationException>(() => VciDispatch.Write(f.Portal,
-                new Siemens.Engineering.Multiuser.MultiuserProject(), "vci_export", f.Request)).FailureCategory);
-        Assert.Equal(WorkerFailureCategories.ValidationError,
-            Assert.Throws<WorkerOperationException>(() => VciWriter.Write(f.Portal,
-                f.Project, "vci_delete_workspace", f.Request)).FailureCategory);
+        Assert.Equal(
+            WorkerFailureCategories.UnsupportedCapability,
+            Assert
+                .Throws<WorkerOperationException>(() =>
+                    VciDispatch.Write(
+                        f.Portal,
+                        new Siemens.Engineering.Multiuser.MultiuserProject(),
+                        "vci_export",
+                        f.Request
+                    )
+                )
+                .FailureCategory
+        );
+        Assert.Equal(
+            WorkerFailureCategories.ValidationError,
+            Assert
+                .Throws<WorkerOperationException>(() =>
+                    VciWriter.Write(f.Portal, f.Project, "vci_delete_workspace", f.Request)
+                )
+                .FailureCategory
+        );
         Assert.Empty(f.Workspace.ExportCalls);
     }
 
@@ -840,40 +1005,85 @@ public class VciWriterTests
         public PlcSoftware Plc { get; } = new() { Name = "FixtureSoftware" };
         public FC First { get; } = new() { Name = "FixtureA" };
         public FC Second { get; } = new() { Name = "FixtureB" };
-        public string Root { get; } = Path.Combine(Path.GetTempPath(), "VciWriterFixture-" + Guid.NewGuid().ToString("N"));
+        public string Root { get; } =
+            Path.Combine(Path.GetTempPath(), "VciWriterFixture-" + Guid.NewGuid().ToString("N"));
         public string Target => Path.Combine(Root, Plc.Name, "Program blocks");
         public VciWriteRequestInfo Request { get; }
 
         public Fixture()
         {
             Project.VersionControlInterface = Service;
-            Workspace = Service.WorkspaceGroup.Workspaces.Create("FixtureWorkspace", new DirectoryInfo(Root));
+            Workspace = Service.WorkspaceGroup.Workspaces.Create(
+                "FixtureWorkspace",
+                new DirectoryInfo(Root)
+            );
             var device = new Device { Name = "FixtureDevice" };
             Project.Devices.Items.Add(device);
-            var item = new DeviceItem { Parent = device, Container = new SoftwareContainer { Software = Plc } };
-            device.DeviceItems.Items.Add(item); Plc.Parent = item;
+            var item = new DeviceItem
+            {
+                Parent = device,
+                Container = new SoftwareContainer { Software = Plc },
+            };
+            device.DeviceItems.Items.Add(item);
+            Plc.Parent = item;
             Plc.BlockGroup.Name = "FixtureBlocks";
-            Plc.BlockGroup.Blocks.Items.Add(First); Plc.BlockGroup.Blocks.Items.Add(Second);
-            Request = new VciWriteRequestInfo { Operation = "export", OperationId = "item", WorkspaceName = Workspace.Name,
-                RequestId = "request", BreadcrumbPath = Path.Combine(Root, "breadcrumb.json"),
-                Scope = new[] { ("Device", device.Name), ("PlcSoftware", Plc.Name), ("BlockFolder", Plc.BlockGroup.Name) }
-                    .Select(x => new ProjectTreeSelectorSegment { NodeType = x.Item1, Name = x.Item2 }).ToList() };
+            Plc.BlockGroup.Blocks.Items.Add(First);
+            Plc.BlockGroup.Blocks.Items.Add(Second);
+            Request = new VciWriteRequestInfo
+            {
+                Operation = "export",
+                OperationId = "item",
+                WorkspaceName = Workspace.Name,
+                RequestId = "request",
+                BreadcrumbPath = Path.Combine(Root, "breadcrumb.json"),
+                Scope = new[]
+                {
+                    ("Device", device.Name),
+                    ("PlcSoftware", Plc.Name),
+                    ("BlockFolder", Plc.BlockGroup.Name),
+                }
+                    .Select(x => new ProjectTreeSelectorSegment
+                    {
+                        NodeType = x.Item1,
+                        Name = x.Item2,
+                    })
+                    .ToList(),
+            };
         }
 
         public MappedObject Map(FC leaf)
         {
-            var mapping = new MappedObject { EngineeringObject = leaf, DirectoryPath = new DirectoryInfo(Target),
-                FileNameWithoutExtension = leaf.Name, Workspace = Workspace, Owner = Workspace.MappedObjects,
-                StatusResult = new() { CompareState = CompareState.Unequal, IndividualObjectCompareDetails = IndividualObjectCompareDetails.WorkspaceFileChanged } };
+            var mapping = new MappedObject
+            {
+                EngineeringObject = leaf,
+                DirectoryPath = new DirectoryInfo(Target),
+                FileNameWithoutExtension = leaf.Name,
+                Workspace = Workspace,
+                Owner = Workspace.MappedObjects,
+                StatusResult = new()
+                {
+                    CompareState = CompareState.Unequal,
+                    IndividualObjectCompareDetails =
+                        IndividualObjectCompareDetails.WorkspaceFileChanged,
+                },
+            };
             Workspace.MappedObjects.Items.Add(mapping);
             return mapping;
         }
 
-        public MappedObject[] MapBoth(CompareState state = CompareState.Unequal,
-            IndividualObjectCompareDetails details = IndividualObjectCompareDetails.WorkspaceFileChanged)
+        public MappedObject[] MapBoth(
+            CompareState state = CompareState.Unequal,
+            IndividualObjectCompareDetails details =
+                IndividualObjectCompareDetails.WorkspaceFileChanged
+        )
         {
             var maps = new[] { Map(First), Map(Second) };
-            foreach (var map in maps) map.StatusResult = new() { CompareState = state, IndividualObjectCompareDetails = details };
+            foreach (var map in maps)
+                map.StatusResult = new()
+                {
+                    CompareState = state,
+                    IndividualObjectCompareDetails = details,
+                };
             return maps;
         }
 
@@ -883,8 +1093,8 @@ public class VciWriterTests
             return VciWriter.Write(Portal, Project, VciMethods.ForOperation(operation), Request);
         }
 
-        public WorkerOperationException Thrown(string operation)
-            => Assert.Throws<WorkerOperationException>(() => Run(operation));
+        public WorkerOperationException Thrown(string operation) =>
+            Assert.Throws<WorkerOperationException>(() => Run(operation));
 
         public VciWriteOutcomeInfo Failure(string operation)
         {
@@ -893,6 +1103,10 @@ public class VciWriterTests
             return Assert.IsType<VciWriteOutcomeInfo>(ex.VciWriteOutcome);
         }
 
-        public void Dispose() { if (Directory.Exists(Root)) Directory.Delete(Root, true); }
+        public void Dispose()
+        {
+            if (Directory.Exists(Root))
+                Directory.Delete(Root, true);
+        }
     }
 }

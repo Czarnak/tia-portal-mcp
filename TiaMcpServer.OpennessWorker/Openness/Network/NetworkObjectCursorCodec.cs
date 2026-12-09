@@ -29,19 +29,31 @@ internal sealed class NetworkCursorException : Exception
 public static class NetworkObjectCursorCodec
 {
     private const string OrderingVersion = "network-object-order-v1";
-    private static readonly Regex LowercaseSha256 = new("^[0-9a-f]{64}$", RegexOptions.CultureInvariant);
-    private static readonly Regex UnpaddedBase64Url = new("^[A-Za-z0-9_-]+$", RegexOptions.CultureInvariant);
-    private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
+    private static readonly Regex LowercaseSha256 = new(
+        "^[0-9a-f]{64}$",
+        RegexOptions.CultureInvariant
+    );
+    private static readonly Regex UnpaddedBase64Url = new(
+        "^[A-Za-z0-9_-]+$",
+        RegexOptions.CultureInvariant
+    );
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+    };
 
     public static string CreateQueryHash(IReadOnlyList<string> objectKinds, string? deviceName)
     {
         var normalizedKinds = objectKinds.OrderBy(kind => kind, StringComparer.Ordinal).ToArray();
-        var document = JsonSerializer.Serialize(new CursorQuery
-        {
-            OrderingVersion = OrderingVersion,
-            ObjectKinds = normalizedKinds,
-            DeviceName = deviceName,
-        }, JsonOptions);
+        var document = JsonSerializer.Serialize(
+            new CursorQuery
+            {
+                OrderingVersion = OrderingVersion,
+                ObjectKinds = normalizedKinds,
+                DeviceName = deviceName,
+            },
+            JsonOptions
+        );
         return Hash(document);
     }
 
@@ -67,23 +79,47 @@ public static class NetworkObjectCursorCodec
             Append(evidence, selector.Kind);
             Append(evidence, selector.DeviceName);
             Append(evidence, selector.NodeId);
-            Append(evidence, selector.NodeIndex?.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            Append(
+                evidence,
+                selector.NodeIndex?.ToString(System.Globalization.CultureInfo.InvariantCulture)
+            );
             Append(evidence, selector.SubnetId);
-            Append(evidence, selector.Number?.ToString(System.Globalization.CultureInfo.InvariantCulture));
-            Append(evidence, selector.IoSystemIndex?.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            Append(
+                evidence,
+                selector.Number?.ToString(System.Globalization.CultureInfo.InvariantCulture)
+            );
+            Append(
+                evidence,
+                selector.IoSystemIndex?.ToString(System.Globalization.CultureInfo.InvariantCulture)
+            );
             Append(evidence, selector.IoSystemName);
             Append(evidence, selector.InterfaceName);
             Append(evidence, selector.InterfaceType);
             Append(evidence, selector.InterfaceOperatingMode);
-            Append(evidence, selector.ConnectionIndex?.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            Append(
+                evidence,
+                selector.ConnectionIndex?.ToString(
+                    System.Globalization.CultureInfo.InvariantCulture
+                )
+            );
             Append(evidence, selector.ConnectionType);
             Append(evidence, selector.LocalConnectionName);
             Append(evidence, selector.LocalConnectionId);
-            foreach (var segment in selector.ItemPath ?? Enumerable.Empty<DeviceItemPathSegmentInfo>())
+            foreach (
+                var segment in selector.ItemPath ?? Enumerable.Empty<DeviceItemPathSegmentInfo>()
+            )
             {
-                Append(evidence, segment.Index.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                Append(
+                    evidence,
+                    segment.Index.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                );
                 Append(evidence, segment.Name);
-                Append(evidence, segment.PositionNumber.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                Append(
+                    evidence,
+                    segment.PositionNumber.ToString(
+                        System.Globalization.CultureInfo.InvariantCulture
+                    )
+                );
                 Append(evidence, segment.TypeIdentifier);
             }
         }
@@ -107,20 +143,26 @@ public static class NetworkObjectCursorCodec
         string cursor,
         string expectedQueryHash,
         string expectedSnapshotHash,
-        int totalCount)
+        int totalCount
+    )
     {
         NetworkObjectCursorPayload? payload;
         try
         {
-            if (string.IsNullOrEmpty(cursor)
+            if (
+                string.IsNullOrEmpty(cursor)
                 || !UnpaddedBase64Url.IsMatch(cursor)
-                || cursor.Length % 4 == 1)
+                || cursor.Length % 4 == 1
+            )
             {
                 throw new FormatException();
             }
 
             var normalized = cursor.Replace('-', '+').Replace('_', '/');
-            normalized = normalized.PadRight(normalized.Length + ((4 - normalized.Length % 4) % 4), '=');
+            normalized = normalized.PadRight(
+                normalized.Length + ((4 - normalized.Length % 4) % 4),
+                '='
+            );
             var json = Encoding.UTF8.GetString(Convert.FromBase64String(normalized));
             using (var document = JsonDocument.Parse(json))
             {
@@ -134,8 +176,13 @@ public static class NetworkObjectCursorCodec
             throw new NetworkCursorException(WorkerFailureCategories.InvalidCursor);
         }
 
-        if (payload is null || payload.Version != 1 || payload.Offset < 0
-            || !IsHash(payload.QueryHash) || !IsHash(payload.SnapshotHash))
+        if (
+            payload is null
+            || payload.Version != 1
+            || payload.Offset < 0
+            || !IsHash(payload.QueryHash)
+            || !IsHash(payload.SnapshotHash)
+        )
         {
             throw new NetworkCursorException(WorkerFailureCategories.InvalidCursor);
         }
@@ -187,13 +234,15 @@ public static class NetworkObjectCursorCodec
         }
     }
 
-    private static bool IsHash(string? value) => value is not null && LowercaseSha256.IsMatch(value);
+    private static bool IsHash(string? value) =>
+        value is not null && LowercaseSha256.IsMatch(value);
 
     private static string Hash(string value)
     {
         using (var algorithm = SHA256.Create())
         {
-            return BitConverter.ToString(algorithm.ComputeHash(Encoding.UTF8.GetBytes(value)))
+            return BitConverter
+                .ToString(algorithm.ComputeHash(Encoding.UTF8.GetBytes(value)))
                 .Replace("-", string.Empty)
                 .ToLowerInvariant();
         }
@@ -205,13 +254,14 @@ public static class NetworkObjectCursorCodec
         builder.Append(text.Length).Append(':').Append(text).Append(';');
     }
 
-    private static void AppendObjectEvidence(
-        StringBuilder builder,
-        NetworkObjectEvidenceInfo value)
+    private static void AppendObjectEvidence(StringBuilder builder, NetworkObjectEvidenceInfo value)
     {
         Append(builder, value.Name);
         Append(builder, value.TypeIdentifier);
-        Append(builder, value.PositionNumber?.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        Append(
+            builder,
+            value.PositionNumber?.ToString(System.Globalization.CultureInfo.InvariantCulture)
+        );
         Append(builder, value.Address);
         foreach (var segment in value.DeviceItemPath)
         {

@@ -7,15 +7,23 @@ namespace TiaMcpServer.Tests.Plc;
 
 public class PlcReadBudgetTests
 {
-    private static StructuredOperationItem Read(string id, string content)
-        => PlcPayloadContract.Project(
-            new PlcOperationRequest { OperationId = id, Operation = "get_block_content", BlockPath = "PLC_1/" + id },
-            WorkerCallResult.Ok(content));
+    private static StructuredOperationItem Read(string id, string content) =>
+        PlcPayloadContract.Project(
+            new PlcOperationRequest
+            {
+                OperationId = id,
+                Operation = "get_block_content",
+                BlockPath = "PLC_1/" + id,
+            },
+            WorkerCallResult.Ok(content)
+        );
 
     [Fact]
     public void OversizedContentIsOmittedWhole()
     {
-        var batch = StructuredOperationBatch.FromItems(new[] { Read("big", new string('x', 70_000)), Read("small", "<a/>") });
+        var batch = StructuredOperationBatch.FromItems(
+            new[] { Read("big", new string('x', 70_000)), Read("small", "<a/>") }
+        );
 
         var bounded = PlcReadTools.ApplyBudget(batch);
 
@@ -33,11 +41,15 @@ public class PlcReadBudgetTests
     [Fact]
     public void OversizedInventoryGuidanceNamesEveryNarrowingField()
     {
-        var payload = "{\"isComplete\":true,\"messages\":[],\"plcs\":[{\"plcName\":\"P\",\"deviceName\":null,\"tables\":"
-            + "[{\"name\":\"" + new string('t', 70_000) + "\",\"folderPath\":\"/\",\"isDefault\":false,\"tags\":[],\"userConstants\":[]}]}]}";
+        var payload =
+            "{\"isComplete\":true,\"messages\":[],\"plcs\":[{\"plcName\":\"P\",\"deviceName\":null,\"tables\":"
+            + "[{\"name\":\""
+            + new string('t', 70_000)
+            + "\",\"folderPath\":\"/\",\"isDefault\":false,\"tags\":[],\"userConstants\":[]}]}]}";
         var item = PlcPayloadContract.Project(
             new PlcOperationRequest { OperationId = "tags", Operation = "list_tag_tables" },
-            WorkerCallResult.Ok(payload));
+            WorkerCallResult.Ok(payload)
+        );
 
         var bounded = PlcReadTools.ApplyBudget(StructuredOperationBatch.FromItems(new[] { item }));
 

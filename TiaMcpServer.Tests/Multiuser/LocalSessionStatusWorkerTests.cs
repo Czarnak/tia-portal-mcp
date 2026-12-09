@@ -40,7 +40,9 @@ public sealed class LocalSessionStatusWorkerTests
         var status = f.Session.ActiveContext!.ToLocalBasicStatusInfo();
         var payload = new ProjectStatusResultInfo
         {
-            Operation = "get_project_status", ProjectPath = status.Path, Project = status
+            Operation = "get_project_status",
+            ProjectPath = status.Path,
+            Project = status,
         };
         using var document = JsonDocument.Parse(WorkerJson.SerializePayload(payload));
         var root = document.RootElement.GetProperty("project");
@@ -50,10 +52,21 @@ public sealed class LocalSessionStatusWorkerTests
         Assert.Equal(JsonValueKind.Null, context.GetProperty("sessionContainerPath").ValueKind);
         Assert.Equal(JsonValueKind.Null, context.GetProperty("remoteIdentity").ValueKind);
         Assert.Equal("unknown", context.GetProperty("sessionMode").GetString());
-        Assert.Equal("unknown", context.GetProperty("connectionObservation").GetProperty("state").GetString());
-        Assert.Equal("sessionBind", context.GetProperty("connectionObservation").GetProperty("observationSource").GetString());
-        Assert.Equal(JsonValueKind.Null,
-            context.GetProperty("connectionObservation").GetProperty("previousState").ValueKind);
+        Assert.Equal(
+            "unknown",
+            context.GetProperty("connectionObservation").GetProperty("state").GetString()
+        );
+        Assert.Equal(
+            "sessionBind",
+            context
+                .GetProperty("connectionObservation")
+                .GetProperty("observationSource")
+                .GetString()
+        );
+        Assert.Equal(
+            JsonValueKind.Null,
+            context.GetProperty("connectionObservation").GetProperty("previousState").ValueKind
+        );
     }
 
     [Fact]
@@ -66,18 +79,28 @@ public sealed class LocalSessionStatusWorkerTests
         var response = new WorkerResponse
         {
             Success = true,
-            Payload = WorkerJson.SerializePayload(new ProjectStatusResultInfo
-                { Operation = "get_project_status", ProjectPath = status.Path, Project = status }),
+            Payload = WorkerJson.SerializePayload(
+                new ProjectStatusResultInfo
+                {
+                    Operation = "get_project_status",
+                    ProjectPath = status.Path,
+                    Project = status,
+                }
+            ),
             ResolvedProjectPath = f.Amc,
-            SessionIdentity = f.Session.GetSessionIdentity()
+            SessionIdentity = f.Session.GetSessionIdentity(),
         };
 
-        using var document = JsonDocument.Parse(JsonSerializer.Serialize(response, WorkerJson.Envelope));
+        using var document = JsonDocument.Parse(
+            JsonSerializer.Serialize(response, WorkerJson.Envelope)
+        );
         var context = document.RootElement.GetProperty("sessionIdentity").GetProperty("context");
         Assert.Equal(JsonValueKind.Null, context.GetProperty("sessionContainerPath").ValueKind);
         Assert.Equal(JsonValueKind.Null, context.GetProperty("remoteIdentity").ValueKind);
-        Assert.Equal(JsonValueKind.Null,
-            context.GetProperty("connectionObservation").GetProperty("previousState").ValueKind);
+        Assert.Equal(
+            JsonValueKind.Null,
+            context.GetProperty("connectionObservation").GetProperty("previousState").ValueKind
+        );
     }
 
     [Fact]
@@ -92,8 +115,10 @@ public sealed class LocalSessionStatusWorkerTests
         f.Session.EnsureConnected(f.Amc);
         var second = f.Session.ActiveContext!.ToLocalBasicStatusInfo();
         Assert.Same(context, f.Session.ActiveContext);
-        Assert.Equal(first.Context!.ConnectionObservation!.ObservedAt,
-            second.Context!.ConnectionObservation!.ObservedAt);
+        Assert.Equal(
+            first.Context!.ConnectionObservation!.ObservedAt,
+            second.Context!.ConnectionObservation!.ObservedAt
+        );
         Assert.Equal("unknown", second.Context.ConnectionObservation.State);
     }
 
@@ -108,8 +133,10 @@ public sealed class LocalSessionStatusWorkerTests
         var status = f.Session.ActiveContext!.ToLocalBasicStatusInfo();
         Assert.Equal(f.Amc, status.Path);
         Assert.Null(status.Context!.RemoteIdentity);
-        Assert.Equal(ProjectServerConnectionStates.Unknown, status.Context.ConnectionObservation!.State);
+        Assert.Equal(
+            ProjectServerConnectionStates.Unknown,
+            status.Context.ConnectionObservation!.State
+        );
         Assert.Equal(before.SessionGeneration, f.Session.GetSessionIdentity().SessionGeneration);
     }
-
 }

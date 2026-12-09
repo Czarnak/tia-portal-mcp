@@ -29,8 +29,12 @@ public class BlockImportCoordinatorTests
                 Assert.True(compileAllowed);
                 finalReads++;
                 return BlockPostconditionEvidence.Import(
-                    BlockCompileObservation.Deferred(), "succeeded", targetPresent: true);
-            });
+                    BlockCompileObservation.Deferred(),
+                    "succeeded",
+                    targetPresent: true
+                );
+            }
+        );
 
         Assert.Equal(1, finalReads);
         Assert.Equal("completed", result.Outcome.ImportStage);
@@ -48,7 +52,11 @@ public class BlockImportCoordinatorTests
     [InlineData(false, "not_started", "not_started", 0)]
     [InlineData(true, "unknown", "unavailable", 1)]
     public void DeferredSourceImport_FailedGeneration_KeepsExistingStages(
-        bool generationStarted, string importStage, string compileStage, int expectedReads)
+        bool generationStarted,
+        string importStage,
+        string compileStage,
+        int expectedReads
+    )
     {
         var finalReads = 0;
         var exception = Assert.Throws<WorkerOperationException>(() =>
@@ -64,8 +72,13 @@ public class BlockImportCoordinatorTests
                     Assert.False(compileAllowed);
                     finalReads++;
                     return BlockPostconditionEvidence.Import(
-                        BlockCompileObservation.Unavailable(null), "succeeded", targetPresent: true);
-                }));
+                        BlockCompileObservation.Unavailable(null),
+                        "succeeded",
+                        targetPresent: true
+                    );
+                }
+            )
+        );
 
         Assert.Equal(expectedReads, finalReads);
         Assert.Equal(importStage, exception.BlockImportOutcome!.ImportStage);
@@ -102,7 +115,8 @@ public class BlockImportCoordinatorTests
     [InlineData("NonSuccess", "non_success")]
     public void InvocationBoundary_NormalReturnRecordsClosedResult(
         string stateName,
-        string expectedResult)
+        string expectedResult
+    )
     {
         var state = Enum.Parse<BlockImportReturnedState>(stateName);
         var boundary = new BlockImportInvocationBoundary();
@@ -121,9 +135,13 @@ public class BlockImportCoordinatorTests
     public void InvocationBoundary_InvalidOrDuplicateMarkersFailClosed()
     {
         Assert.Throws<InvalidOperationException>(() =>
-            new BlockImportInvocationBoundary().AfterSiemensCallReturned());
+            new BlockImportInvocationBoundary().AfterSiemensCallReturned()
+        );
         Assert.Throws<InvalidOperationException>(() =>
-            new BlockImportInvocationBoundary().RecordReturnedResult(BlockImportReturnedState.Success));
+            new BlockImportInvocationBoundary().RecordReturnedResult(
+                BlockImportReturnedState.Success
+            )
+        );
 
         var started = new BlockImportInvocationBoundary();
         started.BeforeSiemensCall();
@@ -137,7 +155,8 @@ public class BlockImportCoordinatorTests
 
         returned.RecordReturnedResult(BlockImportReturnedState.Success);
         Assert.Throws<InvalidOperationException>(() =>
-            returned.RecordReturnedResult(BlockImportReturnedState.Success));
+            returned.RecordReturnedResult(BlockImportReturnedState.Success)
+        );
     }
 
     [Theory]
@@ -145,7 +164,8 @@ public class BlockImportCoordinatorTests
     [InlineData(true, "not_created")]
     public void SourceArtifactTracker_InitialStateDistinguishesXmlAndSource(
         bool sourceApplicable,
-        string expected)
+        string expected
+    )
     {
         Assert.Equal(expected, new BlockSourceArtifactTracker(sourceApplicable).Snapshot());
     }
@@ -199,14 +219,21 @@ public class BlockImportCoordinatorTests
             {
                 importCalls++;
                 Assert.Equal("Main.xml", bundle.PrimaryDocumentName);
-                Assert.Equal("<Main />\n", File.ReadAllText(Path.Combine(directory.FullName, "Main.xml")));
-                Assert.Equal("<Types />", File.ReadAllText(Path.Combine(directory.FullName, "Types.xml")));
+                Assert.Equal(
+                    "<Main />\n",
+                    File.ReadAllText(Path.Combine(directory.FullName, "Main.xml"))
+                );
+                Assert.Equal(
+                    "<Types />",
+                    File.ReadAllText(Path.Combine(directory.FullName, "Types.xml"))
+                );
             },
             () =>
             {
                 verificationCalls++;
                 return new BlockPostconditionEvidence(true, true, "Verified.");
-            });
+            }
+        );
 
         Assert.Equal(1, importCalls);
         Assert.Equal(1, verificationCalls);
@@ -220,19 +247,25 @@ public class BlockImportCoordinatorTests
         var observationCalls = 0;
         var cleanupCalls = 0;
 
-        var exception = Assert.Throws<WorkerOperationException>(() => ExecuteLegacy(
-            "fallback.xml",
-            "--- FILE: ../escape.xml ---\n<SECRET_CONTENT />",
-            (_, _) => importCalls++,
-            () =>
-            {
-                observationCalls++;
-                return new BlockPostconditionEvidence(true, true, "Verified.");
-            },
-            cleanupDirectory: _ => cleanupCalls++));
+        var exception = Assert.Throws<WorkerOperationException>(() =>
+            ExecuteLegacy(
+                "fallback.xml",
+                "--- FILE: ../escape.xml ---\n<SECRET_CONTENT />",
+                (_, _) => importCalls++,
+                () =>
+                {
+                    observationCalls++;
+                    return new BlockPostconditionEvidence(true, true, "Verified.");
+                },
+                cleanupDirectory: _ => cleanupCalls++
+            )
+        );
 
         Assert.Equal(WorkerFailureCategories.ValidationError, exception.FailureCategory);
-        Assert.Equal(BlockImportDiagnosticSanitizer.Failure(BlockImportDiagnosticContext.Import), exception.Message);
+        Assert.Equal(
+            BlockImportDiagnosticSanitizer.Failure(BlockImportDiagnosticContext.Import),
+            exception.Message
+        );
         Assert.Equal(0, importCalls);
         Assert.Equal(0, observationCalls);
         Assert.Equal(0, cleanupCalls);
@@ -252,15 +285,18 @@ public class BlockImportCoordinatorTests
         var importCalls = 0;
         var verificationCalls = 0;
 
-        var exception = Assert.Throws<WorkerOperationException>(() => ExecuteLegacy(
-            "Main.xml",
-            "<Main />",
-            (_, _) => importCalls++,
-            () =>
-            {
-                verificationCalls++;
-                return new BlockPostconditionEvidence(false, false, "Compile failed.");
-            }));
+        var exception = Assert.Throws<WorkerOperationException>(() =>
+            ExecuteLegacy(
+                "Main.xml",
+                "<Main />",
+                (_, _) => importCalls++,
+                () =>
+                {
+                    verificationCalls++;
+                    return new BlockPostconditionEvidence(false, false, "Compile failed.");
+                }
+            )
+        );
 
         Assert.Equal(WorkerFailureCategories.PostconditionFailed, exception.FailureCategory);
         Assert.Equal(1, importCalls);
@@ -275,13 +311,23 @@ public class BlockImportCoordinatorTests
         var calls = new List<string>();
         var compile = unavailable
             ? BlockCompileObservation.Unavailable(report: null)
-            : BlockCompileObservation.FromReport(new CompileCheckReport
-            {
-                Scope = "plc",
-                OverallState = "Error",
-                TotalErrorCount = 2,
-                Plcs = { new PlcCompileInfo { PlcName = "PLC", State = "Error", ErrorCount = 2 } }
-            });
+            : BlockCompileObservation.FromReport(
+                new CompileCheckReport
+                {
+                    Scope = "plc",
+                    OverallState = "Error",
+                    TotalErrorCount = 2,
+                    Plcs =
+                    {
+                        new PlcCompileInfo
+                        {
+                            PlcName = "PLC",
+                            State = "Error",
+                            ErrorCount = 2,
+                        },
+                    },
+                }
+            );
 
         var result = BlockImportCoordinator.Execute(
             "Main.xml",
@@ -298,7 +344,8 @@ public class BlockImportCoordinatorTests
                 Assert.True(compileAllowed);
                 calls.Add("compileAndReadBack");
                 return BlockPostconditionEvidence.Import(compile, "succeeded", targetPresent: true);
-            });
+            }
+        );
 
         Assert.Equal(new[] { "import", "compileAndReadBack" }, calls);
         Assert.Equal("Import succeeded.", result.Payload);
@@ -314,14 +361,19 @@ public class BlockImportCoordinatorTests
     {
         var targetCalls = 0;
 
-        var exception = Assert.Throws<WorkerOperationException>(() => BlockImportCoordinator.Execute(
-            "Main.xml",
-            "--- FILE: bad\n<x/>",
-            (_, _, _) => targetCalls++,
-            _ => BlockPostconditionEvidence.Import(
-                BlockCompileObservation.Unavailable(report: null),
-                finalReadStage: "unavailable",
-                targetPresent: null)));
+        var exception = Assert.Throws<WorkerOperationException>(() =>
+            BlockImportCoordinator.Execute(
+                "Main.xml",
+                "--- FILE: bad\n<x/>",
+                (_, _, _) => targetCalls++,
+                _ =>
+                    BlockPostconditionEvidence.Import(
+                        BlockCompileObservation.Unavailable(report: null),
+                        finalReadStage: "unavailable",
+                        targetPresent: null
+                    )
+            )
+        );
 
         Assert.Equal(WorkerFailureCategories.ValidationError, exception.FailureCategory);
         Assert.Equal(0, targetCalls);
@@ -334,24 +386,29 @@ public class BlockImportCoordinatorTests
         var observations = 0;
         var compileRequests = 0;
 
-        var exception = Assert.Throws<WorkerOperationException>(() => BlockImportCoordinator.Execute(
-            "Main.xml",
-            "<Main />",
-            (_, _, boundary) =>
-            {
-                boundary.BeforeSiemensCall();
-                targetCalls++;
-                throw new InvalidOperationException("C:\\private\\Fixture.ap21");
-            },
-            compileAllowed =>
-            {
-                observations++;
-                if (compileAllowed) compileRequests++;
-                return BlockPostconditionEvidence.Import(
-                    BlockCompileObservation.Unavailable(report: null),
-                    finalReadStage: "unavailable",
-                    targetPresent: null);
-            }));
+        var exception = Assert.Throws<WorkerOperationException>(() =>
+            BlockImportCoordinator.Execute(
+                "Main.xml",
+                "<Main />",
+                (_, _, boundary) =>
+                {
+                    boundary.BeforeSiemensCall();
+                    targetCalls++;
+                    throw new InvalidOperationException("C:\\private\\Fixture.ap21");
+                },
+                compileAllowed =>
+                {
+                    observations++;
+                    if (compileAllowed)
+                        compileRequests++;
+                    return BlockPostconditionEvidence.Import(
+                        BlockCompileObservation.Unavailable(report: null),
+                        finalReadStage: "unavailable",
+                        targetPresent: null
+                    );
+                }
+            )
+        );
 
         Assert.Equal(WorkerFailureCategories.WorkerOperationFailed, exception.FailureCategory);
         Assert.Equal(1, targetCalls);
@@ -371,7 +428,9 @@ public class BlockImportCoordinatorTests
         var observations = 0;
         string? observedMarker = null;
         string? staging = null;
-        var nativeFailure = new Siemens.Engineering.EngineeringException("Native mutation threw after changing the target.");
+        var nativeFailure = new Siemens.Engineering.EngineeringException(
+            "Native mutation threw after changing the target."
+        );
 
         void InvokeNative(BlockImportInvocationBoundary boundary)
         {
@@ -387,26 +446,46 @@ public class BlockImportCoordinatorTests
             Assert.False(compileAllowed);
             Assert.Equal("ProbeAdded", observedMarker);
             return BlockPostconditionEvidence.Import(
-                BlockCompileObservation.Unavailable(null), "succeeded", targetPresent: true);
+                BlockCompileObservation.Unavailable(null),
+                "succeeded",
+                targetPresent: true
+            );
         }
 
         var exception = Assert.Throws<WorkerOperationException>(() =>
         {
             if (sourceRoute)
             {
-                BlockImportCoordinator.ExecuteSource((boundary, tracker) =>
-                {
-                    tracker.BeforeCreateFromFile();
-                    tracker.AfterCreateFromFileReturned();
-                    try { InvokeNative(boundary); }
-                    finally { tracker.AfterDeleteAttempt(removed: true); }
-                }, Observe);
+                BlockImportCoordinator.ExecuteSource(
+                    (boundary, tracker) =>
+                    {
+                        tracker.BeforeCreateFromFile();
+                        tracker.AfterCreateFromFileReturned();
+                        try
+                        {
+                            InvokeNative(boundary);
+                        }
+                        finally
+                        {
+                            tracker.AfterDeleteAttempt(removed: true);
+                        }
+                    },
+                    Observe
+                );
             }
             else
             {
-                BlockImportCoordinator.Execute("Main.xml", "<Document />",
-                    (_, _, boundary) => InvokeNative(boundary), Observe,
-                    createStagingDirectory: path => { staging = path; Directory.CreateDirectory(path); });
+                BlockImportCoordinator.Execute(
+                    "Main.xml",
+                    "<Document />",
+                    (_, _, boundary) => InvokeNative(boundary),
+                    Observe,
+                    createStagingDirectory: path =>
+                    {
+                        staging = path;
+                        Directory.CreateDirectory(path);
+                    }
+                );
             }
         });
 
@@ -419,7 +498,10 @@ public class BlockImportCoordinatorTests
         Assert.Equal("unavailable", exception.BlockImportOutcome.CompileStage);
         Assert.Equal("succeeded", exception.BlockImportOutcome.FinalReadStage);
         Assert.True(exception.BlockImportOutcome.TargetPresent);
-        Assert.Equal(sourceRoute ? "removed" : "not_applicable", exception.BlockImportOutcome.TemporarySourceState);
+        Assert.Equal(
+            sourceRoute ? "removed" : "not_applicable",
+            exception.BlockImportOutcome.TemporarySourceState
+        );
         if (!sourceRoute)
         {
             Assert.NotNull(staging);
@@ -438,33 +520,40 @@ public class BlockImportCoordinatorTests
 
         try
         {
-            var exception = Assert.Throws<WorkerOperationException>(() => BlockImportCoordinator.Execute(
-                "Main.xml",
-                "<Main />",
-                (directory, _, boundary) =>
-                {
-                    stagingPath = directory.FullName;
-                    boundary.BeforeSiemensCall();
-                    targetCalls++;
-                    boundary.AfterSiemensCallReturned();
-                },
-                compileAllowed =>
-                {
-                    observationCalls++;
-                    observedCompileAllowed = compileAllowed;
-                    return BlockPostconditionEvidence.Import(
-                        BlockCompileObservation.Unavailable(report: null),
-                        finalReadStage: "succeeded",
-                        targetPresent: true);
-                },
-                cleanupDirectory: path =>
-                {
-                    cleanupCalls++;
-                    Directory.Delete(path, recursive: true);
-                }));
+            var exception = Assert.Throws<WorkerOperationException>(() =>
+                BlockImportCoordinator.Execute(
+                    "Main.xml",
+                    "<Main />",
+                    (directory, _, boundary) =>
+                    {
+                        stagingPath = directory.FullName;
+                        boundary.BeforeSiemensCall();
+                        targetCalls++;
+                        boundary.AfterSiemensCallReturned();
+                    },
+                    compileAllowed =>
+                    {
+                        observationCalls++;
+                        observedCompileAllowed = compileAllowed;
+                        return BlockPostconditionEvidence.Import(
+                            BlockCompileObservation.Unavailable(report: null),
+                            finalReadStage: "succeeded",
+                            targetPresent: true
+                        );
+                    },
+                    cleanupDirectory: path =>
+                    {
+                        cleanupCalls++;
+                        Directory.Delete(path, recursive: true);
+                    }
+                )
+            );
 
             Assert.Equal(WorkerFailureCategories.WorkerOperationFailed, exception.FailureCategory);
-            Assert.Equal(BlockImportDiagnosticSanitizer.Failure(BlockImportDiagnosticContext.Import), exception.Message);
+            Assert.Equal(
+                BlockImportDiagnosticSanitizer.Failure(BlockImportDiagnosticContext.Import),
+                exception.Message
+            );
             Assert.Equal(1, targetCalls);
             Assert.Equal(1, observationCalls);
             Assert.False(observedCompileAllowed);
@@ -497,29 +586,41 @@ public class BlockImportCoordinatorTests
 
         try
         {
-            var exception = Assert.Throws<WorkerOperationException>(() => BlockImportCoordinator.Execute(
-                "Main.xml",
-                "<Main />",
-                (directory, _, boundary) =>
-                {
-                    stagingPath = directory.FullName;
-                    boundary.BeforeSiemensCall();
-                    boundary.AfterSiemensCallReturned();
-                },
-                _ => BlockPostconditionEvidence.Import(
-                    BlockCompileObservation.Unavailable(report: null),
-                    finalReadStage: "succeeded",
-                    targetPresent: false),
-                cleanupDirectory: _ =>
-                {
-                    cleanupCalls++;
-                    throw new IOException("C:\\private\\Fixture.ap21");
-                }));
+            var exception = Assert.Throws<WorkerOperationException>(() =>
+                BlockImportCoordinator.Execute(
+                    "Main.xml",
+                    "<Main />",
+                    (directory, _, boundary) =>
+                    {
+                        stagingPath = directory.FullName;
+                        boundary.BeforeSiemensCall();
+                        boundary.AfterSiemensCallReturned();
+                    },
+                    _ =>
+                        BlockPostconditionEvidence.Import(
+                            BlockCompileObservation.Unavailable(report: null),
+                            finalReadStage: "succeeded",
+                            targetPresent: false
+                        ),
+                    cleanupDirectory: _ =>
+                    {
+                        cleanupCalls++;
+                        throw new IOException("C:\\private\\Fixture.ap21");
+                    }
+                )
+            );
 
             Assert.Equal(1, cleanupCalls);
-            Assert.Equal(BlockImportDiagnosticSanitizer.StagingCleanupWarning(), Assert.Single(exception.Warnings));
+            Assert.Equal(
+                BlockImportDiagnosticSanitizer.StagingCleanupWarning(),
+                Assert.Single(exception.Warnings)
+            );
             Assert.DoesNotContain("Fixture.ap21", exception.Message, StringComparison.Ordinal);
-            Assert.DoesNotContain("Fixture.ap21", string.Join(" ", exception.Warnings), StringComparison.Ordinal);
+            Assert.DoesNotContain(
+                "Fixture.ap21",
+                string.Join(" ", exception.Warnings),
+                StringComparison.Ordinal
+            );
             Assert.Equal("succeeded", exception.BlockImportOutcome!.FinalReadStage);
             Assert.False(exception.BlockImportOutcome.TargetPresent);
         }
@@ -551,19 +652,27 @@ public class BlockImportCoordinatorTests
                     observationCalls++;
                     observedCompileAllowed = compileAllowed;
                     throw new IOException("Project/PLC/SecretNode C:\\private\\Fixture.ap21");
-                }));
+                }
+            )
+        );
 
         Assert.Equal(WorkerFailureCategories.WorkerOperationFailed, exception.FailureCategory);
         Assert.Equal(
             BlockImportDiagnosticSanitizer.Failure(BlockImportDiagnosticContext.Generation),
-            exception.Message);
+            exception.Message
+        );
         Assert.Equal(1, observationCalls);
         Assert.False(observedCompileAllowed);
         Assert.Equal(
             "Block import reported additional sanitized diagnostic information.",
-            Assert.Single(exception.Warnings));
+            Assert.Single(exception.Warnings)
+        );
         Assert.DoesNotContain("SecretNode", exception.Message, StringComparison.Ordinal);
-        Assert.DoesNotContain("Fixture.ap21", string.Join(" ", exception.Warnings), StringComparison.Ordinal);
+        Assert.DoesNotContain(
+            "Fixture.ap21",
+            string.Join(" ", exception.Warnings),
+            StringComparison.Ordinal
+        );
         Assert.NotNull(exception.BlockImportOutcome);
         Assert.Equal("unknown", exception.BlockImportOutcome.ImportStage);
         Assert.Equal("unavailable", exception.BlockImportOutcome.ImportResultState);
@@ -598,8 +707,10 @@ public class BlockImportCoordinatorTests
                 return BlockPostconditionEvidence.Import(
                     BlockCompileObservation.FromReport(CleanReport()),
                     finalReadStage: "succeeded",
-                    targetPresent: true);
-            });
+                    targetPresent: true
+                );
+            }
+        );
 
         Assert.Equal(1, targetCalls);
         Assert.Equal(1, observations);
@@ -614,11 +725,16 @@ public class BlockImportCoordinatorTests
     {
         var exception = Assert.Throws<WorkerOperationException>(() =>
             BlockImportCoordinator.ExecuteSource(
-                (_, _) => throw new WorkerOperationException(
-                    WorkerFailureCategories.WorkerOperationFailed,
-                    BlockImportDiagnosticSanitizer.Failure(
-                        BlockImportDiagnosticContext.SourceNodeCreation)),
-                _ => throw new InvalidOperationException("Observation must not run.")));
+                (_, _) =>
+                    throw new WorkerOperationException(
+                        WorkerFailureCategories.WorkerOperationFailed,
+                        BlockImportDiagnosticSanitizer.Failure(
+                            BlockImportDiagnosticContext.SourceNodeCreation
+                        )
+                    ),
+                _ => throw new InvalidOperationException("Observation must not run.")
+            )
+        );
 
         Assert.Equal("not_started", exception.BlockImportOutcome!.ImportStage);
         Assert.False(exception.BlockImportOutcome.TargetMutationCommitted);
@@ -630,18 +746,27 @@ public class BlockImportCoordinatorTests
     {
         var exception = Assert.Throws<WorkerOperationException>(() =>
             BlockImportCoordinator.ExecuteWithPreTargetOutcome<BlockImportResult>(
-                () => throw new WorkerOperationException(
-                    WorkerFailureCategories.ValidationError,
-                    "Project/PLC/SecretNode submitted-snippet",
-                    new[] { "C:\\private\\Fixture.ap21" }),
-                sourceApplicable: true));
+                () =>
+                    throw new WorkerOperationException(
+                        WorkerFailureCategories.ValidationError,
+                        "Project/PLC/SecretNode submitted-snippet",
+                        new[] { "C:\\private\\Fixture.ap21" }
+                    ),
+                sourceApplicable: true
+            )
+        );
 
         Assert.Equal(WorkerFailureCategories.ValidationError, exception.FailureCategory);
         Assert.Equal(
             BlockImportDiagnosticSanitizer.Failure(BlockImportDiagnosticContext.Generation),
-            exception.Message);
+            exception.Message
+        );
         Assert.DoesNotContain("SecretNode", exception.Message, StringComparison.Ordinal);
-        Assert.DoesNotContain("Fixture.ap21", string.Join(" ", exception.Warnings), StringComparison.Ordinal);
+        Assert.DoesNotContain(
+            "Fixture.ap21",
+            string.Join(" ", exception.Warnings),
+            StringComparison.Ordinal
+        );
         Assert.NotNull(exception.BlockImportOutcome);
         Assert.Equal("not_started", exception.BlockImportOutcome.ImportStage);
         Assert.Equal("unavailable", exception.BlockImportOutcome.ImportResultState);
@@ -654,7 +779,10 @@ public class BlockImportCoordinatorTests
     [Theory]
     [InlineData(SourceFormatNames.Source, true)]
     [InlineData(SourceFormatNames.Xml, false)]
-    public void ExecuteWithPreTargetOutcome_StaleContentHashKeepsItsRefusalMessage(string format, bool sourceApplicable)
+    public void ExecuteWithPreTargetOutcome_StaleContentHashKeepsItsRefusalMessage(
+        string format,
+        bool sourceApplicable
+    )
     {
         var staleHash = format + ":sha256:" + new string('0', 64);
 
@@ -665,7 +793,9 @@ public class BlockImportCoordinatorTests
                     PlcWritePreconditions.RequireContentHash(staleHash, format, "current content");
                     throw new InvalidOperationException("The stale hash must refuse first.");
                 },
-                sourceApplicable));
+                sourceApplicable
+            )
+        );
 
         Assert.Equal(WorkerFailureCategories.StateChanged, exception.FailureCategory);
         Assert.Equal(PlcWritePreconditions.ContentHashMismatchMessage, exception.Message);
@@ -678,10 +808,14 @@ public class BlockImportCoordinatorTests
     {
         var exception = Assert.Throws<WorkerOperationException>(() =>
             BlockImportCoordinator.ExecuteSource(
-                (_, _) => throw new WorkerOperationException(
-                    WorkerFailureCategories.StateChanged,
-                    BlockImportDiagnosticSanitizer.StaleTargetRefusal),
-                _ => throw new InvalidOperationException("Observation must not run.")));
+                (_, _) =>
+                    throw new WorkerOperationException(
+                        WorkerFailureCategories.StateChanged,
+                        BlockImportDiagnosticSanitizer.StaleTargetRefusal
+                    ),
+                _ => throw new InvalidOperationException("Observation must not run.")
+            )
+        );
 
         Assert.Equal(WorkerFailureCategories.StateChanged, exception.FailureCategory);
         Assert.Equal(BlockImportDiagnosticSanitizer.StaleTargetRefusal, exception.Message);
@@ -696,21 +830,30 @@ public class BlockImportCoordinatorTests
         var observationCalls = 0;
         var cleanupCalls = 0;
 
-        var exception = Assert.Throws<WorkerOperationException>(() => BlockImportCoordinator.Execute(
-            "Main.xml",
-            "<Main />",
-            (_, _, _) => targetCalls++,
-            _ =>
-            {
-                observationCalls++;
-                return BlockPostconditionEvidence.Import(
-                    BlockCompileObservation.NotStarted(), "not_started", null);
-            },
-            cleanupDirectory: _ => cleanupCalls++,
-            createStagingDirectory: _ => throw new IOException("C:\\private\\Fixture.ap21")));
+        var exception = Assert.Throws<WorkerOperationException>(() =>
+            BlockImportCoordinator.Execute(
+                "Main.xml",
+                "<Main />",
+                (_, _, _) => targetCalls++,
+                _ =>
+                {
+                    observationCalls++;
+                    return BlockPostconditionEvidence.Import(
+                        BlockCompileObservation.NotStarted(),
+                        "not_started",
+                        null
+                    );
+                },
+                cleanupDirectory: _ => cleanupCalls++,
+                createStagingDirectory: _ => throw new IOException("C:\\private\\Fixture.ap21")
+            )
+        );
 
         Assert.Equal(WorkerFailureCategories.WorkerOperationFailed, exception.FailureCategory);
-        Assert.Equal(BlockImportDiagnosticSanitizer.Failure(BlockImportDiagnosticContext.Import), exception.Message);
+        Assert.Equal(
+            BlockImportDiagnosticSanitizer.Failure(BlockImportDiagnosticContext.Import),
+            exception.Message
+        );
         Assert.Equal(0, targetCalls);
         Assert.Equal(0, observationCalls);
         Assert.Equal(0, cleanupCalls);
@@ -723,30 +866,44 @@ public class BlockImportCoordinatorTests
         var targetCalls = 0;
         var observationCalls = 0;
 
-        var exception = Assert.Throws<WorkerOperationException>(() => BlockImportCoordinator.Execute(
-            "Main.xml",
-            "<Main />",
-            (_, _, _) => targetCalls++,
-            _ =>
-            {
-                observationCalls++;
-                return BlockPostconditionEvidence.Import(
-                    BlockCompileObservation.NotStarted(), "not_started", null);
-            },
-            cleanupDirectory: path =>
-            {
-                Directory.Delete(path, recursive: true);
-                throw new IOException("\\\\server\\share\\Fixture.ap21");
-            },
-            stageDocuments: (_, _) => throw new WorkerOperationException(
-                WorkerFailureCategories.ValidationError,
-                "submitted-snippet")));
+        var exception = Assert.Throws<WorkerOperationException>(() =>
+            BlockImportCoordinator.Execute(
+                "Main.xml",
+                "<Main />",
+                (_, _, _) => targetCalls++,
+                _ =>
+                {
+                    observationCalls++;
+                    return BlockPostconditionEvidence.Import(
+                        BlockCompileObservation.NotStarted(),
+                        "not_started",
+                        null
+                    );
+                },
+                cleanupDirectory: path =>
+                {
+                    Directory.Delete(path, recursive: true);
+                    throw new IOException("\\\\server\\share\\Fixture.ap21");
+                },
+                stageDocuments: (_, _) =>
+                    throw new WorkerOperationException(
+                        WorkerFailureCategories.ValidationError,
+                        "submitted-snippet"
+                    )
+            )
+        );
 
         Assert.Equal(WorkerFailureCategories.ValidationError, exception.FailureCategory);
-        Assert.Equal(BlockImportDiagnosticSanitizer.Failure(BlockImportDiagnosticContext.Import), exception.Message);
+        Assert.Equal(
+            BlockImportDiagnosticSanitizer.Failure(BlockImportDiagnosticContext.Import),
+            exception.Message
+        );
         Assert.Equal(0, targetCalls);
         Assert.Equal(0, observationCalls);
-        Assert.Equal(BlockImportDiagnosticSanitizer.StagingCleanupWarning(), Assert.Single(exception.Warnings));
+        Assert.Equal(
+            BlockImportDiagnosticSanitizer.StagingCleanupWarning(),
+            Assert.Single(exception.Warnings)
+        );
         AssertNotStartedXml(exception);
     }
 
@@ -757,25 +914,34 @@ public class BlockImportCoordinatorTests
         var observationCalls = 0;
         var cleanupCalls = 0;
 
-        var exception = Assert.Throws<WorkerOperationException>(() => BlockImportCoordinator.Execute(
-            "Main.xml",
-            "<Main />",
-            (_, _, _) => targetCalls++,
-            _ =>
-            {
-                observationCalls++;
-                return BlockPostconditionEvidence.Import(
-                    BlockCompileObservation.NotStarted(), "not_started", null);
-            },
-            cleanupDirectory: path =>
-            {
-                cleanupCalls++;
-                Directory.Delete(path, recursive: true);
-            },
-            stageDocuments: (_, _) => Array.Empty<string>()));
+        var exception = Assert.Throws<WorkerOperationException>(() =>
+            BlockImportCoordinator.Execute(
+                "Main.xml",
+                "<Main />",
+                (_, _, _) => targetCalls++,
+                _ =>
+                {
+                    observationCalls++;
+                    return BlockPostconditionEvidence.Import(
+                        BlockCompileObservation.NotStarted(),
+                        "not_started",
+                        null
+                    );
+                },
+                cleanupDirectory: path =>
+                {
+                    cleanupCalls++;
+                    Directory.Delete(path, recursive: true);
+                },
+                stageDocuments: (_, _) => Array.Empty<string>()
+            )
+        );
 
         Assert.Equal(WorkerFailureCategories.WorkerOperationFailed, exception.FailureCategory);
-        Assert.Equal(BlockImportDiagnosticSanitizer.Failure(BlockImportDiagnosticContext.Import), exception.Message);
+        Assert.Equal(
+            BlockImportDiagnosticSanitizer.Failure(BlockImportDiagnosticContext.Import),
+            exception.Message
+        );
         Assert.Equal(0, targetCalls);
         Assert.Equal(0, observationCalls);
         Assert.Equal(1, cleanupCalls);
@@ -794,9 +960,13 @@ public class BlockImportCoordinatorTests
                     throw new WorkerOperationException(
                         WorkerFailureCategories.WorkerOperationFailed,
                         BlockImportDiagnosticSanitizer.Failure(
-                            BlockImportDiagnosticContext.SourceNodeCreation));
+                            BlockImportDiagnosticContext.SourceNodeCreation
+                        )
+                    );
                 },
-                _ => throw new InvalidOperationException("Observation must not run.")));
+                _ => throw new InvalidOperationException("Observation must not run.")
+            )
+        );
 
         Assert.Equal("not_started", exception.BlockImportOutcome!.ImportStage);
         Assert.Equal("unknown", exception.BlockImportOutcome.TemporarySourceState);
@@ -810,21 +980,25 @@ public class BlockImportCoordinatorTests
             "Main.xml",
             "<Main />",
             (directory, _) => successfulStagingPath = directory.FullName,
-            () => new BlockPostconditionEvidence(true, true, "Verified."));
+            () => new BlockPostconditionEvidence(true, true, "Verified.")
+        );
 
         Assert.NotNull(successfulStagingPath);
         Assert.False(Directory.Exists(successfulStagingPath));
 
         string? failedStagingPath = null;
-        var exception = Assert.Throws<WorkerOperationException>(() => ExecuteLegacy(
-            "Main.xml",
-            "<Main />",
-            (directory, _) =>
-            {
-                failedStagingPath = directory.FullName;
-                throw new InvalidOperationException("Import failed.");
-            },
-            () => new BlockPostconditionEvidence(true, true, "Verified.")));
+        var exception = Assert.Throws<WorkerOperationException>(() =>
+            ExecuteLegacy(
+                "Main.xml",
+                "<Main />",
+                (directory, _) =>
+                {
+                    failedStagingPath = directory.FullName;
+                    throw new InvalidOperationException("Import failed.");
+                },
+                () => new BlockPostconditionEvidence(true, true, "Verified.")
+            )
+        );
 
         Assert.Equal(WorkerFailureCategories.WorkerOperationFailed, exception.FailureCategory);
         Assert.NotNull(failedStagingPath);
@@ -840,12 +1014,15 @@ public class BlockImportCoordinatorTests
 
         if (importFails)
         {
-            var exception = Assert.Throws<WorkerOperationException>(() => ExecuteLegacy(
-                "Main.xml",
-                "<Main />",
-                (_, _) => throw new InvalidOperationException("Import failed."),
-                () => new BlockPostconditionEvidence(true, true, "Verified."),
-                cleanupDirectory: _ => throw new IOException(cleanupFailure)));
+            var exception = Assert.Throws<WorkerOperationException>(() =>
+                ExecuteLegacy(
+                    "Main.xml",
+                    "<Main />",
+                    (_, _) => throw new InvalidOperationException("Import failed."),
+                    () => new BlockPostconditionEvidence(true, true, "Verified."),
+                    cleanupDirectory: _ => throw new IOException(cleanupFailure)
+                )
+            );
 
             Assert.Equal(WorkerFailureCategories.WorkerOperationFailed, exception.FailureCategory);
             var warning = Assert.Single(exception.Warnings);
@@ -859,7 +1036,8 @@ public class BlockImportCoordinatorTests
             "<Main />",
             (_, _) => { },
             () => new BlockPostconditionEvidence(true, true, "Verified."),
-            cleanupDirectory: _ => throw new IOException(cleanupFailure));
+            cleanupDirectory: _ => throw new IOException(cleanupFailure)
+        );
 
         Assert.Equal("Import succeeded.", result.Payload);
         var successWarning = Assert.Single(result.Warnings);
@@ -874,8 +1052,9 @@ public class BlockImportCoordinatorTests
         string rawContent,
         Action<DirectoryInfo, ParsedBlockImportBundle> importDocuments,
         Func<BlockPostconditionEvidence> verifyPostcondition,
-        Action<string>? cleanupDirectory = null)
-        => BlockImportCoordinator.Execute(
+        Action<string>? cleanupDirectory = null
+    ) =>
+        BlockImportCoordinator.Execute(
             documentName,
             rawContent,
             (directory, bundle, boundary) =>
@@ -885,37 +1064,46 @@ public class BlockImportCoordinatorTests
                 boundary.AfterSiemensCallReturned();
                 boundary.RecordReturnedResult(BlockImportReturnedState.Success);
             },
-            compileAllowed => compileAllowed
-                ? UpgradeLegacyEvidence(verifyPostcondition())
-                : BlockPostconditionEvidence.Import(
-                    BlockCompileObservation.Unavailable(null), "unavailable", null),
-            cleanupDirectory);
+            compileAllowed =>
+                compileAllowed
+                    ? UpgradeLegacyEvidence(verifyPostcondition())
+                    : BlockPostconditionEvidence.Import(
+                        BlockCompileObservation.Unavailable(null),
+                        "unavailable",
+                        null
+                    ),
+            cleanupDirectory
+        );
 
-    private static BlockPostconditionEvidence UpgradeLegacyEvidence(BlockPostconditionEvidence evidence)
+    private static BlockPostconditionEvidence UpgradeLegacyEvidence(
+        BlockPostconditionEvidence evidence
+    )
     {
         var report = new CompileCheckReport
         {
             Scope = "block",
             OverallState = evidence.CompileSucceeded ? "Success" : "Error",
-            TotalErrorCount = evidence.CompileSucceeded ? 0 : 1
+            TotalErrorCount = evidence.CompileSucceeded ? 0 : 1,
         };
         return BlockPostconditionEvidence.Import(
             BlockCompileObservation.FromReport(report),
             evidence.ReExportSucceeded ? "succeeded" : "unavailable",
             evidence.ReExportSucceeded ? true : null,
-            evidence.Warnings);
+            evidence.Warnings
+        );
     }
 
-    private static CompileCheckReport CleanReport() => new()
-    {
-        Scope = "block",
-        BlockPath = "PLC/Blocks/Main",
-        OverallState = "Success",
-        Plcs =
+    private static CompileCheckReport CleanReport() =>
+        new()
         {
-            new PlcCompileInfo { PlcName = "PLC", State = "Success" }
-        }
-    };
+            Scope = "block",
+            BlockPath = "PLC/Blocks/Main",
+            OverallState = "Success",
+            Plcs =
+            {
+                new PlcCompileInfo { PlcName = "PLC", State = "Success" },
+            },
+        };
 
     private static void AssertNotStartedXml(WorkerOperationException exception)
     {

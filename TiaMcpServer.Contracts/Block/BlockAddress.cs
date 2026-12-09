@@ -4,15 +4,18 @@ namespace TiaMcpServer.Contracts.Block;
 
 public sealed class BlockAddress
 {
-    private static readonly Regex BlockSuffixPattern =
-        new Regex(@"\s*\[[A-Za-z]+\d*\]$", RegexOptions.Compiled);
+    private static readonly Regex BlockSuffixPattern = new Regex(
+        @"\s*\[[A-Za-z]+\d*\]$",
+        RegexOptions.Compiled
+    );
 
     private BlockAddress(
         string? plcName,
         string? unitName,
         IReadOnlyList<string> folderPath,
         string blockName,
-        bool isDeterministic)
+        bool isDeterministic
+    )
     {
         PlcName = plcName;
         UnitName = unitName;
@@ -49,7 +52,8 @@ public sealed class BlockAddress
                 unitName: null,
                 folderPath: Array.Empty<string>(),
                 blockName: StripBlockSuffix(segments[0]),
-                isDeterministic: false);
+                isDeterministic: false
+            );
         }
 
         if (segments.Count == 2 && !IsReservedSegment(segments[1]))
@@ -59,25 +63,31 @@ public sealed class BlockAddress
                 unitName: null,
                 folderPath: Array.Empty<string>(),
                 blockName: StripBlockSuffix(segments[1]),
-                isDeterministic: false);
+                isDeterministic: false
+            );
         }
 
-        if (segments.Count >= 3 &&
-            string.Equals(segments[1], "Blocks", StringComparison.OrdinalIgnoreCase))
+        if (
+            segments.Count >= 3
+            && string.Equals(segments[1], "Blocks", StringComparison.OrdinalIgnoreCase)
+        )
         {
             return FromBlockSegments(segments[0], unitName: null, segments, startIndex: 2);
         }
 
-        if (segments.Count >= 5 &&
-            string.Equals(segments[1], "Units", StringComparison.OrdinalIgnoreCase) &&
-            string.Equals(segments[3], "Blocks", StringComparison.OrdinalIgnoreCase))
+        if (
+            segments.Count >= 5
+            && string.Equals(segments[1], "Units", StringComparison.OrdinalIgnoreCase)
+            && string.Equals(segments[3], "Blocks", StringComparison.OrdinalIgnoreCase)
+        )
         {
             return FromBlockSegments(segments[0], segments[2], segments, startIndex: 4);
         }
 
         throw new ArgumentException(
             "Block path must be 'BlockName', 'PLC/BlockName', 'PLC/Blocks/.../BlockName', or 'PLC/Units/Unit/Blocks/.../BlockName'.",
-            nameof(blockPath));
+            nameof(blockPath)
+        );
     }
 
     public string ToDisplayPath()
@@ -110,7 +120,8 @@ public sealed class BlockAddress
         string plcName,
         string? unitName,
         IReadOnlyList<string> segments,
-        int startIndex)
+        int startIndex
+    )
     {
         if (startIndex >= segments.Count)
         {
@@ -128,7 +139,8 @@ public sealed class BlockAddress
             unitName,
             folders.AsReadOnly(),
             StripBlockSuffix(segments[segments.Count - 1]),
-            isDeterministic: true);
+            isDeterministic: true
+        );
     }
 
     private static List<string> SplitSegments(string blockPath)
@@ -139,7 +151,10 @@ public sealed class BlockAddress
             var segment = rawSegment.Trim();
             if (segment.Length == 0)
             {
-                throw new ArgumentException("Block path cannot contain empty segments.", nameof(blockPath));
+                throw new ArgumentException(
+                    "Block path cannot contain empty segments.",
+                    nameof(blockPath)
+                );
             }
 
             result.Add(segment);
@@ -161,7 +176,7 @@ public sealed class BlockAddress
 
     private static bool IsReservedSegment(string segment)
     {
-        return string.Equals(segment, "Blocks", StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(segment, "Units", StringComparison.OrdinalIgnoreCase);
+        return string.Equals(segment, "Blocks", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(segment, "Units", StringComparison.OrdinalIgnoreCase);
     }
 }

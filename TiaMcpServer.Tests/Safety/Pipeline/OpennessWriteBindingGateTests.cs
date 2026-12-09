@@ -29,12 +29,15 @@ public sealed class OpennessWriteBindingGateTests
 
         var required = await gate.RequireVerifiedWriteBindingAsync();
         var invoked = 0;
-        var lease = await gate.RunUnderLeaseAsync(gate.CurrentBinding, async () =>
-        {
-            invoked++;
-            var read = await client.ReadHardwareConfigAsync();
-            return read.Success ? "ran" : "read failed";
-        });
+        var lease = await gate.RunUnderLeaseAsync(
+            gate.CurrentBinding,
+            async () =>
+            {
+                invoked++;
+                var read = await client.ReadHardwareConfigAsync();
+                return read.Success ? "ran" : "read failed";
+            }
+        );
 
         Assert.True(required.Success, required.Error);
         Assert.True(gate.CurrentBinding.IsVerified);
@@ -54,11 +57,14 @@ public sealed class OpennessWriteBindingGateTests
         await NetworkVerifiedWriteFixture.VerifyAsync(client, binding, Scenario);
 
         var invoked = 0;
-        var lease = await gate.RunUnderLeaseAsync(stale, () =>
-        {
-            invoked++;
-            return Task.FromResult("ran");
-        });
+        var lease = await gate.RunUnderLeaseAsync(
+            stale,
+            () =>
+            {
+                invoked++;
+                return Task.FromResult("ran");
+            }
+        );
 
         Assert.False(lease.Success);
         Assert.Null(lease.Value);
@@ -88,24 +94,33 @@ public sealed class OpennessWriteBindingGateTests
         var gate = new OpennessWriteBindingGate(client);
         var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var holder = gate.RunUnderLeaseAsync(gate.CurrentBinding, async () =>
-        {
-            entered.SetResult();
-            await release.Task;
-            return "holder";
-        });
+        var holder = gate.RunUnderLeaseAsync(
+            gate.CurrentBinding,
+            async () =>
+            {
+                entered.SetResult();
+                await release.Task;
+                return "holder";
+            }
+        );
         await entered.Task;
         using var cancellation = new CancellationTokenSource();
         var invoked = false;
-        var waiting = gate.RunUnderLeaseAsync(gate.CurrentBinding, () =>
-        {
-            invoked = true;
-            return Task.FromResult("cancelled");
-        }, cancellation.Token);
+        var waiting = gate.RunUnderLeaseAsync(
+            gate.CurrentBinding,
+            () =>
+            {
+                invoked = true;
+                return Task.FromResult("cancelled");
+            },
+            cancellation.Token
+        );
         cancellation.Cancel();
         try
         {
-            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => waiting.WaitAsync(TimeSpan.FromSeconds(2)));
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+                waiting.WaitAsync(TimeSpan.FromSeconds(2))
+            );
             Assert.False(invoked);
         }
         finally
@@ -119,9 +134,15 @@ public sealed class OpennessWriteBindingGateTests
     public void AccessMode_IsReadWriteWithoutPolicyAndFollowsThePolicyOtherwise()
     {
         using var unrestricted = FakeWorkerClients.Create(binding: new ProjectSessionBinding(null));
-        using var readOnly = FakeWorkerClients.Create(McpAccessMode.ReadOnly, binding: new ProjectSessionBinding(null));
+        using var readOnly = FakeWorkerClients.Create(
+            McpAccessMode.ReadOnly,
+            binding: new ProjectSessionBinding(null)
+        );
 
-        Assert.Equal(McpAccessMode.ReadWrite, new OpennessWriteBindingGate(unrestricted).AccessMode);
+        Assert.Equal(
+            McpAccessMode.ReadWrite,
+            new OpennessWriteBindingGate(unrestricted).AccessMode
+        );
         Assert.Equal(McpAccessMode.ReadOnly, new OpennessWriteBindingGate(readOnly).AccessMode);
     }
 }

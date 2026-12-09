@@ -1,6 +1,6 @@
+using TiaMcpServer.Contracts.Worker;
 using TiaMcpServer.Cursors;
 using TiaMcpServer.Worker;
-using TiaMcpServer.Contracts.Worker;
 
 namespace TiaMcpServer.Hmi;
 
@@ -11,14 +11,18 @@ public static class HmiWorkerInvoker
         OpennessWorkerClient client,
         HmiPageCursorCodec codec,
         HmiOperationRequest operation,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
         cancellationToken.ThrowIfCancellationRequested();
         if (!HmiOperationCatalog.IsOperation(operation.Operation))
         {
-            return Task.FromResult(WorkerCallResult.Fail(
-                WorkerFailureCategories.ValidationError,
-                $"Unsupported HMI read operation '{operation.Operation}'."));
+            return Task.FromResult(
+                WorkerCallResult.Fail(
+                    WorkerFailureCategories.ValidationError,
+                    $"Unsupported HMI read operation '{operation.Operation}'."
+                )
+            );
         }
 
         var query = HmiOperationCatalog.ToQuery(operation);
@@ -35,16 +39,15 @@ public static class HmiWorkerInvoker
             query.SnapshotId = state.SnapshotId;
         }
 
-        return client.ReadHmiAsync(
-            HmiOperationCatalog.WorkerMethod(operation.Operation),
-            query);
+        return client.ReadHmiAsync(HmiOperationCatalog.WorkerMethod(operation.Operation), query);
     }
 
     private static WorkerCallResult? ResolveCursor(
         OpennessWorkerClient client,
         HmiPageCursorCodec codec,
         HmiOperationRequest operation,
-        out HmiPageCursorState? state)
+        out HmiPageCursorState? state
+    )
     {
         state = null;
         try
@@ -53,21 +56,33 @@ public static class HmiWorkerInvoker
         }
         catch (CursorException exception)
         {
-            return WorkerCallResult.Fail(exception.Category,
-                "The cursor is invalid or was issued by an earlier server process; restart without a cursor.");
+            return WorkerCallResult.Fail(
+                exception.Category,
+                "The cursor is invalid or was issued by an earlier server process; restart without a cursor."
+            );
         }
 
-        if (!string.Equals(state.Operation, operation.Operation, StringComparison.Ordinal)
-            || !string.Equals(state.QueryHash, HmiPageCursorCodec.QueryHash(operation), StringComparison.Ordinal))
+        if (
+            !string.Equals(state.Operation, operation.Operation, StringComparison.Ordinal)
+            || !string.Equals(
+                state.QueryHash,
+                HmiPageCursorCodec.QueryHash(operation),
+                StringComparison.Ordinal
+            )
+        )
         {
-            return WorkerCallResult.Fail(WorkerFailureCategories.CursorFilterMismatch,
-                "The cursor was issued for a different operation or filters; repeat the original filters or restart without a cursor.");
+            return WorkerCallResult.Fail(
+                WorkerFailureCategories.CursorFilterMismatch,
+                "The cursor was issued for a different operation or filters; repeat the original filters or restart without a cursor."
+            );
         }
 
         if (!state.HostBinding.Matches(client.BindingSnapshot))
         {
-            return WorkerCallResult.Fail(WorkerFailureCategories.CursorBindingMismatch,
-                "The project binding changed since the cursor was issued; restart without a cursor.");
+            return WorkerCallResult.Fail(
+                WorkerFailureCategories.CursorBindingMismatch,
+                "The project binding changed since the cursor was issued; restart without a cursor."
+            );
         }
 
         return null;

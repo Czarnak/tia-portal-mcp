@@ -46,37 +46,58 @@ public sealed class HardwarePaginationFakeWorkerTests
             client,
             executor,
             pageSize: 1,
-            cursor: first.GetProperty("pagination").GetProperty("nextCursor").GetString());
+            cursor: first.GetProperty("pagination").GetProperty("nextCursor").GetString()
+        );
         var third = await ReadPage(
             client,
             executor,
             pageSize: 2,
-            cursor: second.GetProperty("pagination").GetProperty("nextCursor").GetString());
+            cursor: second.GetProperty("pagination").GetProperty("nextCursor").GetString()
+        );
 
         AssertPageCounters(first, 3, 2);
         AssertPageCounters(second, 3, 2);
         AssertPageCounters(third, 3, 2);
 
         Assert.Equal(
-            new[] { "PLC_DUP:OrderNumber:CPU-1515", "PLC_DUP:OrderNumber:CPU-1516", "ET200_GROUPED:OrderNumber:ET200" },
-            first.GetProperty("devices").EnumerateArray()
+            new[]
+            {
+                "PLC_DUP:OrderNumber:CPU-1515",
+                "PLC_DUP:OrderNumber:CPU-1516",
+                "ET200_GROUPED:OrderNumber:ET200",
+            },
+            first
+                .GetProperty("devices")
+                .EnumerateArray()
                 .Concat(second.GetProperty("devices").EnumerateArray())
                 .Concat(third.GetProperty("devices").EnumerateArray())
-                .Select(device => $"{device.GetProperty("name").GetString()}:{device.GetProperty("typeIdentifier").GetString()}")
-                .ToArray());
+                .Select(device =>
+                    $"{device.GetProperty("name").GetString()}:{device.GetProperty("typeIdentifier").GetString()}"
+                )
+                .ToArray()
+        );
         Assert.Equal(
             new[] { "PN/IE_MAIN", "PN/IE_REMOTE" },
-            first.GetProperty("subnets").EnumerateArray()
+            first
+                .GetProperty("subnets")
+                .EnumerateArray()
                 .Concat(second.GetProperty("subnets").EnumerateArray())
                 .Concat(third.GetProperty("subnets").EnumerateArray())
                 .Select(subnet => subnet.GetProperty("name").GetString())
-                .ToArray());
+                .ToArray()
+        );
 
         Assert.Equal(3, first.GetProperty("pagination").GetProperty("totalDevices").GetInt32());
         Assert.Equal(2, first.GetProperty("pagination").GetProperty("totalSubnets").GetInt32());
         Assert.Equal("Fixture page diagnostic.", first.GetProperty("messages")[0].GetString());
-        Assert.DoesNotContain("Candidate diagnostic: main subnet.", first.GetProperty("messages").EnumerateArray().Select(message => message.GetString()));
-        Assert.Contains("Candidate diagnostic: main subnet.", third.GetProperty("messages").EnumerateArray().Select(message => message.GetString()));
+        Assert.DoesNotContain(
+            "Candidate diagnostic: main subnet.",
+            first.GetProperty("messages").EnumerateArray().Select(message => message.GetString())
+        );
+        Assert.Contains(
+            "Candidate diagnostic: main subnet.",
+            third.GetProperty("messages").EnumerateArray().Select(message => message.GetString())
+        );
         Assert.False(third.GetProperty("pagination").TryGetProperty("nextCursor", out _));
     }
 
@@ -85,7 +106,9 @@ public sealed class HardwarePaginationFakeWorkerTests
     [InlineData("hardware-pagination-malformed-offset")]
     [InlineData("hardware-pagination-incoherent-counts")]
     [InlineData("hardware-pagination-wrong-payload")]
-    public async Task NetworkRead_InvalidCandidateResponsesFailClosedAsProtocolErrors(string scenario)
+    public async Task NetworkRead_InvalidCandidateResponsesFailClosedAsProtocolErrors(
+        string scenario
+    )
     {
         using var client = await FakeWorkerClients.CreateBoundAsync(scenario);
         using var protector = AuthenticatedCursorProtector.CreateProcessScoped();
@@ -96,7 +119,8 @@ public sealed class HardwarePaginationFakeWorkerTests
         Assert.Equal("failed", operation.GetProperty("status").GetString());
         Assert.Equal(
             WorkerFailureCategories.ProtocolError,
-            operation.GetProperty("failure").GetProperty("category").GetString());
+            operation.GetProperty("failure").GetProperty("category").GetString()
+        );
         // The wrong-shape fixture's private payload sentinel must never be echoed by the public
         // protocol_error document. This fails if the host starts forwarding rejected worker JSON.
         Assert.DoesNotContain("not-public", operation.GetRawText(), StringComparison.Ordinal);
@@ -105,36 +129,67 @@ public sealed class HardwarePaginationFakeWorkerTests
     [Fact]
     public async Task NetworkRead_ChangedCursorBoundFilterFailsBeforeTheWorker()
     {
-        using var client = await FakeWorkerClients.CreateBoundAsync("hardware-pagination-telemetry");
+        using var client = await FakeWorkerClients.CreateBoundAsync(
+            "hardware-pagination-telemetry"
+        );
         using var protector = AuthenticatedCursorProtector.CreateProcessScoped();
         var executor = NetworkReadTestFactory.Create(client, protector);
         var first = await ReadPage(client, executor, 1, "hardware-pagination-telemetry");
-        var operation = await ReadOperation(client, executor, 1, cursor: Cursor(first), deviceName: "PLC_DUP");
+        var operation = await ReadOperation(
+            client,
+            executor,
+            1,
+            cursor: Cursor(first),
+            deviceName: "PLC_DUP"
+        );
         var resumed = await ReadPage(client, executor, 1, cursor: Cursor(first));
 
         Assert.Equal(WorkerFailureCategories.CursorFilterMismatch, FailureCategory(operation));
-        Assert.Contains("Worker candidate requests: 2.", resumed.GetProperty("messages").EnumerateArray().Select(message => message.GetString()));
+        Assert.Contains(
+            "Worker candidate requests: 2.",
+            resumed.GetProperty("messages").EnumerateArray().Select(message => message.GetString())
+        );
     }
 
     [Fact]
     public async Task NetworkRead_ChangedCursorBoundDetailFlagFailsBeforeTheWorker()
     {
-        using var client = await FakeWorkerClients.CreateBoundAsync("hardware-pagination-telemetry");
+        using var client = await FakeWorkerClients.CreateBoundAsync(
+            "hardware-pagination-telemetry"
+        );
         using var protector = AuthenticatedCursorProtector.CreateProcessScoped();
         var executor = NetworkReadTestFactory.Create(client, protector);
         var first = await ReadPage(client, executor, 1, "hardware-pagination-telemetry");
-        var operation = await ReadOperation(client, executor, 1, cursor: Cursor(first), includeIoDetails: true);
+        var operation = await ReadOperation(
+            client,
+            executor,
+            1,
+            cursor: Cursor(first),
+            includeIoDetails: true
+        );
         var resumed = await ReadPage(client, executor, 1, cursor: Cursor(first));
 
         Assert.Equal(WorkerFailureCategories.CursorFilterMismatch, FailureCategory(operation));
-        Assert.Contains("Worker candidate requests: 2.", resumed.GetProperty("messages").EnumerateArray().Select(message => message.GetString()));
+        Assert.Contains(
+            "Worker candidate requests: 2.",
+            resumed.GetProperty("messages").EnumerateArray().Select(message => message.GetString())
+        );
     }
 
     [Theory]
-    [InlineData("hardware-pagination-snapshot-drift", WorkerFailureCategories.CursorSnapshotMismatch)]
+    [InlineData(
+        "hardware-pagination-snapshot-drift",
+        WorkerFailureCategories.CursorSnapshotMismatch
+    )]
     [InlineData("hardware-pagination-out-of-range", WorkerFailureCategories.CursorOutOfRange)]
-    [InlineData("hardware-pagination-identity-drift", WorkerFailureCategories.CursorBindingMismatch)]
-    public async Task NetworkRead_ContinuationWorkerDriftUsesTheApprovedFailureCategory(string scenario, string category)
+    [InlineData(
+        "hardware-pagination-identity-drift",
+        WorkerFailureCategories.CursorBindingMismatch
+    )]
+    public async Task NetworkRead_ContinuationWorkerDriftUsesTheApprovedFailureCategory(
+        string scenario,
+        string category
+    )
     {
         using var client = await FakeWorkerClients.CreateBoundAsync(scenario);
         using var protector = AuthenticatedCursorProtector.CreateProcessScoped();
@@ -176,8 +231,9 @@ public sealed class HardwarePaginationFakeWorkerTests
         }
 
         using var otherProcess = new AuthenticatedCursorProtector(new byte[32], "other-process");
-        var exception = Assert.Throws<CursorException>(
-            () => new HardwarePageCursorCodec(otherProcess).Decode(cursor));
+        var exception = Assert.Throws<CursorException>(() =>
+            new HardwarePageCursorCodec(otherProcess).Decode(cursor)
+        );
 
         Assert.Equal(WorkerFailureCategories.InvalidCursor, exception.Category);
     }
@@ -198,15 +254,32 @@ public sealed class HardwarePaginationFakeWorkerTests
         Assert.True(bound.SameBinding(client.BindingSnapshot));
         Assert.Equal(ProjectBindingSnapshot.VerifiedState, client.BindingSnapshot.State);
         Assert.Equal(
-            CanonicalJson.Serialize(CanonicalJson.Deserialize<HardwareConfigInfo>(unpaged.GetRawText())),
-            CanonicalJson.Serialize(new HardwareConfigInfo
-            {
-                Devices = first.GetProperty("devices").EnumerateArray().Concat(second.GetProperty("devices").EnumerateArray())
-                    .Select(element => CanonicalJson.Deserialize<DeviceInfo>(element.GetRawText())).ToList(),
-                Subnets = first.GetProperty("subnets").EnumerateArray().Concat(second.GetProperty("subnets").EnumerateArray())
-                    .Select(element => CanonicalJson.Deserialize<SubnetInfo>(element.GetRawText())).ToList(),
-                Messages = new List<string> { "Fixture page diagnostic." },
-            }));
+            CanonicalJson.Serialize(
+                CanonicalJson.Deserialize<HardwareConfigInfo>(unpaged.GetRawText())
+            ),
+            CanonicalJson.Serialize(
+                new HardwareConfigInfo
+                {
+                    Devices = first
+                        .GetProperty("devices")
+                        .EnumerateArray()
+                        .Concat(second.GetProperty("devices").EnumerateArray())
+                        .Select(element =>
+                            CanonicalJson.Deserialize<DeviceInfo>(element.GetRawText())
+                        )
+                        .ToList(),
+                    Subnets = first
+                        .GetProperty("subnets")
+                        .EnumerateArray()
+                        .Concat(second.GetProperty("subnets").EnumerateArray())
+                        .Select(element =>
+                            CanonicalJson.Deserialize<SubnetInfo>(element.GetRawText())
+                        )
+                        .ToList(),
+                    Messages = new List<string> { "Fixture page diagnostic." },
+                }
+            )
+        );
     }
 
     [Fact]
@@ -218,17 +291,27 @@ public sealed class HardwarePaginationFakeWorkerTests
         var first = await ReadPage(client, executor, 6, TrimmingScenarioProjectPath);
         var second = await ReadPage(client, executor, 6, cursor: Cursor(first));
 
-        var firstReturned = first.GetProperty("pagination").GetProperty("returnedDevices").GetInt32()
+        var firstReturned =
+            first.GetProperty("pagination").GetProperty("returnedDevices").GetInt32()
             + first.GetProperty("pagination").GetProperty("returnedSubnets").GetInt32();
         Assert.InRange(firstReturned, 1, 5);
         Assert.Equal(4, first.GetProperty("pagination").GetProperty("totalDevices").GetInt32());
         Assert.Contains(
             second.GetProperty("messages").EnumerateArray().Select(message => message.GetString()),
-            message => string.Equals(message, "Nested locator fixture: Plant A/Cell 1/PLC_DUP.", StringComparison.Ordinal));
+            message =>
+                string.Equals(
+                    message,
+                    "Nested locator fixture: Plant A/Cell 1/PLC_DUP.",
+                    StringComparison.Ordinal
+                )
+        );
         Assert.Equal(
             6,
-            first.GetProperty("devices").GetArrayLength() + first.GetProperty("subnets").GetArrayLength()
-                + second.GetProperty("devices").GetArrayLength() + second.GetProperty("subnets").GetArrayLength());
+            first.GetProperty("devices").GetArrayLength()
+                + first.GetProperty("subnets").GetArrayLength()
+                + second.GetProperty("devices").GetArrayLength()
+                + second.GetProperty("subnets").GetArrayLength()
+        );
     }
 
     private static async Task<JsonElement> ReadPage(
@@ -239,12 +322,27 @@ public sealed class HardwarePaginationFakeWorkerTests
         string? cursor = null,
         string? deviceName = null,
         bool? includeIoDetails = null,
-        bool paged = true)
+        bool paged = true
+    )
     {
-        var operation = await ReadOperation(client, executor, pageSize, projectPath, cursor, deviceName, includeIoDetails, paged);
+        var operation = await ReadOperation(
+            client,
+            executor,
+            pageSize,
+            projectPath,
+            cursor,
+            deviceName,
+            includeIoDetails,
+            paged
+        );
         Assert.True(
-            string.Equals("succeeded", operation.GetProperty("status").GetString(), StringComparison.Ordinal),
-            operation.GetRawText());
+            string.Equals(
+                "succeeded",
+                operation.GetProperty("status").GetString(),
+                StringComparison.Ordinal
+            ),
+            operation.GetRawText()
+        );
         return operation.GetProperty("result").Clone();
     }
 
@@ -256,10 +354,12 @@ public sealed class HardwarePaginationFakeWorkerTests
         string? cursor = null,
         string? deviceName = null,
         bool? includeIoDetails = null,
-        bool paged = true)
+        bool paged = true
+    )
     {
         using var uiOpen = projectPath is null
-            ? null : FakeWorkerUiOpenProject.ForWorkerRelativePath(projectPath);
+            ? null
+            : FakeWorkerUiOpenProject.ForWorkerRelativePath(projectPath);
         var result = await NetworkReadTools.NetworkRead(
             client,
             executor,
@@ -274,30 +374,43 @@ public sealed class HardwarePaginationFakeWorkerTests
                     DeviceName = deviceName,
                     IncludeIoDetails = includeIoDetails,
                 },
-            });
+            }
+        );
 
         Assert.False(result.IsError, Text(result));
-        return Assert.IsType<JsonElement>(result.StructuredContent)
+        return Assert
+            .IsType<JsonElement>(result.StructuredContent)
             .GetProperty("batch")
             .GetProperty("operations")[0]
             .Clone();
     }
 
-    private static string Text(ModelContextProtocol.Protocol.CallToolResult result)
-        => string.Join("\n", result.Content.OfType<ModelContextProtocol.Protocol.TextContentBlock>().Select(block => block.Text));
+    private static string Text(ModelContextProtocol.Protocol.CallToolResult result) =>
+        string.Join(
+            "\n",
+            result
+                .Content.OfType<ModelContextProtocol.Protocol.TextContentBlock>()
+                .Select(block => block.Text)
+        );
 
-    private static string Cursor(JsonElement page)
-        => page.GetProperty("pagination").GetProperty("nextCursor").GetString()!;
+    private static string Cursor(JsonElement page) =>
+        page.GetProperty("pagination").GetProperty("nextCursor").GetString()!;
 
-    private static string FailureCategory(JsonElement operation)
-        => operation.GetProperty("failure").GetProperty("category").GetString()!;
+    private static string FailureCategory(JsonElement operation) =>
+        operation.GetProperty("failure").GetProperty("category").GetString()!;
 
     private static void AssertPageCounters(JsonElement page, int totalDevices, int totalSubnets)
     {
         var pagination = page.GetProperty("pagination");
         Assert.Equal(totalDevices, pagination.GetProperty("totalDevices").GetInt32());
         Assert.Equal(totalSubnets, pagination.GetProperty("totalSubnets").GetInt32());
-        Assert.Equal(page.GetProperty("devices").GetArrayLength(), pagination.GetProperty("returnedDevices").GetInt32());
-        Assert.Equal(page.GetProperty("subnets").GetArrayLength(), pagination.GetProperty("returnedSubnets").GetInt32());
+        Assert.Equal(
+            page.GetProperty("devices").GetArrayLength(),
+            pagination.GetProperty("returnedDevices").GetInt32()
+        );
+        Assert.Equal(
+            page.GetProperty("subnets").GetArrayLength(),
+            pagination.GetProperty("returnedSubnets").GetInt32()
+        );
     }
 }

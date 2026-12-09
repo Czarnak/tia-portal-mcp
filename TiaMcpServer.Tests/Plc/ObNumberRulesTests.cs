@@ -14,7 +14,9 @@ public sealed class ObNumberRulesTests
     [Fact]
     public void AllMatchesSpecTable()
     {
-        var actual = ObEventClasses.All.Select(c => (c.Name, c.BaseNumber, c.IsSingleton)).ToArray();
+        var actual = ObEventClasses
+            .All.Select(c => (c.Name, c.BaseNumber, c.IsSingleton))
+            .ToArray();
 
         Assert.Equal(
             new (string, int, bool)[]
@@ -35,7 +37,8 @@ public sealed class ObNumberRulesTests
                 ("ProgrammingError", 121, true),
                 ("IOAccessError", 122, true),
             },
-            actual);
+            actual
+        );
         Assert.DoesNotContain(ObEventClasses.All, c => c.Name == "SynchronousCycle");
         Assert.Equal("ProgramCycle", ObEventClasses.Default);
     }
@@ -49,31 +52,33 @@ public sealed class ObNumberRulesTests
     }
 
     [Fact]
-    public void NamesForMessageListsEveryClassInOrder()
-        => Assert.Equal(
+    public void NamesForMessageListsEveryClassInOrder() =>
+        Assert.Equal(
             string.Join(", ", ObEventClasses.All.Select(c => c.Name)),
-            ObEventClasses.NamesForMessage());
+            ObEventClasses.NamesForMessage()
+        );
 
     [Fact]
-    public void PickReturnsBaseWhenFree()
-        => Assert.Equal(30, ObNumberRules.Pick(Get("CyclicInterrupt"), new[] { 1 }));
+    public void PickReturnsBaseWhenFree() =>
+        Assert.Equal(30, ObNumberRules.Pick(Get("CyclicInterrupt"), new[] { 1 }));
 
     [Fact]
-    public void PickSkipsToFirstFreeFrom123()
-        => Assert.Equal(125, ObNumberRules.Pick(Get("ProgramCycle"), new[] { 1, 123, 124 }));
+    public void PickSkipsToFirstFreeFrom123() =>
+        Assert.Equal(125, ObNumberRules.Pick(Get("ProgramCycle"), new[] { 1, 123, 124 }));
 
     [Fact]
-    public void PickSingletonHeldReturnsItsNativeBaseNumber()
-        => Assert.Equal(82, ObNumberRules.Pick(Get("DiagnosticErrorInterrupt"), new[] { 82 }));
+    public void PickSingletonHeldReturnsItsNativeBaseNumber() =>
+        Assert.Equal(82, ObNumberRules.Pick(Get("DiagnosticErrorInterrupt"), new[] { 82 }));
 
     [Fact]
-    public void PickSingletonFreeReturnsBase()
-        => Assert.Equal(82, ObNumberRules.Pick(Get("DiagnosticErrorInterrupt"), new[] { 1, 30 }));
+    public void PickSingletonFreeReturnsBase() =>
+        Assert.Equal(82, ObNumberRules.Pick(Get("DiagnosticErrorInterrupt"), new[] { 1, 30 }));
 
     [Fact]
     public void PickReturnsNullWhenRangeExhausted()
     {
-        var used = Enumerable.Range(ObNumberRules.FirstFree, ObNumberRules.Max - ObNumberRules.FirstFree + 1)
+        var used = Enumerable
+            .Range(ObNumberRules.FirstFree, ObNumberRules.Max - ObNumberRules.FirstFree + 1)
             .Append(1)
             .ToHashSet();
 

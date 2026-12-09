@@ -12,7 +12,8 @@ public sealed class OpennessAssembliesCheck : IDiagnosticCheck
     public OpennessAssembliesCheck(
         IEnvironmentVariableService env,
         IRegistryService registry,
-        IFileSystemService fileSystem)
+        IFileSystemService fileSystem
+    )
     {
         _env = env;
         _registry = registry;
@@ -36,17 +37,21 @@ public sealed class OpennessAssembliesCheck : IDiagnosticCheck
                 DiagnosticStatus.Failed,
                 "No TIA Portal V21 installation was found.",
                 "Install TIA Portal V21 with the Openness option, or set TiaPortalV21Dir to the PublicAPI\\V21\\net48 folder.",
-                evidence);
+                evidence
+            );
         }
 
         var path = result.SelectedOpennessPath ?? result.SelectedPath;
         var source = result.OpennessSource ?? result.Source;
         var selectedCandidate = result.Candidates.First(candidate =>
-            candidate.Path == path && candidate.Source == source);
+            candidate.Path == path && candidate.Source == source
+        );
         evidence["selectedPath"] = path;
         evidence["selectedInstallationPath"] = selectedCandidate.InstallationPath;
         evidence["selectedSource"] = selectedCandidate.Source;
-        evidence["apiDirectoryPresent"] = selectedCandidate.DirectoryPresent.ToString().ToLowerInvariant();
+        evidence["apiDirectoryPresent"] = selectedCandidate
+            .DirectoryPresent.ToString()
+            .ToLowerInvariant();
 
         if (!selectedCandidate.DirectoryPresent)
         {
@@ -56,7 +61,8 @@ public sealed class OpennessAssembliesCheck : IDiagnosticCheck
                 DiagnosticStatus.Failed,
                 $"TIA Portal V21 is installed at {selectedCandidate.InstallationPath}, but its Openness API directory was not found at {path}.",
                 "Modify or reinstall TIA Portal V21 with the Openness option, or set TiaPortalV21Dir to a complete PublicAPI\\V21\\net48 folder.",
-                evidence);
+                evidence
+            );
         }
 
         var missing = new List<string>();
@@ -81,7 +87,8 @@ public sealed class OpennessAssembliesCheck : IDiagnosticCheck
                 DiagnosticStatus.Failed,
                 $"Missing Openness assemblies: {string.Join(", ", missing)}.",
                 "Reinstall TIA Portal V21 with the Openness option, or set TiaPortalV21Dir to a complete PublicAPI\\V21\\net48 folder.",
-                evidence);
+                evidence
+            );
         }
 
         return new DiagnosticCheckResult(
@@ -90,6 +97,7 @@ public sealed class OpennessAssembliesCheck : IDiagnosticCheck
             DiagnosticStatus.Passed,
             $"Required Openness assemblies present in {path}.",
             null,
-            evidence);
+            evidence
+        );
     }
 }

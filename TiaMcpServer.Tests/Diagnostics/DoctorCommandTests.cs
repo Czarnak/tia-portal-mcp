@@ -17,11 +17,15 @@ public class DoctorCommandTests
             new[] { "--worker-timeout-minutes", "61" },
             _ => throw new InvalidOperationException("Checks must not run for invalid arguments."),
             output,
-            error);
+            error
+        );
 
         Assert.Equal(2, exitCode);
         Assert.Empty(output.ToString());
-        Assert.StartsWith($"error: Invalid --worker-timeout-minutes value '61'. Expected a whole number of minutes from 5 to 60.{Environment.NewLine}", error.ToString());
+        Assert.StartsWith(
+            $"error: Invalid --worker-timeout-minutes value '61'. Expected a whole number of minutes from 5 to 60.{Environment.NewLine}",
+            error.ToString()
+        );
     }
 
     [Theory]
@@ -43,7 +47,10 @@ public class DoctorCommandTests
         {
             using var document = JsonDocument.Parse(output.ToString());
             Assert.Equal(10, document.RootElement.GetProperty("workerTimeoutMinutes").GetInt32());
-            Assert.Equal("option", document.RootElement.GetProperty("workerTimeoutSource").GetString());
+            Assert.Equal(
+                "option",
+                document.RootElement.GetProperty("workerTimeoutSource").GetString()
+            );
         }
         else
         {
@@ -61,7 +68,8 @@ public class DoctorCommandTests
             new[] { "--help" },
             _ => PassedReport(),
             output,
-            error);
+            error
+        );
 
         Assert.Equal(0, exitCode);
         Assert.Contains("Usage: tia-mcp doctor", output.ToString());
@@ -79,7 +87,9 @@ public class DoctorCommandTests
     [InlineData("--access-mode", "--help")]
     [InlineData("--worker-timeout-minutes", "--help")]
     [InlineData("--HELP", "--bogus")]
-    public async Task RunAsync_HelpWithInvalidArguments_WritesUsageAndReturnsZero(params string[] args)
+    public async Task RunAsync_HelpWithInvalidArguments_WritesUsageAndReturnsZero(
+        params string[] args
+    )
     {
         var output = new StringWriter();
         var error = new StringWriter();
@@ -88,7 +98,8 @@ public class DoctorCommandTests
             args,
             _ => throw new InvalidOperationException("Checks must not run for --help."),
             output,
-            error);
+            error
+        );
 
         Assert.Equal(0, exitCode);
         Assert.Contains("Usage: tia-mcp doctor", output.ToString());
@@ -105,10 +116,16 @@ public class DoctorCommandTests
             new[] { "--json", "--bogus", "--help" },
             _ => throw new InvalidOperationException("Checks must not run for --help."),
             output,
-            error);
+            error
+        );
 
         var plainHelp = new StringWriter();
-        await DoctorCommand.RunAsync(new[] { "--json", "--help" }, _ => PassedReport(), plainHelp, new StringWriter());
+        await DoctorCommand.RunAsync(
+            new[] { "--json", "--help" },
+            _ => PassedReport(),
+            plainHelp,
+            new StringWriter()
+        );
 
         Assert.Equal(0, exitCode);
         Assert.Equal(plainHelp.ToString(), output.ToString());
@@ -125,7 +142,8 @@ public class DoctorCommandTests
             new[] { "--json", "--help" },
             _ => PassedReport(),
             output,
-            error);
+            error
+        );
 
         using var document = JsonDocument.Parse(output.ToString());
 
@@ -145,7 +163,8 @@ public class DoctorCommandTests
             new[] { "--json", "--project=" },
             _ => PassedReport(),
             output,
-            error);
+            error
+        );
 
         using var document = JsonDocument.Parse(output.ToString());
 
@@ -165,7 +184,8 @@ public class DoctorCommandTests
             new[] { "--json", "--project", "" },
             _ => PassedReport(),
             output,
-            error);
+            error
+        );
 
         using var document = JsonDocument.Parse(output.ToString());
 
@@ -184,7 +204,8 @@ public class DoctorCommandTests
             new[] { "--project", "--json" },
             _ => PassedReport(),
             output,
-            error);
+            error
+        );
 
         using var document = JsonDocument.Parse(output.ToString());
 
@@ -201,7 +222,8 @@ public class DoctorCommandTests
     public async Task RunAsync_MapsReportStateToExpectedExitCode(
         DiagnosticStatus status,
         bool hasUnexpectedCheckFailure,
-        int expectedExitCode)
+        int expectedExitCode
+    )
     {
         var output = new StringWriter();
         var error = new StringWriter();
@@ -210,25 +232,29 @@ public class DoctorCommandTests
             DateTimeOffset.UtcNow,
             "1.0.0",
             new DoctorSummary(0, 0, status == DiagnosticStatus.Failed ? 1 : 0),
-            Array.Empty<DiagnosticCheckResult>())
+            Array.Empty<DiagnosticCheckResult>()
+        )
         {
-            HasUnexpectedCheckFailure = hasUnexpectedCheckFailure
+            HasUnexpectedCheckFailure = hasUnexpectedCheckFailure,
         };
 
         var exitCode = await DoctorCommand.RunAsync(
             Array.Empty<string>(),
             _ => report,
             output,
-            error);
+            error
+        );
 
         Assert.Equal(expectedExitCode, exitCode);
         Assert.Empty(error.ToString());
     }
 
-    private static DoctorReport PassedReport() => new(
-        DiagnosticStatus.Passed,
-        DateTimeOffset.UtcNow,
-        "1.0.0",
-        new DoctorSummary(0, 0, 0),
-        Array.Empty<DiagnosticCheckResult>());
+    private static DoctorReport PassedReport() =>
+        new(
+            DiagnosticStatus.Passed,
+            DateTimeOffset.UtcNow,
+            "1.0.0",
+            new DoctorSummary(0, 0, 0),
+            Array.Empty<DiagnosticCheckResult>()
+        );
 }

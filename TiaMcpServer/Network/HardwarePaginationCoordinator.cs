@@ -1,9 +1,9 @@
-using TiaMcpServer.Cursors;
-using TiaMcpServer.OperationBatches;
-using TiaMcpServer.Worker;
 using TiaMcpServer.Contracts.Network;
 using TiaMcpServer.Contracts.Project;
 using TiaMcpServer.Contracts.Worker;
+using TiaMcpServer.Cursors;
+using TiaMcpServer.OperationBatches;
+using TiaMcpServer.Worker;
 
 namespace TiaMcpServer.Network;
 
@@ -15,40 +15,47 @@ internal sealed record HardwarePageCandidateCall(
     int PageSize,
     HardwarePageContinuationInfo? Continuation,
     ProjectBindingSnapshot? RequiredHostBinding,
-    WorkerSessionIdentity? ExpectedSessionIdentity);
+    WorkerSessionIdentity? ExpectedSessionIdentity
+);
 
 internal sealed class HardwarePaginationCoordinator
 {
     private readonly HardwarePageCursorCodec _cursorCodec;
     private readonly HardwarePageProjector _projector;
     private readonly Func<ProjectBindingSnapshot> _captureBinding;
-    private readonly Func<HardwarePageCandidateCall, Task<HardwarePageWorkerCallResult>> _readCandidates;
+    private readonly Func<
+        HardwarePageCandidateCall,
+        Task<HardwarePageWorkerCallResult>
+    > _readCandidates;
 
     internal HardwarePaginationCoordinator(
         OpennessWorkerClient workerClient,
         HardwarePageCursorCodec cursorCodec,
-        HardwarePageProjector projector)
+        HardwarePageProjector projector
+    )
         : this(
             cursorCodec,
             projector,
             () => workerClient.BindingSnapshot,
-            call => workerClient.ReadHardwarePageCandidatesAsync(
-                deviceName: call.DeviceName,
-                plcName: call.PlcName,
-                includeIoDetails: call.IncludeIoDetails,
-                includeTagMatches: call.IncludeTagMatches,
-                pageSize: call.PageSize,
-                continuation: call.Continuation,
-                requiredHostBinding: call.RequiredHostBinding,
-                expectedSessionIdentity: call.ExpectedSessionIdentity))
-    {
-    }
+            call =>
+                workerClient.ReadHardwarePageCandidatesAsync(
+                    deviceName: call.DeviceName,
+                    plcName: call.PlcName,
+                    includeIoDetails: call.IncludeIoDetails,
+                    includeTagMatches: call.IncludeTagMatches,
+                    pageSize: call.PageSize,
+                    continuation: call.Continuation,
+                    requiredHostBinding: call.RequiredHostBinding,
+                    expectedSessionIdentity: call.ExpectedSessionIdentity
+                )
+        ) { }
 
     internal HardwarePaginationCoordinator(
         HardwarePageCursorCodec cursorCodec,
         HardwarePageProjector projector,
         Func<ProjectBindingSnapshot> captureBinding,
-        Func<HardwarePageCandidateCall, Task<HardwarePageWorkerCallResult>> readCandidates)
+        Func<HardwarePageCandidateCall, Task<HardwarePageWorkerCallResult>> readCandidates
+    )
     {
         _cursorCodec = cursorCodec ?? throw new ArgumentNullException(nameof(cursorCodec));
         _projector = projector ?? throw new ArgumentNullException(nameof(projector));
@@ -76,20 +83,23 @@ internal sealed class HardwarePaginationCoordinator
             var validationCategory = HardwarePageCursorValidator.Validate(
                 cursorState,
                 operation,
-                currentBinding);
+                currentBinding
+            );
             if (validationCategory is not null)
             {
                 return Failed(
                     operation,
                     validationCategory,
-                    "The supplied hardware-page cursor does not match the current request or host binding.");
+                    "The supplied hardware-page cursor does not match the current request or host binding."
+                );
             }
 
             continuation = new HardwarePageContinuationInfo(
                 cursorState.OrderingVersion,
                 cursorState.QueryHash,
                 cursorState.SnapshotHash,
-                cursorState.Offset);
+                cursorState.Offset
+            );
         }
 
         var pageSize = operation.PageSize ?? (cursorState is not null ? 100 : 0);
@@ -98,7 +108,8 @@ internal sealed class HardwarePaginationCoordinator
             return Failed(
                 operation,
                 WorkerFailureCategories.ValidationError,
-                "Hardware pageSize must be between 1 and 200.");
+                "Hardware pageSize must be between 1 and 200."
+            );
         }
 
         var call = new HardwarePageCandidateCall(
@@ -109,7 +120,8 @@ internal sealed class HardwarePaginationCoordinator
             pageSize,
             continuation,
             RequiredHostBinding: cursorState is null ? null : currentBinding,
-            ExpectedSessionIdentity: cursorState?.SessionIdentity);
+            ExpectedSessionIdentity: cursorState?.SessionIdentity
+        );
         var callResult = await _readCandidates(call).ConfigureAwait(false);
         var workerResult = callResult.WorkerResult;
         if (!workerResult.Success)
@@ -118,7 +130,8 @@ internal sealed class HardwarePaginationCoordinator
                 operation,
                 workerResult.FailureCategory ?? WorkerFailureCategories.WorkerOperationFailed,
                 workerResult.Error ?? "The hardware-page worker operation failed.",
-                workerResult.Warnings);
+                workerResult.Warnings
+            );
         }
 
         if (cursorState is not null && !cursorState.HostBinding.Matches(callResult.HostBinding))
@@ -127,7 +140,8 @@ internal sealed class HardwarePaginationCoordinator
                 operation,
                 WorkerFailureCategories.CursorBindingMismatch,
                 "The host project binding changed after the preceding hardware page.",
-                workerResult.Warnings);
+                workerResult.Warnings
+            );
         }
 
         if (!TryGetResolvedIdentity(workerResult, out var observedIdentity, out var resolvedPath))
@@ -136,12 +150,15 @@ internal sealed class HardwarePaginationCoordinator
                 operation,
                 WorkerFailureCategories.ProtocolError,
                 "The hardware-page worker response did not include a complete coherent session identity.",
-                workerResult.Warnings);
+                workerResult.Warnings
+            );
         }
 
         var reportedPath = ProjectPathNormalization.Canonicalize(workerResult.ResolvedProjectPath);
-        if (reportedPath is not null
-            && !string.Equals(reportedPath, resolvedPath, StringComparison.OrdinalIgnoreCase))
+        if (
+            reportedPath is not null
+            && !string.Equals(reportedPath, resolvedPath, StringComparison.OrdinalIgnoreCase)
+        )
         {
             return Failed(
                 operation,
@@ -151,16 +168,21 @@ internal sealed class HardwarePaginationCoordinator
                 cursorState is null
                     ? "The hardware-page worker response reported conflicting project paths."
                     : "The hardware-page continuation resolved to a different project path.",
-                workerResult.Warnings);
+                workerResult.Warnings
+            );
         }
 
-        if (cursorState is not null && !SameIdentity(cursorState.SessionIdentity, observedIdentity!))
+        if (
+            cursorState is not null
+            && !SameIdentity(cursorState.SessionIdentity, observedIdentity!)
+        )
         {
             return Failed(
                 operation,
                 WorkerFailureCategories.CursorBindingMismatch,
                 "The hardware-page continuation no longer matches the live worker session.",
-                workerResult.Warnings);
+                workerResult.Warnings
+            );
         }
 
         var decoded = HardwarePagePayloadContract.Decode(operation, workerResult, continuation);
@@ -175,13 +197,15 @@ internal sealed class HardwarePaginationCoordinator
             resolvedPath!,
             observedIdentity!,
             callResult.HostBinding,
-            workerResult.Warnings ?? Array.Empty<string>());
+            workerResult.Warnings ?? Array.Empty<string>()
+        );
     }
 
     private static bool TryGetResolvedIdentity(
         WorkerCallResult workerResult,
         out WorkerSessionIdentity? identity,
-        out string? resolvedPath)
+        out string? resolvedPath
+    )
     {
         identity = workerResult.SessionIdentity;
         resolvedPath = ProjectPathNormalization.Canonicalize(identity?.ProjectPath);
@@ -192,23 +216,29 @@ internal sealed class HardwarePaginationCoordinator
             && resolvedPath is not null;
     }
 
-    private static bool SameIdentity(WorkerSessionIdentity expected, WorkerSessionIdentity observed)
-        => string.Equals(expected.WorkerSessionId, observed.WorkerSessionId, StringComparison.Ordinal)
-            && expected.SessionGeneration == observed.SessionGeneration
-            && expected.PortalProcessId == observed.PortalProcessId
-            && string.Equals(
-                ProjectPathNormalization.Canonicalize(expected.ProjectPath),
-                ProjectPathNormalization.Canonicalize(observed.ProjectPath),
-                StringComparison.OrdinalIgnoreCase);
+    private static bool SameIdentity(
+        WorkerSessionIdentity expected,
+        WorkerSessionIdentity observed
+    ) =>
+        string.Equals(expected.WorkerSessionId, observed.WorkerSessionId, StringComparison.Ordinal)
+        && expected.SessionGeneration == observed.SessionGeneration
+        && expected.PortalProcessId == observed.PortalProcessId
+        && string.Equals(
+            ProjectPathNormalization.Canonicalize(expected.ProjectPath),
+            ProjectPathNormalization.Canonicalize(observed.ProjectPath),
+            StringComparison.OrdinalIgnoreCase
+        );
 
     private static StructuredOperationItem Failed(
         NetworkOperationRequest operation,
         string category,
         string message,
-        IReadOnlyList<string>? warnings = null)
-        => HardwarePagePayloadContract.Failed(
+        IReadOnlyList<string>? warnings = null
+    ) =>
+        HardwarePagePayloadContract.Failed(
             operation,
             category,
             message,
-            warnings ?? Array.Empty<string>());
+            warnings ?? Array.Empty<string>()
+        );
 }

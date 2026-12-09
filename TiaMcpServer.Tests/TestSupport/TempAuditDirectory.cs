@@ -13,12 +13,14 @@ public sealed class TempAuditDirectory : IDisposable
 
     /// <param name="waitBeforeRetry">Runs between delete attempts after a sharing violation;
     /// defaults to a 100 ms sleep. Tests of the retry itself pass a step that releases the lock.</param>
-    public TempAuditDirectory(Action? waitBeforeRetry = null)
-        => _waitBeforeRetry = waitBeforeRetry ?? (() => Thread.Sleep(100));
+    public TempAuditDirectory(Action? waitBeforeRetry = null) =>
+        _waitBeforeRetry = waitBeforeRetry ?? (() => Thread.Sleep(100));
 
-    public string Path { get; } = System.IO.Path.Combine(
-        System.IO.Path.GetTempPath(),
-        "tia-test-audit-" + Guid.NewGuid().ToString("N"));
+    public string Path { get; } =
+        System.IO.Path.Combine(
+            System.IO.Path.GetTempPath(),
+            "tia-test-audit-" + Guid.NewGuid().ToString("N")
+        );
 
     public void Dispose()
     {

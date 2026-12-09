@@ -13,7 +13,8 @@ public sealed class NetworkOpennessReadTests
         var messages = new List<string>();
 
         var thrown = Assert.Throws<NonRecoverableException>(() =>
-            NetworkOpennessRead.ReadOptionalString(() => throw failure, "device name", messages));
+            NetworkOpennessRead.ReadOptionalString(() => throw failure, "device name", messages)
+        );
 
         Assert.Same(failure, thrown);
         Assert.Empty(messages);
@@ -28,7 +29,10 @@ public sealed class NetworkOpennessReadTests
     {
         var messages = new List<string>();
 
-        Assert.Equal(value, NetworkOpennessRead.ReadOptionalString(() => value, "device name", messages));
+        Assert.Equal(
+            value,
+            NetworkOpennessRead.ReadOptionalString(() => value, "device name", messages)
+        );
         Assert.Empty(messages);
     }
 
@@ -37,8 +41,13 @@ public sealed class NetworkOpennessReadTests
     {
         var messages = new List<string>();
 
-        Assert.Null(NetworkOpennessRead.ReadOptionalString(
-            () => throw new EngineeringNotSupportedException("unavailable"), "device name", messages));
+        Assert.Null(
+            NetworkOpennessRead.ReadOptionalString(
+                () => throw new EngineeringNotSupportedException("unavailable"),
+                "device name",
+                messages
+            )
+        );
 
         Assert.Equal(new[] { "Could not read device name: unavailable" }, messages);
     }
@@ -61,8 +70,16 @@ public sealed class NetworkOpennessReadTests
         var portalLoss = new NonRecoverableException("Portal lost");
         var programmingFailure = new InvalidOperationException("unexpected state");
 
-        Assert.Same(portalLoss, Assert.Throws<NonRecoverableException>(() => ReadFailure(kind, portalLoss, messages)));
-        Assert.Same(programmingFailure, Assert.Throws<InvalidOperationException>(() => ReadFailure(kind, programmingFailure, messages)));
+        Assert.Same(
+            portalLoss,
+            Assert.Throws<NonRecoverableException>(() => ReadFailure(kind, portalLoss, messages))
+        );
+        Assert.Same(
+            programmingFailure,
+            Assert.Throws<InvalidOperationException>(() =>
+                ReadFailure(kind, programmingFailure, messages)
+            )
+        );
         Assert.Empty(messages);
     }
 
@@ -77,7 +94,9 @@ public sealed class NetworkOpennessReadTests
     {
         var messages = new List<string>();
 
-        Assert.Null(ReadFailure(kind, new EngineeringNotSupportedException("unavailable"), messages));
+        Assert.Null(
+            ReadFailure(kind, new EngineeringNotSupportedException("unavailable"), messages)
+        );
 
         Assert.Equal(new[] { "Could not read field: unavailable" }, messages);
     }
@@ -89,7 +108,10 @@ public sealed class NetworkOpennessReadTests
         var text = NetworkOpennessRead.ReadTypedIdentityString(() => throw failure, "Name");
         var number = NetworkOpennessRead.ReadTypedIdentityInt(() => throw failure, "Number");
         var attribute = NetworkOpennessRead.ReadExactStringIdentityAttribute(
-            new AttributeObject(() => throw failure), "SubnetId", "Subnet identity");
+            new AttributeObject(() => throw failure),
+            "SubnetId",
+            "Subnet identity"
+        );
 
         Assert.False(text.IsUsable);
         Assert.False(number.IsUsable);
@@ -115,13 +137,18 @@ public sealed class NetworkOpennessReadTests
     [InlineData(-1, false, "negative")]
     [InlineData(0, true, "value:0")]
     [InlineData(7, true, "value:7")]
-    public void IdentityInt_RejectsNegativeNumbers(int value, bool expectedUsable, string expectedToken)
+    public void IdentityInt_RejectsNegativeNumbers(
+        int value,
+        bool expectedUsable,
+        string expectedToken
+    )
     {
         var identity = NetworkOpennessRead.ReadTypedIdentityInt(() => value, "Number");
 
         Assert.Equal(expectedUsable, identity.IsUsable);
         Assert.Equal(expectedToken, identity.SnapshotToken);
-        if (expectedUsable) Assert.Equal(value, identity.Value);
+        if (expectedUsable)
+            Assert.Equal(value, identity.Value);
     }
 
     [Fact]
@@ -131,10 +158,21 @@ public sealed class NetworkOpennessReadTests
 
         Assert.False(NetworkOpennessRead.ReadOptionalBool(() => false, "validity", messages));
         Assert.Equal(-1, NetworkOpennessRead.ReadOptionalInt(() => -1, "offset", messages));
-        Assert.Equal(0, NetworkOpennessRead.ReadOptionalNonNegativeInt(() => 0, "length", messages));
-        Assert.Equal("Read, Write", NetworkOpennessRead.ReadOptionalEnumName(
-            () => Access.Read | Access.Write, "access", messages));
-        Assert.True(NetworkOpennessRead.TryReadEnumName(() => (Access)8, out var numeric, out var error));
+        Assert.Equal(
+            0,
+            NetworkOpennessRead.ReadOptionalNonNegativeInt(() => 0, "length", messages)
+        );
+        Assert.Equal(
+            "Read, Write",
+            NetworkOpennessRead.ReadOptionalEnumName(
+                () => Access.Read | Access.Write,
+                "access",
+                messages
+            )
+        );
+        Assert.True(
+            NetworkOpennessRead.TryReadEnumName(() => (Access)8, out var numeric, out var error)
+        );
         Assert.Equal("8", numeric);
         Assert.Null(error);
         Assert.Empty(messages);
@@ -156,13 +194,26 @@ public sealed class NetworkOpennessReadTests
         var messages = new List<string>();
         var invalid = new AttributeObject(() => new ThrowsOnToString());
 
-        Assert.Null(NetworkOpennessRead.ReadExactStringAttribute(invalid, "Name", "name", messages));
+        Assert.Null(
+            NetworkOpennessRead.ReadExactStringAttribute(invalid, "Name", "name", messages)
+        );
         Assert.Single(messages);
         Assert.Contains("unsupported CLR type", messages[0], StringComparison.Ordinal);
-        Assert.False(NetworkOpennessRead.TryReadStringAttribute(invalid, "Name", out var value, out var error));
+        Assert.False(
+            NetworkOpennessRead.TryReadStringAttribute(
+                invalid,
+                "Name",
+                out var value,
+                out var error
+            )
+        );
         Assert.Null(value);
         Assert.NotNull(error);
-        var identity = NetworkOpennessRead.ReadExactStringIdentityAttribute(invalid, "Name", "Name");
+        var identity = NetworkOpennessRead.ReadExactStringIdentityAttribute(
+            invalid,
+            "Name",
+            "Name"
+        );
         Assert.False(identity.IsUsable);
         Assert.Equal("wrongType", identity.SnapshotToken);
     }
@@ -177,10 +228,15 @@ public sealed class NetworkOpennessReadTests
         var messages = new List<string>();
         var source = new AttributeObject(() => expected);
 
-        Assert.True(NetworkOpennessRead.TryReadStringAttribute(source, "Name", out var value, out var error));
+        Assert.True(
+            NetworkOpennessRead.TryReadStringAttribute(source, "Name", out var value, out var error)
+        );
         Assert.Equal(expected, value);
         Assert.Null(error);
-        Assert.Equal(expected, NetworkOpennessRead.ReadExactStringAttribute(source, "Name", "name", messages));
+        Assert.Equal(
+            expected,
+            NetworkOpennessRead.ReadExactStringAttribute(source, "Name", "name", messages)
+        );
         Assert.Empty(messages);
     }
 
@@ -189,11 +245,23 @@ public sealed class NetworkOpennessReadTests
     {
         var failure = new EngineeringNotSupportedException("unavailable");
 
-        Assert.False(NetworkOpennessRead.TryReadStringAttribute(
-            new AttributeObject(() => throw failure), "Name", out var text, out var textError));
+        Assert.False(
+            NetworkOpennessRead.TryReadStringAttribute(
+                new AttributeObject(() => throw failure),
+                "Name",
+                out var text,
+                out var textError
+            )
+        );
         Assert.Null(text);
         Assert.Equal("unavailable", textError);
-        Assert.False(NetworkOpennessRead.TryReadEnumName<Access>(() => throw failure, out var enumName, out var enumError));
+        Assert.False(
+            NetworkOpennessRead.TryReadEnumName<Access>(
+                () => throw failure,
+                out var enumName,
+                out var enumError
+            )
+        );
         Assert.Null(enumName);
         Assert.Equal("unavailable", enumError);
         Assert.Null(NetworkOpennessRead.ReadOptionalString(() => throw failure, "name", null));
@@ -202,39 +270,89 @@ public sealed class NetworkOpennessReadTests
     [Fact]
     public void CombineDiagnostics_DropsWhitespaceAndOrdinalDuplicatesInFirstSeenOrder()
     {
-        Assert.Equal(new[] { "first", "second", "First" }, NetworkOpennessRead.CombineDiagnostics(
-            new[] { "first", "", " ", "second" }, "second", "First", "\t"));
+        Assert.Equal(
+            new[] { "first", "second", "First" },
+            NetworkOpennessRead.CombineDiagnostics(
+                new[] { "first", "", " ", "second" },
+                "second",
+                "First",
+                "\t"
+            )
+        );
     }
 
-    private static object? ReadFailure(string kind, Exception failure, List<string> messages)
-        => kind switch
+    private static object? ReadFailure(string kind, Exception failure, List<string> messages) =>
+        kind switch
         {
-            "string" => NetworkOpennessRead.ReadOptionalString(() => throw failure, "field", messages),
+            "string" => NetworkOpennessRead.ReadOptionalString(
+                () => throw failure,
+                "field",
+                messages
+            ),
             "bool" => NetworkOpennessRead.ReadOptionalBool(() => throw failure, "field", messages),
             "int" => NetworkOpennessRead.ReadOptionalInt(() => throw failure, "field", messages),
-            "nonNegativeInt" => NetworkOpennessRead.ReadOptionalNonNegativeInt(() => throw failure, "field", messages),
-            "enum" => NetworkOpennessRead.ReadOptionalEnumName<Access>(() => throw failure, "field", messages),
-            "attribute" => NetworkOpennessRead.ReadExactStringAttribute(new AttributeObject(() => throw failure), "Name", "field", messages),
-            "identityString" => NetworkOpennessRead.ReadTypedIdentityString(() => throw failure, "Name"),
-            "identityInt" => NetworkOpennessRead.ReadTypedIdentityInt(() => throw failure, "Number"),
-            "identityAttribute" => NetworkOpennessRead.ReadExactStringIdentityAttribute(new AttributeObject(() => throw failure), "Name", "Name"),
-            "tryAttribute" => NetworkOpennessRead.TryReadStringAttribute(new AttributeObject(() => throw failure), "Name", out _, out _),
-            "tryEnum" => NetworkOpennessRead.TryReadEnumName<Access>(() => throw failure, out _, out _),
+            "nonNegativeInt" => NetworkOpennessRead.ReadOptionalNonNegativeInt(
+                () => throw failure,
+                "field",
+                messages
+            ),
+            "enum" => NetworkOpennessRead.ReadOptionalEnumName<Access>(
+                () => throw failure,
+                "field",
+                messages
+            ),
+            "attribute" => NetworkOpennessRead.ReadExactStringAttribute(
+                new AttributeObject(() => throw failure),
+                "Name",
+                "field",
+                messages
+            ),
+            "identityString" => NetworkOpennessRead.ReadTypedIdentityString(
+                () => throw failure,
+                "Name"
+            ),
+            "identityInt" => NetworkOpennessRead.ReadTypedIdentityInt(
+                () => throw failure,
+                "Number"
+            ),
+            "identityAttribute" => NetworkOpennessRead.ReadExactStringIdentityAttribute(
+                new AttributeObject(() => throw failure),
+                "Name",
+                "Name"
+            ),
+            "tryAttribute" => NetworkOpennessRead.TryReadStringAttribute(
+                new AttributeObject(() => throw failure),
+                "Name",
+                out _,
+                out _
+            ),
+            "tryEnum" => NetworkOpennessRead.TryReadEnumName<Access>(
+                () => throw failure,
+                out _,
+                out _
+            ),
             _ => throw new ArgumentException(kind),
         };
 
     private sealed class AttributeObject(Func<object?> read) : IEngineeringObject
     {
         public IEngineeringObject? Parent => null;
+
         public object GetAttribute(string name) => read()!;
+
         public void SetAttribute(string name, object value) => throw new NotSupportedException();
     }
 
     private sealed class ThrowsOnToString
     {
-        public override string ToString() => throw new InvalidOperationException("Must not coerce identity values.");
+        public override string ToString() =>
+            throw new InvalidOperationException("Must not coerce identity values.");
     }
 
     [Flags]
-    private enum Access { Read = 1, Write = 2 }
+    private enum Access
+    {
+        Read = 1,
+        Write = 2,
+    }
 }

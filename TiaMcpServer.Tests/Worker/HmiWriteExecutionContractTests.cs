@@ -17,10 +17,12 @@ public sealed class HmiWriteExecutionContractTests
     {
         var result = Failure(category) with
         {
-            EngineeringError = category == WorkerFailureCategories.PortalLost
-                ? null : new() { Type = "NativeException", Message = "Localized detail" },
+            EngineeringError =
+                category == WorkerFailureCategories.PortalLost
+                    ? null
+                    : new() { Type = "NativeException", Message = "Localized detail" },
             HmiWriteOutcome = new() { AppliedProperties = ["Name"], FailedProperty = "Comment" },
-            HmiWriteExecution = RenameExecution()
+            HmiWriteExecution = RenameExecution(),
         };
 
         var normalized = HmiWriteExecutionContract.Normalize(UpdateTag(), result);
@@ -42,18 +44,30 @@ public sealed class HmiWriteExecutionContractTests
         var target = execution.Target!;
         switch (mismatch)
         {
-            case "owner": target.DeviceName = "Other"; break;
-            case "kind": target.Kind = HmiWriteExecutionTargetInfo.TagTable; break;
-            case "original name": target.OriginalName = "Other"; break;
-            case "attempted name": target.AttemptedName = "Other"; break;
-            case "affected tags": execution.AffectedTagNames.Add("Other"); break;
-            case "outcome": execution.MutationState = HmiWriteExecutionInfo.None; break;
+            case "owner":
+                target.DeviceName = "Other";
+                break;
+            case "kind":
+                target.Kind = HmiWriteExecutionTargetInfo.TagTable;
+                break;
+            case "original name":
+                target.OriginalName = "Other";
+                break;
+            case "attempted name":
+                target.AttemptedName = "Other";
+                break;
+            case "affected tags":
+                execution.AffectedTagNames.Add("Other");
+                break;
+            case "outcome":
+                execution.MutationState = HmiWriteExecutionInfo.None;
+                break;
         }
         var result = Failure() with
         {
             EngineeringError = new() { Type = "NativeException", Message = "Localized detail" },
             HmiWriteOutcome = new() { AppliedProperties = ["Name"] },
-            HmiWriteExecution = execution
+            HmiWriteExecution = execution,
         };
 
         var rejected = HmiWriteExecutionContract.Normalize(UpdateTag(), result);
@@ -71,14 +85,16 @@ public sealed class HmiWriteExecutionContractTests
     [InlineData(HmiWriteExecutionInfo.None, false)]
     [InlineData(HmiWriteExecutionInfo.Possible, true)]
     public void SuccessfulRenameRequiresExecutionEvidenceButAllowsUnavailableObservedName(
-        string? state, bool expectSuccess)
+        string? state,
+        bool expectSuccess
+    )
     {
         var execution = RenameExecution();
         execution.Target!.ResultingName = null;
         var result = WorkerCallResult.Ok("{}") with
         {
             DispatchState = WorkerDispatchState.Sent,
-            HmiWriteExecution = state is null ? null : execution
+            HmiWriteExecution = state is null ? null : execution,
         };
         execution.MutationState = state ?? HmiWriteExecutionInfo.None;
 
@@ -104,8 +120,11 @@ public sealed class HmiWriteExecutionContractTests
         Assert.True(HmiWriteExecutionContract.MayHaveMutated(failure));
         Assert.True(HmiWriteExecutionContract.MayHaveMutated(malformed));
         Assert.False(HmiWriteExecutionContract.MayHaveMutated(notSent));
-        Assert.False(HmiWriteExecutionContract.MayHaveMutated(
-            HmiWriteExecutionContract.Normalize(UpdateTag(), noMutation)));
+        Assert.False(
+            HmiWriteExecutionContract.MayHaveMutated(
+                HmiWriteExecutionContract.Normalize(UpdateTag(), noMutation)
+            )
+        );
     }
 
     [Theory]
@@ -116,7 +135,12 @@ public sealed class HmiWriteExecutionContractTests
     {
         var item = alarmKind is null
             ? new HmiWriteOperationRequest { Operation = "update_tag", TagName = "Original" }
-            : new HmiWriteOperationRequest { Operation = "update_alarm", AlarmName = "Original", AlarmKind = alarmKind };
+            : new HmiWriteOperationRequest
+            {
+                Operation = "update_alarm",
+                AlarmName = "Original",
+                AlarmKind = alarmKind,
+            };
         var result = NoMutationUpdate(alarmKind);
 
         var normalized = HmiWriteExecutionContract.Normalize(item, result);
@@ -128,17 +152,27 @@ public sealed class HmiWriteExecutionContractTests
     [Theory]
     [InlineData(true, false)]
     [InlineData(false, true)]
-    public void SuccessfulNoneEvidenceCannotClaimAMutatingRequestOrACompletedStage(bool requestedChange, bool appliedStage)
+    public void SuccessfulNoneEvidenceCannotClaimAMutatingRequestOrACompletedStage(
+        bool requestedChange,
+        bool appliedStage
+    )
     {
         var item = new HmiWriteOperationRequest
         {
             Operation = "update_tag",
             TagName = "Original",
-            DataType = requestedChange ? "Int" : null
+            DataType = requestedChange ? "Int" : null,
         };
         var result = NoMutationUpdate();
         if (appliedStage)
-            result = result with { Payload = result.Payload.Replace("[]", """["DataType"]""", StringComparison.Ordinal) };
+            result = result with
+            {
+                Payload = result.Payload.Replace(
+                    "[]",
+                    """["DataType"]""",
+                    StringComparison.Ordinal
+                ),
+            };
 
         var rejected = HmiWriteExecutionContract.Normalize(item, result);
 
@@ -152,7 +186,11 @@ public sealed class HmiWriteExecutionContractTests
     [InlineData("update_tag", "Unrelated", false)]
     [InlineData("delete_tag", null, true)]
     [InlineData("delete_tag", "Original", false)]
-    public void OnlyARenameMayReturnADifferentNameAndDeleteCannotReturnAName(string operation, string? resultingName, bool valid)
+    public void OnlyARenameMayReturnADifferentNameAndDeleteCannotReturnAName(
+        string operation,
+        string? resultingName,
+        bool valid
+    )
     {
         var item = new HmiWriteOperationRequest { Operation = operation, TagName = "Original" };
         var execution = RenameExecution();
@@ -168,7 +206,11 @@ public sealed class HmiWriteExecutionContractTests
     [Fact]
     public void TableDeleteAcceptsObservedAffectedTagsAndRejectsDuplicateClaims()
     {
-        var item = new HmiWriteOperationRequest { Operation = "delete_tag_table", TableName = "table" };
+        var item = new HmiWriteOperationRequest
+        {
+            Operation = "delete_tag_table",
+            TableName = "table",
+        };
         var execution = new HmiWriteExecutionInfo
         {
             MutationState = HmiWriteExecutionInfo.Possible,
@@ -178,16 +220,41 @@ public sealed class HmiWriteExecutionContractTests
                 DeviceName = "Panel",
                 SoftwareName = "Unified",
                 Kind = HmiWriteExecutionTargetInfo.TagTable,
-                OriginalName = "Table"
-            }
+                OriginalName = "Table",
+            },
         };
         var result = WorkerCallResult.Ok("{}") with { HmiWriteExecution = execution };
         HmiWriteTagCandidateInfo[] candidates =
-            [new() { DeviceName = "panel", SoftwareName = "unified", TagName = "tag" }];
+        [
+            new()
+            {
+                DeviceName = "panel",
+                SoftwareName = "unified",
+                TagName = "tag",
+            },
+        ];
         Assert.Same(result, HmiWriteExecutionContract.Normalize(item, result, candidates));
-        Assert.Equal(WorkerFailureCategories.ProtocolError, HmiWriteExecutionContract.Normalize(item, result).FailureCategory);
-        Assert.Equal(WorkerFailureCategories.ProtocolError, HmiWriteExecutionContract.Normalize(item, result,
-            [new() { DeviceName = "other", SoftwareName = "unified", TagName = "tag" }]).FailureCategory);
+        Assert.Equal(
+            WorkerFailureCategories.ProtocolError,
+            HmiWriteExecutionContract.Normalize(item, result).FailureCategory
+        );
+        Assert.Equal(
+            WorkerFailureCategories.ProtocolError,
+            HmiWriteExecutionContract
+                .Normalize(
+                    item,
+                    result,
+                    [
+                        new()
+                        {
+                            DeviceName = "other",
+                            SoftwareName = "unified",
+                            TagName = "tag",
+                        },
+                    ]
+                )
+                .FailureCategory
+        );
 
         execution.AffectedTagNames.Add("tag");
         var rejected = HmiWriteExecutionContract.Normalize(item, result, candidates);
@@ -199,57 +266,97 @@ public sealed class HmiWriteExecutionContractTests
 
     [Theory]
     [InlineData("""{"hmiWriteExecution":null}""", "hmi_update_tag", true)]
-    [InlineData("""{"hmiWriteExecution":{"mutationState":"none","target":null,"affectedTagNames":[]}}""", "hmi_update_tag", true)]
-    [InlineData("""{"hmiWriteExecution":{"mutationState":"none","target":null,"affectedTagNames":[]}}""", "hmi_get_tag", false)]
+    [InlineData(
+        """{"hmiWriteExecution":{"mutationState":"none","target":null,"affectedTagNames":[]}}""",
+        "hmi_update_tag",
+        true
+    )]
+    [InlineData(
+        """{"hmiWriteExecution":{"mutationState":"none","target":null,"affectedTagNames":[]}}""",
+        "hmi_get_tag",
+        false
+    )]
     [InlineData("""{"HmiWriteExecution":null}""", "hmi_update_tag", false)]
     [InlineData("""{"hmiWriteExecution":null,"hmiWriteExecution":null}""", "hmi_update_tag", false)]
-    [InlineData("""{"hmiWriteExecution":{"mutationState":"none","MutationState":"none","target":null,"affectedTagNames":[]}}""", "hmi_update_tag", false)]
-    [InlineData("""{"hmiWriteExecution":{"mutationState":"none","target":null}}""", "hmi_update_tag", false)]
-    [InlineData("""{"hmiWriteExecution":{"mutationState":"none","target":null,"affectedTagNames":null}}""", "hmi_update_tag", false)]
-    public void StrictWireEvidenceRejectsAmbiguousOrUnrelatedMembers(string json, string method, bool valid)
+    [InlineData(
+        """{"hmiWriteExecution":{"mutationState":"none","MutationState":"none","target":null,"affectedTagNames":[]}}""",
+        "hmi_update_tag",
+        false
+    )]
+    [InlineData(
+        """{"hmiWriteExecution":{"mutationState":"none","target":null}}""",
+        "hmi_update_tag",
+        false
+    )]
+    [InlineData(
+        """{"hmiWriteExecution":{"mutationState":"none","target":null,"affectedTagNames":null}}""",
+        "hmi_update_tag",
+        false
+    )]
+    public void StrictWireEvidenceRejectsAmbiguousOrUnrelatedMembers(
+        string json,
+        string method,
+        bool valid
+    )
     {
         using var document = JsonDocument.Parse(json);
         if (valid)
             HmiWriteExecutionContract.ValidateEnvelope(document.RootElement, method);
         else
-            Assert.Throws<JsonException>(() => HmiWriteExecutionContract.ValidateEnvelope(document.RootElement, method));
+            Assert.Throws<JsonException>(() =>
+                HmiWriteExecutionContract.ValidateEnvelope(document.RootElement, method)
+            );
     }
 
-    private static WorkerCallResult Failure(string category = WorkerFailureCategories.EngineeringRejected)
-        => WorkerCallResult.Fail(category, "worker failure") with { DispatchState = WorkerDispatchState.Sent };
+    private static WorkerCallResult Failure(
+        string category = WorkerFailureCategories.EngineeringRejected
+    ) =>
+        WorkerCallResult.Fail(category, "worker failure") with
+        {
+            DispatchState = WorkerDispatchState.Sent,
+        };
 
     private static WorkerCallResult NoMutationUpdate(string? alarmKind = null)
     {
         var execution = RenameExecution();
         execution.MutationState = HmiWriteExecutionInfo.None;
-        execution.Target!.Kind = alarmKind is null ? HmiWriteExecutionTargetInfo.Tag : HmiWriteExecutionTargetInfo.Alarm;
+        execution.Target!.Kind = alarmKind is null
+            ? HmiWriteExecutionTargetInfo.Tag
+            : HmiWriteExecutionTargetInfo.Alarm;
         execution.Target.AlarmKind = alarmKind;
         execution.Target.AttemptedName = null;
         execution.Target.ResultingName = null;
-        return WorkerCallResult.Ok("""
+        return WorkerCallResult.Ok(
+            """
             {"objectName":"Original","appliedProperties":[],"failedProperty":null,"cleanup":null,"cleanupMessage":null}
-            """) with { HmiWriteExecution = execution };
+            """
+        ) with
+        {
+            HmiWriteExecution = execution,
+        };
     }
 
-    private static HmiWriteOperationRequest UpdateTag() => new()
-    {
-        Operation = "update_tag",
-        HmiName = "panel",
-        TagName = "original",
-        NewName = "Renamed"
-    };
-
-    private static HmiWriteExecutionInfo RenameExecution() => new()
-    {
-        MutationState = HmiWriteExecutionInfo.Possible,
-        Target = new()
+    private static HmiWriteOperationRequest UpdateTag() =>
+        new()
         {
-            DeviceName = "Panel",
-            SoftwareName = "Unified",
-            Kind = HmiWriteExecutionTargetInfo.Tag,
-            OriginalName = "Original",
-            AttemptedName = "Renamed",
-            ResultingName = "Observed"
-        }
-    };
+            Operation = "update_tag",
+            HmiName = "panel",
+            TagName = "original",
+            NewName = "Renamed",
+        };
+
+    private static HmiWriteExecutionInfo RenameExecution() =>
+        new()
+        {
+            MutationState = HmiWriteExecutionInfo.Possible,
+            Target = new()
+            {
+                DeviceName = "Panel",
+                SoftwareName = "Unified",
+                Kind = HmiWriteExecutionTargetInfo.Tag,
+                OriginalName = "Original",
+                AttemptedName = "Renamed",
+                ResultingName = "Observed",
+            },
+        };
 }

@@ -17,7 +17,8 @@ public class BlockImportStagerTests
         {
             var bundle = CreateBundle(
                 new BlockImportDocument("Main.xml", "Main.xml", "<Main />"),
-                new BlockImportDocument("Types.xml", "Types.xml", "<Types />"));
+                new BlockImportDocument("Types.xml", "Types.xml", "<Types />")
+            );
 
             var stagedPaths = BlockImportStager.StageDocuments(stagingRoot, bundle);
 
@@ -25,9 +26,10 @@ public class BlockImportStagerTests
                 new[]
                 {
                     Path.Combine(stagingRoot, "Main.xml"),
-                    Path.Combine(stagingRoot, "Types.xml")
+                    Path.Combine(stagingRoot, "Types.xml"),
                 },
-                stagedPaths);
+                stagedPaths
+            );
             Assert.Equal("<Main />", File.ReadAllText(stagedPaths[0]));
             Assert.Equal("<Types />", File.ReadAllText(stagedPaths[1]));
         }
@@ -46,7 +48,8 @@ public class BlockImportStagerTests
         {
             var stagedPaths = BlockImportStager.StageDocuments(
                 Path.Combine(stagingRoot, "."),
-                CreateBundle(new BlockImportDocument("Main.xml", "Main.xml", "<Main />")));
+                CreateBundle(new BlockImportDocument("Main.xml", "Main.xml", "<Main />"))
+            );
 
             var stagedPath = Assert.Single(stagedPaths);
             Assert.Equal(Path.GetFullPath(Path.Combine(stagingRoot, "Main.xml")), stagedPath);
@@ -65,13 +68,18 @@ public class BlockImportStagerTests
 
         try
         {
-            var bundle = CreateBundle(new BlockImportDocument("Main.xml", "..\\escaped.xml", "<Main />"));
+            var bundle = CreateBundle(
+                new BlockImportDocument("Main.xml", "..\\escaped.xml", "<Main />")
+            );
 
-            var exception = Assert.Throws<WorkerOperationException>(
-                () => BlockImportStager.StageDocuments(stagingRoot, bundle));
+            var exception = Assert.Throws<WorkerOperationException>(() =>
+                BlockImportStager.StageDocuments(stagingRoot, bundle)
+            );
 
             Assert.Equal(WorkerFailureCategories.ValidationError, exception.FailureCategory);
-            Assert.False(File.Exists(Path.Combine(Path.GetDirectoryName(stagingRoot)!, "escaped.xml")));
+            Assert.False(
+                File.Exists(Path.Combine(Path.GetDirectoryName(stagingRoot)!, "escaped.xml"))
+            );
         }
         finally
         {
@@ -89,10 +97,12 @@ public class BlockImportStagerTests
             var destination = Path.Combine(stagingRoot, "Main.xml");
             File.WriteAllText(destination, "<Existing />");
 
-            var exception = Assert.Throws<WorkerOperationException>(
-                () => BlockImportStager.StageDocuments(
+            var exception = Assert.Throws<WorkerOperationException>(() =>
+                BlockImportStager.StageDocuments(
                     stagingRoot,
-                    CreateBundle(new BlockImportDocument("Main.xml", "Main.xml", "<Main />"))));
+                    CreateBundle(new BlockImportDocument("Main.xml", "Main.xml", "<Main />"))
+                )
+            );
 
             Assert.Equal(WorkerFailureCategories.ValidationError, exception.FailureCategory);
             Assert.Equal("<Existing />", File.ReadAllText(destination));
@@ -113,10 +123,12 @@ public class BlockImportStagerTests
             File.WriteAllText(Path.Combine(stagingRoot, "undeclared.xml"), "<Undeclared />");
             var bundle = CreateBundle(
                 new BlockImportDocument("Main.xml", "Main.xml", "<Main />"),
-                new BlockImportDocument("Types.xml", "Types.xml", "<Types />"));
+                new BlockImportDocument("Types.xml", "Types.xml", "<Types />")
+            );
 
-            var exception = Assert.Throws<WorkerOperationException>(
-                () => BlockImportStager.StageDocuments(stagingRoot, bundle));
+            var exception = Assert.Throws<WorkerOperationException>(() =>
+                BlockImportStager.StageDocuments(stagingRoot, bundle)
+            );
 
             Assert.Equal(WorkerFailureCategories.ValidationError, exception.FailureCategory);
             Assert.False(File.Exists(Path.Combine(stagingRoot, "Main.xml")));
@@ -138,10 +150,12 @@ public class BlockImportStagerTests
             Directory.CreateDirectory(Path.Combine(stagingRoot, "undeclared"));
             var bundle = CreateBundle(
                 new BlockImportDocument("Main.xml", "Main.xml", "<Main />"),
-                new BlockImportDocument("Types.xml", "Types.xml", "<Types />"));
+                new BlockImportDocument("Types.xml", "Types.xml", "<Types />")
+            );
 
-            var exception = Assert.Throws<WorkerOperationException>(
-                () => BlockImportStager.StageDocuments(stagingRoot, bundle));
+            var exception = Assert.Throws<WorkerOperationException>(() =>
+                BlockImportStager.StageDocuments(stagingRoot, bundle)
+            );
 
             Assert.Equal(WorkerFailureCategories.ValidationError, exception.FailureCategory);
             Assert.False(File.Exists(Path.Combine(stagingRoot, "Main.xml")));
@@ -162,13 +176,18 @@ public class BlockImportStagerTests
         {
             var bundle = CreateBundle(
                 new BlockImportDocument("Main.xml", "Main.xml", "<Main />"),
-                new BlockImportDocument("Types.xml", "Types.xml", "<Types />"));
+                new BlockImportDocument("Types.xml", "Types.xml", "<Types />")
+            );
 
             BlockImportStager.StageDocuments(stagingRoot, bundle);
 
             Assert.Equal(
                 new[] { "Main.xml", "Types.xml" },
-                Directory.EnumerateFiles(stagingRoot).Select(Path.GetFileName).OrderBy(fileName => fileName));
+                Directory
+                    .EnumerateFiles(stagingRoot)
+                    .Select(Path.GetFileName)
+                    .OrderBy(fileName => fileName)
+            );
         }
         finally
         {
@@ -183,7 +202,11 @@ public class BlockImportStagerTests
 
     private static string CreateStagingRoot()
     {
-        var stagingRoot = Path.Combine(Path.GetTempPath(), "tia-mcp-stager-tests", Guid.NewGuid().ToString("N"));
+        var stagingRoot = Path.Combine(
+            Path.GetTempPath(),
+            "tia-mcp-stager-tests",
+            Guid.NewGuid().ToString("N")
+        );
         return Directory.CreateDirectory(stagingRoot).FullName;
     }
 }

@@ -12,7 +12,9 @@ public class CrossReferenceSourceInfo
 
     public string Address { get; set; } = string.Empty;
 
-    public List<CrossReferenceTargetInfo> References { get; set; } = new List<CrossReferenceTargetInfo>();
+    public List<CrossReferenceTargetInfo> References { get; set; } =
+        new List<CrossReferenceTargetInfo>();
 
-    public List<CrossReferenceSourceInfo> Children { get; set; } = new List<CrossReferenceSourceInfo>();
+    public List<CrossReferenceSourceInfo> Children { get; set; } =
+        new List<CrossReferenceSourceInfo>();
 }

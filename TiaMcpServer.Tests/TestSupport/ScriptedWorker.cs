@@ -11,6 +11,15 @@ namespace TiaMcpServer.Tests.TestSupport;
 internal static class ScriptedWorker
 {
     public static PersistentWorkerTransport CreateTransport(
-        string scenario, string root, TimeSpan timeout, ILogger? logger = null)
-        => new(FakeWorkerLocator.Locate(), timeout, logger, $"--scripted {scenario} --root \"{root}\"");
+        string scenario,
+        string root,
+        TimeSpan timeout,
+        ILogger? logger = null
+    ) =>
+        new(
+            FakeWorkerLocator.Locate(),
+            timeout,
+            logger,
+            $"--scripted {scenario} --root \"{root}\""
+        );
 }

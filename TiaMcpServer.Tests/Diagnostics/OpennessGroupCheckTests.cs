@@ -1,8 +1,8 @@
-using TiaMcpServer.Tests.TestSupport;
 using System.Runtime.Versioning;
 using System.Security.Principal;
 using TiaMcpServer.Diagnostics;
 using TiaMcpServer.Diagnostics.Checks;
+using TiaMcpServer.Tests.TestSupport;
 using Xunit;
 
 namespace TiaMcpServer.Tests.Diagnostics;
@@ -27,7 +27,12 @@ public class OpennessGroupCheckTests
         var identity = new FakeWindowsIdentityService
         {
             IsWindows = true,
-            Membership = new OpennessGroupMembership(GroupExists: false, IsMember: false, GroupSid: null, ErrorMessage: null)
+            Membership = new OpennessGroupMembership(
+                GroupExists: false,
+                IsMember: false,
+                GroupSid: null,
+                ErrorMessage: null
+            ),
         };
         var check = new OpennessGroupCheck(identity);
 
@@ -43,7 +48,12 @@ public class OpennessGroupCheckTests
         var identity = new FakeWindowsIdentityService
         {
             IsWindows = true,
-            Membership = new OpennessGroupMembership(GroupExists: false, IsMember: false, GroupSid: null, ErrorMessage: "Access is denied.")
+            Membership = new OpennessGroupMembership(
+                GroupExists: false,
+                IsMember: false,
+                GroupSid: null,
+                ErrorMessage: "Access is denied."
+            ),
         };
         var check = new OpennessGroupCheck(identity);
 
@@ -58,21 +68,31 @@ public class OpennessGroupCheckTests
     [SupportedOSPlatform("windows")]
     public void FirstMappedSid_ReturnsNullOnlyWhenEveryFormIsUnmapped()
     {
-        Assert.Null(WindowsIdentityService.FirstMappedSid(
-            () => throw new IdentityNotMappedException(),
-            () => throw new IdentityNotMappedException()));
-        Assert.Equal("S-1-5-32-544", WindowsIdentityService.FirstMappedSid(
-            () => throw new IdentityNotMappedException(),
-            () => "S-1-5-32-544"));
+        Assert.Null(
+            WindowsIdentityService.FirstMappedSid(
+                () => throw new IdentityNotMappedException(),
+                () => throw new IdentityNotMappedException()
+            )
+        );
+        Assert.Equal(
+            "S-1-5-32-544",
+            WindowsIdentityService.FirstMappedSid(
+                () => throw new IdentityNotMappedException(),
+                () => "S-1-5-32-544"
+            )
+        );
     }
 
     [WindowsFact("SID translation")]
     [SupportedOSPlatform("windows")]
     public void FirstMappedSid_PropagatesOtherTranslationFailures()
     {
-        var error = Assert.Throws<SystemException>(() => WindowsIdentityService.FirstMappedSid(
-            () => throw new IdentityNotMappedException(),
-            () => throw new SystemException("RPC server unavailable.")));
+        var error = Assert.Throws<SystemException>(() =>
+            WindowsIdentityService.FirstMappedSid(
+                () => throw new IdentityNotMappedException(),
+                () => throw new SystemException("RPC server unavailable.")
+            )
+        );
         Assert.Equal("RPC server unavailable.", error.Message);
     }
 
@@ -80,9 +100,13 @@ public class OpennessGroupCheckTests
     [SupportedOSPlatform("windows")]
     public void FirstMappedSid_TriesLaterFormsAfterAFailure()
     {
-        Assert.Equal("S-1-5-32-544", WindowsIdentityService.FirstMappedSid(
-            () => throw new SystemException("RPC server unavailable."),
-            () => "S-1-5-32-544"));
+        Assert.Equal(
+            "S-1-5-32-544",
+            WindowsIdentityService.FirstMappedSid(
+                () => throw new SystemException("RPC server unavailable."),
+                () => "S-1-5-32-544"
+            )
+        );
     }
 
     [Fact]
@@ -91,7 +115,12 @@ public class OpennessGroupCheckTests
         var identity = new FakeWindowsIdentityService
         {
             IsWindows = true,
-            Membership = new OpennessGroupMembership(GroupExists: true, IsMember: false, GroupSid: "S-1-5-32-544", ErrorMessage: null)
+            Membership = new OpennessGroupMembership(
+                GroupExists: true,
+                IsMember: false,
+                GroupSid: "S-1-5-32-544",
+                ErrorMessage: null
+            ),
         };
         var check = new OpennessGroupCheck(identity);
 
@@ -108,7 +137,12 @@ public class OpennessGroupCheckTests
         {
             IsWindows = true,
             UserInfo = new WindowsUserInfo("DOMAIN\\testuser", "S-1-5-21-999"),
-            Membership = new OpennessGroupMembership(GroupExists: true, IsMember: true, GroupSid: "S-1-5-32-544", ErrorMessage: null)
+            Membership = new OpennessGroupMembership(
+                GroupExists: true,
+                IsMember: true,
+                GroupSid: "S-1-5-32-544",
+                ErrorMessage: null
+            ),
         };
         var check = new OpennessGroupCheck(identity);
 
@@ -125,7 +159,12 @@ public class OpennessGroupCheckTests
         {
             IsWindows = true,
             UserInfo = new WindowsUserInfo("DOMAIN\\admin", "S-1-5-21-111"),
-            Membership = new OpennessGroupMembership(GroupExists: true, IsMember: true, GroupSid: "S-1-5-32-544", ErrorMessage: null)
+            Membership = new OpennessGroupMembership(
+                GroupExists: true,
+                IsMember: true,
+                GroupSid: "S-1-5-32-544",
+                ErrorMessage: null
+            ),
         };
         var check = new OpennessGroupCheck(identity);
 

@@ -19,9 +19,16 @@ namespace TiaMcpServer.OpennessWorker.Openness.Block;
 /// </summary>
 internal static class SourceReadWarnings
 {
-    public static IReadOnlyList<string> ForExport(bool withDependencies, string format, string content)
+    public static IReadOnlyList<string> ForExport(
+        bool withDependencies,
+        string format,
+        string content
+    )
     {
-        if (!withDependencies || !string.Equals(format, SourceFormatNames.Source, StringComparison.Ordinal))
+        if (
+            !withDependencies
+            || !string.Equals(format, SourceFormatNames.Source, StringComparison.Ordinal)
+        )
         {
             return Array.Empty<string>();
         }
@@ -36,9 +43,9 @@ internal static class SourceReadWarnings
         return new[]
         {
             $"This document was read with withDependencies=true and declares {declarations.Count} "
-            + $"objects: {SourceDeclarationScanner.Describe(declarations)}. It is context only — a "
-            + "write refuses any source declaring more than one object. Re-read with "
-            + "withDependencies omitted to get a document you can edit and submit back."
+                + $"objects: {SourceDeclarationScanner.Describe(declarations)}. It is context only — a "
+                + "write refuses any source declaring more than one object. Re-read with "
+                + "withDependencies omitted to get a document you can edit and submit back.",
         };
     }
 }

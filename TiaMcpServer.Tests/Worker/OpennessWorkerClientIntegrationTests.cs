@@ -28,13 +28,41 @@ public class OpennessWorkerClientIntegrationTests
         var binding = new ProjectSessionBinding(null);
         using var client = FakeWorkerClients.Create(McpAccessMode.Full, binding: binding);
         await FakeWorkerBinding.BindVerifiedAsync(client, binding, "echo");
-        var selector = new NetworkObjectSelectorInfo { Kind = "node", DeviceName = "Station", NodeId = "E1", InterfaceName = "X1", NodeIndex = 0,
-            InterfacePath = new() { new() { Name = "X1", PositionNumber = 32768, TypeIdentifier = "type" } } };
-        var pending = client.ConfigureNetworkDeviceAsync(selector, "10.0.0.1", null, null, null, null, null, null);
-        selector.InterfacePath[0].PositionNumber = 33024; selector.NodeId = "Changed";
+        var selector = new NetworkObjectSelectorInfo
+        {
+            Kind = "node",
+            DeviceName = "Station",
+            NodeId = "E1",
+            InterfaceName = "X1",
+            NodeIndex = 0,
+            InterfacePath = new()
+            {
+                new()
+                {
+                    Name = "X1",
+                    PositionNumber = 32768,
+                    TypeIdentifier = "type",
+                },
+            },
+        };
+        var pending = client.ConfigureNetworkDeviceAsync(
+            selector,
+            "10.0.0.1",
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+        );
+        selector.InterfacePath[0].PositionNumber = 33024;
+        selector.NodeId = "Changed";
         var result = await pending;
         Assert.True(result.Success, result.Error);
-        var request = System.Text.Json.JsonSerializer.Deserialize<WorkerRequest>(result.Payload, WorkerJson.Envelope)!;
+        var request = System.Text.Json.JsonSerializer.Deserialize<WorkerRequest>(
+            result.Payload,
+            WorkerJson.Envelope
+        )!;
         Assert.Equal(32768, request.NetworkObjectTarget!.InterfacePath![0].PositionNumber);
         Assert.Equal("E1", request.NetworkObjectTarget.NodeId);
         Assert.Equal("X1", request.NetworkObjectTarget.InterfaceName);
@@ -55,7 +83,8 @@ public class OpennessWorkerClientIntegrationTests
 
     private static async Task<WorkerSessionIdentity> BindVerifiedAsync(
         OpennessWorkerClient client,
-        ProjectSessionBinding binding)
+        ProjectSessionBinding binding
+    )
     {
         var observed = await client.GetProjectStatusAsync(null);
         Assert.True(observed.Success, observed.Error);
@@ -63,27 +92,32 @@ public class OpennessWorkerClientIntegrationTests
 
         Assert.True(
             binding.BindVerified(observed.SessionIdentity, forceRebind: false, out var error),
-            error);
+            error
+        );
         return observed.SessionIdentity;
     }
 
     private static Task<WorkerCallResult> InvokeRawAsync(
         OpennessWorkerClient client,
-        WorkerRequest request)
+        WorkerRequest request
+    )
     {
         var invokeWorker = typeof(OpennessWorkerClient).GetMethod(
             "InvokeWorkerAsync",
-            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic
+        );
         Assert.NotNull(invokeWorker);
         return Assert.IsAssignableFrom<Task<WorkerCallResult>>(
-            invokeWorker.Invoke(client, new object[] { request }));
+            invokeWorker.Invoke(client, new object[] { request })
+        );
     }
 
     private static async Task AssertWorkerRestartedForNextCallerAsync(OpennessWorkerClient client)
     {
         var recovered = await InvokeRawAsync(
             client,
-            new WorkerRequest { Method = "get_project_status", ProjectPath = "ok" });
+            new WorkerRequest { Method = "get_project_status", ProjectPath = "ok" }
+        );
 
         Assert.True(recovered.Success, recovered.Error);
         Assert.Equal("{\"seq\":1}", recovered.Payload);
@@ -104,7 +138,8 @@ public class OpennessWorkerClientIntegrationTests
 
         var result = await InvokeRawAsync(
             client,
-            new WorkerRequest { Method = "get_project_status", ProjectPath = "ok" });
+            new WorkerRequest { Method = "get_project_status", ProjectPath = "ok" }
+        );
 
         Assert.False(result.Success);
         Assert.Equal(WorkerDispatchState.NotSent, result.DispatchState);
@@ -129,13 +164,15 @@ public class OpennessWorkerClientIntegrationTests
             pageSize: 17,
             continuation: null,
             requiredHostBinding: null,
-            expectedSessionIdentity: null);
+            expectedSessionIdentity: null
+        );
 
         Assert.True(call.WorkerResult.Success, call.WorkerResult.Error);
         using var request = System.Text.Json.JsonDocument.Parse(call.WorkerResult.Payload);
         Assert.Equal(
             "read_hardware_page_candidates",
-            request.RootElement.GetProperty("method").GetString());
+            request.RootElement.GetProperty("method").GetString()
+        );
         Assert.Equal("PLC_1", request.RootElement.GetProperty("deviceName").GetString());
         Assert.Equal("CPU_1", request.RootElement.GetProperty("plcName").GetString());
         Assert.True(request.RootElement.GetProperty("includeIoDetails").GetBoolean());
@@ -149,28 +186,34 @@ public class OpennessWorkerClientIntegrationTests
     public async Task ExecuteWithPinnedBindingAsync_RejectsAStaleSnapshotWithoutInvokingTheOperation()
     {
         var binding = new ProjectSessionBinding(null);
-        Assert.True(binding.BindVerified(
-            new WorkerSessionIdentity
-            {
-                WorkerSessionId = "worker-a",
-                SessionGeneration = 1,
-                PortalProcessId = 4242,
-                ProjectPath = "C:\\Projects\\A.ap21"
-            },
-            forceRebind: false,
-            out _));
+        Assert.True(
+            binding.BindVerified(
+                new WorkerSessionIdentity
+                {
+                    WorkerSessionId = "worker-a",
+                    SessionGeneration = 1,
+                    PortalProcessId = 4242,
+                    ProjectPath = "C:\\Projects\\A.ap21",
+                },
+                forceRebind: false,
+                out _
+            )
+        );
         var projectA = binding.CaptureSnapshot();
 
-        Assert.True(binding.BindVerified(
-            new WorkerSessionIdentity
-            {
-                WorkerSessionId = "worker-b",
-                SessionGeneration = 1,
-                PortalProcessId = 4343,
-                ProjectPath = "C:\\Projects\\B.ap21"
-            },
-            forceRebind: true,
-            out _));
+        Assert.True(
+            binding.BindVerified(
+                new WorkerSessionIdentity
+                {
+                    WorkerSessionId = "worker-b",
+                    SessionGeneration = 1,
+                    PortalProcessId = 4343,
+                    ProjectPath = "C:\\Projects\\B.ap21",
+                },
+                forceRebind: true,
+                out _
+            )
+        );
 
         using var client = FakeWorkerClients.Create(McpAccessMode.Full, binding: binding);
         var invoked = false;
@@ -181,7 +224,8 @@ public class OpennessWorkerClientIntegrationTests
             {
                 invoked = true;
                 return Task.FromResult(WorkerCallResult.Ok("{}"));
-            });
+            }
+        );
 
         Assert.False(execution.Success);
         Assert.False(invoked);
@@ -202,10 +246,18 @@ public class OpennessWorkerClientIntegrationTests
         var projectA = binding.CaptureSnapshot();
         Assert.True(projectA.IsVerified);
 
-        var enteredLease = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var runNestedRead = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var releaseLease = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var nestedReadObserved = new TaskCompletionSource<WorkerCallResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var enteredLease = new TaskCompletionSource<bool>(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
+        var runNestedRead = new TaskCompletionSource<bool>(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
+        var releaseLease = new TaskCompletionSource<bool>(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
+        var nestedReadObserved = new TaskCompletionSource<WorkerCallResult>(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
 
         var pinnedTask = client.ExecuteWithPinnedBindingAsync(
             projectA,
@@ -217,14 +269,18 @@ public class OpennessWorkerClientIntegrationTests
                 nestedReadObserved.TrySetResult(nestedRead);
                 await releaseLease.Task;
                 return nestedRead;
-            });
+            }
+        );
 
         await enteredLease.Task.WaitAsync(TimeSpan.FromSeconds(5));
         var rebindTask = client.OpenProjectAsync("C:\\open\\Line.ap21", forceRebind: true);
 
         try
         {
-            var earlyCompletion = await Task.WhenAny(rebindTask, Task.Delay(TimeSpan.FromMilliseconds(200)));
+            var earlyCompletion = await Task.WhenAny(
+                rebindTask,
+                Task.Delay(TimeSpan.FromMilliseconds(200))
+            );
             Assert.NotSame(rebindTask, earlyCompletion);
 
             runNestedRead.TrySetResult(true);
@@ -303,17 +359,28 @@ public class OpennessWorkerClientIntegrationTests
         Directory.CreateDirectory(audit.Path);
         var path = Path.Combine(audit.Path, "worker-error-with-category.ap21");
         File.WriteAllText(path, "scripted fixture");
-        var applied = await ProjectWriteTools.OpenProject(client,
-            LifecycleTestCalls.Execution(client, audit), path);
+        var applied = await ProjectWriteTools.OpenProject(
+            client,
+            LifecycleTestCalls.Execution(client, audit),
+            path
+        );
         var document = CanonicalToolDocument.Read(applied);
 
         Assert.False(applied.IsError);
         Assert.False(document.GetProperty("success").GetBoolean());
         Assert.Equal(System.Text.Json.JsonValueKind.Null, document.GetProperty("error").ValueKind);
-        Assert.Equal(WorkerFailureCategories.ValidationError,
-            document.GetProperty("result").GetProperty("failure").GetProperty("category").GetString());
-        Assert.Equal("invalid value",
-            document.GetProperty("result").GetProperty("failure").GetProperty("message").GetString());
+        Assert.Equal(
+            WorkerFailureCategories.ValidationError,
+            document
+                .GetProperty("result")
+                .GetProperty("failure")
+                .GetProperty("category")
+                .GetString()
+        );
+        Assert.Equal(
+            "invalid value",
+            document.GetProperty("result").GetProperty("failure").GetProperty("message").GetString()
+        );
         Assert.False(document.TryGetProperty("operationResult", out _));
     }
 
@@ -357,7 +424,8 @@ public class OpennessWorkerClientIntegrationTests
     [InlineData("missing-session-identity", WorkerFailureCategories.PostconditionFailed)]
     public async Task InvalidatedOpenRecovery_FailedGroundingPreservesCategoryAndInvalidatedState(
         string source,
-        string expectedCategory)
+        string expectedCategory
+    )
     {
         using var uiOpen = new FakeWorkerUiOpenProject(source);
         var binding = new ProjectSessionBinding(source);
@@ -381,7 +449,10 @@ public class OpennessWorkerClientIntegrationTests
     [InlineData("pause-status", true)]
     [InlineData("pause-proof", false)]
     [InlineData("pause-proof", true)]
-    public async Task InvalidatedOpenRecovery_ConcurrentSamePathRevisionIsPreserved(string pause, bool invalidate)
+    public async Task InvalidatedOpenRecovery_ConcurrentSamePathRevisionIsPreserved(
+        string pause,
+        bool invalidate
+    )
     {
         using var audit = new TempAuditDirectory();
         Directory.CreateDirectory(audit.Path);
@@ -400,12 +471,18 @@ public class OpennessWorkerClientIntegrationTests
         try
         {
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(8));
-            while (!File.Exists(source + ".observed")) await Task.Delay(10, timeout.Token);
-            if (invalidate) binding.Invalidate("Concurrent context loss");
-            else Assert.True(binding.Bind(source, true, out _));
+            while (!File.Exists(source + ".observed"))
+                await Task.Delay(10, timeout.Token);
+            if (invalidate)
+                binding.Invalidate("Concurrent context loss");
+            else
+                Assert.True(binding.Bind(source, true, out _));
             concurrent = binding.CaptureSnapshot();
         }
-        finally { File.WriteAllText(source + ".release", "continue"); }
+        finally
+        {
+            File.WriteAllText(source + ".release", "continue");
+        }
 
         var result = await recovery;
 
@@ -437,8 +514,15 @@ public class OpennessWorkerClientIntegrationTests
         var binding = new ProjectSessionBinding(null);
         binding.Invalidate("Simulated stale binding without a source");
         var invalidated = binding.CaptureSnapshot();
-        var absentExecutable = Path.Combine(Path.GetTempPath(), $"tia-absent-{Guid.NewGuid():N}.exe");
-        using var client = FakeWorkerClients.Create(McpAccessMode.Full, workerPath: absentExecutable, binding: binding);
+        var absentExecutable = Path.Combine(
+            Path.GetTempPath(),
+            $"tia-absent-{Guid.NewGuid():N}.exe"
+        );
+        using var client = FakeWorkerClients.Create(
+            McpAccessMode.Full,
+            workerPath: absentExecutable,
+            binding: binding
+        );
 
         var recovered = await client.RegroundInvalidatedSourceForOpenAsync(forceRebind: true);
 
@@ -493,10 +577,15 @@ public class OpennessWorkerClientIntegrationTests
     public async Task HangingSafeRead_ReturnsWorkerTimeout_AndIsIssuedOnce()
     {
         using var uiOpen = FakeWorkerUiOpenProject.ForWorkerRelativePath("ok");
-        using var client = FakeWorkerClients.Create(McpAccessMode.Full, requestTimeout: TimeSpan.FromSeconds(2));
+        using var client = FakeWorkerClients.Create(
+            McpAccessMode.Full,
+            requestTimeout: TimeSpan.FromSeconds(2)
+        );
 
-        var timedOut = await InvokeRawAsync(client,
-            new WorkerRequest { Method = "get_project_status", ProjectDirectory = "hang" });
+        var timedOut = await InvokeRawAsync(
+            client,
+            new WorkerRequest { Method = "get_project_status", ProjectDirectory = "hang" }
+        );
         // SendAsync issues exactly one write+read per call (no internal retry loop); the fresh
         // process below restarting at seq=1 is the observable evidence that the timed-out
         // request was never reissued against a still-alive worker.
@@ -516,20 +605,26 @@ public class OpennessWorkerClientIntegrationTests
     [InlineData("crash")]
     [InlineData("malformed")]
     [InlineData("null-response")]
-    public async Task UncertainSafeRead_IssuesFailedRequestOnce_ThenRestartedWorkerServesTheNextRequests(string scenario)
+    public async Task UncertainSafeRead_IssuesFailedRequestOnce_ThenRestartedWorkerServesTheNextRequests(
+        string scenario
+    )
     {
         using var uiOpen = FakeWorkerUiOpenProject.ForWorkerRelativePath("ok");
-        using var client = FakeWorkerClients.Create(McpAccessMode.Full, requestTimeout: TimeSpan.FromSeconds(2));
+        using var client = FakeWorkerClients.Create(
+            McpAccessMode.Full,
+            requestTimeout: TimeSpan.FromSeconds(2)
+        );
 
-        var failed = await InvokeRawAsync(client,
-            new WorkerRequest { Method = "get_project_status", ProjectDirectory = scenario });
+        var failed = await InvokeRawAsync(
+            client,
+            new WorkerRequest { Method = "get_project_status", ProjectDirectory = scenario }
+        );
         Assert.False(failed.Success);
         Assert.Contains(
             failed.FailureCategory,
-            new[] { WorkerFailureCategories.WorkerTimeout, WorkerFailureCategories.WorkerCrashed });
-        Assert.Equal(
-            scenario == "hang" ? SafeReadTimeout : SafeReadCrash,
-            failed.Error);
+            new[] { WorkerFailureCategories.WorkerTimeout, WorkerFailureCategories.WorkerCrashed }
+        );
+        Assert.Equal(scenario == "hang" ? SafeReadTimeout : SafeReadCrash, failed.Error);
 
         // The failed write was issued exactly once (no internal retry loop). A fresh worker
         // process serves the next request - seq resets to 1, proving the timed-out/lost request
@@ -554,8 +649,10 @@ public class OpennessWorkerClientIntegrationTests
         using var uiOpen = FakeWorkerUiOpenProject.ForWorkerRelativePath("ok");
         using var client = FakeWorkerClients.Create(McpAccessMode.Full);
 
-        var lost = await InvokeRawAsync(client,
-            new WorkerRequest { Method = "get_project_status", ProjectDirectory = scenario });
+        var lost = await InvokeRawAsync(
+            client,
+            new WorkerRequest { Method = "get_project_status", ProjectDirectory = scenario }
+        );
         var recovered = await client.GetProjectStatusAsync(null);
 
         Assert.False(lost.Success);
@@ -587,12 +684,23 @@ public class OpennessWorkerClientIntegrationTests
         using var log = new FakeWorkerRequestLog(directory.Path);
         var binding = new ProjectSessionBinding(null);
         using var client = FakeWorkerClients.Create(McpAccessMode.Full, binding: binding);
-        await FakeWorkerBinding.BindVerifiedAsync(client, binding, Path.Combine(directory.Path, disposed ? "portal-disposed.ap21" : "portal-lost.ap21"));
+        await FakeWorkerBinding.BindVerifiedAsync(
+            client,
+            binding,
+            Path.Combine(directory.Path, disposed ? "portal-disposed.ap21" : "portal-lost.ap21")
+        );
         var before = binding.CaptureSnapshot();
         Assert.Equal(ProjectBindingSnapshot.VerifiedState, before.State);
 
-        var result = await InvokeRawAsync(client, new WorkerRequest
-            { Method = method, ProjectPath = before.ProjectPath, ExpectedSessionIdentity = before.ToWorkerIdentity() });
+        var result = await InvokeRawAsync(
+            client,
+            new WorkerRequest
+            {
+                Method = method,
+                ProjectPath = before.ProjectPath,
+                ExpectedSessionIdentity = before.ToWorkerIdentity(),
+            }
+        );
 
         Assert.False(result.Success);
         Assert.Equal("portal_lost", result.FailureCategory);
@@ -618,12 +726,22 @@ public class OpennessWorkerClientIntegrationTests
     {
         using var uiOpen = FakeWorkerUiOpenProject.ForWorkerRelativePath("ok");
         var binding = new ProjectSessionBinding(null);
-        using var client = FakeWorkerClients.Create(McpAccessMode.Full, requestTimeout: TimeSpan.FromSeconds(2), binding: binding);
+        using var client = FakeWorkerClients.Create(
+            McpAccessMode.Full,
+            requestTimeout: TimeSpan.FromSeconds(2),
+            binding: binding
+        );
         await BindVerifiedAsync(client, binding);
 
         var result = await InvokeRawAsync(
             client,
-            new WorkerRequest { Method = "browse_project_tree_v3_snapshot", ProjectDirectory = "hang", ExpectedSessionIdentity = binding.CaptureSnapshot().ToWorkerIdentity() });
+            new WorkerRequest
+            {
+                Method = "browse_project_tree_v3_snapshot",
+                ProjectDirectory = "hang",
+                ExpectedSessionIdentity = binding.CaptureSnapshot().ToWorkerIdentity(),
+            }
+        );
 
         Assert.False(result.Success);
         Assert.Equal(WorkerFailureCategories.WorkerTimeout, result.FailureCategory);
@@ -646,8 +764,9 @@ public class OpennessWorkerClientIntegrationTests
             {
                 Method = "browse_project_tree_v3_snapshot",
                 ProjectDirectory = "crash",
-                ExpectedSessionIdentity = binding.CaptureSnapshot().ToWorkerIdentity()
-            });
+                ExpectedSessionIdentity = binding.CaptureSnapshot().ToWorkerIdentity(),
+            }
+        );
 
         Assert.False(result.Success);
         Assert.Equal(WorkerFailureCategories.WorkerCrashed, result.FailureCategory);
@@ -661,16 +780,17 @@ public class OpennessWorkerClientIntegrationTests
     {
         using var uiOpen = FakeWorkerUiOpenProject.ForWorkerRelativePath("ok");
         var binding = new ProjectSessionBinding(null);
-        using var client = FakeWorkerClients.Create(McpAccessMode.Full, requestTimeout: TimeSpan.FromSeconds(2), binding: binding);
+        using var client = FakeWorkerClients.Create(
+            McpAccessMode.Full,
+            requestTimeout: TimeSpan.FromSeconds(2),
+            binding: binding
+        );
         await BindVerifiedAsync(client, binding);
 
         var result = await InvokeRawAsync(
             client,
-            new WorkerRequest
-            {
-                Method = "open_project",
-                ProjectPath = "hang"
-            });
+            new WorkerRequest { Method = "open_project", ProjectPath = "hang" }
+        );
 
         Assert.False(result.Success);
         Assert.Equal(WorkerFailureCategories.WorkerTimeout, result.FailureCategory);
@@ -689,11 +809,8 @@ public class OpennessWorkerClientIntegrationTests
 
         var result = await InvokeRawAsync(
             client,
-            new WorkerRequest
-            {
-                Method = "open_project",
-                ProjectPath = "crash"
-            });
+            new WorkerRequest { Method = "open_project", ProjectPath = "crash" }
+        );
 
         Assert.False(result.Success);
         Assert.Equal(WorkerFailureCategories.WorkerCrashed, result.FailureCategory);
@@ -707,18 +824,20 @@ public class OpennessWorkerClientIntegrationTests
     {
         using var uiOpen = FakeWorkerUiOpenProject.ForWorkerRelativePath("ok");
         var binding = new ProjectSessionBinding(null);
-        using var client = FakeWorkerClients.Create(McpAccessMode.Full, requestTimeout: TimeSpan.FromSeconds(2), binding: binding);
+        using var client = FakeWorkerClients.Create(
+            McpAccessMode.Full,
+            requestTimeout: TimeSpan.FromSeconds(2),
+            binding: binding
+        );
         await BindVerifiedAsync(client, binding);
 
         var request = new WorkerRequest
         {
             Method = "browse_project_tree_v3_snapshot",
             ProjectDirectory = "hang",
-            ExpectedSessionIdentity = binding.CaptureSnapshot().ToWorkerIdentity()
+            ExpectedSessionIdentity = binding.CaptureSnapshot().ToWorkerIdentity(),
         };
-        var pendingResult = InvokeRawAsync(
-            client,
-            request);
+        var pendingResult = InvokeRawAsync(client, request);
         // The persistent transport is already started by BindVerifiedAsync. ExchangeAsync
         // serializes the request synchronously before InvokeRawAsync returns its pending timeout,
         // so the FakeWorker receives the safe read while the catch observes the unknown method.
@@ -754,12 +873,19 @@ public class OpennessWorkerClientIntegrationTests
 
         var result = await client.UpdateBlockLogicAsync(
             blockPath: "PLC/Blocks/Main",
-            yamlContent: "<Main />");
+            yamlContent: "<Main />"
+        );
 
         Assert.False(result.Success);
         Assert.Equal(WorkerFailureCategories.PostconditionFailed, result.FailureCategory);
-        Assert.Contains(result.Warnings, warning =>
-            warning.Contains("project state may have changed", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains(
+            result.Warnings,
+            warning =>
+                warning.Contains(
+                    "project state may have changed",
+                    StringComparison.OrdinalIgnoreCase
+                )
+        );
         Assert.Contains("attempt 1", result.Error, StringComparison.OrdinalIgnoreCase);
         Assert.Equal(WorkerDispatchState.Sent, result.DispatchState);
         Assert.NotNull(result.BlockImportOutcome);
@@ -776,14 +902,25 @@ public class OpennessWorkerClientIntegrationTests
         var current = await client.GetBlockContentAsync("PLC_2/Main", SourceFormatNames.Source);
         Assert.True(current.Success, current.Error);
 
-        var result = await client.UpdateBlockLogicAsync("PLC_2/Main", "new source", SourceFormatNames.Source,
-            ContentHashRules.Compute(SourceFormatNames.Source, current.Payload), deferCompilation: true);
+        var result = await client.UpdateBlockLogicAsync(
+            "PLC_2/Main",
+            "new source",
+            SourceFormatNames.Source,
+            ContentHashRules.Compute(SourceFormatNames.Source, current.Payload),
+            deferCompilation: true
+        );
 
         Assert.True(result.Success, result.Error);
         Assert.Equal("deferred", result.BlockImportOutcome?.CompileStage);
         Assert.Null(result.BlockImportOutcome?.CompileReport);
         Assert.False(result.BlockImportOutcome?.CompileDetailsOmitted);
-        Assert.True(BlockImportOutcomeValidator.Validate(result.BlockImportOutcome, SourceFormatNames.Source, compilationDeferred: true));
+        Assert.True(
+            BlockImportOutcomeValidator.Validate(
+                result.BlockImportOutcome,
+                SourceFormatNames.Source,
+                compilationDeferred: true
+            )
+        );
     }
 
     [Fact]
@@ -793,7 +930,12 @@ public class OpennessWorkerClientIntegrationTests
         using var client = FakeWorkerClients.Create(McpAccessMode.Full, binding: binding);
         await FakeWorkerBinding.BindVerifiedAsync(client, binding, "block-outcome-success");
 
-        var result = await client.UpdateBlockLogicAsync("PLC/Blocks/Main", "source", SourceFormatNames.Source, deferCompilation: true);
+        var result = await client.UpdateBlockLogicAsync(
+            "PLC/Blocks/Main",
+            "source",
+            SourceFormatNames.Source,
+            deferCompilation: true
+        );
 
         Assert.False(result.Success);
         Assert.Equal(WorkerFailureCategories.ProtocolError, result.FailureCategory);
@@ -805,14 +947,22 @@ public class OpennessWorkerClientIntegrationTests
     [Theory]
     [InlineData("", 0)]
     [InlineData("// fixture: shared-compile-errors", 1)]
-    public async Task SharedCompilationRoundtrip_ReturnsReportForSelectedPlc(string source, int errors)
+    public async Task SharedCompilationRoundtrip_ReturnsReportForSelectedPlc(
+        string source,
+        int errors
+    )
     {
         var binding = new ProjectSessionBinding(null);
         using var client = FakeWorkerClients.Create(McpAccessMode.Full, binding: binding);
         await FakeWorkerBinding.BindVerifiedAsync(client, binding, "plc-write-roundtrip");
         var current = await client.GetBlockContentAsync("PLC_2/Main", SourceFormatNames.Source);
-        var imported = await client.UpdateBlockLogicAsync("PLC_2/Main", source, SourceFormatNames.Source,
-            ContentHashRules.Compute(SourceFormatNames.Source, current.Payload), deferCompilation: true);
+        var imported = await client.UpdateBlockLogicAsync(
+            "PLC_2/Main",
+            source,
+            SourceFormatNames.Source,
+            ContentHashRules.Compute(SourceFormatNames.Source, current.Payload),
+            deferCompilation: true
+        );
         Assert.True(imported.Success, imported.Error);
 
         var result = await client.CompileCheckAsync(null, "PLC_2");
@@ -821,23 +971,37 @@ public class OpennessWorkerClientIntegrationTests
         using var document = System.Text.Json.JsonDocument.Parse(result.Payload);
         Assert.Equal(errors, document.RootElement.GetProperty("totalErrorCount").GetInt32());
         Assert.Equal("plc", document.RootElement.GetProperty("scope").GetString());
-        Assert.Equal(System.Text.Json.JsonValueKind.Null, document.RootElement.GetProperty("blockPath").ValueKind);
+        Assert.Equal(
+            System.Text.Json.JsonValueKind.Null,
+            document.RootElement.GetProperty("blockPath").ValueKind
+        );
         var plc = Assert.Single(document.RootElement.GetProperty("plcs").EnumerateArray());
         Assert.Equal("PLC_2", plc.GetProperty("plcName").GetString());
         Assert.Null(StandalonePayloadContract.DecodeCompile(result).Failure);
     }
 
     [Theory]
-    [InlineData("// fixture: shared-compile-worker-failure", WorkerFailureCategories.WorkerOperationFailed)]
+    [InlineData(
+        "// fixture: shared-compile-worker-failure",
+        WorkerFailureCategories.WorkerOperationFailed
+    )]
     [InlineData("// fixture: shared-compile-malformed", WorkerFailureCategories.ProtocolError)]
-    public async Task SharedCompilationRoundtrip_FailureFixturesKeepTheirCategory(string source, string category)
+    public async Task SharedCompilationRoundtrip_FailureFixturesKeepTheirCategory(
+        string source,
+        string category
+    )
     {
         var binding = new ProjectSessionBinding(null);
         using var client = FakeWorkerClients.Create(McpAccessMode.Full, binding: binding);
         await FakeWorkerBinding.BindVerifiedAsync(client, binding, "plc-write-roundtrip");
         var current = await client.GetBlockContentAsync("PLC_2/Main", SourceFormatNames.Source);
-        var imported = await client.UpdateBlockLogicAsync("PLC_2/Main", source, SourceFormatNames.Source,
-            ContentHashRules.Compute(SourceFormatNames.Source, current.Payload), deferCompilation: true);
+        var imported = await client.UpdateBlockLogicAsync(
+            "PLC_2/Main",
+            source,
+            SourceFormatNames.Source,
+            ContentHashRules.Compute(SourceFormatNames.Source, current.Payload),
+            deferCompilation: true
+        );
         Assert.True(imported.Success, imported.Error);
 
         var result = await client.CompileCheckAsync(null, "PLC_2");
@@ -866,7 +1030,8 @@ public class OpennessWorkerClientIntegrationTests
     public async Task UpdateBlockLogic_ValidReceivedOutcome_PreservesCategoryWarningsAndEvidence(
         string scenario,
         bool expectedSuccess,
-        string? expectedCategory)
+        string? expectedCategory
+    )
     {
         var binding = new ProjectSessionBinding(null);
         using var client = FakeWorkerClients.Create(McpAccessMode.Full, binding: binding);
@@ -875,16 +1040,26 @@ public class OpennessWorkerClientIntegrationTests
         var result = await client.UpdateBlockLogicAsync(
             "PLC/Blocks/Main",
             "submitted private content",
-            format: SourceFormatNames.Source);
+            format: SourceFormatNames.Source
+        );
 
         Assert.Equal(expectedSuccess, result.Success);
         Assert.Equal(expectedCategory, result.FailureCategory);
         Assert.Equal(WorkerDispatchState.Sent, result.DispatchState);
         Assert.NotNull(result.BlockImportOutcome);
-        Assert.True(BlockImportOutcomeValidator.Validate(result.BlockImportOutcome, SourceFormatNames.Source));
+        Assert.True(
+            BlockImportOutcomeValidator.Validate(
+                result.BlockImportOutcome,
+                SourceFormatNames.Source
+            )
+        );
         Assert.True(result.BlockImportOutcome.TargetMutationCommitted);
         Assert.Equal("completed", result.BlockImportOutcome.ImportStage);
-        Assert.Contains("attempt 1", result.Success ? result.Payload : result.Error, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains(
+            "attempt 1",
+            result.Success ? result.Payload : result.Error,
+            StringComparison.OrdinalIgnoreCase
+        );
         if (scenario == "block-outcome-partial")
         {
             Assert.Equal("unavailable", result.BlockImportOutcome.CompileStage);
@@ -896,19 +1071,29 @@ public class OpennessWorkerClientIntegrationTests
     [Theory]
     [InlineData("block-outcome-preimport-validation", WorkerFailureCategories.ValidationError)]
     [InlineData("block-outcome-preimport-access", WorkerFailureCategories.AccessDenied)]
-    [InlineData("block-outcome-preimport-no-project", WorkerFailureCategories.WorkerOperationFailed)]
-    [InlineData("block-outcome-preimport-project-open", WorkerFailureCategories.WorkerOperationFailed)]
+    [InlineData(
+        "block-outcome-preimport-no-project",
+        WorkerFailureCategories.WorkerOperationFailed
+    )]
+    [InlineData(
+        "block-outcome-preimport-project-open",
+        WorkerFailureCategories.WorkerOperationFailed
+    )]
     [InlineData("block-outcome-preimport-identity", WorkerFailureCategories.BindingConflict)]
     public async Task UpdateBlockLogic_ReceivedPreImportRefusal_PreservesCategoryAndNotStartedEvidence(
         string scenario,
-        string expectedCategory)
+        string expectedCategory
+    )
     {
         var binding = new ProjectSessionBinding(null);
         using var client = FakeWorkerClients.Create(McpAccessMode.Full, binding: binding);
         await FakeWorkerBinding.BindVerifiedAsync(client, binding, scenario);
 
         var result = await client.UpdateBlockLogicAsync(
-            "PLC/Blocks/Main", "submitted private content", format: SourceFormatNames.Source);
+            "PLC/Blocks/Main",
+            "submitted private content",
+            format: SourceFormatNames.Source
+        );
 
         Assert.False(result.Success);
         Assert.Equal(expectedCategory, result.FailureCategory);
@@ -924,7 +1109,9 @@ public class OpennessWorkerClientIntegrationTests
     [InlineData("block-outcome-missing-failure")]
     [InlineData("block-outcome-invalid")]
     [InlineData("block-outcome-oversized")]
-    public async Task UpdateBlockLogic_MissingOrInvalidReceivedOutcome_FailsClosedWithoutEcho(string scenario)
+    public async Task UpdateBlockLogic_MissingOrInvalidReceivedOutcome_FailsClosedWithoutEcho(
+        string scenario
+    )
     {
         var binding = new ProjectSessionBinding(null);
         using var client = FakeWorkerClients.Create(McpAccessMode.Full, binding: binding);
@@ -933,12 +1120,16 @@ public class OpennessWorkerClientIntegrationTests
         var result = await client.UpdateBlockLogicAsync(
             "PLC/Blocks/SecretTarget",
             "submitted private content",
-            format: SourceFormatNames.Source);
+            format: SourceFormatNames.Source
+        );
 
         Assert.False(result.Success);
         Assert.Equal(WorkerFailureCategories.ProtocolError, result.FailureCategory);
         Assert.Equal(WorkerDispatchState.Sent, result.DispatchState);
-        Assert.Equal("The TIA Openness worker returned invalid block-import outcome evidence.", result.Error);
+        Assert.Equal(
+            "The TIA Openness worker returned invalid block-import outcome evidence.",
+            result.Error
+        );
         Assert.DoesNotContain("SecretTarget", result.Error, StringComparison.Ordinal);
         Assert.DoesNotContain("submitted private content", result.Error, StringComparison.Ordinal);
         Assert.DoesNotContain("untrusted marker", result.Error, StringComparison.OrdinalIgnoreCase);
@@ -960,12 +1151,19 @@ public class OpennessWorkerClientIntegrationTests
             blockPath: "PLC/Blocks/Created",
             blockType: "FC",
             language: "SCL",
-            obEventClass: null);
+            obEventClass: null
+        );
 
         Assert.False(result.Success);
         Assert.Equal(WorkerFailureCategories.PostconditionFailed, result.FailureCategory);
-        Assert.Contains(result.Warnings, warning =>
-            warning.Contains("project state may have changed", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains(
+            result.Warnings,
+            warning =>
+                warning.Contains(
+                    "project state may have changed",
+                    StringComparison.OrdinalIgnoreCase
+                )
+        );
         Assert.Contains("attempt 1", result.Error, StringComparison.OrdinalIgnoreCase);
     }
 
@@ -1007,7 +1205,9 @@ public class OpennessWorkerClientIntegrationTests
     [Fact]
     public async Task WorkerReportedTargetNotFoundCategory_PreservesIt()
     {
-        using var uiOpen = FakeWorkerUiOpenProject.ForWorkerRelativePath("worker-error-with-target-not-found-category");
+        using var uiOpen = FakeWorkerUiOpenProject.ForWorkerRelativePath(
+            "worker-error-with-target-not-found-category"
+        );
         using var client = FakeWorkerClients.Create(McpAccessMode.Full);
         var result = await client.GetProjectStatusAsync(null);
 
@@ -1022,8 +1222,10 @@ public class OpennessWorkerClientIntegrationTests
         using var uiOpen = FakeWorkerUiOpenProject.ForWorkerRelativePath("ok");
         using var client = FakeWorkerClients.Create(McpAccessMode.Full);
 
-        var failed = await InvokeRawAsync(client,
-            new WorkerRequest { Method = "get_project_status", ProjectDirectory = "worker-error" });
+        var failed = await InvokeRawAsync(
+            client,
+            new WorkerRequest { Method = "get_project_status", ProjectDirectory = "worker-error" }
+        );
         var recovered = await client.GetProjectStatusAsync(null);
 
         Assert.False(failed.Success);
@@ -1035,7 +1237,9 @@ public class OpennessWorkerClientIntegrationTests
     [InlineData("get_project_status")]
     [InlineData("probe_project_status_for_lifecycle")]
     [InlineData("get_basic_project_status")]
-    public async Task UnboundSession_ExplicitStatusPath_IsRejectedBeforeWorkerDispatch(string method)
+    public async Task UnboundSession_ExplicitStatusPath_IsRejectedBeforeWorkerDispatch(
+        string method
+    )
     {
         using var directory = new TempAuditDirectory();
         Directory.CreateDirectory(directory.Path);
@@ -1045,12 +1249,16 @@ public class OpennessWorkerClientIntegrationTests
         var before = binding.CaptureSnapshot();
         using var client = FakeWorkerClients.Create(McpAccessMode.Full, binding: binding);
 
-        var result = await (method switch
-        {
-            "get_project_status" => client.GetProjectStatusAsync("ok"),
-            "probe_project_status_for_lifecycle" => client.ProbeProjectStatusForLifecycleAsync("ok"),
-            _ => client.GetBasicProjectStatusAsync("ok")
-        });
+        var result = await (
+            method switch
+            {
+                "get_project_status" => client.GetProjectStatusAsync("ok"),
+                "probe_project_status_for_lifecycle" => client.ProbeProjectStatusForLifecycleAsync(
+                    "ok"
+                ),
+                _ => client.GetBasicProjectStatusAsync("ok"),
+            }
+        );
 
         Assert.False(result.Success);
         Assert.Equal(WorkerFailureCategories.BindingConflict, result.FailureCategory);
@@ -1065,7 +1273,8 @@ public class OpennessWorkerClientIntegrationTests
     {
         await AssertUnboundContentCallFailsClosedAsync(
             client => client.ListTagTablesAsync(plcName: null),
-            "list_tag_tables");
+            "list_tag_tables"
+        );
     }
 
     [Fact]
@@ -1073,12 +1282,14 @@ public class OpennessWorkerClientIntegrationTests
     {
         await AssertUnboundContentCallFailsClosedAsync(
             client => client.SearchEquipmentCatalogAsync("CPU"),
-            "search_equipment_catalog");
+            "search_equipment_catalog"
+        );
     }
 
     private static async Task AssertUnboundContentCallFailsClosedAsync(
         Func<OpennessWorkerClient, Task<WorkerCallResult>> call,
-        string method)
+        string method
+    )
     {
         using var directory = new TempAuditDirectory();
         Directory.CreateDirectory(directory.Path);
@@ -1112,7 +1323,8 @@ public class OpennessWorkerClientIntegrationTests
 
         var execution = await client.ExecuteWithPinnedBindingAsync(
             binding.CaptureSnapshot(),
-            () => client.ListTagTablesAsync(plcName: null));
+            () => client.ListTagTablesAsync(plcName: null)
+        );
 
         Assert.True(execution.Success);
         var result = execution.Value!;
@@ -1135,7 +1347,10 @@ public class OpennessWorkerClientIntegrationTests
         var result = await client.ListTagTablesAsync(plcName: null);
 
         Assert.True(result.Success, result.Error);
-        Assert.Equal(new[] { "get_project_status", "list_tag_tables" }, requests.Methods().Where(method => method != "hello"));
+        Assert.Equal(
+            new[] { "get_project_status", "list_tag_tables" },
+            requests.Methods().Where(method => method != "hello")
+        );
         Assert.True(binding.IsVerified);
     }
 
@@ -1154,7 +1369,10 @@ public class OpennessWorkerClientIntegrationTests
         Assert.False(result.Success);
         Assert.Equal(WorkerFailureCategories.WorkerOperationFailed, result.FailureCategory);
         Assert.Equal("boom", result.Error);
-        Assert.Equal(new[] { "get_project_status" }, requests.Methods().Where(method => method != "hello"));
+        Assert.Equal(
+            new[] { "get_project_status" },
+            requests.Methods().Where(method => method != "hello")
+        );
         Assert.False(binding.IsVerified);
     }
 
@@ -1163,7 +1381,10 @@ public class OpennessWorkerClientIntegrationTests
     [InlineData("worker-error", "delete_block")]
     [InlineData("missing-session-identity", "delete_tag")]
     [InlineData("missing-session-identity", "delete_block")]
-    public async Task ConfiguredGroundingRefusal_OriginalCallIsNotSentAndCannotSupersede(string scenario, string operation)
+    public async Task ConfiguredGroundingRefusal_OriginalCallIsNotSentAndCannotSupersede(
+        string scenario,
+        string operation
+    )
     {
         using var directory = new TempAuditDirectory();
         Directory.CreateDirectory(directory.Path);
@@ -1172,14 +1393,19 @@ public class OpennessWorkerClientIntegrationTests
         var binding = new ProjectSessionBinding(scenario);
         using var client = FakeWorkerClients.Create(McpAccessMode.Full, binding: binding);
 
-        var result = await (operation switch
-        {
-            "delete_tag" => client.DeleteTagAsync("PLC", "Table", "/", "Tag"),
-            _ => client.DeleteBlockAsync("PLC/Blocks/Main"),
-        });
+        var result = await (
+            operation switch
+            {
+                "delete_tag" => client.DeleteTagAsync("PLC", "Table", "/", "Tag"),
+                _ => client.DeleteBlockAsync("PLC/Blocks/Main"),
+            }
+        );
 
         Assert.False(result.Success);
-        Assert.Equal(new[] { "get_project_status" }, requests.Methods().Where(method => method != "hello"));
+        Assert.Equal(
+            new[] { "get_project_status" },
+            requests.Methods().Where(method => method != "hello")
+        );
         Assert.Equal(WorkerDispatchState.NotSent, result.DispatchState);
         Assert.False(result.IsPostOperationFailure);
         Assert.False(TiaMcpServer.Plc.PlcWriteExecutionContract.MayHaveMutated(result));
@@ -1188,15 +1414,23 @@ public class OpennessWorkerClientIntegrationTests
     [Theory]
     [InlineData("worker-error")]
     [InlineData("missing-session-identity")]
-    public async Task ConfiguredGroundingRefusal_NonPlcWriteKeepsTheStatusReadResult(string scenario)
+    public async Task ConfiguredGroundingRefusal_NonPlcWriteKeepsTheStatusReadResult(
+        string scenario
+    )
     {
         using var directory = new TempAuditDirectory();
         Directory.CreateDirectory(directory.Path);
         using var requests = new FakeWorkerRequestLog(directory.Path);
         using var uiOpen = new FakeWorkerUiOpenProject(scenario);
-        using var statusClient = FakeWorkerClients.Create(McpAccessMode.Full, binding: new ProjectSessionBinding(scenario));
+        using var statusClient = FakeWorkerClients.Create(
+            McpAccessMode.Full,
+            binding: new ProjectSessionBinding(scenario)
+        );
         var status = await statusClient.GetProjectStatusAsync(scenario);
-        using var client = FakeWorkerClients.Create(McpAccessMode.Full, binding: new ProjectSessionBinding(scenario));
+        using var client = FakeWorkerClients.Create(
+            McpAccessMode.Full,
+            binding: new ProjectSessionBinding(scenario)
+        );
 
         // Only PLC write methods are rewritten to NotSent; other domains keep their existing contract.
         var result = await client.ListTagTablesAsync(plcName: null);
@@ -1262,7 +1496,10 @@ public class OpennessWorkerClientIntegrationTests
 
         Assert.False(result.Success);
         Assert.Equal(WorkerFailureCategories.BindingConflict, result.FailureCategory);
-        Assert.Equal(ProjectBindingSnapshot.ConfiguredUnverifiedState, binding.CaptureSnapshot().State);
+        Assert.Equal(
+            ProjectBindingSnapshot.ConfiguredUnverifiedState,
+            binding.CaptureSnapshot().State
+        );
         Assert.Equal("C:\\bound\\Session.ap21", binding.CaptureSnapshot().ProjectPath);
         Assert.Contains("C:\\bound\\Session.ap21", result.Error);
         Assert.Contains("C:\\actual\\Other.ap21", result.Error);
@@ -1275,8 +1512,11 @@ public class OpennessWorkerClientIntegrationTests
         const string divergent = @"C:\actual\Other.ap21";
         var binding = new ProjectSessionBinding(source);
         using var client = FakeWorkerClients.Create(McpAccessMode.Full, binding: binding);
-        using var transport = new ScriptedStatusTransport(client,
-            ScriptedStatusTransport.Success(divergent), ScriptedStatusTransport.Success(source));
+        using var transport = new ScriptedStatusTransport(
+            client,
+            ScriptedStatusTransport.Success(divergent),
+            ScriptedStatusTransport.Success(source)
+        );
 
         // Deliberately malformed success bypasses the worker's normal early source guard.
         var result = await client.GetProjectStatusAsync(null);
@@ -1300,7 +1540,10 @@ public class OpennessWorkerClientIntegrationTests
         Assert.True(recovered.Success, recovered.Error);
         Assert.True(binding.IsVerified);
         Assert.Equal(source, binding.CaptureSnapshot().ProjectPath);
-        Assert.Equal(new[] { "hello", "get_project_status", "get_project_status" }, transport.Requests);
+        Assert.Equal(
+            new[] { "hello", "get_project_status", "get_project_status" },
+            transport.Requests
+        );
     }
 
     [Fact]
@@ -1379,7 +1622,8 @@ public class OpennessWorkerClientIntegrationTests
         var result = await client.SaveProjectAsAsync(
             targetDirectory: "C:\\Target",
             targetName: "Copy",
-            rebind: true);
+            rebind: true
+        );
 
         Assert.True(result.Success, result.Error);
         Assert.Empty(result.Warnings);
@@ -1451,7 +1695,9 @@ public class OpennessWorkerClientIntegrationTests
         // get_project_status - proving the user-facing tool never routes through the internal
         // lifecycle probe.
         var result = await ProjectReadTools.GetProjectStatus(client);
-        using var doc = System.Text.Json.JsonDocument.Parse(((System.Text.Json.JsonElement)result.StructuredContent!).GetRawText());
+        using var doc = System.Text.Json.JsonDocument.Parse(
+            ((System.Text.Json.JsonElement)result.StructuredContent!).GetRawText()
+        );
 
         LifecycleTestCalls.Succeeded(doc.RootElement);
     }
@@ -1463,10 +1709,17 @@ public class OpennessWorkerClientIntegrationTests
         using var client = FakeWorkerClients.Create(McpAccessMode.Full);
 
         var result = await ProjectReadTools.GetProjectStatus(client);
-        using var doc = System.Text.Json.JsonDocument.Parse(((System.Text.Json.JsonElement)result.StructuredContent!).GetRawText());
+        using var doc = System.Text.Json.JsonDocument.Parse(
+            ((System.Text.Json.JsonElement)result.StructuredContent!).GetRawText()
+        );
 
         LifecycleTestCalls.Succeeded(doc.RootElement);
-        Assert.False(doc.RootElement.GetProperty("result").GetProperty("value").GetProperty("isOpen").GetBoolean());
+        Assert.False(
+            doc.RootElement.GetProperty("result")
+                .GetProperty("value")
+                .GetProperty("isOpen")
+                .GetBoolean()
+        );
     }
 
     [Fact]
@@ -1489,7 +1742,10 @@ public class OpennessWorkerClientIntegrationTests
 
         var applied = await ProjectWriteTools.SaveProject(client, execution);
         LifecycleTestCalls.Succeeded(CanonicalToolDocument.Read(applied));
-        Assert.Equal(new[] { "save_project", "get_basic_project_status" }, log.Methods().Skip(afterBind + 1));
+        Assert.Equal(
+            new[] { "save_project", "get_basic_project_status" },
+            log.Methods().Skip(afterBind + 1)
+        );
         Assert.Equal(2, LifecycleTestCalls.AuditCount(audit));
     }
 
@@ -1532,15 +1788,27 @@ public class OpennessWorkerClientIntegrationTests
         var execution = LifecycleTestCalls.Execution(client, audit);
         var afterBind = log.Methods().Length;
 
-        var preview = await ProjectWriteTools.SaveProjectAs(client, execution,
-            targetDirectory: audit.Path, targetName: "Copy", dryRun: true);
+        var preview = await ProjectWriteTools.SaveProjectAs(
+            client,
+            execution,
+            targetDirectory: audit.Path,
+            targetName: "Copy",
+            dryRun: true
+        );
         LifecycleTestCalls.Phase(CanonicalToolDocument.Read(preview), "preview");
         Assert.Equal(new[] { "probe_project_status_for_lifecycle" }, log.Methods().Skip(afterBind));
 
-        var applied = await ProjectWriteTools.SaveProjectAs(client, execution,
-            targetDirectory: audit.Path, targetName: "Copy");
+        var applied = await ProjectWriteTools.SaveProjectAs(
+            client,
+            execution,
+            targetDirectory: audit.Path,
+            targetName: "Copy"
+        );
         LifecycleTestCalls.Succeeded(CanonicalToolDocument.Read(applied));
-        Assert.Equal(new[] { "save_project_as", "get_basic_project_status" }, log.Methods().Skip(afterBind + 1));
+        Assert.Equal(
+            new[] { "save_project_as", "get_basic_project_status" },
+            log.Methods().Skip(afterBind + 1)
+        );
         Assert.Equal(2, LifecycleTestCalls.AuditCount(audit));
     }
 
@@ -1555,16 +1823,21 @@ public class OpennessWorkerClientIntegrationTests
         // A worker path that cannot launch: had the guard let the call reach the transport, the
         // result would be a worker launch failure (worker_operation_failed), not validation_error.
         // So validation_error is positive proof the worker was never invoked.
-        var unlaunchableWorker = Path.Combine(Path.GetTempPath(), $"tia-nonexistent-{Guid.NewGuid():N}.exe");
+        var unlaunchableWorker = Path.Combine(
+            Path.GetTempPath(),
+            $"tia-nonexistent-{Guid.NewGuid():N}.exe"
+        );
         using var client = new OpennessWorkerClient(
             binding,
             logger: null,
-            workerExecutablePath: unlaunchableWorker);
+            workerExecutablePath: unlaunchableWorker
+        );
 
         var result = await client.SaveProjectAsAsync(
             targetDirectory: "C:\\Target",
             targetName: "Copy",
-            rebind: false);
+            rebind: false
+        );
 
         Assert.False(result.Success);
         Assert.Equal(WorkerFailureCategories.ValidationError, result.FailureCategory);
@@ -1578,16 +1851,14 @@ public class OpennessWorkerClientIntegrationTests
         using var uiOpen = new FakeWorkerUiOpenProject("ok-with-resolved-path");
         var binding = new ProjectSessionBinding(null);
         using var client = FakeWorkerClients.Create(McpAccessMode.Full, binding: binding);
-        await FakeWorkerBinding.BindVerifiedAsync(
-            client,
-            binding,
-            "ok-with-resolved-path");
+        await FakeWorkerBinding.BindVerifiedAsync(client, binding, "ok-with-resolved-path");
 
         // The fake reports C:\resolved\Ground.ap21 outside the requested C:\Target\Copy.
         var result = await client.SaveProjectAsAsync(
             targetDirectory: "C:\\Target",
             targetName: "Copy",
-            rebind: true);
+            rebind: true
+        );
 
         Assert.False(result.Success);
         Assert.Equal(WorkerFailureCategories.ProtocolError, result.FailureCategory);
@@ -1600,17 +1871,15 @@ public class OpennessWorkerClientIntegrationTests
         var binding = new ProjectSessionBinding(null);
         Assert.True(binding.Bind("C:\\bound\\FailingSave.ap21", forceRebind: false, out _));
         using var client = FakeWorkerClients.Create(McpAccessMode.Full, binding: binding);
-        await FakeWorkerBinding.BindVerifiedAsync(
-            client,
-            binding,
-            "C:\\bound\\FailingSave.ap21");
+        await FakeWorkerBinding.BindVerifiedAsync(client, binding, "C:\\bound\\FailingSave.ap21");
 
         // The bound path's FakeWorker scenario fails the save_project_as call. A failed rebinding
         // save-as must leave the pre-existing binding exactly as it was - no partial rebind.
         var result = await client.SaveProjectAsAsync(
             targetDirectory: "C:\\Target",
             targetName: "Copy",
-            rebind: true);
+            rebind: true
+        );
 
         Assert.False(result.Success);
         Assert.Equal("C:\\bound\\FailingSave.ap21", binding.CaptureSnapshot().ProjectPath);
@@ -1621,10 +1890,7 @@ public class OpennessWorkerClientIntegrationTests
     {
         var binding = new ProjectSessionBinding(null);
         using var client = FakeWorkerClients.Create(McpAccessMode.Full, binding: binding);
-        await FakeWorkerBinding.BindVerifiedAsync(
-            client,
-            binding,
-            "save-as-uncertain-state");
+        await FakeWorkerBinding.BindVerifiedAsync(client, binding, "save-as-uncertain-state");
         var before = binding.CaptureSnapshot();
 
         // The worker reports it could not confirm the copied project path: a postcondition_failed
@@ -1633,13 +1899,15 @@ public class OpennessWorkerClientIntegrationTests
         var result = await client.SaveProjectAsAsync(
             targetDirectory: "C:\\Target",
             targetName: "Copy",
-            rebind: true);
+            rebind: true
+        );
 
         Assert.False(result.Success);
         Assert.Equal(WorkerFailureCategories.PostconditionFailed, result.FailureCategory);
         Assert.Contains(
             result.Warnings,
-            w => w.Contains("Project state may have changed", StringComparison.Ordinal));
+            w => w.Contains("Project state may have changed", StringComparison.Ordinal)
+        );
         Assert.True(before.SameBinding(binding.CaptureSnapshot()));
     }
 
@@ -1662,20 +1930,45 @@ public class OpennessWorkerClientIntegrationTests
         var archiveDirectory = Directory.CreateTempSubdirectory("tia-archive-test-").FullName;
         try
         {
-            var preview = await ProjectWriteTools.ArchiveProject(client, execution,
-                archiveDirectory, "Backup", saveBeforeArchive: saveBeforeArchive, dryRun: true);
+            var preview = await ProjectWriteTools.ArchiveProject(
+                client,
+                execution,
+                archiveDirectory,
+                "Backup",
+                saveBeforeArchive: saveBeforeArchive,
+                dryRun: true
+            );
             LifecycleTestCalls.Phase(CanonicalToolDocument.Read(preview), "preview");
-            Assert.Equal(new[] { "probe_project_status_for_lifecycle" }, log.Methods().Skip(afterBind));
+            Assert.Equal(
+                new[] { "probe_project_status_for_lifecycle" },
+                log.Methods().Skip(afterBind)
+            );
 
-            var applied = await ProjectWriteTools.ArchiveProject(client, execution,
-                archiveDirectory, "Backup", saveBeforeArchive: saveBeforeArchive);
+            var applied = await ProjectWriteTools.ArchiveProject(
+                client,
+                execution,
+                archiveDirectory,
+                "Backup",
+                saveBeforeArchive: saveBeforeArchive
+            );
             LifecycleTestCalls.Succeeded(CanonicalToolDocument.Read(applied));
-            Assert.Equal(saveBeforeArchive
-                ? new[] { "archive_project", "get_basic_project_status" }
-                : new[] { "probe_project_status_for_lifecycle", "archive_project", "get_basic_project_status" },
-                log.Methods().Skip(afterBind + 1));
+            Assert.Equal(
+                saveBeforeArchive
+                    ? new[] { "archive_project", "get_basic_project_status" }
+                    : new[]
+                    {
+                        "probe_project_status_for_lifecycle",
+                        "archive_project",
+                        "get_basic_project_status",
+                    },
+                log.Methods().Skip(afterBind + 1)
+            );
         }
-        finally { if (Directory.Exists(archiveDirectory)) Directory.Delete(archiveDirectory, recursive: true); }
+        finally
+        {
+            if (Directory.Exists(archiveDirectory))
+                Directory.Delete(archiveDirectory, recursive: true);
+        }
     }
 
     [Fact]
@@ -1689,14 +1982,21 @@ public class OpennessWorkerClientIntegrationTests
         var archiveDirectory = $@"C:\Projects\SimpleProject\Missing-{Guid.NewGuid():N}";
         Assert.False(Directory.Exists(archiveDirectory));
 
-        var result = await ProjectWriteTools.ArchiveProject(client,
+        var result = await ProjectWriteTools.ArchiveProject(
+            client,
             LifecycleTestCalls.Execution(client, audit),
-            archiveDirectory, "Backup", mode: "Compressed", dryRun: true);
+            archiveDirectory,
+            "Backup",
+            mode: "Compressed",
+            dryRun: true
+        );
 
         LifecycleTestCalls.Rejected(result, WorkerFailureCategories.ValidationError);
         var document = CanonicalToolDocument.Read(result);
-        Assert.Contains("archive directory must already exist",
-            document.GetProperty("error").GetProperty("message").GetString());
+        Assert.Contains(
+            "archive directory must already exist",
+            document.GetProperty("error").GetProperty("message").GetString()
+        );
         Assert.Equal(1, LifecycleTestCalls.AuditCount(audit));
     }
 
@@ -1716,19 +2016,40 @@ public class OpennessWorkerClientIntegrationTests
         var execution = LifecycleTestCalls.Execution(client, audit);
         var afterBind = log.Methods().Length;
 
-        var preview = await ProjectWriteTools.CloseProject(client, execution,
-            saveBeforeClose: saveBeforeClose, dryRun: true);
+        var preview = await ProjectWriteTools.CloseProject(
+            client,
+            execution,
+            saveBeforeClose: saveBeforeClose,
+            dryRun: true
+        );
         LifecycleTestCalls.Phase(CanonicalToolDocument.Read(preview), "preview");
         Assert.Equal(new[] { "probe_project_status_for_lifecycle" }, log.Methods().Skip(afterBind));
 
-        var applied = await ProjectWriteTools.CloseProject(client, execution, saveBeforeClose: saveBeforeClose);
+        var applied = await ProjectWriteTools.CloseProject(
+            client,
+            execution,
+            saveBeforeClose: saveBeforeClose
+        );
         var document = CanonicalToolDocument.Read(applied);
         LifecycleTestCalls.Succeeded(document);
-        Assert.False(document.GetProperty("verification").GetProperty("value").GetProperty("isOpen").GetBoolean());
-        Assert.Equal(saveBeforeClose
-            ? new[] { "close_project", "get_basic_project_status" }
-            : new[] { "probe_project_status_for_lifecycle", "close_project", "get_basic_project_status" },
-            log.Methods().Skip(afterBind + 1));
+        Assert.False(
+            document
+                .GetProperty("verification")
+                .GetProperty("value")
+                .GetProperty("isOpen")
+                .GetBoolean()
+        );
+        Assert.Equal(
+            saveBeforeClose
+                ? new[] { "close_project", "get_basic_project_status" }
+                : new[]
+                {
+                    "probe_project_status_for_lifecycle",
+                    "close_project",
+                    "get_basic_project_status",
+                },
+            log.Methods().Skip(afterBind + 1)
+        );
         Assert.Null(binding.CaptureSnapshot().ProjectPath);
     }
 
@@ -1789,7 +2110,8 @@ public class OpennessWorkerClientIntegrationTests
             projectDirectory: "create-resolved-differs",
             projectName: "Line",
             author: null,
-            comment: null);
+            comment: null
+        );
 
         Assert.False(result.Success);
         Assert.Equal(WorkerFailureCategories.ProtocolError, result.FailureCategory);
@@ -1837,7 +2159,9 @@ public class OpennessWorkerClientIntegrationTests
 
         Assert.True(verification.Success, verification.Error);
         using var document = System.Text.Json.JsonDocument.Parse(verification.Payload);
-        Assert.False(document.RootElement.GetProperty("project").GetProperty("isOpen").GetBoolean());
+        Assert.False(
+            document.RootElement.GetProperty("project").GetProperty("isOpen").GetBoolean()
+        );
         Assert.True(closed.SameBinding(binding.CaptureSnapshot()));
     }
 }

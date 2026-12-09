@@ -6,19 +6,28 @@ namespace TiaMcpServer.Tests.Library;
 
 public sealed class LibraryMetadataStateTests
 {
-    private static LibraryMetadataState State() => new()
-    {
-        Comments = new() { ["en-US"] = "old", ["de-DE"] = "unrelated\r\nä" },
-        ActiveLanguages = new() { "en-US", "de-DE" },
-        EditingLanguage = "en-US", ReferenceLanguage = "de-DE"
-    };
+    private static LibraryMetadataState State() =>
+        new()
+        {
+            Comments = new() { ["en-US"] = "old", ["de-DE"] = "unrelated\r\nä" },
+            ActiveLanguages = new() { "en-US", "de-DE" },
+            EditingLanguage = "en-US",
+            ReferenceLanguage = "de-DE",
+        };
 
     [Theory]
     [InlineData("\"<&\\\r\n\nZażółć 😀 e\u0301 ")]
     [InlineData("")]
     public void MetadataState_OrdinalChangesAndUnrelatedText(string text)
     {
-        var item = new LibraryWriteRequestInfo { Operation = "set_comments", Comments = new() { new() { Culture = "EN-us", Text = text } } };
+        var item = new LibraryWriteRequestInfo
+        {
+            Operation = "set_comments",
+            Comments = new()
+            {
+                new() { Culture = "EN-us", Text = text },
+            },
+        };
         var before = State();
         var after = State();
         after.Comments["en-US"] = text;
@@ -42,14 +51,31 @@ public sealed class LibraryMetadataStateTests
     [InlineData("extraComment")]
     public void Comments_RejectUnrequestedSideEffects(string sideEffect)
     {
-        var item = new LibraryWriteRequestInfo { Operation = "set_comments", Comments = new() { new() { Culture = "en-US", Text = "new" } } };
-        var before = State(); var after = State(); after.Comments["en-US"] = "new";
+        var item = new LibraryWriteRequestInfo
+        {
+            Operation = "set_comments",
+            Comments = new()
+            {
+                new() { Culture = "en-US", Text = "new" },
+            },
+        };
+        var before = State();
+        var after = State();
+        after.Comments["en-US"] = "new";
         switch (sideEffect)
         {
-            case "active": after.ActiveLanguages.Add("pl-PL"); break;
-            case "editing": after.EditingLanguage = "de-DE"; break;
-            case "reference": after.ReferenceLanguage = "en-US"; break;
-            case "extraComment": after.Comments["pl-PL"] = ""; break;
+            case "active":
+                after.ActiveLanguages.Add("pl-PL");
+                break;
+            case "editing":
+                after.EditingLanguage = "de-DE";
+                break;
+            case "reference":
+                after.ReferenceLanguage = "en-US";
+                break;
+            case "extraComment":
+                after.Comments["pl-PL"] = "";
+                break;
         }
         Assert.NotEmpty(LibraryMetadataState.Mismatches(item, before, after));
     }
@@ -65,22 +91,44 @@ public sealed class LibraryMetadataStateTests
     [InlineData("unrelatedEmpty")]
     public void MetadataState_OnlyRequestedLanguageChanges(string sideEffect)
     {
-        var item = new LibraryWriteRequestInfo { Operation = "set_languages", ActivateLanguages = new() { "PL-pl" }, EditingLanguage = "fr-FR" };
-        var before = State(); var after = State();
+        var item = new LibraryWriteRequestInfo
+        {
+            Operation = "set_languages",
+            ActivateLanguages = new() { "PL-pl" },
+            EditingLanguage = "fr-FR",
+        };
+        var before = State();
+        var after = State();
         after.ActiveLanguages.AddRange(new[] { "pl-PL", "fr-FR" });
         after.EditingLanguage = "fr-FR";
         after.Comments["pl-PL"] = "";
         Assert.Empty(LibraryMetadataState.Mismatches(item, before, after));
         switch (sideEffect)
         {
-            case "removeOld": after.ActiveLanguages.Remove("de-DE"); break;
-            case "extraLanguage": after.ActiveLanguages.Add("ja-JP"); break;
-            case "missingActivation": after.ActiveLanguages.Remove("pl-PL"); break;
-            case "editing": after.EditingLanguage = "en-US"; break;
-            case "reference": after.ReferenceLanguage = "en-US"; break;
-            case "oldComment": after.Comments["en-US"] = "changed"; break;
-            case "newNonempty": after.Comments["pl-PL"] = "unexpected"; break;
-            case "unrelatedEmpty": after.Comments["ja-JP"] = ""; break;
+            case "removeOld":
+                after.ActiveLanguages.Remove("de-DE");
+                break;
+            case "extraLanguage":
+                after.ActiveLanguages.Add("ja-JP");
+                break;
+            case "missingActivation":
+                after.ActiveLanguages.Remove("pl-PL");
+                break;
+            case "editing":
+                after.EditingLanguage = "en-US";
+                break;
+            case "reference":
+                after.ReferenceLanguage = "en-US";
+                break;
+            case "oldComment":
+                after.Comments["en-US"] = "changed";
+                break;
+            case "newNonempty":
+                after.Comments["pl-PL"] = "unexpected";
+                break;
+            case "unrelatedEmpty":
+                after.Comments["ja-JP"] = "";
+                break;
         }
         Assert.NotEmpty(LibraryMetadataState.Mismatches(item, before, after));
     }

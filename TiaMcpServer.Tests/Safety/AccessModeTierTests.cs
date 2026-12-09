@@ -28,7 +28,9 @@ public class AccessModeTierTests
     public void ModeNames_RejectUnknownValues(string? value)
     {
         Assert.False(McpAccessModeNames.TryParse(value, out _));
-        Assert.Throws<ArgumentOutOfRangeException>(() => McpAccessModeNames.ToName((McpAccessMode)999));
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            McpAccessModeNames.ToName((McpAccessMode)999)
+        );
     }
 
     [Fact]
@@ -37,13 +39,25 @@ public class AccessModeTierTests
         foreach (var operation in OperationPolicyCatalog.AllOperationNames)
         {
             var capability = OperationPolicyCatalog.GetCapability(operation);
-            var readOnly = capability is OperationCapability.Observe
-                or OperationCapability.TemporaryExport
-                or OperationCapability.SessionSelection;
-            var readWrite = readOnly || capability is OperationCapability.Compile
-                or OperationCapability.ProjectMutation or OperationCapability.ProjectLifecycle;
-            Assert.Equal(readOnly, OperationPolicyCatalog.IsAllowed(McpAccessMode.ReadOnly, operation));
-            Assert.Equal(readWrite, OperationPolicyCatalog.IsAllowed(McpAccessMode.ReadWrite, operation));
+            var readOnly =
+                capability
+                is OperationCapability.Observe
+                    or OperationCapability.TemporaryExport
+                    or OperationCapability.SessionSelection;
+            var readWrite =
+                readOnly
+                || capability
+                    is OperationCapability.Compile
+                        or OperationCapability.ProjectMutation
+                        or OperationCapability.ProjectLifecycle;
+            Assert.Equal(
+                readOnly,
+                OperationPolicyCatalog.IsAllowed(McpAccessMode.ReadOnly, operation)
+            );
+            Assert.Equal(
+                readWrite,
+                OperationPolicyCatalog.IsAllowed(McpAccessMode.ReadWrite, operation)
+            );
             Assert.True(OperationPolicyCatalog.IsAllowed(Full, operation), operation);
         }
     }
@@ -70,7 +84,15 @@ public class AccessModeTierTests
     [Fact]
     public void UnknownOperations_AndInvalidModes_AreDenied()
     {
-        foreach (var mode in new[] { McpAccessMode.ReadOnly, McpAccessMode.ReadWrite, Full, (McpAccessMode)999 })
+        foreach (
+            var mode in new[]
+            {
+                McpAccessMode.ReadOnly,
+                McpAccessMode.ReadWrite,
+                Full,
+                (McpAccessMode)999,
+            }
+        )
         {
             Assert.False(OperationPolicyCatalog.IsAllowed(mode, null!));
             Assert.False(OperationPolicyCatalog.IsAllowed(mode, "   "));
@@ -94,12 +116,20 @@ public class AccessModeTierTests
     [Fact]
     public void SessionSelection_NoExpectedIdentity()
     {
-        Assert.Equal(OperationCapability.Observe,
-            OperationPolicyCatalog.GetCapability("list_tia_portal_processes"));
-        Assert.Equal(OperationCapability.SessionSelection,
-            OperationPolicyCatalog.GetCapability("select_portal_project"));
-        Assert.False(OperationPolicyCatalog.RequiresExpectedSessionIdentity("list_tia_portal_processes"));
-        Assert.False(OperationPolicyCatalog.RequiresExpectedSessionIdentity("select_portal_project"));
+        Assert.Equal(
+            OperationCapability.Observe,
+            OperationPolicyCatalog.GetCapability("list_tia_portal_processes")
+        );
+        Assert.Equal(
+            OperationCapability.SessionSelection,
+            OperationPolicyCatalog.GetCapability("select_portal_project")
+        );
+        Assert.False(
+            OperationPolicyCatalog.RequiresExpectedSessionIdentity("list_tia_portal_processes")
+        );
+        Assert.False(
+            OperationPolicyCatalog.RequiresExpectedSessionIdentity("select_portal_project")
+        );
     }
 
     [Theory]
@@ -108,7 +138,9 @@ public class AccessModeTierTests
     [InlineData(McpAccessMode.Full)]
     public void Presets_SessionSelectionInEveryMode(McpAccessMode mode)
     {
-        Assert.True(OperationPolicyCatalog.IsCapabilityAllowed(mode, OperationCapability.SessionSelection));
+        Assert.True(
+            OperationPolicyCatalog.IsCapabilityAllowed(mode, OperationCapability.SessionSelection)
+        );
         Assert.True(OperationPolicyCatalog.IsAllowed(mode, "select_portal_project"));
         Assert.True(OperationPolicyCatalog.IsAllowed(mode, "list_tia_portal_processes"));
     }
@@ -116,8 +148,10 @@ public class AccessModeTierTests
     [Fact]
     public void OnlineControlHasNoOperations()
     {
-        Assert.DoesNotContain(OperationPolicyCatalog.AllOperationNames,
-            name => OperationPolicyCatalog.GetCapability(name) == OperationCapability.OnlineControl);
+        Assert.DoesNotContain(
+            OperationPolicyCatalog.AllOperationNames,
+            name => OperationPolicyCatalog.GetCapability(name) == OperationCapability.OnlineControl
+        );
         Assert.False(OperationPolicyCatalog.IsAllowed(Full, "start_plc"));
         Assert.False(OperationPolicyCatalog.IsAllowed(Full, "stop_plc"));
     }
@@ -126,8 +160,10 @@ public class AccessModeTierTests
     public void ReadWriteAndFullAllowTheSameOperations()
     {
         foreach (var operation in OperationPolicyCatalog.AllOperationNames)
-            Assert.Equal(OperationPolicyCatalog.IsAllowed(McpAccessMode.ReadWrite, operation),
-                OperationPolicyCatalog.IsAllowed(Full, operation));
+            Assert.Equal(
+                OperationPolicyCatalog.IsAllowed(McpAccessMode.ReadWrite, operation),
+                OperationPolicyCatalog.IsAllowed(Full, operation)
+            );
     }
 
     [Fact]

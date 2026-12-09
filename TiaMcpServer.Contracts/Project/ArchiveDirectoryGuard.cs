@@ -1,4 +1,5 @@
 using TiaMcpServer.Contracts.Paths;
+
 namespace TiaMcpServer.Contracts.Project;
 
 /// <summary>
@@ -23,7 +24,10 @@ public static class ArchiveDirectoryGuard
     /// </summary>
     public static bool IsWithinProjectFolder(string archiveDirectory, string projectFilePath)
     {
-        if (string.IsNullOrWhiteSpace(archiveDirectory) || string.IsNullOrWhiteSpace(projectFilePath))
+        if (
+            string.IsNullOrWhiteSpace(archiveDirectory)
+            || string.IsNullOrWhiteSpace(projectFilePath)
+        )
         {
             return false;
         }
@@ -37,17 +41,27 @@ public static class ArchiveDirectoryGuard
         var normalizedArchiveDirectory = Normalize(archiveDirectory);
         var normalizedProjectDirectory = Normalize(projectDirectory);
 
-        if (string.Equals(normalizedArchiveDirectory, normalizedProjectDirectory, StringComparison.OrdinalIgnoreCase))
+        if (
+            string.Equals(
+                normalizedArchiveDirectory,
+                normalizedProjectDirectory,
+                StringComparison.OrdinalIgnoreCase
+            )
+        )
         {
             return true;
         }
 
-        var projectDirectoryWithSeparator = normalizedProjectDirectory + WindowsPath.SeparatorFor(normalizedProjectDirectory);
-        return normalizedArchiveDirectory.StartsWith(projectDirectoryWithSeparator, StringComparison.OrdinalIgnoreCase);
+        var projectDirectoryWithSeparator =
+            normalizedProjectDirectory + WindowsPath.SeparatorFor(normalizedProjectDirectory);
+        return normalizedArchiveDirectory.StartsWith(
+            projectDirectoryWithSeparator,
+            StringComparison.OrdinalIgnoreCase
+        );
     }
 
-    private static string Normalize(string path)
-        => WindowsPath.TrimEndingSeparators(WindowsPath.GetFullPath(path));
+    private static string Normalize(string path) =>
+        WindowsPath.TrimEndingSeparators(WindowsPath.GetFullPath(path));
 
     /// <summary>
     /// Shared rejection text for both call sites: the worker's apply-time check (last line of
@@ -56,10 +70,10 @@ public static class ArchiveDirectoryGuard
     /// without spending a write round trip on it). Kept in one place so the two messages
     /// can never drift apart.
     /// </summary>
-    public static string BuildRejectionMessage(string archiveDirectory)
-        => $"ArchiveDirectory '{archiveDirectory}' is the open project's own folder or a subdirectory "
-            + "of it. TIA Portal either rejects archiving there outright (\"A project directory that "
-            + "already exists cannot be saved\") or, for subdirectories, may silently delete the "
-            + "target directory. Choose a different directory, such as the parent folder or a sibling "
-            + "directory.";
+    public static string BuildRejectionMessage(string archiveDirectory) =>
+        $"ArchiveDirectory '{archiveDirectory}' is the open project's own folder or a subdirectory "
+        + "of it. TIA Portal either rejects archiving there outright (\"A project directory that "
+        + "already exists cannot be saved\") or, for subdirectories, may silently delete the "
+        + "target directory. Choose a different directory, such as the parent folder or a sibling "
+        + "directory.";
 }

@@ -1,9 +1,9 @@
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using TiaMcpServer.Json;
 using TiaMcpServer.Contracts.Project;
 using TiaMcpServer.Contracts.Safety;
+using TiaMcpServer.Json;
 
 namespace TiaMcpServer.Safety.Pipeline;
 
@@ -17,7 +17,8 @@ public sealed record WriteAuditGuard(
     string? OperationId,
     string Message,
     bool? Acknowledged,
-    string? SatisfiedBy);
+    string? SatisfiedBy
+);
 
 /// <summary>One operation of the call, in request order.</summary>
 public sealed record WriteAuditItem(
@@ -29,7 +30,8 @@ public sealed record WriteAuditItem(
     string? FailureCategory,
     string? FailureMessage,
     IReadOnlyList<string> Warnings,
-    long? DurationMs)
+    long? DurationMs
+)
 {
     /// <summary>Resolved input selected for an attempted mutation; this does not prove dispatch or application.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -45,17 +47,20 @@ public sealed record WriteAuditBinding(
     string? WorkerSessionId,
     long? SessionGeneration,
     int? PortalProcessId,
-    string? InvalidatedReason)
+    string? InvalidatedReason
+)
 {
-    public static WriteAuditBinding From(ProjectBindingSnapshot snapshot) => new(
-        snapshot.State,
-        snapshot.BindingId,
-        snapshot.Revision,
-        snapshot.ProjectPath,
-        snapshot.WorkerSessionId,
-        snapshot.SessionGeneration,
-        snapshot.PortalProcessId,
-        snapshot.InvalidatedReason);
+    public static WriteAuditBinding From(ProjectBindingSnapshot snapshot) =>
+        new(
+            snapshot.State,
+            snapshot.BindingId,
+            snapshot.Revision,
+            snapshot.ProjectPath,
+            snapshot.WorkerSessionId,
+            snapshot.SessionGeneration,
+            snapshot.PortalProcessId,
+            snapshot.InvalidatedReason
+        );
 }
 
 /// <summary>Call-level confirmation provenance, including calls that never requested confirmation.</summary>
@@ -85,7 +90,8 @@ public sealed record WriteAuditRecord(
     string ResponseHash,
     IReadOnlyList<WriteAuditGuard> Guards,
     IReadOnlyList<WriteAuditItem> Items,
-    long? DurationMs)
+    long? DurationMs
+)
 {
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public WriteAuditPreviewReference? PreviewReference { get; init; }
@@ -97,8 +103,7 @@ public sealed record WriteAuditRecord(
     public const int CurrentVersion = 2;
 
     /// <summary>Spells the access mode the way the rest of the server does.</summary>
-    public static string ModeName(McpAccessMode mode)
-        => McpAccessModeNames.ToName(mode);
+    public static string ModeName(McpAccessMode mode) => McpAccessModeNames.ToName(mode);
 }
 
 /// <summary>Receives one record per guarded write call. Implementations must never throw.</summary>
@@ -122,15 +127,18 @@ public sealed class JsonlWriteAuditSink : IWriteAuditSink
     /// <param name="directory">Audit directory; null resolves the default audit directory.</param>
     public JsonlWriteAuditSink(string? directory = null)
     {
-        _directory = directory ?? Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "TiaMcpServer",
-            "audit");
+        _directory =
+            directory
+            ?? Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "TiaMcpServer",
+                "audit"
+            );
     }
 
     /// <summary>The file a record stamped <paramref name="timestamp"/> is appended to.</summary>
-    public static string FileNameFor(DateTimeOffset timestamp)
-        => $"writes-{timestamp.UtcDateTime:yyyy-MM-dd}.jsonl";
+    public static string FileNameFor(DateTimeOffset timestamp) =>
+        $"writes-{timestamp.UtcDateTime:yyyy-MM-dd}.jsonl";
 
     public void Append(WriteAuditRecord record)
     {
@@ -140,12 +148,18 @@ public sealed class JsonlWriteAuditSink : IWriteAuditSink
             lock (AppendLock)
             {
                 Directory.CreateDirectory(_directory);
-                File.AppendAllText(Path.Combine(_directory, FileNameFor(record.Timestamp)), line, Utf8NoBom);
+                File.AppendAllText(
+                    Path.Combine(_directory, FileNameFor(record.Timestamp)),
+                    line,
+                    Utf8NoBom
+                );
             }
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"TiaMcpServer: failed to write audit record for '{record.Tool}': {ex.Message}");
+            Console.Error.WriteLine(
+                $"TiaMcpServer: failed to write audit record for '{record.Tool}': {ex.Message}"
+            );
         }
     }
 }

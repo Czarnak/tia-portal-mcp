@@ -21,29 +21,55 @@ public sealed class LocalSessionLifecycleProtocolTests
     [InlineData(true, "discovery-portal-restarted", 44)]
     [InlineData(false, "discovery-portal-restarted", 44, false)]
     [InlineData(true, "discovery-portal-restarted", 44, false)]
-    public async Task ExternallyClosedLocalSource_ForcedOpenRecoversOnlyAttachedEmptyPortal(bool dryRun, string scenario, int expectedPid, bool local = true)
+    public async Task ExternallyClosedLocalSource_ForcedOpenRecoversOnlyAttachedEmptyPortal(
+        bool dryRun,
+        string scenario,
+        int expectedPid,
+        bool local = true
+    )
     {
         var source = $"C:/Projects/{scenario}" + (local ? ".amc21" : ".ap21");
         using var portals = new FakeWorkerPortals(
-            new FakeWorkerPortals.Entry(42, source), new FakeWorkerPortals.Entry(43, "C:/Projects/Other.amc21"));
+            new FakeWorkerPortals.Entry(42, source),
+            new FakeWorkerPortals.Entry(43, "C:/Projects/Other.amc21")
+        );
         using var ui = new FakeWorkerUiOpenProject(source);
         using var audit = new TempAuditDirectory();
         Directory.CreateDirectory(audit.Path);
         using var log = new FakeWorkerRequestLog(audit.Path);
         using var fixture = new LifecycleProtocolFixture();
-        var input = local ? Path.Combine(audit.Path, "local-session-open.als21") : fixture.DestinationPath;
+        var input = local
+            ? Path.Combine(audit.Path, "local-session-open.als21")
+            : fixture.DestinationPath;
         File.WriteAllText(input, "offline fixture");
-        await using var harness = await McpProtocolTestHarness.StartProductionSurfaceAsync(McpAccessMode.Full, audit.Path);
-        var adopted = await harness.Client.CallToolAsync("bind_project", new Dictionary<string, object?> { ["projectPath"] = source });
+        await using var harness = await McpProtocolTestHarness.StartProductionSurfaceAsync(
+            McpAccessMode.Full,
+            audit.Path
+        );
+        var adopted = await harness.Client.CallToolAsync(
+            "bind_project",
+            new Dictionary<string, object?> { ["projectPath"] = source }
+        );
         Assert.True(adopted.StructuredContent!.Value.GetProperty("success").GetBoolean());
         var verified = harness.WorkerClient.BindingSnapshot;
-        await harness.Client.CallToolAsync("bind_project", new Dictionary<string, object?> { ["action"] = "list_portals" });
-        Assert.Equal(ProjectBindingSnapshot.InvalidatedState, harness.WorkerClient.BindingSnapshot.State);
+        await harness.Client.CallToolAsync(
+            "bind_project",
+            new Dictionary<string, object?> { ["action"] = "list_portals" }
+        );
+        Assert.Equal(
+            ProjectBindingSnapshot.InvalidatedState,
+            harness.WorkerClient.BindingSnapshot.State
+        );
 
-        var opened = await harness.Client.CallToolAsync("open_project", new Dictionary<string, object?>
-        {
-            ["projectPath"] = input, ["forceRebind"] = true, ["dryRun"] = dryRun
-        });
+        var opened = await harness.Client.CallToolAsync(
+            "open_project",
+            new Dictionary<string, object?>
+            {
+                ["projectPath"] = input,
+                ["forceRebind"] = true,
+                ["dryRun"] = dryRun,
+            }
+        );
 
         var document = opened.StructuredContent!.Value;
         Assert.True(document.GetProperty("success").GetBoolean(), document.GetRawText());
@@ -52,9 +78,17 @@ public sealed class LocalSessionLifecycleProtocolTests
         Assert.Equal(dryRun ? 0 : 1, log.Methods().Count(method => method == "open_project"));
         Assert.Equal(1, log.Methods().Count(method => method == "select_portal_project"));
         Assert.DoesNotContain(log.Methods(), method => method is "close_project" or "save_project");
-        if (dryRun) Assert.False(harness.WorkerClient.BindingSnapshot.IsVerified);
-        else Assert.Equal(expectedPid, harness.WorkerClient.BindingSnapshot.PortalProcessId);
-        Assert.Single(File.ReadAllLines(Assert.Single(Directory.GetFiles(audit.Path, "*.jsonl", SearchOption.AllDirectories))));
+        if (dryRun)
+            Assert.False(harness.WorkerClient.BindingSnapshot.IsVerified);
+        else
+            Assert.Equal(expectedPid, harness.WorkerClient.BindingSnapshot.PortalProcessId);
+        Assert.Single(
+            File.ReadAllLines(
+                Assert.Single(
+                    Directory.GetFiles(audit.Path, "*.jsonl", SearchOption.AllDirectories)
+                )
+            )
+        );
     }
 
     [Theory]
@@ -83,26 +117,52 @@ public sealed class LocalSessionLifecycleProtocolTests
     [InlineData("payload-failed", false, true)]
     [InlineData("owner", true, true)]
     [InlineData("generation", true, true)]
-    public async Task EmptyPortalRecovery_UnprovedOrChangedStatusCannotOpen(string fault, bool afterPreview, bool restarted = false)
+    public async Task EmptyPortalRecovery_UnprovedOrChangedStatusCannotOpen(
+        string fault,
+        bool afterPreview,
+        bool restarted = false
+    )
     {
         using var audit = new TempAuditDirectory();
         Directory.CreateDirectory(audit.Path);
-        var source = Path.Combine(audit.Path, restarted ? "discovery-portal-restarted.amc21" : "discovery-project-closed.amc21");
-        using var portals = new FakeWorkerPortals(new FakeWorkerPortals.Entry(42, source),
-            new FakeWorkerPortals.Entry(43, "C:/Projects/Other.amc21"));
+        var source = Path.Combine(
+            audit.Path,
+            restarted ? "discovery-portal-restarted.amc21" : "discovery-project-closed.amc21"
+        );
+        using var portals = new FakeWorkerPortals(
+            new FakeWorkerPortals.Entry(42, source),
+            new FakeWorkerPortals.Entry(43, "C:/Projects/Other.amc21")
+        );
         using var ui = new FakeWorkerUiOpenProject(source);
         using var log = new FakeWorkerRequestLog(audit.Path);
         var input = Path.Combine(audit.Path, "local-session-open.als21");
         File.WriteAllText(input, "offline fixture");
-        await using var harness = await McpProtocolTestHarness.StartProductionSurfaceAsync(McpAccessMode.Full, audit.Path);
-        var adopted = await harness.Client.CallToolAsync("bind_project", new Dictionary<string, object?> { ["projectPath"] = source });
+        await using var harness = await McpProtocolTestHarness.StartProductionSurfaceAsync(
+            McpAccessMode.Full,
+            audit.Path
+        );
+        var adopted = await harness.Client.CallToolAsync(
+            "bind_project",
+            new Dictionary<string, object?> { ["projectPath"] = source }
+        );
         Assert.True(adopted.StructuredContent!.Value.GetProperty("success").GetBoolean());
-        await harness.Client.CallToolAsync("bind_project", new Dictionary<string, object?> { ["action"] = "list_portals" });
-        var arguments = new Dictionary<string, object?> { ["projectPath"] = input, ["forceRebind"] = true, ["dryRun"] = true };
+        await harness.Client.CallToolAsync(
+            "bind_project",
+            new Dictionary<string, object?> { ["action"] = "list_portals" }
+        );
+        var arguments = new Dictionary<string, object?>
+        {
+            ["projectPath"] = input,
+            ["forceRebind"] = true,
+            ["dryRun"] = true,
+        };
         if (afterPreview)
         {
             var preview = await harness.Client.CallToolAsync("open_project", arguments);
-            Assert.True(preview.StructuredContent!.Value.GetProperty("success").GetBoolean(), preview.StructuredContent.Value.GetRawText());
+            Assert.True(
+                preview.StructuredContent!.Value.GetProperty("success").GetBoolean(),
+                preview.StructuredContent.Value.GetRawText()
+            );
         }
         File.WriteAllText(source + ".recovery", fault);
         arguments["dryRun"] = !afterPreview;
@@ -118,7 +178,9 @@ public sealed class LocalSessionLifecycleProtocolTests
     [Theory]
     [InlineData("discovery-project-closed")]
     [InlineData("discovery-portal-restarted")]
-    public async Task ExternallyClosedLocalSource_NoForcePreservesInvalidatedBindingWithoutStatusOrOpener(string scenario)
+    public async Task ExternallyClosedLocalSource_NoForcePreservesInvalidatedBindingWithoutStatusOrOpener(
+        string scenario
+    )
     {
         var source = $"C:/Projects/{scenario}.amc21";
         using var portals = new FakeWorkerPortals(new FakeWorkerPortals.Entry(42, source));
@@ -128,12 +190,24 @@ public sealed class LocalSessionLifecycleProtocolTests
         using var log = new FakeWorkerRequestLog(audit.Path);
         var input = Path.Combine(audit.Path, "local-session-open.als21");
         File.WriteAllText(input, "offline fixture");
-        await using var harness = await McpProtocolTestHarness.StartProductionSurfaceAsync(McpAccessMode.Full, audit.Path);
-        await harness.Client.CallToolAsync("bind_project", new Dictionary<string, object?> { ["projectPath"] = source });
-        await harness.Client.CallToolAsync("bind_project", new Dictionary<string, object?> { ["action"] = "list_portals" });
+        await using var harness = await McpProtocolTestHarness.StartProductionSurfaceAsync(
+            McpAccessMode.Full,
+            audit.Path
+        );
+        await harness.Client.CallToolAsync(
+            "bind_project",
+            new Dictionary<string, object?> { ["projectPath"] = source }
+        );
+        await harness.Client.CallToolAsync(
+            "bind_project",
+            new Dictionary<string, object?> { ["action"] = "list_portals" }
+        );
         var before = harness.WorkerClient.BindingSnapshot;
         var requests = log.Methods().Length;
-        var result = await harness.Client.CallToolAsync("open_project", new Dictionary<string, object?> { ["projectPath"] = input, ["dryRun"] = true });
+        var result = await harness.Client.CallToolAsync(
+            "open_project",
+            new Dictionary<string, object?> { ["projectPath"] = input, ["dryRun"] = true }
+        );
         Assert.False(result.StructuredContent!.Value.GetProperty("success").GetBoolean());
         Assert.True(before.SameBinding(harness.WorkerClient.BindingSnapshot));
         Assert.Equal(requests, log.Methods().Length);
@@ -154,26 +228,44 @@ public sealed class LocalSessionLifecycleProtocolTests
         using var log = new FakeWorkerRequestLog(audit.Path);
         var input = Path.Combine(audit.Path, "local-session-open.als21");
         File.WriteAllText(input, "offline fixture");
-        await using var harness = await McpProtocolTestHarness.StartProductionSurfaceAsync(McpAccessMode.Full, audit.Path);
-        await harness.Client.CallToolAsync("bind_project", new Dictionary<string, object?> { ["projectPath"] = source });
-        await harness.Client.CallToolAsync("bind_project", new Dictionary<string, object?> { ["action"] = "list_portals" });
+        await using var harness = await McpProtocolTestHarness.StartProductionSurfaceAsync(
+            McpAccessMode.Full,
+            audit.Path
+        );
+        await harness.Client.CallToolAsync(
+            "bind_project",
+            new Dictionary<string, object?> { ["projectPath"] = source }
+        );
+        await harness.Client.CallToolAsync(
+            "bind_project",
+            new Dictionary<string, object?> { ["action"] = "list_portals" }
+        );
         File.WriteAllText(source + ".recovery", fault);
 
-        var result = await harness.Client.CallToolAsync("open_project", new Dictionary<string, object?>
-        {
-            ["projectPath"] = input, ["forceRebind"] = true
-        });
+        var result = await harness.Client.CallToolAsync(
+            "open_project",
+            new Dictionary<string, object?> { ["projectPath"] = input, ["forceRebind"] = true }
+        );
 
         var document = result.StructuredContent!.Value;
         Assert.False(document.GetProperty("success").GetBoolean());
         Assert.Equal(JsonValueKind.Null, document.GetProperty("error").ValueKind);
         Assert.Equal(JsonValueKind.Object, document.GetProperty("result").ValueKind);
         Assert.False(result.IsError == true);
-        Assert.Equal(ProjectBindingSnapshot.InvalidatedState, harness.WorkerClient.BindingSnapshot.State);
+        Assert.Equal(
+            ProjectBindingSnapshot.InvalidatedState,
+            harness.WorkerClient.BindingSnapshot.State
+        );
         Assert.Equal(1, log.Methods().Count(method => method == "open_project"));
         Assert.Equal(1, log.Methods().Count(method => method == "select_portal_project"));
         Assert.DoesNotContain(log.Methods(), method => method is "close_project" or "save_project");
-        Assert.Single(File.ReadAllLines(Assert.Single(Directory.GetFiles(audit.Path, "*.jsonl", SearchOption.AllDirectories))));
+        Assert.Single(
+            File.ReadAllLines(
+                Assert.Single(
+                    Directory.GetFiles(audit.Path, "*.jsonl", SearchOption.AllDirectories)
+                )
+            )
+        );
     }
 
     [Theory]
@@ -184,7 +276,9 @@ public sealed class LocalSessionLifecycleProtocolTests
     [InlineData("portal")]
     [InlineData("generation")]
     [InlineData("failed-proof")]
-    public async Task RestartedPortal_ReadWriteOpenRechecksEmptyAttachmentAfterConfirmation(string? fault)
+    public async Task RestartedPortal_ReadWriteOpenRechecksEmptyAttachmentAfterConfirmation(
+        string? fault
+    )
     {
         using var audit = new TempAuditDirectory();
         Directory.CreateDirectory(audit.Path);
@@ -197,39 +291,67 @@ public sealed class LocalSessionLifecycleProtocolTests
         var prompts = 0;
         var options = new McpClientOptions
         {
-            Capabilities = new ClientCapabilities { Elicitation = new ElicitationCapability { Form = new FormElicitationCapability() } },
+            Capabilities = new ClientCapabilities
+            {
+                Elicitation = new ElicitationCapability { Form = new FormElicitationCapability() },
+            },
             Handlers = new McpClientHandlers
             {
                 ElicitationHandler = (_, _) =>
                 {
                     prompts++;
                     Assert.DoesNotContain("open_project", log.Methods());
-                    if (fault is not null) File.WriteAllText(source + ".recovery", fault);
-                    return ValueTask.FromResult(new ElicitResult
-                    {
-                        Action = "accept", Content = new Dictionary<string, JsonElement>
+                    if (fault is not null)
+                        File.WriteAllText(source + ".recovery", fault);
+                    return ValueTask.FromResult(
+                        new ElicitResult
                         {
-                            ["confirm"] = JsonSerializer.SerializeToElement(true)
+                            Action = "accept",
+                            Content = new Dictionary<string, JsonElement>
+                            {
+                                ["confirm"] = JsonSerializer.SerializeToElement(true),
+                            },
                         }
-                    });
-                }
-            }
+                    );
+                },
+            },
         };
         await using var harness = await McpProtocolTestHarness.StartProductionSurfaceAsync(
-            McpAccessMode.ReadWrite, audit.Path, clientOptions: options);
-        await harness.Client.CallToolAsync("bind_project", new Dictionary<string, object?> { ["projectPath"] = source });
-        await harness.Client.CallToolAsync("bind_project", new Dictionary<string, object?> { ["action"] = "list_portals" });
+            McpAccessMode.ReadWrite,
+            audit.Path,
+            clientOptions: options
+        );
+        await harness.Client.CallToolAsync(
+            "bind_project",
+            new Dictionary<string, object?> { ["projectPath"] = source }
+        );
+        await harness.Client.CallToolAsync(
+            "bind_project",
+            new Dictionary<string, object?> { ["action"] = "list_portals" }
+        );
 
-        var call = await harness.Client.CallToolAsync("open_project", new Dictionary<string, object?>
-        {
-            ["projectPath"] = input, ["forceRebind"] = true
-        });
+        var call = await harness.Client.CallToolAsync(
+            "open_project",
+            new Dictionary<string, object?> { ["projectPath"] = input, ["forceRebind"] = true }
+        );
 
         Assert.Equal(1, prompts);
-        Assert.Equal(fault is null, call.StructuredContent!.Value.GetProperty("success").GetBoolean());
-        Assert.Equal(fault is null ? 1 : 0, log.Methods().Count(method => method == "open_project"));
+        Assert.Equal(
+            fault is null,
+            call.StructuredContent!.Value.GetProperty("success").GetBoolean()
+        );
+        Assert.Equal(
+            fault is null ? 1 : 0,
+            log.Methods().Count(method => method == "open_project")
+        );
         Assert.Equal(fault is null, harness.WorkerClient.BindingSnapshot.IsVerified);
-        Assert.Single(File.ReadAllLines(Assert.Single(Directory.GetFiles(audit.Path, "*.jsonl", SearchOption.AllDirectories))));
+        Assert.Single(
+            File.ReadAllLines(
+                Assert.Single(
+                    Directory.GetFiles(audit.Path, "*.jsonl", SearchOption.AllDirectories)
+                )
+            )
+        );
     }
 
     [Theory]
@@ -251,19 +373,25 @@ public sealed class LocalSessionLifecycleProtocolTests
             "directory" => audit.Path,
             "unknown-extension" => Path.Combine(audit.Path, "Unknown.txt"),
             "missing-file" => Path.Combine(audit.Path, "Missing.als21"),
-            _ => Path.Combine(audit.Path, "Owner.amc21")
+            _ => Path.Combine(audit.Path, "Owner.amc21"),
         };
-        if (kind is "unknown-extension" or "amc-owner") File.WriteAllText(input, "offline fixture");
-        await using var harness = await McpProtocolTestHarness.StartProductionSurfaceAsync(McpAccessMode.Full, audit.Path);
+        if (kind is "unknown-extension" or "amc-owner")
+            File.WriteAllText(input, "offline fixture");
+        await using var harness = await McpProtocolTestHarness.StartProductionSurfaceAsync(
+            McpAccessMode.Full,
+            audit.Path
+        );
 
-        var result = await harness.Client.CallToolAsync("open_project", new Dictionary<string, object?>
-        {
-            ["projectPath"] = input
-        });
+        var result = await harness.Client.CallToolAsync(
+            "open_project",
+            new Dictionary<string, object?> { ["projectPath"] = input }
+        );
         var document = result.StructuredContent!.Value;
         Assert.False(document.GetProperty("success").GetBoolean(), document.GetRawText());
-        Assert.Equal(WorkerFailureCategories.ValidationError,
-            document.GetProperty("error").GetProperty("category").GetString());
+        Assert.Equal(
+            WorkerFailureCategories.ValidationError,
+            document.GetProperty("error").GetProperty("category").GetString()
+        );
         Assert.DoesNotContain("open_project", log.Methods());
         Assert.False(harness.WorkerClient.BindingSnapshot.IsVerified);
     }
@@ -280,21 +408,41 @@ public sealed class LocalSessionLifecycleProtocolTests
         using var log = new FakeWorkerRequestLog(audit.Path);
         var destination = Path.Combine(audit.Path, "Destination" + extension);
         File.WriteAllText(destination, "offline fixture");
-        await using var harness = await McpProtocolTestHarness.StartProductionSurfaceAsync(McpAccessMode.Full, audit.Path);
-        var bound = await harness.Client.CallToolAsync("bind_project", new Dictionary<string, object?> { ["projectPath"] = Amc });
-        Assert.True(bound.StructuredContent!.Value.GetProperty("success").GetBoolean(), bound.StructuredContent!.Value.GetRawText());
+        await using var harness = await McpProtocolTestHarness.StartProductionSurfaceAsync(
+            McpAccessMode.Full,
+            audit.Path
+        );
+        var bound = await harness.Client.CallToolAsync(
+            "bind_project",
+            new Dictionary<string, object?> { ["projectPath"] = Amc }
+        );
+        Assert.True(
+            bound.StructuredContent!.Value.GetProperty("success").GetBoolean(),
+            bound.StructuredContent!.Value.GetRawText()
+        );
 
         var arguments = new Dictionary<string, object?>
         {
-            ["projectPath"] = destination, ["forceRebind"] = true, ["dryRun"] = true
+            ["projectPath"] = destination,
+            ["forceRebind"] = true,
+            ["dryRun"] = true,
         };
         var preview = await harness.Client.CallToolAsync("open_project", arguments);
         var previewDocument = preview.StructuredContent!.Value;
-        Assert.True(previewDocument.GetProperty("success").GetBoolean(), previewDocument.GetRawText());
+        Assert.True(
+            previewDocument.GetProperty("success").GetBoolean(),
+            previewDocument.GetRawText()
+        );
         Assert.Equal("preview", previewDocument.GetProperty("phase").GetString());
-        Assert.Contains(previewDocument.GetProperty("guards").EnumerateArray(), guard =>
-            guard.GetProperty("id").GetString() == "local_session_source_preservation_unproved");
-        Assert.Equal(JsonValueKind.Object, previewDocument.GetProperty("effects").GetProperty("sourceContext").ValueKind);
+        Assert.Contains(
+            previewDocument.GetProperty("guards").EnumerateArray(),
+            guard =>
+                guard.GetProperty("id").GetString() == "local_session_source_preservation_unproved"
+        );
+        Assert.Equal(
+            JsonValueKind.Object,
+            previewDocument.GetProperty("effects").GetProperty("sourceContext").ValueKind
+        );
         Assert.DoesNotContain("open_project", log.Methods());
 
         arguments["dryRun"] = false;
@@ -302,11 +450,19 @@ public sealed class LocalSessionLifecycleProtocolTests
         var document = actual.StructuredContent!.Value;
         Assert.False(document.GetProperty("success").GetBoolean(), document.GetRawText());
         Assert.Equal("blocked", document.GetProperty("phase").GetString());
-        Assert.Equal(WorkerFailureCategories.GuardBlocked, document.GetProperty("error").GetProperty("category").GetString());
-        Assert.Contains(document.GetProperty("guards").EnumerateArray(), guard =>
-            guard.GetProperty("id").GetString() == "local_session_source_preservation_unproved");
+        Assert.Equal(
+            WorkerFailureCategories.GuardBlocked,
+            document.GetProperty("error").GetProperty("category").GetString()
+        );
+        Assert.Contains(
+            document.GetProperty("guards").EnumerateArray(),
+            guard =>
+                guard.GetProperty("id").GetString() == "local_session_source_preservation_unproved"
+        );
         Assert.DoesNotContain("open_project", log.Methods());
-        var auditRecords = File.ReadAllLines(Assert.Single(Directory.GetFiles(audit.Path, "*.jsonl", SearchOption.AllDirectories)));
+        var auditRecords = File.ReadAllLines(
+            Assert.Single(Directory.GetFiles(audit.Path, "*.jsonl", SearchOption.AllDirectories))
+        );
         Assert.Equal(2, auditRecords.Length);
     }
 
@@ -320,22 +476,33 @@ public sealed class LocalSessionLifecycleProtocolTests
         using var log = new FakeWorkerRequestLog(audit.Path);
         var input = Path.Combine(audit.Path, "local-session-open.ALS21");
         File.WriteAllText(input, "offline fixture");
-        await using var harness = await McpProtocolTestHarness.StartProductionSurfaceAsync(McpAccessMode.Full, audit.Path);
+        await using var harness = await McpProtocolTestHarness.StartProductionSurfaceAsync(
+            McpAccessMode.Full,
+            audit.Path
+        );
 
-        var result = await harness.Client.CallToolAsync("open_project", new Dictionary<string, object?>
-        {
-            ["projectPath"] = input
-        });
+        var result = await harness.Client.CallToolAsync(
+            "open_project",
+            new Dictionary<string, object?> { ["projectPath"] = input }
+        );
         var document = result.StructuredContent!.Value;
         Assert.True(document.GetProperty("success").GetBoolean(), document.GetRawText());
         Assert.Equal("applied", document.GetProperty("phase").GetString());
         Assert.Equal("2.0", document.GetProperty("contractVersion").GetString());
         Assert.Equal(JsonValueKind.Null, document.GetProperty("effects").ValueKind);
         var project = document.GetProperty("result").GetProperty("value").GetProperty("project");
-        Assert.Equal(ProjectPathNormalization.Canonicalize(Amc), project.GetProperty("path").GetString());
-        Assert.Equal(ProjectPathNormalization.Canonicalize(input),
-            project.GetProperty("context").GetProperty("sessionContainerPath").GetString());
-        Assert.Equal(ProjectPathNormalization.Canonicalize(Amc), harness.WorkerClient.BindingSnapshot.ProjectPath);
+        Assert.Equal(
+            ProjectPathNormalization.Canonicalize(Amc),
+            project.GetProperty("path").GetString()
+        );
+        Assert.Equal(
+            ProjectPathNormalization.Canonicalize(input),
+            project.GetProperty("context").GetProperty("sessionContainerPath").GetString()
+        );
+        Assert.Equal(
+            ProjectPathNormalization.Canonicalize(Amc),
+            harness.WorkerClient.BindingSnapshot.ProjectPath
+        );
         Assert.Equal(new[] { "hello", "open_project", "get_basic_project_status" }, log.Methods());
         Assert.Single(Directory.GetFiles(audit.Path, "*.jsonl", SearchOption.AllDirectories));
     }
@@ -350,19 +517,30 @@ public sealed class LocalSessionLifecycleProtocolTests
         using var log = new FakeWorkerRequestLog(audit.Path);
         var input = Path.Combine(audit.Path, "local-session-open.ALS21");
         File.WriteAllText(input, "offline fixture");
-        await using var harness = await McpProtocolTestHarness.StartProductionSurfaceAsync(McpAccessMode.ReadWrite, audit.Path);
+        await using var harness = await McpProtocolTestHarness.StartProductionSurfaceAsync(
+            McpAccessMode.ReadWrite,
+            audit.Path
+        );
 
-        var result = await harness.Client.CallToolAsync("open_project", new Dictionary<string, object?>
-        {
-            ["projectPath"] = input, ["dryRun"] = true
-        });
+        var result = await harness.Client.CallToolAsync(
+            "open_project",
+            new Dictionary<string, object?> { ["projectPath"] = input, ["dryRun"] = true }
+        );
         var document = result.StructuredContent!.Value;
         Assert.True(document.GetProperty("success").GetBoolean(), document.GetRawText());
         Assert.Equal("preview", document.GetProperty("phase").GetString());
-        Assert.Equal(ProjectPathNormalization.Canonicalize(input),
-            document.GetProperty("effects").GetProperty("destinationProjectPath").GetString());
+        Assert.Equal(
+            ProjectPathNormalization.Canonicalize(input),
+            document.GetProperty("effects").GetProperty("destinationProjectPath").GetString()
+        );
         Assert.DoesNotContain("open_project", log.Methods());
-        Assert.Single(File.ReadAllLines(Assert.Single(Directory.GetFiles(audit.Path, "*.jsonl", SearchOption.AllDirectories))));
+        Assert.Single(
+            File.ReadAllLines(
+                Assert.Single(
+                    Directory.GetFiles(audit.Path, "*.jsonl", SearchOption.AllDirectories)
+                )
+            )
+        );
     }
 
     [Theory]
@@ -370,7 +548,11 @@ public sealed class LocalSessionLifecycleProtocolTests
     [InlineData("decline", true, false)]
     [InlineData("cancel", true, false)]
     [InlineData("accept", false, false)]
-    public async Task ReadWriteAlsOpen_RequiresOneAcceptedBooleanConfirmation(string action, bool confirm, bool applies)
+    public async Task ReadWriteAlsOpen_RequiresOneAcceptedBooleanConfirmation(
+        string action,
+        bool confirm,
+        bool applies
+    )
     {
         using var portals = new FakeWorkerPortals(new FakeWorkerPortals.Entry(42, null));
         using var ui = new FakeWorkerUiOpenProject(null);
@@ -382,42 +564,58 @@ public sealed class LocalSessionLifecycleProtocolTests
         var prompts = 0;
         var options = new McpClientOptions
         {
-            Capabilities = new ClientCapabilities { Elicitation = new ElicitationCapability { Form = new FormElicitationCapability() } },
+            Capabilities = new ClientCapabilities
+            {
+                Elicitation = new ElicitationCapability { Form = new FormElicitationCapability() },
+            },
             Handlers = new McpClientHandlers
             {
                 ElicitationHandler = (_, _) =>
                 {
                     prompts++;
-                    return ValueTask.FromResult(new ElicitResult
-                    {
-                        Action = action,
-                        Content = new Dictionary<string, JsonElement>
+                    return ValueTask.FromResult(
+                        new ElicitResult
                         {
-                            ["confirm"] = JsonSerializer.SerializeToElement(confirm)
+                            Action = action,
+                            Content = new Dictionary<string, JsonElement>
+                            {
+                                ["confirm"] = JsonSerializer.SerializeToElement(confirm),
+                            },
                         }
-                    });
-                }
-            }
+                    );
+                },
+            },
         };
         await using var harness = await McpProtocolTestHarness.StartProductionSurfaceAsync(
-            McpAccessMode.ReadWrite, audit.Path, clientOptions: options);
+            McpAccessMode.ReadWrite,
+            audit.Path,
+            clientOptions: options
+        );
 
-        var result = await harness.Client.CallToolAsync("open_project", new Dictionary<string, object?>
-        {
-            ["projectPath"] = input
-        });
+        var result = await harness.Client.CallToolAsync(
+            "open_project",
+            new Dictionary<string, object?> { ["projectPath"] = input }
+        );
         var document = result.StructuredContent!.Value;
         Assert.Equal(1, prompts);
         Assert.Equal(applies, document.GetProperty("success").GetBoolean());
         Assert.Equal(applies ? "applied" : "blocked", document.GetProperty("phase").GetString());
         Assert.Equal(applies ? 1 : 0, log.Methods().Count(method => method == "open_project"));
-        Assert.Single(File.ReadAllLines(Assert.Single(Directory.GetFiles(audit.Path, "*.jsonl", SearchOption.AllDirectories))));
+        Assert.Single(
+            File.ReadAllLines(
+                Assert.Single(
+                    Directory.GetFiles(audit.Path, "*.jsonl", SearchOption.AllDirectories)
+                )
+            )
+        );
     }
 
     [Theory]
     [InlineData(".ap21")]
     [InlineData(".als21")]
-    public async Task WorkerOpenedLocalSource_DifferentDestinationRequiresTerminalOperation(string extension)
+    public async Task WorkerOpenedLocalSource_DifferentDestinationRequiresTerminalOperation(
+        string extension
+    )
     {
         using var portals = new FakeWorkerPortals(new FakeWorkerPortals.Entry(42, null));
         using var ui = new FakeWorkerUiOpenProject(null);
@@ -428,21 +626,40 @@ public sealed class LocalSessionLifecycleProtocolTests
         var destination = Path.Combine(audit.Path, "Different" + extension);
         File.WriteAllText(input, "offline fixture");
         File.WriteAllText(destination, "offline fixture");
-        await using var harness = await McpProtocolTestHarness.StartProductionSurfaceAsync(McpAccessMode.Full, audit.Path);
-        var opened = await harness.Client.CallToolAsync("open_project", new Dictionary<string, object?> { ["projectPath"] = input });
-        Assert.True(opened.StructuredContent!.Value.GetProperty("success").GetBoolean(), opened.StructuredContent.Value.GetRawText());
+        await using var harness = await McpProtocolTestHarness.StartProductionSurfaceAsync(
+            McpAccessMode.Full,
+            audit.Path
+        );
+        var opened = await harness.Client.CallToolAsync(
+            "open_project",
+            new Dictionary<string, object?> { ["projectPath"] = input }
+        );
+        Assert.True(
+            opened.StructuredContent!.Value.GetProperty("success").GetBoolean(),
+            opened.StructuredContent.Value.GetRawText()
+        );
 
-        var blocked = await harness.Client.CallToolAsync("open_project", new Dictionary<string, object?>
-        {
-            ["projectPath"] = destination, ["forceRebind"] = true
-        });
+        var blocked = await harness.Client.CallToolAsync(
+            "open_project",
+            new Dictionary<string, object?>
+            {
+                ["projectPath"] = destination,
+                ["forceRebind"] = true,
+            }
+        );
         var document = blocked.StructuredContent!.Value;
         Assert.False(document.GetProperty("success").GetBoolean(), document.GetRawText());
         Assert.Equal("blocked", document.GetProperty("phase").GetString());
-        Assert.Contains(document.GetProperty("guards").EnumerateArray(), guard =>
-            guard.GetProperty("id").GetString() == "local_session_requires_terminal_operation");
+        Assert.Contains(
+            document.GetProperty("guards").EnumerateArray(),
+            guard =>
+                guard.GetProperty("id").GetString() == "local_session_requires_terminal_operation"
+        );
         Assert.Equal(1, log.Methods().Count(method => method == "open_project"));
-        Assert.Equal(ProjectPathNormalization.Canonicalize(Amc), harness.WorkerClient.BindingSnapshot.ProjectPath);
+        Assert.Equal(
+            ProjectPathNormalization.Canonicalize(Amc),
+            harness.WorkerClient.BindingSnapshot.ProjectPath
+        );
     }
 
     [Fact]
@@ -454,19 +671,37 @@ public sealed class LocalSessionLifecycleProtocolTests
         Directory.CreateDirectory(audit.Path);
         var input = Path.Combine(audit.Path, "local-session-open.als21");
         File.WriteAllText(input, "offline fixture");
-        await using var harness = await McpProtocolTestHarness.StartProductionSurfaceAsync(McpAccessMode.Full, audit.Path);
-        var first = await harness.Client.CallToolAsync("open_project", new Dictionary<string, object?> { ["projectPath"] = input });
-        Assert.True(first.StructuredContent!.Value.GetProperty("success").GetBoolean(), first.StructuredContent.Value.GetRawText());
+        await using var harness = await McpProtocolTestHarness.StartProductionSurfaceAsync(
+            McpAccessMode.Full,
+            audit.Path
+        );
+        var first = await harness.Client.CallToolAsync(
+            "open_project",
+            new Dictionary<string, object?> { ["projectPath"] = input }
+        );
+        Assert.True(
+            first.StructuredContent!.Value.GetProperty("success").GetBoolean(),
+            first.StructuredContent.Value.GetRawText()
+        );
         var before = harness.WorkerClient.BindingSnapshot;
 
-        var second = await harness.Client.CallToolAsync("open_project", new Dictionary<string, object?> { ["projectPath"] = input });
-        Assert.True(second.StructuredContent!.Value.GetProperty("success").GetBoolean(), second.StructuredContent.Value.GetRawText());
+        var second = await harness.Client.CallToolAsync(
+            "open_project",
+            new Dictionary<string, object?> { ["projectPath"] = input }
+        );
+        Assert.True(
+            second.StructuredContent!.Value.GetProperty("success").GetBoolean(),
+            second.StructuredContent.Value.GetRawText()
+        );
         var after = harness.WorkerClient.BindingSnapshot;
         Assert.Equal(before.BindingId, after.BindingId);
         Assert.Equal(before.Revision, after.Revision);
         Assert.Equal(before.SessionGeneration, after.SessionGeneration);
         Assert.True(after.Context!.OpenedByWorker);
-        Assert.Equal(ProjectPathNormalization.Canonicalize(input), after.Context.SessionContainerPath);
+        Assert.Equal(
+            ProjectPathNormalization.Canonicalize(input),
+            after.Context.SessionContainerPath
+        );
     }
 
     [Fact]
@@ -482,44 +717,73 @@ public sealed class LocalSessionLifecycleProtocolTests
         var prompts = 0;
         var options = new McpClientOptions
         {
-            Capabilities = new ClientCapabilities { Elicitation = new ElicitationCapability { Form = new FormElicitationCapability() } },
+            Capabilities = new ClientCapabilities
+            {
+                Elicitation = new ElicitationCapability { Form = new FormElicitationCapability() },
+            },
             Handlers = new McpClientHandlers
             {
                 ElicitationHandler = (_, _) =>
                 {
                     prompts++;
-                    return ValueTask.FromResult(new ElicitResult
-                    {
-                        Action = "accept",
-                        Content = new Dictionary<string, JsonElement> { ["confirm"] = JsonSerializer.SerializeToElement(true) }
-                    });
-                }
-            }
+                    return ValueTask.FromResult(
+                        new ElicitResult
+                        {
+                            Action = "accept",
+                            Content = new Dictionary<string, JsonElement>
+                            {
+                                ["confirm"] = JsonSerializer.SerializeToElement(true),
+                            },
+                        }
+                    );
+                },
+            },
         };
         await using var harness = await McpProtocolTestHarness.StartProductionSurfaceAsync(
-            McpAccessMode.ReadWrite, audit.Path, clientOptions: options);
+            McpAccessMode.ReadWrite,
+            audit.Path,
+            clientOptions: options
+        );
         var arguments = new Dictionary<string, object?> { ["projectPath"] = input };
         var first = await harness.Client.CallToolAsync("open_project", arguments);
-        Assert.True(first.StructuredContent!.Value.GetProperty("success").GetBoolean(), first.StructuredContent.Value.GetRawText());
+        Assert.True(
+            first.StructuredContent!.Value.GetProperty("success").GetBoolean(),
+            first.StructuredContent.Value.GetRawText()
+        );
         var before = harness.WorkerClient.BindingSnapshot;
 
         var second = await harness.Client.CallToolAsync("open_project", arguments);
-        Assert.True(second.StructuredContent!.Value.GetProperty("success").GetBoolean(), second.StructuredContent.Value.GetRawText());
+        Assert.True(
+            second.StructuredContent!.Value.GetProperty("success").GetBoolean(),
+            second.StructuredContent.Value.GetRawText()
+        );
         var after = harness.WorkerClient.BindingSnapshot;
         Assert.Equal(2, prompts);
         Assert.Equal(2, log.Methods().Count(method => method == "open_project"));
-        Assert.Equal(2, File.ReadAllLines(Assert.Single(Directory.GetFiles(audit.Path, "*.jsonl", SearchOption.AllDirectories))).Length);
+        Assert.Equal(
+            2,
+            File.ReadAllLines(
+                Assert.Single(
+                    Directory.GetFiles(audit.Path, "*.jsonl", SearchOption.AllDirectories)
+                )
+            ).Length
+        );
         Assert.Equal(before.BindingId, after.BindingId);
         Assert.Equal(before.Revision, after.Revision);
         Assert.Equal(before.SessionGeneration, after.SessionGeneration);
         Assert.True(after.Context!.OpenedByWorker);
-        Assert.Equal(ProjectPathNormalization.Canonicalize(input), after.Context.SessionContainerPath);
+        Assert.Equal(
+            ProjectPathNormalization.Canonicalize(input),
+            after.Context.SessionContainerPath
+        );
     }
 
     [Theory]
     [InlineData("owner")]
     [InlineData("consequence")]
-    public async Task ReadWriteAlsReuse_ChangedLocalStateDuringConfirmationBlocksBeforeSecondOpen(string drift)
+    public async Task ReadWriteAlsReuse_ChangedLocalStateDuringConfirmationBlocksBeforeSecondOpen(
+        string drift
+    )
     {
         using var portals = new FakeWorkerPortals(new FakeWorkerPortals.Entry(42, null));
         using var ui = new FakeWorkerUiOpenProject(null);
@@ -531,35 +795,59 @@ public sealed class LocalSessionLifecycleProtocolTests
         var prompts = 0;
         var options = new McpClientOptions
         {
-            Capabilities = new ClientCapabilities { Elicitation = new ElicitationCapability { Form = new FormElicitationCapability() } },
+            Capabilities = new ClientCapabilities
+            {
+                Elicitation = new ElicitationCapability { Form = new FormElicitationCapability() },
+            },
             Handlers = new McpClientHandlers
             {
                 ElicitationHandler = (_, _) =>
                 {
-                    if (++prompts == 2) File.WriteAllText(input + ".drift", drift);
-                    return ValueTask.FromResult(new ElicitResult
-                    {
-                        Action = "accept",
-                        Content = new Dictionary<string, JsonElement> { ["confirm"] = JsonSerializer.SerializeToElement(true) }
-                    });
-                }
-            }
+                    if (++prompts == 2)
+                        File.WriteAllText(input + ".drift", drift);
+                    return ValueTask.FromResult(
+                        new ElicitResult
+                        {
+                            Action = "accept",
+                            Content = new Dictionary<string, JsonElement>
+                            {
+                                ["confirm"] = JsonSerializer.SerializeToElement(true),
+                            },
+                        }
+                    );
+                },
+            },
         };
         await using var harness = await McpProtocolTestHarness.StartProductionSurfaceAsync(
-            McpAccessMode.ReadWrite, audit.Path, clientOptions: options);
+            McpAccessMode.ReadWrite,
+            audit.Path,
+            clientOptions: options
+        );
         var arguments = new Dictionary<string, object?> { ["projectPath"] = input };
         var first = await harness.Client.CallToolAsync("open_project", arguments);
-        Assert.True(first.StructuredContent!.Value.GetProperty("success").GetBoolean(), first.StructuredContent.Value.GetRawText());
+        Assert.True(
+            first.StructuredContent!.Value.GetProperty("success").GetBoolean(),
+            first.StructuredContent.Value.GetRawText()
+        );
 
         var second = await harness.Client.CallToolAsync("open_project", arguments);
         var document = second.StructuredContent!.Value;
         Assert.False(document.GetProperty("success").GetBoolean(), document.GetRawText());
         Assert.Equal("blocked", document.GetProperty("phase").GetString());
-        Assert.Equal(WorkerFailureCategories.BindingConflict,
-            document.GetProperty("error").GetProperty("category").GetString());
+        Assert.Equal(
+            WorkerFailureCategories.BindingConflict,
+            document.GetProperty("error").GetProperty("category").GetString()
+        );
         Assert.Equal(2, prompts);
         Assert.Equal(1, log.Methods().Count(method => method == "open_project"));
-        Assert.Equal(2, File.ReadAllLines(Assert.Single(Directory.GetFiles(audit.Path, "*.jsonl", SearchOption.AllDirectories))).Length);
+        Assert.Equal(
+            2,
+            File.ReadAllLines(
+                Assert.Single(
+                    Directory.GetFiles(audit.Path, "*.jsonl", SearchOption.AllDirectories)
+                )
+            ).Length
+        );
     }
 
     [Fact]
@@ -572,20 +860,48 @@ public sealed class LocalSessionLifecycleProtocolTests
         using var log = new FakeWorkerRequestLog(audit.Path);
         var input = Path.Combine(audit.Path, "local-session-open-bad-result.als21");
         File.WriteAllText(input, "offline fixture");
-        await using var harness = await McpProtocolTestHarness.StartProductionSurfaceAsync(McpAccessMode.Full, audit.Path);
+        await using var harness = await McpProtocolTestHarness.StartProductionSurfaceAsync(
+            McpAccessMode.Full,
+            audit.Path
+        );
 
-        var result = await harness.Client.CallToolAsync("open_project", new Dictionary<string, object?> { ["projectPath"] = input });
+        var result = await harness.Client.CallToolAsync(
+            "open_project",
+            new Dictionary<string, object?> { ["projectPath"] = input }
+        );
         var document = result.StructuredContent!.Value;
         Assert.False(document.GetProperty("success").GetBoolean(), document.GetRawText());
         Assert.Equal("applied", document.GetProperty("phase").GetString());
-        Assert.Equal(WorkerFailureCategories.ProtocolError,
-            document.GetProperty("result").GetProperty("failure").GetProperty("category").GetString());
-        Assert.DoesNotContain("PRIVATE_MUTATION_RESULT_MEMBER", document.GetRawText(), StringComparison.Ordinal);
-        Assert.DoesNotContain("PRIVATE_MUTATION_RESULT_VALUE", document.GetRawText(), StringComparison.Ordinal);
-        Assert.Contains(document.GetProperty("warnings").EnumerateArray(), warning =>
-            warning.GetString()!.Contains("Inspect", StringComparison.OrdinalIgnoreCase));
+        Assert.Equal(
+            WorkerFailureCategories.ProtocolError,
+            document
+                .GetProperty("result")
+                .GetProperty("failure")
+                .GetProperty("category")
+                .GetString()
+        );
+        Assert.DoesNotContain(
+            "PRIVATE_MUTATION_RESULT_MEMBER",
+            document.GetRawText(),
+            StringComparison.Ordinal
+        );
+        Assert.DoesNotContain(
+            "PRIVATE_MUTATION_RESULT_VALUE",
+            document.GetRawText(),
+            StringComparison.Ordinal
+        );
+        Assert.Contains(
+            document.GetProperty("warnings").EnumerateArray(),
+            warning => warning.GetString()!.Contains("Inspect", StringComparison.OrdinalIgnoreCase)
+        );
         Assert.Equal(1, log.Methods().Count(method => method == "open_project"));
-        Assert.Single(File.ReadAllLines(Assert.Single(Directory.GetFiles(audit.Path, "*.jsonl", SearchOption.AllDirectories))));
+        Assert.Single(
+            File.ReadAllLines(
+                Assert.Single(
+                    Directory.GetFiles(audit.Path, "*.jsonl", SearchOption.AllDirectories)
+                )
+            )
+        );
     }
 
     [Theory]
@@ -602,29 +918,53 @@ public sealed class LocalSessionLifecycleProtocolTests
         using var log = new FakeWorkerRequestLog(audit.Path);
         var input = Path.Combine(audit.Path, "local-session-open-failed-" + category + ".als21");
         File.WriteAllText(input, "offline fixture");
-        await using var harness = await McpProtocolTestHarness.StartProductionSurfaceAsync(McpAccessMode.Full, audit.Path);
-        var bound = await harness.Client.CallToolAsync("bind_project", new Dictionary<string, object?> { ["projectPath"] = source });
+        await using var harness = await McpProtocolTestHarness.StartProductionSurfaceAsync(
+            McpAccessMode.Full,
+            audit.Path
+        );
+        var bound = await harness.Client.CallToolAsync(
+            "bind_project",
+            new Dictionary<string, object?> { ["projectPath"] = source }
+        );
         Assert.True(bound.StructuredContent!.Value.GetProperty("success").GetBoolean());
         var before = harness.WorkerClient.BindingSnapshot;
         Assert.True(before.IsVerified);
 
-        var call = await harness.Client.CallToolAsync("open_project", new Dictionary<string, object?>
-        {
-            ["projectPath"] = input, ["forceRebind"] = true
-        });
+        var call = await harness.Client.CallToolAsync(
+            "open_project",
+            new Dictionary<string, object?> { ["projectPath"] = input, ["forceRebind"] = true }
+        );
         var document = call.StructuredContent!.Value;
         Assert.False(document.GetProperty("success").GetBoolean(), document.GetRawText());
         Assert.Equal("applied", document.GetProperty("phase").GetString());
         Assert.Equal(JsonValueKind.Null, document.GetProperty("error").ValueKind);
-        Assert.Equal(category, document.GetProperty("result").GetProperty("failure").GetProperty("category").GetString());
-        Assert.Contains(document.GetProperty("warnings").EnumerateArray(), warning =>
-            warning.GetString()!.Contains("Inspect", StringComparison.OrdinalIgnoreCase));
-        Assert.Equal(ProjectBindingSnapshot.InvalidatedState, harness.WorkerClient.BindingSnapshot.State);
+        Assert.Equal(
+            category,
+            document
+                .GetProperty("result")
+                .GetProperty("failure")
+                .GetProperty("category")
+                .GetString()
+        );
+        Assert.Contains(
+            document.GetProperty("warnings").EnumerateArray(),
+            warning => warning.GetString()!.Contains("Inspect", StringComparison.OrdinalIgnoreCase)
+        );
+        Assert.Equal(
+            ProjectBindingSnapshot.InvalidatedState,
+            harness.WorkerClient.BindingSnapshot.State
+        );
         Assert.False(before.SameBinding(harness.WorkerClient.BindingSnapshot));
         Assert.True(harness.WorkerClient.BindingSnapshot.Revision > before.Revision);
         Assert.Equal(1, log.Methods().Count(method => method == "open_project"));
         Assert.DoesNotContain(log.Methods(), method => method is "save_project" or "close_project");
-        Assert.Single(File.ReadAllLines(Assert.Single(Directory.GetFiles(audit.Path, "*.jsonl", SearchOption.AllDirectories))));
+        Assert.Single(
+            File.ReadAllLines(
+                Assert.Single(
+                    Directory.GetFiles(audit.Path, "*.jsonl", SearchOption.AllDirectories)
+                )
+            )
+        );
     }
 
     [Fact]
@@ -638,37 +978,71 @@ public sealed class LocalSessionLifecycleProtocolTests
         using var log = new FakeWorkerRequestLog(audit.Path);
         var input = Path.Combine(audit.Path, "local-session-open-malformed-identity.als21");
         File.WriteAllText(input, "offline fixture");
-        await using var harness = await McpProtocolTestHarness.StartProductionSurfaceAsync(McpAccessMode.Full, audit.Path);
-        var bound = await harness.Client.CallToolAsync("bind_project", new Dictionary<string, object?> { ["projectPath"] = source });
+        await using var harness = await McpProtocolTestHarness.StartProductionSurfaceAsync(
+            McpAccessMode.Full,
+            audit.Path
+        );
+        var bound = await harness.Client.CallToolAsync(
+            "bind_project",
+            new Dictionary<string, object?> { ["projectPath"] = source }
+        );
         Assert.True(bound.StructuredContent!.Value.GetProperty("success").GetBoolean());
         Assert.True(harness.WorkerClient.BindingSnapshot.IsVerified);
 
-        var call = await harness.Client.CallToolAsync("open_project", new Dictionary<string, object?>
-        {
-            ["projectPath"] = input, ["forceRebind"] = true
-        });
+        var call = await harness.Client.CallToolAsync(
+            "open_project",
+            new Dictionary<string, object?> { ["projectPath"] = input, ["forceRebind"] = true }
+        );
         var document = call.StructuredContent!.Value;
         Assert.False(document.GetProperty("success").GetBoolean(), document.GetRawText());
         Assert.Equal("applied", document.GetProperty("phase").GetString());
         Assert.Equal(JsonValueKind.Null, document.GetProperty("error").ValueKind);
         var failure = document.GetProperty("result").GetProperty("failure");
-        Assert.Equal(WorkerFailureCategories.ProtocolError, failure.GetProperty("category").GetString());
-        Assert.Contains("local-session identity", failure.GetProperty("message").GetString(), StringComparison.Ordinal);
-        Assert.DoesNotContain("PRIVATE_MALFORMED_IDENTITY_PAYLOAD", document.GetRawText(), StringComparison.Ordinal);
-        Assert.Contains(document.GetProperty("warnings").EnumerateArray(), warning =>
-            warning.GetString()!.Contains("Inspect", StringComparison.OrdinalIgnoreCase));
-        Assert.Equal(ProjectBindingSnapshot.InvalidatedState, harness.WorkerClient.BindingSnapshot.State);
+        Assert.Equal(
+            WorkerFailureCategories.ProtocolError,
+            failure.GetProperty("category").GetString()
+        );
+        Assert.Contains(
+            "local-session identity",
+            failure.GetProperty("message").GetString(),
+            StringComparison.Ordinal
+        );
+        Assert.DoesNotContain(
+            "PRIVATE_MALFORMED_IDENTITY_PAYLOAD",
+            document.GetRawText(),
+            StringComparison.Ordinal
+        );
+        Assert.Contains(
+            document.GetProperty("warnings").EnumerateArray(),
+            warning => warning.GetString()!.Contains("Inspect", StringComparison.OrdinalIgnoreCase)
+        );
+        Assert.Equal(
+            ProjectBindingSnapshot.InvalidatedState,
+            harness.WorkerClient.BindingSnapshot.State
+        );
         Assert.Equal(1, log.Methods().Count(method => method == "open_project"));
-        var auditRecord = Assert.Single(File.ReadAllLines(
-            Assert.Single(Directory.GetFiles(audit.Path, "*.jsonl", SearchOption.AllDirectories))));
-        Assert.DoesNotContain("PRIVATE_MALFORMED_IDENTITY_PAYLOAD", auditRecord, StringComparison.Ordinal);
+        var auditRecord = Assert.Single(
+            File.ReadAllLines(
+                Assert.Single(
+                    Directory.GetFiles(audit.Path, "*.jsonl", SearchOption.AllDirectories)
+                )
+            )
+        );
+        Assert.DoesNotContain(
+            "PRIVATE_MALFORMED_IDENTITY_PAYLOAD",
+            auditRecord,
+            StringComparison.Ordinal
+        );
     }
 
     [Theory]
     [InlineData("context-mismatch", "result", "PRIVATE_ENVELOPE_OWNER")]
     [InlineData("verification-mismatch", "verification", "PRIVATE_VERIFICATION_OWNER")]
     public async Task ContradictoryAlsContext_ReportsProtocolFailureWithoutTrustedBinding(
-        string scenario, string outcome, string privateOwner)
+        string scenario,
+        string outcome,
+        string privateOwner
+    )
     {
         using var portals = new FakeWorkerPortals(new FakeWorkerPortals.Entry(42, null));
         using var ui = new FakeWorkerUiOpenProject(null);
@@ -677,22 +1051,38 @@ public sealed class LocalSessionLifecycleProtocolTests
         using var log = new FakeWorkerRequestLog(audit.Path);
         var input = Path.Combine(audit.Path, "local-session-open-" + scenario + ".als21");
         File.WriteAllText(input, "offline fixture");
-        await using var harness = await McpProtocolTestHarness.StartProductionSurfaceAsync(McpAccessMode.Full, audit.Path);
+        await using var harness = await McpProtocolTestHarness.StartProductionSurfaceAsync(
+            McpAccessMode.Full,
+            audit.Path
+        );
 
-        var call = await harness.Client.CallToolAsync("open_project", new Dictionary<string, object?> { ["projectPath"] = input });
+        var call = await harness.Client.CallToolAsync(
+            "open_project",
+            new Dictionary<string, object?> { ["projectPath"] = input }
+        );
         var document = call.StructuredContent!.Value;
         Assert.False(document.GetProperty("success").GetBoolean(), document.GetRawText());
         Assert.Equal("applied", document.GetProperty("phase").GetString());
         Assert.Equal(JsonValueKind.Null, document.GetProperty("error").ValueKind);
         var failure = document.GetProperty(outcome).GetProperty("failure");
-        Assert.Equal(WorkerFailureCategories.ProtocolError, failure.GetProperty("category").GetString());
+        Assert.Equal(
+            WorkerFailureCategories.ProtocolError,
+            failure.GetProperty("category").GetString()
+        );
         Assert.DoesNotContain(privateOwner, document.GetRawText(), StringComparison.Ordinal);
-        Assert.Contains(document.GetProperty("warnings").EnumerateArray(), warning =>
-            warning.GetString()!.Contains("Inspect", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains(
+            document.GetProperty("warnings").EnumerateArray(),
+            warning => warning.GetString()!.Contains("Inspect", StringComparison.OrdinalIgnoreCase)
+        );
         Assert.False(harness.WorkerClient.BindingSnapshot.IsVerified);
         Assert.Equal(1, log.Methods().Count(method => method == "open_project"));
-        var auditRecord = Assert.Single(File.ReadAllLines(
-            Assert.Single(Directory.GetFiles(audit.Path, "*.jsonl", SearchOption.AllDirectories))));
+        var auditRecord = Assert.Single(
+            File.ReadAllLines(
+                Assert.Single(
+                    Directory.GetFiles(audit.Path, "*.jsonl", SearchOption.AllDirectories)
+                )
+            )
+        );
         Assert.DoesNotContain(privateOwner, auditRecord, StringComparison.Ordinal);
     }
 
@@ -705,20 +1095,31 @@ public sealed class LocalSessionLifecycleProtocolTests
         Directory.CreateDirectory(audit.Path);
         var input = Path.Combine(audit.Path, "local-session-open-passive-observation.als21");
         File.WriteAllText(input, "offline fixture");
-        await using var harness = await McpProtocolTestHarness.StartProductionSurfaceAsync(McpAccessMode.Full, audit.Path);
+        await using var harness = await McpProtocolTestHarness.StartProductionSurfaceAsync(
+            McpAccessMode.Full,
+            audit.Path
+        );
 
-        var call = await harness.Client.CallToolAsync("open_project", new Dictionary<string, object?> { ["projectPath"] = input });
+        var call = await harness.Client.CallToolAsync(
+            "open_project",
+            new Dictionary<string, object?> { ["projectPath"] = input }
+        );
         var document = call.StructuredContent!.Value;
         Assert.True(document.GetProperty("success").GetBoolean(), document.GetRawText());
         Assert.True(harness.WorkerClient.BindingSnapshot.IsVerified);
-        Assert.Equal(ProjectPathNormalization.Canonicalize(input),
-            harness.WorkerClient.BindingSnapshot.Context!.SessionContainerPath);
+        Assert.Equal(
+            ProjectPathNormalization.Canonicalize(input),
+            harness.WorkerClient.BindingSnapshot.Context!.SessionContainerPath
+        );
     }
 
     [Theory]
     [InlineData("eof", WorkerFailureCategories.WorkerCrashed)]
     [InlineData("timeout", WorkerFailureCategories.WorkerTimeout)]
-    public async Task SentAlsOpener_TransportLossReportsPossibleMutationWithoutReplay(string loss, string category)
+    public async Task SentAlsOpener_TransportLossReportsPossibleMutationWithoutReplay(
+        string loss,
+        string category
+    )
     {
         using var portals = new FakeWorkerPortals(new FakeWorkerPortals.Entry(42, null));
         using var ui = new FakeWorkerUiOpenProject(null);
@@ -728,18 +1129,39 @@ public sealed class LocalSessionLifecycleProtocolTests
         var input = Path.Combine(audit.Path, "local-session-open-" + loss + ".als21");
         File.WriteAllText(input, "offline fixture");
         await using var harness = await McpProtocolTestHarness.StartProductionSurfaceAsync(
-            McpAccessMode.Full, audit.Path, requestTimeout: TimeSpan.FromSeconds(5));
+            McpAccessMode.Full,
+            audit.Path,
+            requestTimeout: TimeSpan.FromSeconds(5)
+        );
 
-        var result = await harness.Client.CallToolAsync("open_project", new Dictionary<string, object?> { ["projectPath"] = input });
+        var result = await harness.Client.CallToolAsync(
+            "open_project",
+            new Dictionary<string, object?> { ["projectPath"] = input }
+        );
         var document = result.StructuredContent!.Value;
         Assert.False(document.GetProperty("success").GetBoolean());
         Assert.Equal("applied", document.GetProperty("phase").GetString());
-        Assert.Equal(category, document.GetProperty("result").GetProperty("failure").GetProperty("category").GetString());
-        Assert.Contains(document.GetProperty("warnings").EnumerateArray(), warning =>
-            warning.GetString()!.Contains("Inspect", StringComparison.OrdinalIgnoreCase));
+        Assert.Equal(
+            category,
+            document
+                .GetProperty("result")
+                .GetProperty("failure")
+                .GetProperty("category")
+                .GetString()
+        );
+        Assert.Contains(
+            document.GetProperty("warnings").EnumerateArray(),
+            warning => warning.GetString()!.Contains("Inspect", StringComparison.OrdinalIgnoreCase)
+        );
         Assert.True(File.Exists(input + ".attempted"));
         Assert.Equal(1, log.Methods().Count(method => method == "open_project"));
         Assert.False(harness.WorkerClient.BindingSnapshot.IsVerified);
-        Assert.Single(File.ReadAllLines(Assert.Single(Directory.GetFiles(audit.Path, "*.jsonl", SearchOption.AllDirectories))));
+        Assert.Single(
+            File.ReadAllLines(
+                Assert.Single(
+                    Directory.GetFiles(audit.Path, "*.jsonl", SearchOption.AllDirectories)
+                )
+            )
+        );
     }
 }

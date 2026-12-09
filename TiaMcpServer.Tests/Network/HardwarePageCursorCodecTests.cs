@@ -13,15 +13,41 @@ namespace TiaMcpServer.Tests.Network;
 
 public class HardwarePageCursorCodecTests
 {
-    private static readonly byte[] TestKey = Enumerable.Range(0, 32).Select(value => (byte)value).ToArray();
-    private static readonly byte[] OtherKey = Enumerable.Range(1, 32).Select(value => (byte)value).ToArray();
-    private static readonly string ProjectPath = ProjectPathNormalization.Canonicalize(@"C:\Projects\Sample.ap21")!;
+    private static readonly byte[] TestKey = Enumerable
+        .Range(0, 32)
+        .Select(value => (byte)value)
+        .ToArray();
+    private static readonly byte[] OtherKey = Enumerable
+        .Range(1, 32)
+        .Select(value => (byte)value)
+        .ToArray();
+    private static readonly string ProjectPath = ProjectPathNormalization.Canonicalize(
+        @"C:\Projects\Sample.ap21"
+    )!;
 
     [Fact]
     public void UnboundCapture_KeepsEpochAndRoundTrips()
     {
-        var first = new ProjectBindingSnapshot(ProjectBindingSnapshot.UnboundState, "epoch-a", 0, null, null, null, null, null);
-        var later = new ProjectBindingSnapshot(ProjectBindingSnapshot.UnboundState, "epoch-b", 2, null, null, null, null, null);
+        var first = new ProjectBindingSnapshot(
+            ProjectBindingSnapshot.UnboundState,
+            "epoch-a",
+            0,
+            null,
+            null,
+            null,
+            null,
+            null
+        );
+        var later = new ProjectBindingSnapshot(
+            ProjectBindingSnapshot.UnboundState,
+            "epoch-b",
+            2,
+            null,
+            null,
+            null,
+            null,
+            null
+        );
         var captured = ProjectBindingCursorState.FromSnapshot(first);
         Assert.Equal(new ProjectBindingCursorState(false, "epoch-a", 0, null), captured);
         Assert.True(captured.Matches(first));
@@ -33,12 +59,33 @@ public class HardwarePageCursorCodecTests
     [Theory]
     [InlineData("epoch-b", 0)]
     [InlineData("epoch-a", 1)]
-    public void UnboundEpochComparison_RejectsEitherIdentityOrRevisionChange(string id, long revision)
+    public void UnboundEpochComparison_RejectsEitherIdentityOrRevisionChange(
+        string id,
+        long revision
+    )
     {
-        var first = new ProjectBindingSnapshot(ProjectBindingSnapshot.UnboundState, "epoch-a", 0, null, null, null, null, null);
+        var first = new ProjectBindingSnapshot(
+            ProjectBindingSnapshot.UnboundState,
+            "epoch-a",
+            0,
+            null,
+            null,
+            null,
+            null,
+            null
+        );
         var captured = ProjectBindingCursorState.FromSnapshot(first);
         Assert.True(captured.Matches(first));
-        var later = new ProjectBindingSnapshot(ProjectBindingSnapshot.UnboundState, id, revision, null, null, null, null, null);
+        var later = new ProjectBindingSnapshot(
+            ProjectBindingSnapshot.UnboundState,
+            id,
+            revision,
+            null,
+            null,
+            null,
+            null,
+            null
+        );
         Assert.False(captured.Matches(later));
     }
 
@@ -64,10 +111,14 @@ public class HardwarePageCursorCodecTests
         var codec = Codec(TestKey);
         var parts = codec.Encode(State()).Split('.');
 
-        AssertCategory(WorkerFailureCategories.InvalidCursor, () =>
-            codec.Decode($"{ChangeByte(parts[0])}.{parts[1]}"));
-        AssertCategory(WorkerFailureCategories.InvalidCursor, () =>
-            codec.Decode($"{parts[0]}.{ChangeByte(parts[1])}"));
+        AssertCategory(
+            WorkerFailureCategories.InvalidCursor,
+            () => codec.Decode($"{ChangeByte(parts[0])}.{parts[1]}")
+        );
+        AssertCategory(
+            WorkerFailureCategories.InvalidCursor,
+            () => codec.Decode($"{parts[0]}.{ChangeByte(parts[1])}")
+        );
     }
 
     [Theory]
@@ -77,10 +128,8 @@ public class HardwarePageCursorCodecTests
     [InlineData("one.two.three")]
     [InlineData(".signature")]
     [InlineData("payload.")]
-    public void Decode_RejectsMalformedBase64UrlAndEnvelopeParts(string cursor)
-        => AssertCategory(
-            WorkerFailureCategories.InvalidCursor,
-            () => Codec(TestKey).Decode(cursor));
+    public void Decode_RejectsMalformedBase64UrlAndEnvelopeParts(string cursor) =>
+        AssertCategory(WorkerFailureCategories.InvalidCursor, () => Codec(TestKey).Decode(cursor));
 
     [Fact]
     public void Decode_RejectsNonCanonicalBase64UrlPadBits()
@@ -91,13 +140,15 @@ public class HardwarePageCursorCodecTests
 
         AssertCategory(
             WorkerFailureCategories.InvalidCursor,
-            () => codec.Decode($"{parts[0]}.{nonCanonicalSignature}"));
+            () => codec.Decode($"{parts[0]}.{nonCanonicalSignature}")
+        );
     }
 
     [Fact]
     public void Decode_RejectsUnsupportedVersion()
     {
-        var payload = ValidPayloadJson().Replace("\"version\":1", "\"version\":2", StringComparison.Ordinal);
+        var payload = ValidPayloadJson()
+            .Replace("\"version\":1", "\"version\":2", StringComparison.Ordinal);
 
         AssertInvalidSignedPayload(payload);
     }
@@ -105,7 +156,8 @@ public class HardwarePageCursorCodecTests
     [Fact]
     public void Decode_RejectsMissingMember()
     {
-        var payload = ValidPayloadJson().Replace(",\"offset\":3", string.Empty, StringComparison.Ordinal);
+        var payload = ValidPayloadJson()
+            .Replace(",\"offset\":3", string.Empty, StringComparison.Ordinal);
 
         AssertInvalidSignedPayload(payload);
     }
@@ -131,14 +183,15 @@ public class HardwarePageCursorCodecTests
     [Fact]
     public void Decode_RejectsWrongJsonType()
     {
-        var payload = ValidPayloadJson().Replace("\"offset\":3", "\"offset\":\"3\"", StringComparison.Ordinal);
+        var payload = ValidPayloadJson()
+            .Replace("\"offset\":3", "\"offset\":\"3\"", StringComparison.Ordinal);
 
         AssertInvalidSignedPayload(payload);
     }
 
     [Fact]
-    public void Decode_RejectsTrailingJson()
-        => AssertInvalidSignedPayload(ValidPayloadJson() + "{}");
+    public void Decode_RejectsTrailingJson() =>
+        AssertInvalidSignedPayload(ValidPayloadJson() + "{}");
 
     [Fact]
     public void Decode_RejectsCorrectlySignedPayloadWithNoncanonicalPropertyOrder()
@@ -146,14 +199,24 @@ public class HardwarePageCursorCodecTests
         var canonical = ValidPayloadJson();
         using var canonicalDocument = JsonDocument.Parse(canonical);
         var state = canonicalDocument.RootElement.GetProperty("state");
-        var remainingMembers = state.EnumerateObject()
+        var remainingMembers = state
+            .EnumerateObject()
             .Where(property => property.Name != "offset")
-            .Select(property => JsonSerializer.Serialize(property.Name) + ":" + property.Value.GetRawText());
+            .Select(property =>
+                JsonSerializer.Serialize(property.Name) + ":" + property.Value.GetRawText()
+            );
         var reorderedState = "{\"offset\":3," + string.Join(",", remainingMembers) + "}";
-        var noncanonical = canonical.Replace(state.GetRawText(), reorderedState, StringComparison.Ordinal);
+        var noncanonical = canonical.Replace(
+            state.GetRawText(),
+            reorderedState,
+            StringComparison.Ordinal
+        );
 
         using var document = JsonDocument.Parse(noncanonical);
-        Assert.Single(document.RootElement.GetProperty("state").EnumerateObject(), property => property.Name == "offset");
+        Assert.Single(
+            document.RootElement.GetProperty("state").EnumerateObject(),
+            property => property.Name == "offset"
+        );
         Assert.NotEqual(canonical, noncanonical);
         Assert.Equal(canonical, CanonicalJson.Serialize(document.RootElement));
         AssertInvalidSignedPayload(noncanonical);
@@ -171,7 +234,11 @@ public class HardwarePageCursorCodecTests
     public void Decode_RejectsCorrectlySignedPayloadWithAlternateJsonEscape()
     {
         var canonical = ValidPayloadJson();
-        var noncanonical = canonical.Replace("worker-1", "\\u0077orker-1", StringComparison.Ordinal);
+        var noncanonical = canonical.Replace(
+            "worker-1",
+            "\\u0077orker-1",
+            StringComparison.Ordinal
+        );
 
         AssertInvalidSignedPayload(noncanonical);
     }
@@ -185,7 +252,8 @@ public class HardwarePageCursorCodecTests
                 true,
                 "binding-1",
                 7,
-                ProjectPathNormalization.Canonicalize(@"C:\Projects\Other.ap21")),
+                ProjectPathNormalization.Canonicalize(@"C:\Projects\Other.ap21")
+            ),
         };
 
         AssertInvalidSignedPayload(AuthenticatedPayloadJson(state));
@@ -196,9 +264,7 @@ public class HardwarePageCursorCodecTests
     {
         var cursor = Codec(TestKey).Encode(State());
 
-        AssertCategory(
-            WorkerFailureCategories.InvalidCursor,
-            () => Codec(OtherKey).Decode(cursor));
+        AssertCategory(WorkerFailureCategories.InvalidCursor, () => Codec(OtherKey).Decode(cursor));
     }
 
     [Fact]
@@ -210,18 +276,22 @@ public class HardwarePageCursorCodecTests
 
         AssertCategory(
             WorkerFailureCategories.InvalidCursor,
-            () => new HardwarePageCursorCodec(reader).Decode(cursor));
+            () => new HardwarePageCursorCodec(reader).Decode(cursor)
+        );
     }
 
     [Fact]
-    public void Encode_RejectsQueryHashWithTrailingNewline()
-        => AssertCategory(
+    public void Encode_RejectsQueryHashWithTrailingNewline() =>
+        AssertCategory(
             WorkerFailureCategories.InvalidCursor,
-            () => Codec(TestKey).Encode(State() with { QueryHash = State().QueryHash + "\n" }));
+            () => Codec(TestKey).Encode(State() with { QueryHash = State().QueryHash + "\n" })
+        );
 
     [Fact]
-    public void Decode_RejectsSignedSnapshotHashWithTrailingNewline()
-        => AssertInvalidSignedPayload(AuthenticatedPayloadJson(State() with { SnapshotHash = new string('a', 64) + "\n" }));
+    public void Decode_RejectsSignedSnapshotHashWithTrailingNewline() =>
+        AssertInvalidSignedPayload(
+            AuthenticatedPayloadJson(State() with { SnapshotHash = new string('a', 64) + "\n" })
+        );
 
     [Fact]
     public void InvalidCursor_KeepsDomainMessage()
@@ -232,10 +302,20 @@ public class HardwarePageCursorCodecTests
         var cursor = new HardwarePageCursorCodec(issuer).Encode(State());
         var parts = cursor.Split('.');
 
-        Assert.Equal(message, Assert.ThrowsAny<Exception>(() =>
-            new HardwarePageCursorCodec(issuer).Decode($"{ChangeByte(parts[0])}.{parts[1]}")).Message);
-        Assert.Equal(message, Assert.ThrowsAny<Exception>(() =>
-            new HardwarePageCursorCodec(reader).Decode(cursor)).Message);
+        Assert.Equal(
+            message,
+            Assert
+                .ThrowsAny<Exception>(() =>
+                    new HardwarePageCursorCodec(issuer).Decode($"{ChangeByte(parts[0])}.{parts[1]}")
+                )
+                .Message
+        );
+        Assert.Equal(
+            message,
+            Assert
+                .ThrowsAny<Exception>(() => new HardwarePageCursorCodec(reader).Decode(cursor))
+                .Message
+        );
     }
 
     [Fact]
@@ -246,7 +326,8 @@ public class HardwarePageCursorCodecTests
 
         AssertCategory(
             WorkerFailureCategories.InvalidCursor,
-            () => new HardwarePageCursorCodec(protector).Decode(cursor));
+            () => new HardwarePageCursorCodec(protector).Decode(cursor)
+        );
     }
 
     [Fact]
@@ -276,8 +357,16 @@ public class HardwarePageCursorCodecTests
     {
         var state = State();
 
-        var smallerPage = HardwarePageCursorValidator.Validate(state, Request(pageSize: 1), BoundSnapshot());
-        var largerPage = HardwarePageCursorValidator.Validate(state, Request(pageSize: 200), BoundSnapshot());
+        var smallerPage = HardwarePageCursorValidator.Validate(
+            state,
+            Request(pageSize: 1),
+            BoundSnapshot()
+        );
+        var largerPage = HardwarePageCursorValidator.Validate(
+            state,
+            Request(pageSize: 200),
+            BoundSnapshot()
+        );
 
         Assert.Null(smallerPage);
         Assert.Null(largerPage);
@@ -288,7 +377,11 @@ public class HardwarePageCursorCodecTests
     {
         var state = State(UnboundSnapshot());
 
-        var category = HardwarePageCursorValidator.Validate(state, Request(), UnboundSnapshot("new-unbound-id", 9));
+        var category = HardwarePageCursorValidator.Validate(
+            state,
+            Request(),
+            UnboundSnapshot("new-unbound-id", 9)
+        );
 
         Assert.Equal(WorkerFailureCategories.CursorBindingMismatch, category);
         Assert.False(state.HostBinding.IsBound);
@@ -307,13 +400,16 @@ public class HardwarePageCursorCodecTests
     [Fact]
     public void Decode_RejectsSignedNullShapedUnboundBinding()
     {
-        var state = State() with { HostBinding = new ProjectBindingCursorState(false, null, null, null) };
+        var state = State() with
+        {
+            HostBinding = new ProjectBindingCursorState(false, null, null, null),
+        };
 
         AssertInvalidSignedPayload(AuthenticatedPayloadJson(state));
     }
 
-    private static HardwarePageCursorState State(ProjectBindingSnapshot? binding = null)
-        => new(
+    private static HardwarePageCursorState State(ProjectBindingSnapshot? binding = null) =>
+        new(
             Version: 1,
             ResolvedProjectPath: ProjectPath,
             SessionIdentity: new WorkerSessionIdentity
@@ -327,12 +423,14 @@ public class HardwarePageCursorCodecTests
             QueryHash: HardwarePageEvidence.CreateQueryHash("PLC_1", "PLC_Main", true, true),
             OrderingVersion: 1,
             SnapshotHash: new string('a', 64),
-            Offset: 3);
+            Offset: 3
+        );
 
     private static NetworkOperationRequest Request(
         string? deviceName = "plc_1",
-        int? pageSize = 25)
-        => new()
+        int? pageSize = 25
+    ) =>
+        new()
         {
             OperationId = "read-page",
             Operation = "read_hardware_config",
@@ -346,8 +444,9 @@ public class HardwarePageCursorCodecTests
     private static ProjectBindingSnapshot BoundSnapshot(
         string bindingId = "binding-1",
         long revision = 7,
-        string? projectPath = null)
-        => new(
+        string? projectPath = null
+    ) =>
+        new(
             ProjectBindingSnapshot.VerifiedState,
             bindingId,
             revision,
@@ -355,21 +454,16 @@ public class HardwarePageCursorCodecTests
             "worker-1",
             4,
             1234,
-            null);
+            null
+        );
 
-    private static ProjectBindingSnapshot UnboundSnapshot(string bindingId = "unbound-id", long revision = 0)
-        => new(
-            ProjectBindingSnapshot.UnboundState,
-            bindingId,
-            revision,
-            null,
-            null,
-            null,
-            null,
-            null);
+    private static ProjectBindingSnapshot UnboundSnapshot(
+        string bindingId = "unbound-id",
+        long revision = 0
+    ) =>
+        new(ProjectBindingSnapshot.UnboundState, bindingId, revision, null, null, null, null, null);
 
-    private static string ValidPayloadJson()
-        => AuthenticatedPayloadJson(State());
+    private static string ValidPayloadJson() => AuthenticatedPayloadJson(State());
 
     private static string AuthenticatedPayloadJson(HardwarePageCursorState state)
     {
@@ -378,16 +472,17 @@ public class HardwarePageCursorCodecTests
         return Encoding.UTF8.GetString(DecodeBase64Url(cursor.Split('.')[0]));
     }
 
-    private static string AppendStateMember(string payload, string member)
-        => payload[..^2] + "," + member + "}}";
+    private static string AppendStateMember(string payload, string member) =>
+        payload[..^2] + "," + member + "}}";
 
-    private static void AssertInvalidSignedPayload(string payload)
-        => AssertCategory(
+    private static void AssertInvalidSignedPayload(string payload) =>
+        AssertCategory(
             WorkerFailureCategories.InvalidCursor,
-            () => Codec(TestKey).Decode(Sign(payload, TestKey)));
+            () => Codec(TestKey).Decode(Sign(payload, TestKey))
+        );
 
-    private static HardwarePageCursorCodec Codec(byte[] key)
-        => new(new AuthenticatedCursorProtector(key, "process-a"));
+    private static HardwarePageCursorCodec Codec(byte[] key) =>
+        new(new AuthenticatedCursorProtector(key, "process-a"));
 
     private static string Sign(string payload, byte[] key)
     {
@@ -396,8 +491,7 @@ public class HardwarePageCursorCodecTests
         return $"{EncodeBase64Url(payloadBytes)}.{EncodeBase64Url(hmac.ComputeHash(payloadBytes))}";
     }
 
-    private static string ChangeByte(string value)
-        => (value[0] == 'A' ? "B" : "A") + value[1..];
+    private static string ChangeByte(string value) => (value[0] == 'A' ? "B" : "A") + value[1..];
 
     private static string ChangeUnusedPadBits(string value)
     {
@@ -405,19 +499,24 @@ public class HardwarePageCursorCodecTests
         var index = Alphabet.IndexOf(value[^1], StringComparison.Ordinal);
         if (index < 0 || index % 4 != 0 || index == Alphabet.Length - 1)
         {
-            throw new InvalidOperationException("A 32-byte value must end in canonical base64 data with two zero pad bits.");
+            throw new InvalidOperationException(
+                "A 32-byte value must end in canonical base64 data with two zero pad bits."
+            );
         }
 
         return value[..^1] + Alphabet[index + 1];
     }
 
-    private static string EncodeBase64Url(byte[] bytes)
-        => Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+    private static string EncodeBase64Url(byte[] bytes) =>
+        Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
 
     private static byte[] DecodeBase64Url(string value)
     {
         var normalized = value.Replace('-', '+').Replace('_', '/');
-        normalized = normalized.PadRight(normalized.Length + ((4 - normalized.Length % 4) % 4), '=');
+        normalized = normalized.PadRight(
+            normalized.Length + ((4 - normalized.Length % 4) % 4),
+            '='
+        );
         return Convert.FromBase64String(normalized);
     }
 
@@ -429,13 +528,25 @@ public class HardwarePageCursorCodecTests
         Assert.DoesNotContain(ProjectPath, exception.Message, StringComparison.OrdinalIgnoreCase);
     }
 
-    private static void AssertState(HardwarePageCursorState expected, HardwarePageCursorState actual)
+    private static void AssertState(
+        HardwarePageCursorState expected,
+        HardwarePageCursorState actual
+    )
     {
         Assert.Equal(expected.Version, actual.Version);
         Assert.Equal(expected.ResolvedProjectPath, actual.ResolvedProjectPath);
-        Assert.Equal(expected.SessionIdentity.WorkerSessionId, actual.SessionIdentity.WorkerSessionId);
-        Assert.Equal(expected.SessionIdentity.SessionGeneration, actual.SessionIdentity.SessionGeneration);
-        Assert.Equal(expected.SessionIdentity.PortalProcessId, actual.SessionIdentity.PortalProcessId);
+        Assert.Equal(
+            expected.SessionIdentity.WorkerSessionId,
+            actual.SessionIdentity.WorkerSessionId
+        );
+        Assert.Equal(
+            expected.SessionIdentity.SessionGeneration,
+            actual.SessionIdentity.SessionGeneration
+        );
+        Assert.Equal(
+            expected.SessionIdentity.PortalProcessId,
+            actual.SessionIdentity.PortalProcessId
+        );
         Assert.Equal(expected.SessionIdentity.ProjectPath, actual.SessionIdentity.ProjectPath);
         Assert.Equal(expected.HostBinding, actual.HostBinding);
         Assert.Equal(expected.QueryHash, actual.QueryHash);

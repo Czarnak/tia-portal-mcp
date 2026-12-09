@@ -15,15 +15,14 @@ internal enum AuthenticatedCursorStatus
 
 internal sealed record AuthenticatedCursorResult<TState>(
     AuthenticatedCursorStatus Status,
-    TState? State)
+    TState? State
+)
     where TState : class;
 
 internal sealed class AuthenticatedCursorException : Exception
 {
     internal AuthenticatedCursorException()
-        : base("The supplied authenticated cursor is invalid.")
-    {
-    }
+        : base("The supplied authenticated cursor is invalid.") { }
 }
 
 internal sealed class AuthenticatedCursorSizeException(int cursorChars, int limitChars)
@@ -40,7 +39,10 @@ internal sealed class AuthenticatedCursorProtector : IDisposable
     private const int SignatureSizeBytes = 32;
     private const int MaxCursorChars = 4096;
     private static readonly UTF8Encoding StrictUtf8 = new(false, true);
-    private static readonly Regex Base64Url = new("^[A-Za-z0-9_-]+$", RegexOptions.CultureInvariant);
+    private static readonly Regex Base64Url = new(
+        "^[A-Za-z0-9_-]+$",
+        RegexOptions.CultureInvariant
+    );
     private static readonly string[] EnvelopeMembers =
     {
         "formatVersion",
@@ -58,7 +60,10 @@ internal sealed class AuthenticatedCursorProtector : IDisposable
         ArgumentNullException.ThrowIfNull(key);
         if (key.Length != KeySizeBytes)
         {
-            throw new ArgumentException("Authenticated cursor keys must contain exactly 32 bytes.", nameof(key));
+            throw new ArgumentException(
+                "Authenticated cursor keys must contain exactly 32 bytes.",
+                nameof(key)
+            );
         }
 
         ValidateProcessInstanceId(processInstanceId, nameof(processInstanceId));
@@ -87,8 +92,11 @@ internal sealed class AuthenticatedCursorProtector : IDisposable
         ValidatePurpose(purpose);
         ArgumentNullException.ThrowIfNull(state);
 
-        var payload = Encoding.UTF8.GetBytes(CanonicalJson.Serialize(
-            new Envelope<TState>(CurrentFormatVersion, _processInstanceId, purpose, state)));
+        var payload = Encoding.UTF8.GetBytes(
+            CanonicalJson.Serialize(
+                new Envelope<TState>(CurrentFormatVersion, _processInstanceId, purpose, state)
+            )
+        );
         var signature = ComputeSignature(payload);
         var cursor = $"{EncodeBase64Url(payload)}.{EncodeBase64Url(signature)}";
         if (cursor.Length > MaxCursorChars)
@@ -127,14 +135,18 @@ internal sealed class AuthenticatedCursorProtector : IDisposable
 
             var json = StrictUtf8.GetString(payload);
             var untypedEnvelope = ReadAndValidateUntypedEnvelope(json, payload);
-            if (!string.Equals(
+            if (
+                !string.Equals(
                     untypedEnvelope.ProcessInstanceId,
                     _processInstanceId,
-                    StringComparison.Ordinal))
+                    StringComparison.Ordinal
+                )
+            )
             {
                 return new AuthenticatedCursorResult<TState>(
                     AuthenticatedCursorStatus.ForeignProcess,
-                    State: null);
+                    State: null
+                );
             }
 
             var expectedSignature = ComputeSignature(payload);
@@ -149,10 +161,16 @@ internal sealed class AuthenticatedCursorProtector : IDisposable
             }
 
             var envelope = CanonicalJson.Deserialize<Envelope<TState>>(json);
-            if (envelope.State is null
+            if (
+                envelope.State is null
                 || envelope.FormatVersion != CurrentFormatVersion
-                || !string.Equals(envelope.ProcessInstanceId, _processInstanceId, StringComparison.Ordinal)
-                || !string.Equals(envelope.Purpose, purpose, StringComparison.Ordinal))
+                || !string.Equals(
+                    envelope.ProcessInstanceId,
+                    _processInstanceId,
+                    StringComparison.Ordinal
+                )
+                || !string.Equals(envelope.Purpose, purpose, StringComparison.Ordinal)
+            )
             {
                 throw new JsonException("Authenticated cursor envelope values are invalid.");
             }
@@ -163,14 +181,20 @@ internal sealed class AuthenticatedCursorProtector : IDisposable
                 throw new JsonException("Authenticated cursor payload must use canonical JSON.");
             }
 
-            return new AuthenticatedCursorResult<TState>(AuthenticatedCursorStatus.Success, envelope.State);
+            return new AuthenticatedCursorResult<TState>(
+                AuthenticatedCursorStatus.Success,
+                envelope.State
+            );
         }
-        catch (Exception exception) when (exception is ArgumentException
-            or CryptographicException
-            or DecoderFallbackException
-            or FormatException
-            or InvalidOperationException
-            or JsonException)
+        catch (Exception exception)
+            when (exception
+                    is ArgumentException
+                        or CryptographicException
+                        or DecoderFallbackException
+                        or FormatException
+                        or InvalidOperationException
+                        or JsonException
+            )
         {
             throw new AuthenticatedCursorException();
         }
@@ -193,7 +217,11 @@ internal sealed class AuthenticatedCursorProtector : IDisposable
         }
         catch (AuthenticatedCursorSizeException size)
         {
-            throw new CursorException(WorkerFailureCategories.InvalidCursor, kind.InvalidMessage, size);
+            throw new CursorException(
+                WorkerFailureCategories.InvalidCursor,
+                kind.InvalidMessage,
+                size
+            );
         }
     }
 
@@ -208,7 +236,8 @@ internal sealed class AuthenticatedCursorProtector : IDisposable
         {
             result = Unprotect<TState>(kind.Purpose, cursor);
         }
-        catch (Exception exception) when (exception is AuthenticatedCursorException or JsonException)
+        catch (Exception exception)
+            when (exception is AuthenticatedCursorException or JsonException)
         {
             throw new CursorException(WorkerFailureCategories.InvalidCursor, kind.InvalidMessage);
         }
@@ -239,27 +268,35 @@ internal sealed class AuthenticatedCursorProtector : IDisposable
 
     private UntypedEnvelope ReadAndValidateUntypedEnvelope(string json, byte[] payload)
     {
-        using var document = JsonDocument.Parse(json, new JsonDocumentOptions
-        {
-            AllowTrailingCommas = false,
-            CommentHandling = JsonCommentHandling.Disallow,
-        });
+        using var document = JsonDocument.Parse(
+            json,
+            new JsonDocumentOptions
+            {
+                AllowTrailingCommas = false,
+                CommentHandling = JsonCommentHandling.Disallow,
+            }
+        );
         var root = document.RootElement;
         ValidateExactObject(root, EnvelopeMembers);
 
         var formatVersion = root.GetProperty("formatVersion").GetInt32();
         var processInstanceId = root.GetProperty("processInstanceId").GetString();
         var purpose = root.GetProperty("purpose").GetString();
-        if (formatVersion != CurrentFormatVersion
+        if (
+            formatVersion != CurrentFormatVersion
             || string.IsNullOrWhiteSpace(processInstanceId)
-            || string.IsNullOrWhiteSpace(purpose))
+            || string.IsNullOrWhiteSpace(purpose)
+        )
         {
             throw new JsonException("Authenticated cursor envelope values are invalid.");
         }
 
         var state = root.GetProperty("state").Clone();
-        var canonicalPayload = Encoding.UTF8.GetBytes(CanonicalJson.Serialize(
-            new Envelope<JsonElement>(formatVersion, processInstanceId, purpose, state)));
+        var canonicalPayload = Encoding.UTF8.GetBytes(
+            CanonicalJson.Serialize(
+                new Envelope<JsonElement>(formatVersion, processInstanceId, purpose, state)
+            )
+        );
         if (!payload.AsSpan().SequenceEqual(canonicalPayload))
         {
             throw new JsonException("Authenticated cursor payload must use canonical JSON.");
@@ -274,8 +311,8 @@ internal sealed class AuthenticatedCursorProtector : IDisposable
         return hmac.ComputeHash(payload);
     }
 
-    private static string EncodeBase64Url(byte[] bytes)
-        => Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+    private static string EncodeBase64Url(byte[] bytes) =>
+        Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
 
     private static byte[] DecodeBase64Url(string value)
     {
@@ -285,7 +322,10 @@ internal sealed class AuthenticatedCursorProtector : IDisposable
         }
 
         var normalized = value.Replace('-', '+').Replace('_', '/');
-        normalized = normalized.PadRight(normalized.Length + ((4 - normalized.Length % 4) % 4), '=');
+        normalized = normalized.PadRight(
+            normalized.Length + ((4 - normalized.Length % 4) % 4),
+            '='
+        );
         var decoded = Convert.FromBase64String(normalized);
         if (!string.Equals(value, EncodeBase64Url(decoded), StringComparison.Ordinal))
         {
@@ -295,7 +335,10 @@ internal sealed class AuthenticatedCursorProtector : IDisposable
         return decoded;
     }
 
-    private static void ValidateExactObject(JsonElement element, IReadOnlyCollection<string> requiredMembers)
+    private static void ValidateExactObject(
+        JsonElement element,
+        IReadOnlyCollection<string> requiredMembers
+    )
     {
         if (element.ValueKind != JsonValueKind.Object)
         {
@@ -322,7 +365,10 @@ internal sealed class AuthenticatedCursorProtector : IDisposable
     {
         if (string.IsNullOrWhiteSpace(purpose))
         {
-            throw new ArgumentException("Authenticated cursor purposes must not be empty.", nameof(purpose));
+            throw new ArgumentException(
+                "Authenticated cursor purposes must not be empty.",
+                nameof(purpose)
+            );
         }
     }
 
@@ -334,14 +380,14 @@ internal sealed class AuthenticatedCursorProtector : IDisposable
         }
     }
 
-    private void ThrowIfDisposed()
-        => ObjectDisposedException.ThrowIf(_disposed, this);
+    private void ThrowIfDisposed() => ObjectDisposedException.ThrowIf(_disposed, this);
 
     private sealed record Envelope<TState>(
         int FormatVersion,
         string ProcessInstanceId,
         string Purpose,
-        TState State);
+        TState State
+    );
 
     private sealed record UntypedEnvelope(string ProcessInstanceId, string Purpose);
 }

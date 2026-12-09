@@ -25,29 +25,38 @@ internal static class PlcWritePreconditions
         {
             throw new WorkerOperationException(
                 WorkerFailureCategories.ValidationError,
-                "ExpectedContentHash is required and must be '<format>:sha256:<64 hex>'.");
+                "ExpectedContentHash is required and must be '<format>:sha256:<64 hex>'."
+            );
         }
 
         if (!string.Equals(expectedFormat, format, StringComparison.Ordinal))
         {
             throw new WorkerOperationException(
                 WorkerFailureCategories.ValidationError,
-                $"ExpectedContentHash is a '{expectedFormat}' hash but the write format is '{format}'.");
+                $"ExpectedContentHash is a '{expectedFormat}' hash but the write format is '{format}'."
+            );
         }
 
         if (string.IsNullOrEmpty(freshExport))
         {
             throw new WorkerOperationException(
                 WorkerFailureCategories.WorkerOperationFailed,
-                "The current content export was empty; expectedContentHash cannot be checked. Nothing was imported.");
+                "The current content export was empty; expectedContentHash cannot be checked. Nothing was imported."
+            );
         }
 
-        if (!string.Equals(ContentHashRules.Compute(format, freshExport), expected, StringComparison.Ordinal))
+        if (
+            !string.Equals(
+                ContentHashRules.Compute(format, freshExport),
+                expected,
+                StringComparison.Ordinal
+            )
+        )
         {
             throw new WorkerOperationException(
                 WorkerFailureCategories.StateChanged,
-                ContentHashMismatchMessage);
+                ContentHashMismatchMessage
+            );
         }
     }
-
 }

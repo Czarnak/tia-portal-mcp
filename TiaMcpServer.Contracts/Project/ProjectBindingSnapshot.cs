@@ -25,7 +25,8 @@ public sealed class ProjectBindingSnapshot
         long? sessionGeneration,
         int? portalProcessId,
         string? invalidatedReason,
-        ProjectContextInfo? context = null)
+        ProjectContextInfo? context = null
+    )
     {
         State = state;
         BindingId = bindingId;
@@ -61,11 +62,13 @@ public sealed class ProjectBindingSnapshot
 
     public WorkerSessionIdentity? ToWorkerIdentity()
     {
-        if (!IsVerified ||
-            string.IsNullOrWhiteSpace(WorkerSessionId) ||
-            SessionGeneration is null ||
-            PortalProcessId is null ||
-            string.IsNullOrWhiteSpace(ProjectPath))
+        if (
+            !IsVerified
+            || string.IsNullOrWhiteSpace(WorkerSessionId)
+            || SessionGeneration is null
+            || PortalProcessId is null
+            || string.IsNullOrWhiteSpace(ProjectPath)
+        )
         {
             return null;
         }
@@ -76,17 +79,17 @@ public sealed class ProjectBindingSnapshot
             SessionGeneration = SessionGeneration.Value,
             PortalProcessId = PortalProcessId.Value,
             ProjectPath = ProjectPath,
-            Context = _context?.DeepCopy()
+            Context = _context?.DeepCopy(),
         };
     }
 
-    public bool SameBinding(ProjectBindingSnapshot other)
-        => other is not null
-           && string.Equals(State, other.State, StringComparison.Ordinal)
-           && string.Equals(BindingId, other.BindingId, StringComparison.Ordinal)
-           && Revision == other.Revision
-           && string.Equals(ProjectPath, other.ProjectPath, StringComparison.OrdinalIgnoreCase)
-           && string.Equals(WorkerSessionId, other.WorkerSessionId, StringComparison.Ordinal)
-           && SessionGeneration == other.SessionGeneration
-           && PortalProcessId == other.PortalProcessId;
+    public bool SameBinding(ProjectBindingSnapshot other) =>
+        other is not null
+        && string.Equals(State, other.State, StringComparison.Ordinal)
+        && string.Equals(BindingId, other.BindingId, StringComparison.Ordinal)
+        && Revision == other.Revision
+        && string.Equals(ProjectPath, other.ProjectPath, StringComparison.OrdinalIgnoreCase)
+        && string.Equals(WorkerSessionId, other.WorkerSessionId, StringComparison.Ordinal)
+        && SessionGeneration == other.SessionGeneration
+        && PortalProcessId == other.PortalProcessId;
 }

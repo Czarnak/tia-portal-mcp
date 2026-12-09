@@ -11,15 +11,20 @@ public sealed class NetworkAttributeMetadataProcessorTests
     {
         var processed = NetworkAttributeMetadataProcessor.Process(
             () => throw new InvalidOperationException("metadata unavailable"),
-            new[] { "Modeled", "RequestedOnly" });
+            new[] { "Modeled", "RequestedOnly" }
+        );
 
-        Assert.Equal(new[] { "Modeled", "RequestedOnly" }, processed.Observations.Select(x => x.Name));
+        Assert.Equal(
+            new[] { "Modeled", "RequestedOnly" },
+            processed.Observations.Select(x => x.Name)
+        );
         Assert.Single(processed.Diagnostics);
 
         var attributes = NetworkAttributeResultBuilder.Build(
             new[] { Observation("Modeled", () => 7) },
             processed.Observations,
-            new[] { "Modeled", "RequestedOnly" });
+            new[] { "Modeled", "RequestedOnly" }
+        );
         Assert.Equal("available", attributes[0].Availability);
         Assert.Equal(7L, attributes[0].Value!.Value);
         Assert.Equal("readFailed", attributes[1].Availability);
@@ -34,13 +39,22 @@ public sealed class NetworkAttributeMetadataProcessorTests
     {
         var entries = ThreeEntries();
         var processed = NetworkAttributeMetadataProcessor.Process(
-            () => new ThrowOnceEnumerable<NetworkAttributeMetadataEntry>(
-                entries,
-                moveNextFailureCall: failingCall),
-            attributeNames: null);
+            () =>
+                new ThrowOnceEnumerable<NetworkAttributeMetadataEntry>(
+                    entries,
+                    moveNextFailureCall: failingCall
+                ),
+            attributeNames: null
+        );
 
-        Assert.Equal(new[] { "First", "Last", "Middle" }, processed.Observations.Select(x => x.Name));
-        Assert.Contains(processed.Diagnostics, message => message.Contains("enumeration", StringComparison.Ordinal));
+        Assert.Equal(
+            new[] { "First", "Last", "Middle" },
+            processed.Observations.Select(x => x.Name)
+        );
+        Assert.Contains(
+            processed.Diagnostics,
+            message => message.Contains("enumeration", StringComparison.Ordinal)
+        );
     }
 
     [Theory]
@@ -51,17 +65,23 @@ public sealed class NetworkAttributeMetadataProcessorTests
     {
         var entries = ThreeEntries();
         var processed = NetworkAttributeMetadataProcessor.Process(
-            () => new ThrowOnceEnumerable<NetworkAttributeMetadataEntry>(
-                entries,
-                currentFailureIndex: failingIndex),
-            attributeNames: null);
+            () =>
+                new ThrowOnceEnumerable<NetworkAttributeMetadataEntry>(
+                    entries,
+                    currentFailureIndex: failingIndex
+                ),
+            attributeNames: null
+        );
 
         var expected = entries
             .Where((_, index) => index != failingIndex)
             .Select(entry => entry.ReadName!())
             .OrderBy(name => name, StringComparer.Ordinal);
         Assert.Equal(expected, processed.Observations.Select(x => x.Name));
-        Assert.Contains(processed.Diagnostics, message => message.Contains("current entry", StringComparison.Ordinal));
+        Assert.Contains(
+            processed.Diagnostics,
+            message => message.Contains("current entry", StringComparison.Ordinal)
+        );
     }
 
     [Theory]
@@ -76,7 +96,8 @@ public sealed class NetworkAttributeMetadataProcessorTests
     [InlineData("supportedTypes", 2)]
     public void Process_MetadataPropertyFailure_FirstMiddleOrLast_IsIsolated(
         string property,
-        int failingIndex)
+        int failingIndex
+    )
     {
         var entries = ThreeEntries();
         var failing = entries[failingIndex];
@@ -89,17 +110,26 @@ public sealed class NetworkAttributeMetadataProcessorTests
                 failing.ReadAccess = () => throw new InvalidOperationException("access failed");
                 break;
             case "supportedTypes":
-                failing.ReadSupportedTypes = () => throw new InvalidOperationException("types failed");
+                failing.ReadSupportedTypes = () =>
+                    throw new InvalidOperationException("types failed");
                 break;
         }
 
-        var processed = NetworkAttributeMetadataProcessor.Process(() => entries, attributeNames: null);
+        var processed = NetworkAttributeMetadataProcessor.Process(
+            () => entries,
+            attributeNames: null
+        );
 
         var minimumCount = property == "name" ? 2 : 3;
         Assert.Equal(minimumCount, processed.Observations.Count);
-        Assert.Contains(processed.Diagnostics, message => message.Contains("could not be read", StringComparison.Ordinal));
-        Assert.Contains(processed.Observations, observation => observation.Name == "Last"
-            || failingIndex == 2);
+        Assert.Contains(
+            processed.Diagnostics,
+            message => message.Contains("could not be read", StringComparison.Ordinal)
+        );
+        Assert.Contains(
+            processed.Observations,
+            observation => observation.Name == "Last" || failingIndex == 2
+        );
     }
 
     [Theory]
@@ -111,14 +141,23 @@ public sealed class NetworkAttributeMetadataProcessorTests
         var entries = ThreeEntries();
         entries[failingIndex].ReadValue = () => throw new InvalidOperationException("value failed");
 
-        var processed = NetworkAttributeMetadataProcessor.Process(() => entries, attributeNames: null);
+        var processed = NetworkAttributeMetadataProcessor.Process(
+            () => entries,
+            attributeNames: null
+        );
         var attributes = NetworkAttributeResultBuilder.Build(
             Array.Empty<NetworkAttributeObservation>(),
-            processed.Observations);
+            processed.Observations
+        );
 
         Assert.Equal(3, attributes.Count);
-        Assert.Equal("readFailed", attributes.Single(x => x.Name == entries[failingIndex].ReadName!()).Availability);
-        foreach (var attribute in attributes.Where(x => x.Name != entries[failingIndex].ReadName!()))
+        Assert.Equal(
+            "readFailed",
+            attributes.Single(x => x.Name == entries[failingIndex].ReadName!()).Availability
+        );
+        foreach (
+            var attribute in attributes.Where(x => x.Name != entries[failingIndex].ReadName!())
+        )
         {
             Assert.Equal("available", attribute.Availability);
         }
@@ -128,59 +167,69 @@ public sealed class NetworkAttributeMetadataProcessorTests
     public void Process_SupportedTypeEnumerationAndTypeNameFailures_AreIsolated()
     {
         var entries = ThreeEntries();
-        entries[0].ReadSupportedTypes = () => new ThrowOnceEnumerable<NetworkAttributeSupportedTypeMetadata>(
+        entries[0].ReadSupportedTypes = () =>
+            new ThrowOnceEnumerable<NetworkAttributeSupportedTypeMetadata>(
+                new[]
+                {
+                    new NetworkAttributeSupportedTypeMetadata { ReadName = () => "System.String" },
+                    new NetworkAttributeSupportedTypeMetadata { ReadName = () => "System.Int32" },
+                },
+                moveNextFailureCall: 1
+            );
+        entries[1].ReadSupportedTypes = () =>
             new[]
             {
-                new NetworkAttributeSupportedTypeMetadata { ReadName = () => "System.String" },
-                new NetworkAttributeSupportedTypeMetadata { ReadName = () => "System.Int32" },
-            },
-            moveNextFailureCall: 1);
-        entries[1].ReadSupportedTypes = () => new[]
-        {
-            new NetworkAttributeSupportedTypeMetadata
-            {
-                ReadName = () => throw new InvalidOperationException("type name failed"),
-            },
-            new NetworkAttributeSupportedTypeMetadata { ReadName = () => "System.Boolean" },
-        };
+                new NetworkAttributeSupportedTypeMetadata
+                {
+                    ReadName = () => throw new InvalidOperationException("type name failed"),
+                },
+                new NetworkAttributeSupportedTypeMetadata { ReadName = () => "System.Boolean" },
+            };
 
-        var processed = NetworkAttributeMetadataProcessor.Process(() => entries, attributeNames: null);
+        var processed = NetworkAttributeMetadataProcessor.Process(
+            () => entries,
+            attributeNames: null
+        );
 
         Assert.Equal(
             new[] { "System.Int32", "System.String" },
-            processed.Observations.Single(observation => observation.Name == "First").SupportedTypes);
+            processed.Observations.Single(observation => observation.Name == "First").SupportedTypes
+        );
         Assert.Equal(
             new[] { "System.Boolean" },
-            processed.Observations.Single(observation => observation.Name == "Middle").SupportedTypes);
+            processed
+                .Observations.Single(observation => observation.Name == "Middle")
+                .SupportedTypes
+        );
         Assert.Contains(processed.Observations, observation => observation.Name == "Last");
         Assert.True(processed.Diagnostics.Count >= 2);
     }
 
-    private static List<NetworkAttributeMetadataEntry> ThreeEntries() => new()
-    {
-        Entry("First", 1),
-        Entry("Middle", 2),
-        Entry("Last", 3),
-    };
+    private static List<NetworkAttributeMetadataEntry> ThreeEntries() =>
+        new() { Entry("First", 1), Entry("Middle", 2), Entry("Last", 3) };
 
-    private static NetworkAttributeMetadataEntry Entry(string name, int value) => new()
-    {
-        ReadName = () => name,
-        ReadAccess = () => new NetworkAttributeAccessMetadata { CanRead = true, CanWrite = false },
-        ReadSupportedTypes = () => new[]
+    private static NetworkAttributeMetadataEntry Entry(string name, int value) =>
+        new()
         {
-            new NetworkAttributeSupportedTypeMetadata { ReadName = () => "System.Int32" },
-        },
-        ReadValue = () => value,
-    };
+            ReadName = () => name,
+            ReadAccess = () =>
+                new NetworkAttributeAccessMetadata { CanRead = true, CanWrite = false },
+            ReadSupportedTypes = () =>
+                new[]
+                {
+                    new NetworkAttributeSupportedTypeMetadata { ReadName = () => "System.Int32" },
+                },
+            ReadValue = () => value,
+        };
 
-    private static NetworkAttributeObservation Observation(string name, Func<object?> read) => new()
-    {
-        Name = name,
-        CanRead = true,
-        CanWrite = false,
-        ReadValue = read,
-    };
+    private static NetworkAttributeObservation Observation(string name, Func<object?> read) =>
+        new()
+        {
+            Name = name,
+            CanRead = true,
+            CanWrite = false,
+            ReadValue = read,
+        };
 
     private sealed class ThrowOnceEnumerable<T> : IEnumerable<T>
     {
@@ -191,15 +240,16 @@ public sealed class NetworkAttributeMetadataProcessorTests
         public ThrowOnceEnumerable(
             IReadOnlyList<T> items,
             int? moveNextFailureCall = null,
-            int? currentFailureIndex = null)
+            int? currentFailureIndex = null
+        )
         {
             _items = items;
             _moveNextFailureCall = moveNextFailureCall;
             _currentFailureIndex = currentFailureIndex;
         }
 
-        public IEnumerator<T> GetEnumerator()
-            => new Enumerator(_items, _moveNextFailureCall, _currentFailureIndex);
+        public IEnumerator<T> GetEnumerator() =>
+            new Enumerator(_items, _moveNextFailureCall, _currentFailureIndex);
 
         IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 
@@ -216,7 +266,8 @@ public sealed class NetworkAttributeMetadataProcessorTests
             public Enumerator(
                 IReadOnlyList<T> items,
                 int? moveNextFailureCall,
-                int? currentFailureIndex)
+                int? currentFailureIndex
+            )
             {
                 _items = items;
                 _moveNextFailureCall = moveNextFailureCall;
@@ -253,6 +304,7 @@ public sealed class NetworkAttributeMetadataProcessorTests
             }
 
             public void Reset() => throw new NotSupportedException();
+
             public void Dispose() { }
         }
     }

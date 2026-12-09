@@ -5,8 +5,11 @@ namespace TiaMcpServer.Tests.Cli;
 
 public class WorkerTimeoutParserTests
 {
-    private static WorkerTimeoutParseResult Parse(string[] args, string? environment = null)
-        => WorkerTimeoutParser.Parse(args, name => name == WorkerTimeoutParser.EnvVar ? environment : null);
+    private static WorkerTimeoutParseResult Parse(string[] args, string? environment = null) =>
+        WorkerTimeoutParser.Parse(
+            args,
+            name => name == WorkerTimeoutParser.EnvVar ? environment : null
+        );
 
     [Theory]
     [InlineData(null)]
@@ -91,7 +94,10 @@ public class WorkerTimeoutParserTests
         var result = Parse(["--worker-timeout-minutes", text]);
 
         Assert.False(result.IsValid);
-        Assert.Equal($"Invalid --worker-timeout-minutes value '{text}'. Expected a whole number of minutes from 5 to 60.", result.Error);
+        Assert.Equal(
+            $"Invalid --worker-timeout-minutes value '{text}'. Expected a whole number of minutes from 5 to 60.",
+            result.Error
+        );
     }
 
     [Fact]
@@ -100,7 +106,10 @@ public class WorkerTimeoutParserTests
         var result = Parse([], "abc");
 
         Assert.False(result.IsValid);
-        Assert.Equal("Invalid TIA_MCP_WORKER_TIMEOUT_MINUTES value 'abc'. Expected a whole number of minutes from 5 to 60.", result.Error);
+        Assert.Equal(
+            "Invalid TIA_MCP_WORKER_TIMEOUT_MINUTES value 'abc'. Expected a whole number of minutes from 5 to 60.",
+            result.Error
+        );
     }
 
     [Theory]
@@ -139,6 +148,6 @@ public class WorkerTimeoutParserTests
     [InlineData(WorkerTimeoutSource.Default, "default")]
     [InlineData(WorkerTimeoutSource.Option, "option")]
     [InlineData(WorkerTimeoutSource.Environment, "environment")]
-    public void SourceNameUsesContractSpelling(WorkerTimeoutSource source, string expected)
-        => Assert.Equal(expected, WorkerTimeoutParseResult.SourceName(source));
+    public void SourceNameUsesContractSpelling(WorkerTimeoutSource source, string expected) =>
+        Assert.Equal(expected, WorkerTimeoutParseResult.SourceName(source));
 }

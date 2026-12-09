@@ -28,16 +28,19 @@ public sealed class DoctorRunner
                 var evidence = new Dictionary<string, string?>
                 {
                     ["exceptionType"] = ex.GetType().FullName,
-                    ["exceptionMessage"] = ex.Message
+                    ["exceptionMessage"] = ex.Message,
                 };
 
-                results.Add(new DiagnosticCheckResult(
-                    check.Id,
-                    check.Name,
-                    DiagnosticStatus.Failed,
-                    $"Unexpected error during check: {ex.Message}",
-                    null,
-                    evidence));
+                results.Add(
+                    new DiagnosticCheckResult(
+                        check.Id,
+                        check.Name,
+                        DiagnosticStatus.Failed,
+                        $"Unexpected error during check: {ex.Message}",
+                        null,
+                        evidence
+                    )
+                );
             }
         }
 
@@ -45,16 +48,20 @@ public sealed class DoctorRunner
         var warnings = results.Count(r => r.Status == DiagnosticStatus.Warning);
         var failed = results.Count(r => r.Status == DiagnosticStatus.Failed);
         var summary = new DoctorSummary(passed, warnings, failed);
-        var status = failed > 0 ? DiagnosticStatus.Failed : warnings > 0 ? DiagnosticStatus.Warning : DiagnosticStatus.Passed;
+        var status =
+            failed > 0 ? DiagnosticStatus.Failed
+            : warnings > 0 ? DiagnosticStatus.Warning
+            : DiagnosticStatus.Passed;
 
         return new DoctorReport(
             status,
             DateTimeOffset.UtcNow,
             _appInfo.HostVersion,
             summary,
-            results)
+            results
+        )
         {
-            HasUnexpectedCheckFailure = hasUnexpectedCheckFailure
+            HasUnexpectedCheckFailure = hasUnexpectedCheckFailure,
         };
     }
 }

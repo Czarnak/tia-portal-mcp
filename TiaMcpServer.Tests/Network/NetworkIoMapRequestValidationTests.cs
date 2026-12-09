@@ -14,9 +14,14 @@ public class NetworkIoMapRequestValidationTests
 {
     private static NetworkOperationRequest ReadHardware(
         string id = "read",
-        Action<NetworkOperationRequest>? configure = null)
+        Action<NetworkOperationRequest>? configure = null
+    )
     {
-        var request = new NetworkOperationRequest { OperationId = id, Operation = "read_hardware_config" };
+        var request = new NetworkOperationRequest
+        {
+            OperationId = id,
+            Operation = "read_hardware_config",
+        };
         configure?.Invoke(request);
         return request;
     }
@@ -24,10 +29,9 @@ public class NetworkIoMapRequestValidationTests
     [Fact]
     public void Accepts_IncludeIoDetailsTrue()
     {
-        var result = NetworkOperationCatalog.ValidateRead(new[]
-        {
-            ReadHardware(configure: operation => operation.IncludeIoDetails = true),
-        });
+        var result = NetworkOperationCatalog.ValidateRead(
+            new[] { ReadHardware(configure: operation => operation.IncludeIoDetails = true) }
+        );
 
         Assert.True(result.IsValid, result.Error);
     }
@@ -35,14 +39,16 @@ public class NetworkIoMapRequestValidationTests
     [Fact]
     public void Accepts_IncludeTagMatchesWithIncludeIoDetails()
     {
-        var result = NetworkOperationCatalog.ValidateRead(new[]
-        {
-            ReadHardware(configure: operation =>
+        var result = NetworkOperationCatalog.ValidateRead(
+            new[]
             {
-                operation.IncludeIoDetails = true;
-                operation.IncludeTagMatches = true;
-            }),
-        });
+                ReadHardware(configure: operation =>
+                {
+                    operation.IncludeIoDetails = true;
+                    operation.IncludeTagMatches = true;
+                }),
+            }
+        );
 
         Assert.True(result.IsValid, result.Error);
     }
@@ -52,16 +58,21 @@ public class NetworkIoMapRequestValidationTests
     [InlineData(false, true)]
     [InlineData(true, false)]
     [InlineData(true, true)]
-    public void Accepts_EveryIncludeFlagCombinationExceptTagMatchesWithoutIoDetails(bool includeIoDetails, bool includeTagMatches)
+    public void Accepts_EveryIncludeFlagCombinationExceptTagMatchesWithoutIoDetails(
+        bool includeIoDetails,
+        bool includeTagMatches
+    )
     {
-        var result = NetworkOperationCatalog.ValidateRead(new[]
-        {
-            ReadHardware(configure: operation =>
+        var result = NetworkOperationCatalog.ValidateRead(
+            new[]
             {
-                operation.IncludeIoDetails = includeIoDetails;
-                operation.IncludeTagMatches = includeTagMatches;
-            }),
-        });
+                ReadHardware(configure: operation =>
+                {
+                    operation.IncludeIoDetails = includeIoDetails;
+                    operation.IncludeTagMatches = includeTagMatches;
+                }),
+            }
+        );
 
         if (includeTagMatches && !includeIoDetails)
         {
@@ -78,10 +89,9 @@ public class NetworkIoMapRequestValidationTests
     [Fact]
     public void Rejects_IncludeTagMatchesWithoutIncludeIoDetails()
     {
-        var result = NetworkOperationCatalog.ValidateRead(new[]
-        {
-            ReadHardware(configure: operation => operation.IncludeTagMatches = true),
-        });
+        var result = NetworkOperationCatalog.ValidateRead(
+            new[] { ReadHardware(configure: operation => operation.IncludeTagMatches = true) }
+        );
 
         Assert.False(result.IsValid);
         Assert.Contains("requires 'includeIoDetails'", result.Error);
@@ -90,14 +100,16 @@ public class NetworkIoMapRequestValidationTests
     [Fact]
     public void Accepts_DeviceNameAndPlcName()
     {
-        var result = NetworkOperationCatalog.ValidateRead(new[]
-        {
-            ReadHardware(configure: operation =>
+        var result = NetworkOperationCatalog.ValidateRead(
+            new[]
             {
-                operation.DeviceName = "ET 200SP station_1";
-                operation.PlcName = "PLC_1";
-            }),
-        });
+                ReadHardware(configure: operation =>
+                {
+                    operation.DeviceName = "ET 200SP station_1";
+                    operation.PlcName = "PLC_1";
+                }),
+            }
+        );
 
         Assert.True(result.IsValid, result.Error);
     }
@@ -109,20 +121,22 @@ public class NetworkIoMapRequestValidationTests
     [InlineData("plcName", "")]
     public void Rejects_BlankDeviceNameAndPlcName(string field, string value)
     {
-        var result = NetworkOperationCatalog.ValidateRead(new[]
-        {
-            ReadHardware(configure: operation =>
+        var result = NetworkOperationCatalog.ValidateRead(
+            new[]
             {
-                if (field == "deviceName")
+                ReadHardware(configure: operation =>
                 {
-                    operation.DeviceName = value;
-                }
-                else
-                {
-                    operation.PlcName = value;
-                }
-            }),
-        });
+                    if (field == "deviceName")
+                    {
+                        operation.DeviceName = value;
+                    }
+                    else
+                    {
+                        operation.PlcName = value;
+                    }
+                }),
+            }
+        );
 
         Assert.False(result.IsValid);
         Assert.Contains(field, result.Error);
@@ -149,7 +163,8 @@ public class NetworkIoMapRequestValidationTests
             Query = "CPU",
         };
         var property = typeof(NetworkOperationRequest).GetProperty(
-            char.ToUpperInvariant(field[0]) + field.Substring(1));
+            char.ToUpperInvariant(field[0]) + field.Substring(1)
+        );
         if (property!.PropertyType == typeof(bool?))
         {
             property.SetValue(request, true);
@@ -170,16 +185,18 @@ public class NetworkIoMapRequestValidationTests
     {
         // deviceName is shared with add_network_device/list_network_objects, so it is declared on
         // the request; it must still be rejected on search_equipment_catalog.
-        var result = NetworkOperationCatalog.ValidateRead(new[]
-        {
-            new NetworkOperationRequest
+        var result = NetworkOperationCatalog.ValidateRead(
+            new[]
             {
-                OperationId = "search",
-                Operation = "search_equipment_catalog",
-                Query = "CPU",
-                DeviceName = "PLC_1",
-            },
-        });
+                new NetworkOperationRequest
+                {
+                    OperationId = "search",
+                    Operation = "search_equipment_catalog",
+                    Query = "CPU",
+                    DeviceName = "PLC_1",
+                },
+            }
+        );
 
         Assert.False(result.IsValid);
         Assert.Contains("'deviceName' is not valid", result.Error);
@@ -192,8 +209,12 @@ public class NetworkIoMapRequestValidationTests
             {"operationId":"read","operation":"read_hardware_config","unknownField":true}
             """;
 
-        var exception = Assert.Throws<JsonException>(
-            () => JsonSerializer.Deserialize<NetworkOperationRequest>(json, new JsonSerializerOptions(JsonSerializerDefaults.Web)));
+        var exception = Assert.Throws<JsonException>(() =>
+            JsonSerializer.Deserialize<NetworkOperationRequest>(
+                json,
+                new JsonSerializerOptions(JsonSerializerDefaults.Web)
+            )
+        );
 
         Assert.Contains("unknownField", exception.Message);
     }

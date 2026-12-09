@@ -1,8 +1,8 @@
-using Xunit;
 using Siemens.Engineering.Multiuser;
 using TiaMcpServer.Contracts.Multiuser;
 using TiaMcpServer.Contracts.Project;
 using TiaMcpServer.OpennessWorker.Openness.Project;
+using Xunit;
 
 namespace TiaMcpServer.Tests.Worker;
 
@@ -29,8 +29,12 @@ public class ActiveProjectContextTests
     public void LocalContext_PreservesSessionOwnerWithoutMutation(bool owned)
     {
         var session = new LocalSession();
-        var context = ActiveProjectContext.ForLocalSession(session, owned,
-            ProjectContainerKinds.LocalSession, MultiuserSessionModes.Unknown);
+        var context = ActiveProjectContext.ForLocalSession(
+            session,
+            owned,
+            ProjectContainerKinds.LocalSession,
+            MultiuserSessionModes.Unknown
+        );
         var owner = Assert.IsType<LocalSessionOwner>(context.Owner);
         Assert.Same(session, owner.LocalSession);
         Assert.Same(session.Project, owner.Project);
@@ -62,12 +66,26 @@ public class ActiveProjectContextTests
     [Fact]
     public void NullOwnerOrRoot_IsRejected()
     {
-        Assert.Throws<ArgumentNullException>(() => ActiveProjectContext.ForStandalone(null!, false));
-        Assert.Throws<ArgumentNullException>(() => ActiveProjectContext.ForLocalSession(null!, false,
-            ProjectContainerKinds.LocalSession, MultiuserSessionModes.Unknown));
+        Assert.Throws<ArgumentNullException>(() =>
+            ActiveProjectContext.ForStandalone(null!, false)
+        );
+        Assert.Throws<ArgumentNullException>(() =>
+            ActiveProjectContext.ForLocalSession(
+                null!,
+                false,
+                ProjectContainerKinds.LocalSession,
+                MultiuserSessionModes.Unknown
+            )
+        );
         var session = new LocalSession { Project = null! };
-        Assert.Throws<ArgumentException>(() => ActiveProjectContext.ForLocalSession(session, false,
-            ProjectContainerKinds.LocalSession, MultiuserSessionModes.Unknown));
+        Assert.Throws<ArgumentException>(() =>
+            ActiveProjectContext.ForLocalSession(
+                session,
+                false,
+                ProjectContainerKinds.LocalSession,
+                MultiuserSessionModes.Unknown
+            )
+        );
         AssertNoMutation(session);
     }
 
@@ -81,7 +99,9 @@ public class ActiveProjectContextTests
     public void InvalidContainerOrMode_IsRejectedWithoutMutation(string? kind, string? mode)
     {
         var session = new LocalSession();
-        Assert.Throws<ArgumentException>(() => ActiveProjectContext.ForLocalSession(session, true, kind!, mode!));
+        Assert.Throws<ArgumentException>(() =>
+            ActiveProjectContext.ForLocalSession(session, true, kind!, mode!)
+        );
         AssertNoMutation(session);
     }
 
@@ -90,28 +110,46 @@ public class ActiveProjectContextTests
     [InlineData("Example_ES.als21")]
     public void Filename_DoesNotInferUnknownMode(string filename)
     {
-        var session = new LocalSession { Project = new MultiuserProject { Path = new FileInfo(filename) } };
-        var context = ActiveProjectContext.ForLocalSession(session, false,
-            ProjectContainerKinds.LocalSession, MultiuserSessionModes.Unknown);
+        var session = new LocalSession
+        {
+            Project = new MultiuserProject { Path = new FileInfo(filename) },
+        };
+        var context = ActiveProjectContext.ForLocalSession(
+            session,
+            false,
+            ProjectContainerKinds.LocalSession,
+            MultiuserSessionModes.Unknown
+        );
         Assert.Equal(MultiuserSessionModes.Unknown, context.SessionMode);
         AssertNoMutation(session);
     }
 
     private static void AssertPassive(ActiveProjectContext context)
     {
-        Assert.Equal(ProjectCapabilityCatalog.Describe(context.ContainerKind)
+        Assert.Equal(
+            ProjectCapabilityCatalog
+                .Describe(context.ContainerKind)
                 .Select(capability => (capability.Operation, capability.Applicability)),
-            context.CapabilitySet.Select(capability => (capability.Operation, capability.Applicability)));
+            context.CapabilitySet.Select(capability =>
+                (capability.Operation, capability.Applicability)
+            )
+        );
         Assert.Null(context.RemoteIdentity);
         if (context.Owner is LocalSessionOwner)
         {
-            var observation = Assert.IsType<ProjectServerConnectionObservation>(context.ConnectionObservation);
+            var observation = Assert.IsType<ProjectServerConnectionObservation>(
+                context.ConnectionObservation
+            );
             Assert.Equal(ProjectServerConnectionStates.Unknown, observation.State);
-            Assert.Equal(context.Owner.OpenedByWorker
-                ? ProjectServerConnectionObservationSources.SessionOpen
-                : ProjectServerConnectionObservationSources.SessionBind, observation.ObservationSource);
+            Assert.Equal(
+                context.Owner.OpenedByWorker
+                    ? ProjectServerConnectionObservationSources.SessionOpen
+                    : ProjectServerConnectionObservationSources.SessionBind,
+                observation.ObservationSource
+            );
         }
-        else Assert.Null(context.ConnectionObservation);
+        else
+            Assert.Null(context.ConnectionObservation);
     }
 
     private static void AssertNoMutation(LocalSession session)

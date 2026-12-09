@@ -32,7 +32,10 @@ public class CoverageThresholdScriptTests
     [RequiresPwshFact("coverage threshold script")]
     public void MissingFile_Fails()
     {
-        var missingCoveragePath = Path.Combine(Path.GetTempPath(), $"coverage-missing-{Guid.NewGuid():N}.xml");
+        var missingCoveragePath = Path.Combine(
+            Path.GetTempPath(),
+            $"coverage-missing-{Guid.NewGuid():N}.xml"
+        );
 
         var result = RunScript(missingCoveragePath, "0.80");
 
@@ -90,7 +93,11 @@ public class CoverageThresholdScriptTests
 
     private static ScriptResult RunScript(string coveragePath, string minimumLineRate)
     {
-        var scriptPath = Path.Combine(RepositoryFiles.Root, "scripts", "verify-coverage-threshold.ps1");
+        var scriptPath = Path.Combine(
+            RepositoryFiles.Root,
+            "scripts",
+            "verify-coverage-threshold.ps1"
+        );
 
         var startInfo = new ProcessStartInfo
         {
@@ -108,7 +115,8 @@ public class CoverageThresholdScriptTests
         startInfo.ArgumentList.Add("-MinimumLineRate");
         startInfo.ArgumentList.Add(minimumLineRate);
 
-        using var process = Process.Start(startInfo)
+        using var process =
+            Process.Start(startInfo)
             ?? throw new InvalidOperationException("Failed to start pwsh process.");
 
         var standardOutput = process.StandardOutput.ReadToEnd();

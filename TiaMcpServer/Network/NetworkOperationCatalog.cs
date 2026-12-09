@@ -1,7 +1,7 @@
-using TiaMcpServer.OperationBatches;
 using TiaMcpServer.Contracts.Network;
 using TiaMcpServer.Contracts.Safety;
 using TiaMcpServer.Contracts.Worker;
+using TiaMcpServer.OperationBatches;
 
 namespace TiaMcpServer.Network;
 
@@ -15,7 +15,8 @@ public sealed record NetworkOperationSpec(
     string Name,
     NetworkOperationCategory Category,
     IReadOnlyList<string> RequiredFields,
-    IReadOnlyList<string> OptionalFields);
+    IReadOnlyList<string> OptionalFields
+);
 
 /// <summary>
 /// Whitelists the dedicated network operations and performs all structural validation before a
@@ -30,7 +31,9 @@ public static class NetworkOperationCatalog
 
     private static readonly IReadOnlyDictionary<string, NetworkOperationSpec> Specs = BuildSpecs();
 
-    private static readonly IReadOnlySet<string> UniversalFields = new HashSet<string>(StringComparer.Ordinal)
+    private static readonly IReadOnlySet<string> UniversalFields = new HashSet<string>(
+        StringComparer.Ordinal
+    )
     {
         "operationId",
         "operation",
@@ -41,7 +44,10 @@ public static class NetworkOperationCatalog
     /// explicitly rather than reflected: the request now mixes flat creation fields with nested
     /// configure selectors, and a reflected sweep cannot tell the two apart or name a nested member.
     /// </summary>
-    private static readonly (string Name, Func<NetworkOperationRequest, bool> IsSet)[] AllRequestFields =
+    private static readonly (
+        string Name,
+        Func<NetworkOperationRequest, bool> IsSet
+    )[] AllRequestFields =
     {
         ("query", operation => operation.Query is not null),
         ("maxResults", operation => operation.MaxResults is not null),
@@ -65,30 +71,42 @@ public static class NetworkOperationCatalog
     private static readonly IReadOnlySet<string> ConfigureInapplicableSelectorFields =
         new HashSet<string>(StringComparer.Ordinal)
         {
-            "interfaceType", "interfaceOperatingMode",
-            "subnetId", "number", "ioSystemIndex", "ioSystemName", "connectionIndex", "connectionType",
-            "localConnectionName", "localConnectionId",
+            "interfaceType",
+            "interfaceOperatingMode",
+            "subnetId",
+            "number",
+            "ioSystemIndex",
+            "ioSystemName",
+            "connectionIndex",
+            "connectionType",
+            "localConnectionName",
+            "localConnectionId",
         };
 
-    public static IReadOnlyList<string> ReadOperationNames { get; } = NamesByCategory(NetworkOperationCategory.Read);
+    public static IReadOnlyList<string> ReadOperationNames { get; } =
+        NamesByCategory(NetworkOperationCategory.Read);
 
-    public static IReadOnlyList<string> WriteOperationNames { get; } = NamesByCategory(NetworkOperationCategory.Write);
+    public static IReadOnlyList<string> WriteOperationNames { get; } =
+        NamesByCategory(NetworkOperationCategory.Write);
 
     public static IReadOnlyCollection<NetworkOperationSpec> All { get; } = Specs.Values.ToArray();
 
     // Field-forwarding tests use the catalog directly so new fields cannot escape their coverage.
-    public static bool TryGetSpec(string operation, out NetworkOperationSpec? spec)
-        => Specs.TryGetValue(operation, out spec);
+    public static bool TryGetSpec(string operation, out NetworkOperationSpec? spec) =>
+        Specs.TryGetValue(operation, out spec);
 
-    public static OperationValidation ValidateRead(IReadOnlyList<NetworkOperationRequest>? operations)
-        => Validate(operations, NetworkOperationCategory.Read);
+    public static OperationValidation ValidateRead(
+        IReadOnlyList<NetworkOperationRequest>? operations
+    ) => Validate(operations, NetworkOperationCategory.Read);
 
-    public static OperationValidation ValidateWrite(IReadOnlyList<NetworkOperationRequest>? operations)
-        => Validate(operations, NetworkOperationCategory.Write);
+    public static OperationValidation ValidateWrite(
+        IReadOnlyList<NetworkOperationRequest>? operations
+    ) => Validate(operations, NetworkOperationCategory.Write);
 
     public static IReadOnlyList<string> ValidateAccessMode(
         IReadOnlyList<NetworkOperationRequest> operations,
-        McpAccessMode mode)
+        McpAccessMode mode
+    )
     {
         var errors = new List<string>();
         foreach (var operation in operations)
@@ -101,7 +119,8 @@ public static class NetworkOperationCatalog
             if (!OperationPolicyCatalog.IsAllowed(mode, operation.Operation))
             {
                 errors.Add(
-                    $"Operation '{operation.Operation}' (operationId '{operation.OperationId}') is not permitted in {McpAccessModeNames.ToName(mode)} mode.");
+                    $"Operation '{operation.Operation}' (operationId '{operation.OperationId}') is not permitted in {McpAccessModeNames.ToName(mode)} mode."
+                );
             }
         }
 
@@ -110,7 +129,8 @@ public static class NetworkOperationCatalog
 
     private static OperationValidation Validate(
         IReadOnlyList<NetworkOperationRequest>? operations,
-        NetworkOperationCategory expectedCategory)
+        NetworkOperationCategory expectedCategory
+    )
     {
         if (OperationBatchRules.CheckCount(operations?.Count ?? 0) is { } countError)
         {
@@ -129,58 +149,83 @@ public static class NetworkOperationCatalog
 
             if (string.IsNullOrWhiteSpace(operation.Operation))
             {
-                errors.Add($"Operation name is required for operationId '{operation.OperationId}'.");
+                errors.Add(
+                    $"Operation name is required for operationId '{operation.OperationId}'."
+                );
                 continue;
             }
 
             if (!Specs.TryGetValue(operation.Operation, out var spec))
             {
-                var categoryName = expectedCategory == NetworkOperationCategory.Read ? "read" : "write";
-                var validNames = expectedCategory == NetworkOperationCategory.Read
-                    ? ReadOperationNames
-                    : WriteOperationNames;
+                var categoryName =
+                    expectedCategory == NetworkOperationCategory.Read ? "read" : "write";
+                var validNames =
+                    expectedCategory == NetworkOperationCategory.Read
+                        ? ReadOperationNames
+                        : WriteOperationNames;
                 errors.Add(
                     $"Unknown operation '{operation.Operation}' for operationId '{operation.OperationId}'. "
-                    + $"Valid {categoryName} operations: {string.Join(", ", validNames)}.");
+                        + $"Valid {categoryName} operations: {string.Join(", ", validNames)}."
+                );
                 continue;
             }
 
             if (spec.Category != expectedCategory)
             {
-                var actualCategory = spec.Category == NetworkOperationCategory.Read ? "read" : "write";
-                var container = expectedCategory == NetworkOperationCategory.Read ? "a network read request" : "a network write request";
-                errors.Add($"Operation '{operation.Operation}' is a {actualCategory} operation and cannot run in {container}.");
+                var actualCategory =
+                    spec.Category == NetworkOperationCategory.Read ? "read" : "write";
+                var container =
+                    expectedCategory == NetworkOperationCategory.Read
+                        ? "a network read request"
+                        : "a network write request";
+                errors.Add(
+                    $"Operation '{operation.Operation}' is a {actualCategory} operation and cannot run in {container}."
+                );
                 continue;
             }
 
             // Deterministic order: inapplicable fields → required fields → cardinality → selector shape.
             foreach (var field in FindInapplicableFields(operation, spec))
             {
-                var valid = spec.OptionalFields.Count > 0 ? string.Join(", ", spec.OptionalFields) : "(none)";
+                var valid =
+                    spec.OptionalFields.Count > 0
+                        ? string.Join(", ", spec.OptionalFields)
+                        : "(none)";
                 errors.Add(
                     $"Operation '{operation.Operation}' (operationId '{operation.OperationId}'): '{field}' is not valid for "
-                    + $"{operation.Operation}. Valid optional fields: {valid}.");
+                        + $"{operation.Operation}. Valid optional fields: {valid}."
+                );
             }
 
-            var missing = spec.RequiredFields.Where(field => !IsFieldPresent(operation, field)).ToArray();
+            var missing = spec
+                .RequiredFields.Where(field => !IsFieldPresent(operation, field))
+                .ToArray();
             if (missing.Length > 0)
             {
                 errors.Add(
-                    $"Operation '{operation.Operation}' (operationId '{operation.OperationId}') is missing required field(s): {string.Join(", ", missing)}.");
+                    $"Operation '{operation.Operation}' (operationId '{operation.OperationId}') is missing required field(s): {string.Join(", ", missing)}."
+                );
             }
 
             // Cardinality and bounds checks.
             if (operation.MaxResults is < 1)
             {
-                errors.Add($"Operation '{operation.Operation}' (operationId '{operation.OperationId}'): 'maxResults' must be 1 or greater.");
+                errors.Add(
+                    $"Operation '{operation.Operation}' (operationId '{operation.OperationId}'): 'maxResults' must be 1 or greater."
+                );
             }
 
             // A blank item name would be replaced by deviceName on create but not in the
             // host/worker '?? deviceName' expectations, so the verified identity would diverge.
-            if (spec.Name == "add_network_device"
-                && operation.DeviceItemName is not null && string.IsNullOrWhiteSpace(operation.DeviceItemName))
+            if (
+                spec.Name == "add_network_device"
+                && operation.DeviceItemName is not null
+                && string.IsNullOrWhiteSpace(operation.DeviceItemName)
+            )
             {
-                errors.Add($"Operation '{operation.Operation}' (operationId '{operation.OperationId}'): 'deviceItemName' must not be blank when supplied.");
+                errors.Add(
+                    $"Operation '{operation.Operation}' (operationId '{operation.OperationId}'): 'deviceItemName' must not be blank when supplied."
+                );
             }
 
             if (spec.Name == "list_network_objects")
@@ -221,23 +266,27 @@ public static class NetworkOperationCatalog
 
         return errors.Count == 0
             ? OperationValidation.Valid
-            : OperationValidation.Invalid(WorkerFailureCategories.ValidationError, string.Join("\n", errors));
+            : OperationValidation.Invalid(
+                WorkerFailureCategories.ValidationError,
+                string.Join("\n", errors)
+            );
     }
 
-    private static bool IsFieldPresent(NetworkOperationRequest operation, string field) => field switch
-    {
-        "query" => !string.IsNullOrWhiteSpace(operation.Query),
-        "typeIdentifier" => !string.IsNullOrWhiteSpace(operation.TypeIdentifier),
-        "deviceName" => !string.IsNullOrWhiteSpace(operation.DeviceName),
-        "plcName" => !string.IsNullOrWhiteSpace(operation.PlcName),
-        "target" => operation.Target is not null,
-        "changes" => operation.Changes is not null,
-        "objectKinds" => operation.ObjectKinds is not null,
-        "attributeNames" => operation.AttributeNames is not null,
-        "subnet" => operation.Subnet is not null,
-        "subnetChanges" => operation.SubnetChanges is not null,
-        _ => false,
-    };
+    private static bool IsFieldPresent(NetworkOperationRequest operation, string field) =>
+        field switch
+        {
+            "query" => !string.IsNullOrWhiteSpace(operation.Query),
+            "typeIdentifier" => !string.IsNullOrWhiteSpace(operation.TypeIdentifier),
+            "deviceName" => !string.IsNullOrWhiteSpace(operation.DeviceName),
+            "plcName" => !string.IsNullOrWhiteSpace(operation.PlcName),
+            "target" => operation.Target is not null,
+            "changes" => operation.Changes is not null,
+            "objectKinds" => operation.ObjectKinds is not null,
+            "attributeNames" => operation.AttributeNames is not null,
+            "subnet" => operation.Subnet is not null,
+            "subnetChanges" => operation.SubnetChanges is not null,
+            _ => false,
+        };
 
     // ---------------------------------------------------------------------------
     // Operation-specific validation
@@ -248,7 +297,10 @@ public static class NetworkOperationCatalog
     /// without I/O details, and a supplied <c>deviceName</c>/<c>plcName</c> must be nonblank —
     /// a blank value names nothing and would be silently ignored by an ordinal filter.
     /// </summary>
-    private static void ValidateReadHardwareConfig(NetworkOperationRequest operation, List<string> errors)
+    private static void ValidateReadHardwareConfig(
+        NetworkOperationRequest operation,
+        List<string> errors
+    )
     {
         var prefix = $"Operation '{operation.Operation}' (operationId '{operation.OperationId}'):";
 
@@ -256,7 +308,8 @@ public static class NetworkOperationCatalog
         {
             errors.Add(
                 $"{prefix} 'includeTagMatches' requires 'includeIoDetails' to also be true: tag "
-                + "matches are attached to channels, which only exist inside ioDetails.");
+                    + "matches are attached to channels, which only exist inside ioDetails."
+            );
         }
 
         if (operation.DeviceName is not null && string.IsNullOrWhiteSpace(operation.DeviceName))
@@ -266,7 +319,9 @@ public static class NetworkOperationCatalog
 
         if (operation.PageSize is { } pageSize && (pageSize < 1 || pageSize > MaxPageSize))
         {
-            errors.Add($"{prefix} 'pageSize' must be between 1 and {MaxPageSize} (received {pageSize}).");
+            errors.Add(
+                $"{prefix} 'pageSize' must be between 1 and {MaxPageSize} (received {pageSize})."
+            );
         }
 
         if (operation.PlcName is not null && string.IsNullOrWhiteSpace(operation.PlcName))
@@ -275,7 +330,10 @@ public static class NetworkOperationCatalog
         }
     }
 
-    private static void ValidateListNetworkObjects(NetworkOperationRequest operation, List<string> errors)
+    private static void ValidateListNetworkObjects(
+        NetworkOperationRequest operation,
+        List<string> errors
+    )
     {
         var prefix = $"Operation '{operation.Operation}' (operationId '{operation.OperationId}'):";
 
@@ -298,22 +356,30 @@ public static class NetworkOperationCatalog
                     {
                         errors.Add(
                             $"{prefix} 'objectKinds' contains unknown kind '{kind}'. "
-                            + $"Valid kinds: {string.Join(", ", NetworkObjectKinds.All)}.");
+                                + $"Valid kinds: {string.Join(", ", NetworkObjectKinds.All)}."
+                        );
                     }
                 }
 
                 if (!string.IsNullOrWhiteSpace(operation.DeviceName))
                 {
                     var globalKinds = kinds
-                        .Where(kind => string.Equals(kind, NetworkObjectKinds.Subnet, StringComparison.Ordinal)
-                            || string.Equals(kind, NetworkObjectKinds.IoSystem, StringComparison.Ordinal))
+                        .Where(kind =>
+                            string.Equals(kind, NetworkObjectKinds.Subnet, StringComparison.Ordinal)
+                            || string.Equals(
+                                kind,
+                                NetworkObjectKinds.IoSystem,
+                                StringComparison.Ordinal
+                            )
+                        )
                         .Distinct(StringComparer.Ordinal)
                         .ToArray();
                     if (globalKinds.Length > 0)
                     {
                         errors.Add(
                             $"{prefix} 'deviceName' is not applicable when 'objectKinds' contains global kind(s): "
-                            + $"{string.Join(", ", globalKinds)}.");
+                                + $"{string.Join(", ", globalKinds)}."
+                        );
                     }
                 }
             }
@@ -328,12 +394,17 @@ public static class NetworkOperationCatalog
         {
             if (pageSize < 1 || pageSize > MaxPageSize)
             {
-                errors.Add($"{prefix} 'pageSize' must be between 1 and {MaxPageSize} (received {pageSize}).");
+                errors.Add(
+                    $"{prefix} 'pageSize' must be between 1 and {MaxPageSize} (received {pageSize})."
+                );
             }
         }
     }
 
-    private static void ValidateInspectNetworkObject(NetworkOperationRequest operation, List<string> errors)
+    private static void ValidateInspectNetworkObject(
+        NetworkOperationRequest operation,
+        List<string> errors
+    )
     {
         var prefix = $"Operation '{operation.Operation}' (operationId '{operation.OperationId}'):";
 
@@ -345,7 +416,9 @@ public static class NetworkOperationCatalog
             }
             else if (names.Count > MaxAttributeNames)
             {
-                errors.Add($"{prefix} 'attributeNames' must not exceed {MaxAttributeNames} entries (received {names.Count}).");
+                errors.Add(
+                    $"{prefix} 'attributeNames' must not exceed {MaxAttributeNames} entries (received {names.Count})."
+                );
             }
             else
             {
@@ -371,7 +444,8 @@ public static class NetworkOperationCatalog
         string operationName,
         string operationId,
         NetworkObjectTarget target,
-        List<string> errors)
+        List<string> errors
+    )
     {
         var prefix = $"Operation '{operationName}' (operationId '{operationId}'):";
 
@@ -385,7 +459,8 @@ public static class NetworkOperationCatalog
         {
             errors.Add(
                 $"{prefix} 'target.kind' value '{target.Kind}' is not a recognised network object kind. "
-                + $"Valid kinds: {string.Join(", ", NetworkObjectKinds.All)}.");
+                    + $"Valid kinds: {string.Join(", ", NetworkObjectKinds.All)}."
+            );
             return;
         }
 
@@ -414,7 +489,10 @@ public static class NetworkOperationCatalog
         }
     }
 
-    private static readonly (string Name, Func<NetworkObjectTarget, bool> IsSet)[] AllSelectorFields =
+    private static readonly (
+        string Name,
+        Func<NetworkObjectTarget, bool> IsSet
+    )[] AllSelectorFields =
     {
         ("kind", t => t.Kind is not null),
         ("deviceName", t => t.DeviceName is not null),
@@ -435,31 +513,33 @@ public static class NetworkOperationCatalog
         ("localConnectionId", t => t.LocalConnectionId is not null),
     };
 
-    private static bool IsSelectorFieldPresent(NetworkObjectTarget target, string field) => field switch
-    {
-        "deviceName" => !string.IsNullOrWhiteSpace(target.DeviceName),
-        "itemPath" => target.ItemPath is { Count: > 0 },
-        "interfacePath" => target.InterfacePath is { Count: > 0 },
-        "interfaceName" => !string.IsNullOrWhiteSpace(target.InterfaceName),
-        "interfaceType" => !string.IsNullOrWhiteSpace(target.InterfaceType),
-        "interfaceOperatingMode" => !string.IsNullOrWhiteSpace(target.InterfaceOperatingMode),
-        "nodeId" => !string.IsNullOrWhiteSpace(target.NodeId),
-        "nodeIndex" => target.NodeIndex is not null,
-        "subnetId" => !string.IsNullOrWhiteSpace(target.SubnetId),
-        "number" => target.Number is not null,
-        "ioSystemIndex" => target.IoSystemIndex is not null,
-        "ioSystemName" => !string.IsNullOrWhiteSpace(target.IoSystemName),
-        "connectionIndex" => target.ConnectionIndex is not null,
-        "connectionType" => !string.IsNullOrWhiteSpace(target.ConnectionType),
-        "localConnectionName" => !string.IsNullOrWhiteSpace(target.LocalConnectionName),
-        "localConnectionId" => !string.IsNullOrWhiteSpace(target.LocalConnectionId),
-        _ => false,
-    };
+    private static bool IsSelectorFieldPresent(NetworkObjectTarget target, string field) =>
+        field switch
+        {
+            "deviceName" => !string.IsNullOrWhiteSpace(target.DeviceName),
+            "itemPath" => target.ItemPath is { Count: > 0 },
+            "interfacePath" => target.InterfacePath is { Count: > 0 },
+            "interfaceName" => !string.IsNullOrWhiteSpace(target.InterfaceName),
+            "interfaceType" => !string.IsNullOrWhiteSpace(target.InterfaceType),
+            "interfaceOperatingMode" => !string.IsNullOrWhiteSpace(target.InterfaceOperatingMode),
+            "nodeId" => !string.IsNullOrWhiteSpace(target.NodeId),
+            "nodeIndex" => target.NodeIndex is not null,
+            "subnetId" => !string.IsNullOrWhiteSpace(target.SubnetId),
+            "number" => target.Number is not null,
+            "ioSystemIndex" => target.IoSystemIndex is not null,
+            "ioSystemName" => !string.IsNullOrWhiteSpace(target.IoSystemName),
+            "connectionIndex" => target.ConnectionIndex is not null,
+            "connectionType" => !string.IsNullOrWhiteSpace(target.ConnectionType),
+            "localConnectionName" => !string.IsNullOrWhiteSpace(target.LocalConnectionName),
+            "localConnectionId" => !string.IsNullOrWhiteSpace(target.LocalConnectionId),
+            _ => false,
+        };
 
     private static void ValidateSelectorValues(
         NetworkObjectTarget target,
         string prefix,
-        List<string> errors)
+        List<string> errors
+    )
     {
         if (target.InterfacePath is { } interfacePath)
         {
@@ -480,7 +560,10 @@ public static class NetworkOperationCatalog
                     errors.Add($"{member}.positionNumber' is required.");
                 else if (segment.PositionNumber < 0)
                     errors.Add($"{member}.positionNumber' must not be negative.");
-                if (segment.TypeIdentifier is not null && string.IsNullOrWhiteSpace(segment.TypeIdentifier))
+                if (
+                    segment.TypeIdentifier is not null
+                    && string.IsNullOrWhiteSpace(segment.TypeIdentifier)
+                )
                     errors.Add($"{member}.typeIdentifier' must be nonblank when supplied.");
             }
         }
@@ -489,7 +572,9 @@ public static class NetworkOperationCatalog
         {
             if (itemPath.Count == 0)
             {
-                errors.Add($"{prefix} 'target.itemPath' must be non-empty for kind '{target.Kind}'.");
+                errors.Add(
+                    $"{prefix} 'target.itemPath' must be non-empty for kind '{target.Kind}'."
+                );
             }
 
             for (var segmentIndex = 0; segmentIndex < itemPath.Count; segmentIndex++)
@@ -527,18 +612,22 @@ public static class NetworkOperationCatalog
 
                 if (string.IsNullOrWhiteSpace(segment.TypeIdentifier))
                 {
-                    errors.Add($"{segmentPrefix}.typeIdentifier' is required and must be nonblank.");
+                    errors.Add(
+                        $"{segmentPrefix}.typeIdentifier' is required and must be nonblank."
+                    );
                 }
             }
         }
 
-        foreach (var (name, value) in new[]
-        {
-            ("interfaceName", target.InterfaceName),
-            ("interfaceType", target.InterfaceType),
-            ("interfaceOperatingMode", target.InterfaceOperatingMode),
-            ("ioSystemName", target.IoSystemName),
-        })
+        foreach (
+            var (name, value) in new[]
+            {
+                ("interfaceName", target.InterfaceName),
+                ("interfaceType", target.InterfaceType),
+                ("interfaceOperatingMode", target.InterfaceOperatingMode),
+                ("ioSystemName", target.IoSystemName),
+            }
+        )
         {
             if (value is not null && string.IsNullOrWhiteSpace(value))
             {
@@ -554,10 +643,21 @@ public static class NetworkOperationCatalog
         if (target.Kind is null or NetworkObjectKinds.Node)
         {
             if (target.InterfacePath is not null && target.ItemPath is not null)
-                errors.Add($"{prefix} 'target.interfacePath' and 'target.itemPath' cannot both be supplied.");
-            if (target.InterfacePath is null && (target.ItemPath is null) != (target.NodeIndex is null))
-                errors.Add($"{prefix} 'target.itemPath' and 'target.nodeIndex' must be supplied together for node targets.");
-            if (target.ItemPath is null && target.InterfacePath is null && target.InterfaceName is not null)
+                errors.Add(
+                    $"{prefix} 'target.interfacePath' and 'target.itemPath' cannot both be supplied."
+                );
+            if (
+                target.InterfacePath is null
+                && (target.ItemPath is null) != (target.NodeIndex is null)
+            )
+                errors.Add(
+                    $"{prefix} 'target.itemPath' and 'target.nodeIndex' must be supplied together for node targets."
+                );
+            if (
+                target.ItemPath is null
+                && target.InterfacePath is null
+                && target.InterfaceName is not null
+            )
                 errors.Add($"{prefix} 'target.interfaceName' requires an owner path.");
         }
 
@@ -576,8 +676,13 @@ public static class NetworkOperationCatalog
             errors.Add($"{prefix} 'target.connectionIndex' must not be negative.");
         }
 
-        if (!string.Equals(target.Kind, NetworkObjectKinds.CommunicationConnection, StringComparison.Ordinal)
-            || string.IsNullOrWhiteSpace(target.ConnectionType))
+        if (
+            !string.Equals(
+                target.Kind,
+                NetworkObjectKinds.CommunicationConnection,
+                StringComparison.Ordinal
+            ) || string.IsNullOrWhiteSpace(target.ConnectionType)
+        )
         {
             return;
         }
@@ -586,7 +691,8 @@ public static class NetworkOperationCatalog
         {
             errors.Add(
                 $"{prefix} 'target.connectionType' value '{target.ConnectionType}' is not supported. "
-                + $"Valid values: {string.Join(", ", NetworkSelectorRules.SupportedConnectionTypes)}.");
+                    + $"Valid values: {string.Join(", ", NetworkSelectorRules.SupportedConnectionTypes)}."
+            );
             return;
         }
 
@@ -595,13 +701,15 @@ public static class NetworkOperationCatalog
             if (target.LocalConnectionId is not null)
             {
                 errors.Add(
-                    $"{prefix} 'target.localConnectionId' is not applicable for connection type 'HmiConnection'.");
+                    $"{prefix} 'target.localConnectionId' is not applicable for connection type 'HmiConnection'."
+                );
             }
         }
         else if (string.IsNullOrWhiteSpace(target.LocalConnectionId))
         {
             errors.Add(
-                $"{prefix} 'target.localConnectionId' is required for connection type '{target.ConnectionType}'.");
+                $"{prefix} 'target.localConnectionId' is required for connection type '{target.ConnectionType}'."
+            );
         }
     }
 
@@ -610,18 +718,25 @@ public static class NetworkOperationCatalog
     /// least one concrete change. Anything short of that is rejected here rather than resolved
     /// by guesswork further down.
     /// </summary>
-    private static void ValidateConfigureNetworkDevice(NetworkOperationRequest operation, List<string> errors)
+    private static void ValidateConfigureNetworkDevice(
+        NetworkOperationRequest operation,
+        List<string> errors
+    )
     {
         var prefix = $"Operation '{operation.Operation}' (operationId '{operation.OperationId}'):";
 
         if (operation.Target is { } target)
         {
             // Phase 3: kind is accepted only when absent or exactly 'node'.
-            if (target.Kind is not null && !string.Equals(target.Kind, NetworkObjectKinds.Node, StringComparison.Ordinal))
+            if (
+                target.Kind is not null
+                && !string.Equals(target.Kind, NetworkObjectKinds.Node, StringComparison.Ordinal)
+            )
             {
                 errors.Add(
                     $"{prefix} 'target.kind' must be '{NetworkObjectKinds.Node}' or absent for configure_network_device "
-                    + $"(received '{target.Kind}').");
+                        + $"(received '{target.Kind}')."
+                );
             }
 
             // Phase 3: new selector fields are not applicable to configure.
@@ -629,7 +744,9 @@ public static class NetworkOperationCatalog
             {
                 if (AllSelectorFields.Any(entry => entry.Name == field && entry.IsSet(target)))
                 {
-                    errors.Add($"{prefix} 'target.{field}' is not applicable for configure_network_device.");
+                    errors.Add(
+                        $"{prefix} 'target.{field}' is not applicable for configure_network_device."
+                    );
                 }
             }
 
@@ -644,7 +761,8 @@ public static class NetworkOperationCatalog
             {
                 errors.Add(
                     $"{prefix} 'target.nodeId' must not be blank. Read the exact nodeId with network_read "
-                    + "(read_hardware_config); a device may expose several interfaces and nodes.");
+                        + "(read_hardware_config); a device may expose several interfaces and nodes."
+                );
             }
         }
 
@@ -654,12 +772,14 @@ public static class NetworkOperationCatalog
         }
 
         var requested = 0;
-        foreach (var (name, value) in new[]
-        {
-            ("ipAddress", changes.IpAddress),
-            ("subnetMask", changes.SubnetMask),
-            ("pnDeviceName", changes.PnDeviceName),
-        })
+        foreach (
+            var (name, value) in new[]
+            {
+                ("ipAddress", changes.IpAddress),
+                ("subnetMask", changes.SubnetMask),
+                ("pnDeviceName", changes.PnDeviceName),
+            }
+        )
         {
             if (value is null)
             {
@@ -669,7 +789,9 @@ public static class NetworkOperationCatalog
             requested++;
             if (string.IsNullOrWhiteSpace(value))
             {
-                errors.Add($"{prefix} 'changes.{name}' must not be blank. Omit it to leave the setting unchanged.");
+                errors.Add(
+                    $"{prefix} 'changes.{name}' must not be blank. Omit it to leave the setting unchanged."
+                );
             }
         }
 
@@ -684,7 +806,9 @@ public static class NetworkOperationCatalog
             requested++;
             if (string.IsNullOrWhiteSpace(subnet.SubnetId))
             {
-                errors.Add($"{prefix} 'changes.subnet.subnetId' is required when a subnet change is requested.");
+                errors.Add(
+                    $"{prefix} 'changes.subnet.subnetId' is required when a subnet change is requested."
+                );
             }
         }
 
@@ -693,23 +817,30 @@ public static class NetworkOperationCatalog
             requested++;
             if (string.IsNullOrWhiteSpace(ioSystem.SubnetId))
             {
-                errors.Add($"{prefix} 'changes.ioSystem.subnetId' is required when an IO-system change is requested.");
+                errors.Add(
+                    $"{prefix} 'changes.ioSystem.subnetId' is required when an IO-system change is requested."
+                );
             }
 
             if (ioSystem.Number is null)
             {
-                errors.Add($"{prefix} 'changes.ioSystem.number' is required when an IO-system change is requested.");
+                errors.Add(
+                    $"{prefix} 'changes.ioSystem.number' is required when an IO-system change is requested."
+                );
             }
 
             // A node connects to one subnet, so two selectors naming different subnets describe an
             // outcome that cannot exist. Refuse it instead of letting write order decide.
-            if (subnet is not null
+            if (
+                subnet is not null
                 && !string.IsNullOrWhiteSpace(subnet.SubnetId)
                 && !string.IsNullOrWhiteSpace(ioSystem.SubnetId)
-                && !string.Equals(subnet.SubnetId, ioSystem.SubnetId, StringComparison.Ordinal))
+                && !string.Equals(subnet.SubnetId, ioSystem.SubnetId, StringComparison.Ordinal)
+            )
             {
                 errors.Add(
-                    $"{prefix} 'changes.subnet.subnetId' and 'changes.ioSystem.subnetId' must name the same subnet.");
+                    $"{prefix} 'changes.subnet.subnetId' and 'changes.ioSystem.subnetId' must name the same subnet."
+                );
             }
         }
 
@@ -743,31 +874,49 @@ public static class NetworkOperationCatalog
         {
             errors.Add(
                 $"{prefix} 'subnet.networkType' is required. Valid values: "
-                + $"{SubnetLifecycleContract.Ethernet}, {SubnetLifecycleContract.Profibus}.");
+                    + $"{SubnetLifecycleContract.Ethernet}, {SubnetLifecycleContract.Profibus}."
+            );
         }
         else if (!SubnetLifecycleContract.IsSupportedNetworkType(subnet.NetworkType))
         {
             errors.Add(
                 $"{prefix} 'subnet.networkType' value '{subnet.NetworkType}' is not supported. Valid values: "
-                + $"{SubnetLifecycleContract.Ethernet}, {SubnetLifecycleContract.Profibus}.");
+                    + $"{SubnetLifecycleContract.Ethernet}, {SubnetLifecycleContract.Profibus}."
+            );
         }
-        else if (string.Equals(subnet.NetworkType, SubnetLifecycleContract.Ethernet, StringComparison.Ordinal))
+        else if (
+            string.Equals(
+                subnet.NetworkType,
+                SubnetLifecycleContract.Ethernet,
+                StringComparison.Ordinal
+            )
+        )
         {
             if (subnet.HighestAddress is not null)
             {
                 errors.Add(
-                    $"{prefix} 'subnet.highestAddress' is not applicable for network type '{SubnetLifecycleContract.Ethernet}'.");
+                    $"{prefix} 'subnet.highestAddress' is not applicable for network type '{SubnetLifecycleContract.Ethernet}'."
+                );
             }
 
             if (subnet.TransmissionSpeed is not null)
             {
                 errors.Add(
-                    $"{prefix} 'subnet.transmissionSpeed' is not applicable for network type '{SubnetLifecycleContract.Ethernet}'.");
+                    $"{prefix} 'subnet.transmissionSpeed' is not applicable for network type '{SubnetLifecycleContract.Ethernet}'."
+                );
             }
         }
 
-        ValidateHighestAddressRange(subnet.HighestAddress, $"{prefix} 'subnet.highestAddress'", errors);
-        ValidateTransmissionSpeedValue(subnet.TransmissionSpeed, $"{prefix} 'subnet.transmissionSpeed'", errors);
+        ValidateHighestAddressRange(
+            subnet.HighestAddress,
+            $"{prefix} 'subnet.highestAddress'",
+            errors
+        );
+        ValidateTransmissionSpeedValue(
+            subnet.TransmissionSpeed,
+            $"{prefix} 'subnet.transmissionSpeed'",
+            errors
+        );
     }
 
     /// <summary>
@@ -787,7 +936,11 @@ public static class NetworkOperationCatalog
                 errors.Add($"{prefix} 'subnetChanges.name' must not be blank when supplied.");
             }
 
-            if (changes.Name is null && changes.HighestAddress is null && changes.TransmissionSpeed is null)
+            if (
+                changes.Name is null
+                && changes.HighestAddress is null
+                && changes.TransmissionSpeed is null
+            )
             {
                 errors.Add($"{prefix} 'subnetChanges' must request at least one change.");
             }
@@ -797,20 +950,33 @@ public static class NetworkOperationCatalog
 
         if (changes is not null)
         {
-            ValidateHighestAddressRange(changes.HighestAddress, $"{prefix} 'subnetChanges.highestAddress'", errors);
-            ValidateTransmissionSpeedValue(changes.TransmissionSpeed, $"{prefix} 'subnetChanges.transmissionSpeed'", errors);
+            ValidateHighestAddressRange(
+                changes.HighestAddress,
+                $"{prefix} 'subnetChanges.highestAddress'",
+                errors
+            );
+            ValidateTransmissionSpeedValue(
+                changes.TransmissionSpeed,
+                $"{prefix} 'subnetChanges.transmissionSpeed'",
+                errors
+            );
         }
     }
 
     /// <summary>The rules that make a delete_subnet request name exactly one existing subnet.</summary>
-    private static void ValidateDeleteSubnet(NetworkOperationRequest operation, List<string> errors)
-        => ValidateSubnetTargetSelector(operation, errors);
+    private static void ValidateDeleteSubnet(
+        NetworkOperationRequest operation,
+        List<string> errors
+    ) => ValidateSubnetTargetSelector(operation, errors);
 
     /// <summary>
     /// Requires the target to name exactly one subnet: kind exactly 'subnet', a nonblank subnetId,
     /// and no other selector field.
     /// </summary>
-    private static void ValidateSubnetTargetSelector(NetworkOperationRequest operation, List<string> errors)
+    private static void ValidateSubnetTargetSelector(
+        NetworkOperationRequest operation,
+        List<string> errors
+    )
     {
         if (operation.Target is not { } target)
         {
@@ -823,7 +989,8 @@ public static class NetworkOperationCatalog
         {
             errors.Add(
                 $"{prefix} 'target.kind' must be '{NetworkObjectKinds.Subnet}' for {operation.Operation} "
-                + $"(received '{target.Kind}').");
+                    + $"(received '{target.Kind}')."
+            );
         }
 
         if (string.IsNullOrWhiteSpace(target.SubnetId))
@@ -842,37 +1009,55 @@ public static class NetworkOperationCatalog
         }
     }
 
-    private static void ValidateHighestAddressRange(int? value, string fieldPrefix, List<string> errors)
+    private static void ValidateHighestAddressRange(
+        int? value,
+        string fieldPrefix,
+        List<string> errors
+    )
     {
-        if (value is { } address
-            && (address < SubnetLifecycleContract.MinimumHighestAddress || address > SubnetLifecycleContract.MaximumHighestAddress))
+        if (
+            value is { } address
+            && (
+                address < SubnetLifecycleContract.MinimumHighestAddress
+                || address > SubnetLifecycleContract.MaximumHighestAddress
+            )
+        )
         {
             errors.Add(
                 $"{fieldPrefix} must be between {SubnetLifecycleContract.MinimumHighestAddress} and "
-                + $"{SubnetLifecycleContract.MaximumHighestAddress} (received {address}).");
+                    + $"{SubnetLifecycleContract.MaximumHighestAddress} (received {address})."
+            );
         }
     }
 
-    private static void ValidateTransmissionSpeedValue(string? value, string fieldPrefix, List<string> errors)
+    private static void ValidateTransmissionSpeedValue(
+        string? value,
+        string fieldPrefix,
+        List<string> errors
+    )
     {
         if (value is not null && !SubnetLifecycleContract.IsSupportedTransmissionSpeed(value))
         {
             errors.Add(
                 $"{fieldPrefix} value '{value}' is not supported. Valid values: "
-                + $"{string.Join(", ", SubnetLifecycleContract.TransmissionSpeeds)}.");
+                    + $"{string.Join(", ", SubnetLifecycleContract.TransmissionSpeeds)}."
+            );
         }
     }
 
     private static IEnumerable<string> FindInapplicableFields(
         NetworkOperationRequest operation,
-        NetworkOperationSpec spec)
+        NetworkOperationSpec spec
+    )
     {
         foreach (var field in AllRequestFields)
         {
-            if (UniversalFields.Contains(field.Name)
+            if (
+                UniversalFields.Contains(field.Name)
                 || spec.RequiredFields.Contains(field.Name)
                 || spec.OptionalFields.Contains(field.Name)
-                || !field.IsSet(operation))
+                || !field.IsSet(operation)
+            )
             {
                 continue;
             }
@@ -881,22 +1066,75 @@ public static class NetworkOperationCatalog
         }
     }
 
-    private static IReadOnlyList<string> NamesByCategory(NetworkOperationCategory category)
-        => Specs.Values.Where(spec => spec.Category == category).Select(spec => spec.Name).ToArray();
+    private static IReadOnlyList<string> NamesByCategory(NetworkOperationCategory category) =>
+        Specs.Values.Where(spec => spec.Category == category).Select(spec => spec.Name).ToArray();
 
     private static IReadOnlyDictionary<string, NetworkOperationSpec> BuildSpecs()
     {
         var specs = new[]
         {
-            new NetworkOperationSpec("read_hardware_config", NetworkOperationCategory.Read, None, new[] { "deviceName", "plcName", "includeIoDetails", "includeTagMatches", "pageSize", "cursor" }),
-            new NetworkOperationSpec("search_equipment_catalog", NetworkOperationCategory.Read, new[] { "query" }, new[] { "maxResults" }),
-            new NetworkOperationSpec("add_network_device", NetworkOperationCategory.Write, new[] { "typeIdentifier", "deviceName" }, new[] { "deviceItemName" }),
-            new NetworkOperationSpec("configure_network_device", NetworkOperationCategory.Write, new[] { "target", "changes" }, None),
-            new NetworkOperationSpec("list_network_objects", NetworkOperationCategory.Read, new[] { "objectKinds" }, new[] { "deviceName", "pageSize", "cursor" }),
-            new NetworkOperationSpec("inspect_network_object", NetworkOperationCategory.Read, new[] { "target" }, new[] { "attributeNames" }),
-            new NetworkOperationSpec("create_subnet", NetworkOperationCategory.Write, new[] { "subnet" }, None),
-            new NetworkOperationSpec("update_subnet", NetworkOperationCategory.Write, new[] { "target", "subnetChanges" }, None),
-            new NetworkOperationSpec("delete_subnet", NetworkOperationCategory.Write, new[] { "target" }, None),
+            new NetworkOperationSpec(
+                "read_hardware_config",
+                NetworkOperationCategory.Read,
+                None,
+                new[]
+                {
+                    "deviceName",
+                    "plcName",
+                    "includeIoDetails",
+                    "includeTagMatches",
+                    "pageSize",
+                    "cursor",
+                }
+            ),
+            new NetworkOperationSpec(
+                "search_equipment_catalog",
+                NetworkOperationCategory.Read,
+                new[] { "query" },
+                new[] { "maxResults" }
+            ),
+            new NetworkOperationSpec(
+                "add_network_device",
+                NetworkOperationCategory.Write,
+                new[] { "typeIdentifier", "deviceName" },
+                new[] { "deviceItemName" }
+            ),
+            new NetworkOperationSpec(
+                "configure_network_device",
+                NetworkOperationCategory.Write,
+                new[] { "target", "changes" },
+                None
+            ),
+            new NetworkOperationSpec(
+                "list_network_objects",
+                NetworkOperationCategory.Read,
+                new[] { "objectKinds" },
+                new[] { "deviceName", "pageSize", "cursor" }
+            ),
+            new NetworkOperationSpec(
+                "inspect_network_object",
+                NetworkOperationCategory.Read,
+                new[] { "target" },
+                new[] { "attributeNames" }
+            ),
+            new NetworkOperationSpec(
+                "create_subnet",
+                NetworkOperationCategory.Write,
+                new[] { "subnet" },
+                None
+            ),
+            new NetworkOperationSpec(
+                "update_subnet",
+                NetworkOperationCategory.Write,
+                new[] { "target", "subnetChanges" },
+                None
+            ),
+            new NetworkOperationSpec(
+                "delete_subnet",
+                NetworkOperationCategory.Write,
+                new[] { "target" },
+                None
+            ),
         };
 
         return specs.ToDictionary(spec => spec.Name, StringComparer.Ordinal);

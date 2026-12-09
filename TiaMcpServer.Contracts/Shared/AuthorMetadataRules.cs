@@ -5,8 +5,8 @@ public static class AuthorMetadataRules
 {
     public const int MaxLength = 255;
 
-    public static string? Validate(string? author)
-        => author?.Length > MaxLength
+    public static string? Validate(string? author) =>
+        author?.Length > MaxLength
             ? $"author exceeds the maximum {MaxLength} UTF-16 code units; actual length is {author.Length}."
             : null;
 }

@@ -37,7 +37,8 @@ internal static class StructuredContractInspector
         else
         {
             violations.Add(
-                $"Expected exactly one text content block but found {result.Content.Count} content block(s).");
+                $"Expected exactly one text content block but found {result.Content.Count} content block(s)."
+            );
         }
 
         // Scan the document a client reads: structuredContent when present, otherwise the text.
@@ -50,7 +51,11 @@ internal static class StructuredContractInspector
     }
 
     /// <summary>Parses the text block and checks it against the canonical and structured forms.</summary>
-    private static JsonElement? ReadText(string text, JsonElement? structured, List<string> violations)
+    private static JsonElement? ReadText(
+        string text,
+        JsonElement? structured,
+        List<string> violations
+    )
     {
         JsonElement parsed;
         try
@@ -69,7 +74,10 @@ internal static class StructuredContractInspector
             violations.Add("The text block is not the canonical rendering of its document.");
         }
 
-        if (structured is JsonElement structuredDocument && !JsonElement.DeepEquals(parsed, structuredDocument))
+        if (
+            structured is JsonElement structuredDocument
+            && !JsonElement.DeepEquals(parsed, structuredDocument)
+        )
         {
             violations.Add("The text block and structuredContent are different documents.");
         }

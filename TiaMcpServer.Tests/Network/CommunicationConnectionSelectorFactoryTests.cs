@@ -57,23 +57,25 @@ public sealed class CommunicationConnectionSelectorFactoryTests
             localConnectionName: "HMI_Connection_1",
             localConnectionId: null,
             partnerName: "PLC_1",
-            isValid: true);
+            isValid: true
+        );
 
         Assert.True(summary.Selectable);
         Assert.Null(summary.LocalConnectionId);
         Assert.Null(summary.Selector!.LocalConnectionId);
     }
 
-    public static TheoryData<string> NonHmiConnectionTypes() => new()
-    {
-        "S7Connection",
-        "FdlConnection",
-        "IsoConnection",
-        "IsoOnTcpConnection",
-        "PtpConnection",
-        "TcpConnection",
-        "UdpConnection",
-    };
+    public static TheoryData<string> NonHmiConnectionTypes() =>
+        new()
+        {
+            "S7Connection",
+            "FdlConnection",
+            "IsoConnection",
+            "IsoOnTcpConnection",
+            "PtpConnection",
+            "TcpConnection",
+            "UdpConnection",
+        };
 
     [Theory]
     [MemberData(nameof(NonHmiConnectionTypes))]
@@ -89,13 +91,16 @@ public sealed class CommunicationConnectionSelectorFactoryTests
                 localConnectionName: "Connection_1",
                 localConnectionId,
                 partnerName: null,
-                isValid: true);
+                isValid: true
+            );
 
             Assert.False(summary.Selectable);
             Assert.Null(summary.Selector);
             Assert.Contains(
                 summary.SelectorDiagnostics,
-                diagnostic => diagnostic.Contains("local connection ID", StringComparison.OrdinalIgnoreCase));
+                diagnostic =>
+                    diagnostic.Contains("local connection ID", StringComparison.OrdinalIgnoreCase)
+            );
         }
     }
 
@@ -110,26 +115,29 @@ public sealed class CommunicationConnectionSelectorFactoryTests
             localConnectionName: "HMI_Connection_1",
             localConnectionId: "not-applicable",
             partnerName: null,
-            isValid: true);
+            isValid: true
+        );
 
         Assert.False(summary.Selectable);
         Assert.Null(summary.Selector);
         Assert.Contains(
             summary.SelectorDiagnostics,
-            diagnostic => diagnostic.Contains("does not expose", StringComparison.OrdinalIgnoreCase));
+            diagnostic => diagnostic.Contains("does not expose", StringComparison.OrdinalIgnoreCase)
+        );
     }
 
-    public static TheoryData<string> InstalledConnectionTypes() => new()
-    {
-        "S7Connection",
-        "FdlConnection",
-        "IsoConnection",
-        "IsoOnTcpConnection",
-        "PtpConnection",
-        "TcpConnection",
-        "UdpConnection",
-        "HmiConnection",
-    };
+    public static TheoryData<string> InstalledConnectionTypes() =>
+        new()
+        {
+            "S7Connection",
+            "FdlConnection",
+            "IsoConnection",
+            "IsoOnTcpConnection",
+            "PtpConnection",
+            "TcpConnection",
+            "UdpConnection",
+            "HmiConnection",
+        };
 
     [Theory]
     [MemberData(nameof(InstalledConnectionTypes))]
@@ -143,23 +151,37 @@ public sealed class CommunicationConnectionSelectorFactoryTests
             localConnectionName: "Connection_1",
             localConnectionId: connectionType == "HmiConnection" ? null : "1",
             partnerName: null,
-            isValid: true);
+            isValid: true
+        );
 
         Assert.True(summary.Selectable);
         Assert.Equal(connectionType, summary.Selector!.ConnectionType);
     }
 
-    public static TheoryData<string?, IReadOnlyList<DeviceItemPathSegmentInfo>, int, string?, string?> MissingEvidence() => new()
-    {
-        { null, OwnerPath, 0, "S7Connection", "S7_Connection_1" },
-        { " ", OwnerPath, 0, "S7Connection", "S7_Connection_1" },
-        { "PLC_1", Array.Empty<DeviceItemPathSegmentInfo>(), 0, "S7Connection", "S7_Connection_1" },
-        { "PLC_1", OwnerPath, -1, "S7Connection", "S7_Connection_1" },
-        { "PLC_1", OwnerPath, 0, null, "S7_Connection_1" },
-        { "PLC_1", OwnerPath, 0, "UnknownConnection", "S7_Connection_1" },
-        { "PLC_1", OwnerPath, 0, "S7Connection", null },
-        { "PLC_1", OwnerPath, 0, "S7Connection", " " },
-    };
+    public static TheoryData<
+        string?,
+        IReadOnlyList<DeviceItemPathSegmentInfo>,
+        int,
+        string?,
+        string?
+    > MissingEvidence() =>
+        new()
+        {
+            { null, OwnerPath, 0, "S7Connection", "S7_Connection_1" },
+            { " ", OwnerPath, 0, "S7Connection", "S7_Connection_1" },
+            {
+                "PLC_1",
+                Array.Empty<DeviceItemPathSegmentInfo>(),
+                0,
+                "S7Connection",
+                "S7_Connection_1"
+            },
+            { "PLC_1", OwnerPath, -1, "S7Connection", "S7_Connection_1" },
+            { "PLC_1", OwnerPath, 0, null, "S7_Connection_1" },
+            { "PLC_1", OwnerPath, 0, "UnknownConnection", "S7_Connection_1" },
+            { "PLC_1", OwnerPath, 0, "S7Connection", null },
+            { "PLC_1", OwnerPath, 0, "S7Connection", " " },
+        };
 
     [Theory]
     [MemberData(nameof(MissingEvidence))]
@@ -168,7 +190,8 @@ public sealed class CommunicationConnectionSelectorFactoryTests
         IReadOnlyList<DeviceItemPathSegmentInfo> itemPath,
         int connectionIndex,
         string? connectionType,
-        string? localConnectionName)
+        string? localConnectionName
+    )
     {
         var summary = CommunicationConnectionSelectorFactory.Create(
             deviceName,
@@ -178,12 +201,16 @@ public sealed class CommunicationConnectionSelectorFactoryTests
             localConnectionName,
             localConnectionId: null,
             partnerName: null,
-            isValid: false);
+            isValid: false
+        );
 
         Assert.False(summary.Selectable);
         Assert.Null(summary.Selector);
         Assert.NotEmpty(summary.SelectorDiagnostics);
-        Assert.All(summary.SelectorDiagnostics, diagnostic => Assert.False(string.IsNullOrWhiteSpace(diagnostic)));
+        Assert.All(
+            summary.SelectorDiagnostics,
+            diagnostic => Assert.False(string.IsNullOrWhiteSpace(diagnostic))
+        );
     }
 
     [Fact]
@@ -191,15 +218,26 @@ public sealed class CommunicationConnectionSelectorFactoryTests
     {
         var path = OwnerPath.ToList();
         var summary = CommunicationConnectionSelectorFactory.Create(
-            "PLC_1", path, 0, "S7Connection", "S7_Connection_1", "1", null, true);
+            "PLC_1",
+            path,
+            0,
+            "S7Connection",
+            "S7_Connection_1",
+            "1",
+            null,
+            true
+        );
 
         path[0].Name = "mutated";
 
         Assert.Equal("CPU_1", summary.Selector!.ItemPath![0].Name);
     }
 
-    private static CommunicationConnectionInfo Create(int connectionIndex = 0, string? localConnectionId = "16#1001")
-        => CommunicationConnectionSelectorFactory.Create(
+    private static CommunicationConnectionInfo Create(
+        int connectionIndex = 0,
+        string? localConnectionId = "16#1001"
+    ) =>
+        CommunicationConnectionSelectorFactory.Create(
             "PLC_1",
             OwnerPath,
             connectionIndex,
@@ -207,5 +245,6 @@ public sealed class CommunicationConnectionSelectorFactoryTests
             localConnectionName: "S7_Connection_1",
             localConnectionId,
             partnerName: "PLC_2",
-            isValid: true);
+            isValid: true
+        );
 }

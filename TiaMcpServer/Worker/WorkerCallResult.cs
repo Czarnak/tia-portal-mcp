@@ -1,10 +1,10 @@
-using TiaMcpServer.Contracts.Hmi;
-using TiaMcpServer.Contracts.Network;
 using TiaMcpServer.Contracts.Block;
-using TiaMcpServer.Contracts.Worker;
-using TiaMcpServer.Contracts.Vci;
+using TiaMcpServer.Contracts.Hmi;
 using TiaMcpServer.Contracts.Library;
+using TiaMcpServer.Contracts.Network;
 using TiaMcpServer.Contracts.Plc;
+using TiaMcpServer.Contracts.Vci;
+using TiaMcpServer.Contracts.Worker;
 
 namespace TiaMcpServer.Worker;
 
@@ -12,7 +12,7 @@ internal enum WorkerDispatchState
 {
     NotSent,
     Sent,
-    Unknown
+    Unknown,
 }
 
 /// <summary>
@@ -28,7 +28,8 @@ public sealed record WorkerCallResult(
     string Payload,
     string? Error,
     string? FailureCategory,
-    IReadOnlyList<string> Warnings)
+    IReadOnlyList<string> Warnings
+)
 {
     /// <summary>
     /// Project the worker actually operated on, when it reported one. Ground truth for session
@@ -70,8 +71,8 @@ public sealed record WorkerCallResult(
     /// <summary>The worker returned success before host identity validation rejected its response.</summary>
     internal bool IsPostOperationFailure { get; init; }
 
-    public static WorkerCallResult Ok(string payload, IReadOnlyList<string>? warnings = null)
-        => new(true, payload, null, null, warnings ?? Array.Empty<string>());
+    public static WorkerCallResult Ok(string payload, IReadOnlyList<string>? warnings = null) =>
+        new(true, payload, null, null, warnings ?? Array.Empty<string>());
 
     /// <summary>
     /// Builds a failure result. <paramref name="failureCategory"/> must be one of
@@ -81,13 +82,15 @@ public sealed record WorkerCallResult(
     public static WorkerCallResult Fail(
         string failureCategory,
         string error,
-        IReadOnlyList<string>? warnings = null)
+        IReadOnlyList<string>? warnings = null
+    )
     {
         if (!WorkerFailureCategories.IsKnown(failureCategory))
         {
             throw new ArgumentException(
                 $"'{failureCategory}' is not an approved WorkerFailureCategories value.",
-                nameof(failureCategory));
+                nameof(failureCategory)
+            );
         }
 
         return new(false, string.Empty, error, failureCategory, warnings ?? Array.Empty<string>());

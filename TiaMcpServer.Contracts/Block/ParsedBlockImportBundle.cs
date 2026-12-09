@@ -4,11 +4,14 @@ public sealed class ParsedBlockImportBundle
 {
     public ParsedBlockImportBundle(
         string primaryDocumentName,
-        IReadOnlyList<BlockImportDocument> documents)
+        IReadOnlyList<BlockImportDocument> documents
+    )
     {
-        PrimaryDocumentName = primaryDocumentName ?? throw new ArgumentNullException(nameof(primaryDocumentName));
+        PrimaryDocumentName =
+            primaryDocumentName ?? throw new ArgumentNullException(nameof(primaryDocumentName));
         Documents = new List<BlockImportDocument>(
-            documents ?? throw new ArgumentNullException(nameof(documents))).AsReadOnly();
+            documents ?? throw new ArgumentNullException(nameof(documents))
+        ).AsReadOnly();
     }
 
     public string PrimaryDocumentName { get; }

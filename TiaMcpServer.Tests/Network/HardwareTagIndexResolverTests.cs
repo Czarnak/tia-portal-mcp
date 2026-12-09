@@ -49,7 +49,13 @@ public class HardwareTagIndexResolverTests
         var project = new SiemensProject();
         AddPlc(project.Devices, "RootDevice", "RootPlc");
         var bad = new Device { Name = "BadDevice" };
-        bad.DeviceItems.Items.Add(new DeviceItem { Name = "CPU", ServiceFailure = new EngineeringException("item unreadable") });
+        bad.DeviceItems.Items.Add(
+            new DeviceItem
+            {
+                Name = "CPU",
+                ServiceFailure = new EngineeringException("item unreadable"),
+            }
+        );
         project.Devices.Items.Add(bad);
         var messages = new List<string>();
 
@@ -62,10 +68,23 @@ public class HardwareTagIndexResolverTests
     {
         var plc = new PlcSoftware { Name = softwareName };
         var table = new PlcTagTable { Name = "T" };
-        table.Tags.Items.Add(new PlcTag { Name = "Input_1", DataTypeName = "Bool", LogicalAddress = "%I0.0" });
+        table.Tags.Items.Add(
+            new PlcTag
+            {
+                Name = "Input_1",
+                DataTypeName = "Bool",
+                LogicalAddress = "%I0.0",
+            }
+        );
         plc.TagTableGroup.TagTables.Items.Add(table);
         var device = new Device { Name = deviceName };
-        device.DeviceItems.Items.Add(new DeviceItem { Name = "CPU", Container = new SoftwareContainer { Software = plc } });
+        device.DeviceItems.Items.Add(
+            new DeviceItem
+            {
+                Name = "CPU",
+                Container = new SoftwareContainer { Software = plc },
+            }
+        );
         devices.Items.Add(device);
     }
 }

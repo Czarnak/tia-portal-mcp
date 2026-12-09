@@ -42,7 +42,8 @@ public static class NetworkAttributeMetadataProcessor
 
     public static NetworkAttributeMetadataProcessingResult Process(
         Func<IEnumerable<NetworkAttributeMetadataEntry>?> acquireMetadata,
-        IReadOnlyList<string>? attributeNames)
+        IReadOnlyList<string>? attributeNames
+    )
     {
         var result = new NetworkAttributeMetadataProcessingResult();
         var selectedNames = attributeNames is null
@@ -56,7 +57,10 @@ public static class NetworkAttributeMetadataProcessor
         }
         catch (Exception exception) when (OpennessExceptions.IsRecoverable(exception))
         {
-            AddDiagnostic(result.Diagnostics, "Dynamic attribute metadata collection could not be acquired.");
+            AddDiagnostic(
+                result.Diagnostics,
+                "Dynamic attribute metadata collection could not be acquired."
+            );
             AddRequestedFailures(result.Observations, attributeNames);
             return result;
         }
@@ -72,9 +76,10 @@ public static class NetworkAttributeMetadataProcessor
             metadata,
             entry => ProcessEntry(entry, selectedNames, result),
             result.Diagnostics,
-            "Dynamic attribute metadata");
-        result.Observations = result.Observations
-            .OrderBy(observation => observation.Name, StringComparer.Ordinal)
+            "Dynamic attribute metadata"
+        );
+        result.Observations = result
+            .Observations.OrderBy(observation => observation.Name, StringComparer.Ordinal)
             .ToList();
         return result;
     }
@@ -82,7 +87,8 @@ public static class NetworkAttributeMetadataProcessor
     private static void ProcessEntry(
         NetworkAttributeMetadataEntry? entry,
         ISet<string>? selectedNames,
-        NetworkAttributeMetadataProcessingResult result)
+        NetworkAttributeMetadataProcessingResult result
+    )
     {
         if (entry is null)
         {
@@ -103,7 +109,10 @@ public static class NetworkAttributeMetadataProcessor
 
         if (string.IsNullOrWhiteSpace(name))
         {
-            AddDiagnostic(result.Diagnostics, "Dynamic attribute metadata name was blank or unavailable.");
+            AddDiagnostic(
+                result.Diagnostics,
+                "Dynamic attribute metadata name was blank or unavailable."
+            );
             return;
         }
 
@@ -121,14 +130,16 @@ public static class NetworkAttributeMetadataProcessor
         {
             AddDiagnostic(
                 result.Diagnostics,
-                $"Dynamic attribute '{name}' access metadata could not be read.");
+                $"Dynamic attribute '{name}' access metadata could not be read."
+            );
         }
 
         if (access is null)
         {
             AddDiagnostic(
                 result.Diagnostics,
-                $"Dynamic attribute '{name}' access metadata was unavailable.");
+                $"Dynamic attribute '{name}' access metadata was unavailable."
+            );
         }
 
         var supportedTypes = ReadSupportedTypes(entry, name!, result.Diagnostics);
@@ -140,7 +151,8 @@ public static class NetworkAttributeMetadataProcessor
             {
                 AddDiagnostic(
                     result.Diagnostics,
-                    $"Dynamic attribute '{name}' value reader was unavailable.");
+                    $"Dynamic attribute '{name}' value reader was unavailable."
+                );
             }
             else
             {
@@ -154,28 +166,34 @@ public static class NetworkAttributeMetadataProcessor
                 {
                     AddDiagnostic(
                         result.Diagnostics,
-                        $"Dynamic attribute '{name}' value could not be read.");
-                    readValue = () => throw new InvalidOperationException(
-                        $"Dynamic attribute '{name}' value could not be read.");
+                        $"Dynamic attribute '{name}' value could not be read."
+                    );
+                    readValue = () =>
+                        throw new InvalidOperationException(
+                            $"Dynamic attribute '{name}' value could not be read."
+                        );
                 }
             }
         }
 
-        result.Observations.Add(new NetworkAttributeObservation
-        {
-            Name = name!,
-            ReadValue = readValue,
-            CanRead = access?.CanRead,
-            CanWrite = access?.CanWrite,
-            SupportedTypes = supportedTypes,
-            Availability = availability,
-        });
+        result.Observations.Add(
+            new NetworkAttributeObservation
+            {
+                Name = name!,
+                ReadValue = readValue,
+                CanRead = access?.CanRead,
+                CanWrite = access?.CanWrite,
+                SupportedTypes = supportedTypes,
+                Availability = availability,
+            }
+        );
     }
 
     private static IReadOnlyList<string> ReadSupportedTypes(
         NetworkAttributeMetadataEntry entry,
         string attributeName,
-        List<string> diagnostics)
+        List<string> diagnostics
+    )
     {
         IEnumerable<NetworkAttributeSupportedTypeMetadata>? types;
         try
@@ -186,7 +204,8 @@ public static class NetworkAttributeMetadataProcessor
         {
             AddDiagnostic(
                 diagnostics,
-                $"Dynamic attribute '{attributeName}' supported types could not be read.");
+                $"Dynamic attribute '{attributeName}' supported types could not be read."
+            );
             return Array.Empty<string>();
         }
 
@@ -194,7 +213,8 @@ public static class NetworkAttributeMetadataProcessor
         {
             AddDiagnostic(
                 diagnostics,
-                $"Dynamic attribute '{attributeName}' supported types were unavailable.");
+                $"Dynamic attribute '{attributeName}' supported types were unavailable."
+            );
             return Array.Empty<string>();
         }
 
@@ -207,7 +227,8 @@ public static class NetworkAttributeMetadataProcessor
                 {
                     AddDiagnostic(
                         diagnostics,
-                        $"Dynamic attribute '{attributeName}' supported type entry was null.");
+                        $"Dynamic attribute '{attributeName}' supported type entry was null."
+                    );
                     return;
                 }
 
@@ -220,7 +241,8 @@ public static class NetworkAttributeMetadataProcessor
                 {
                     AddDiagnostic(
                         diagnostics,
-                        $"Dynamic attribute '{attributeName}' supported type name could not be read.");
+                        $"Dynamic attribute '{attributeName}' supported type name could not be read."
+                    );
                     return;
                 }
 
@@ -228,14 +250,16 @@ public static class NetworkAttributeMetadataProcessor
                 {
                     AddDiagnostic(
                         diagnostics,
-                        $"Dynamic attribute '{attributeName}' supported type name was blank or unavailable.");
+                        $"Dynamic attribute '{attributeName}' supported type name was blank or unavailable."
+                    );
                     return;
                 }
 
                 names.Add(typeName!);
             },
             diagnostics,
-            $"Dynamic attribute '{attributeName}' supported-type metadata");
+            $"Dynamic attribute '{attributeName}' supported-type metadata"
+        );
         return names
             .Distinct(StringComparer.Ordinal)
             .OrderBy(typeName => typeName, StringComparer.Ordinal)
@@ -247,7 +271,8 @@ public static class NetworkAttributeMetadataProcessor
         IEnumerable<T> source,
         Action<T> process,
         List<string> diagnostics,
-        string scope)
+        string scope
+    )
     {
         IEnumerator<T> enumerator;
         try
@@ -279,7 +304,8 @@ public static class NetworkAttributeMetadataProcessor
                     {
                         AddDiagnostic(
                             diagnostics,
-                            $"{scope} enumeration stopped after repeated failures.");
+                            $"{scope} enumeration stopped after repeated failures."
+                        );
                         break;
                     }
 
@@ -327,7 +353,8 @@ public static class NetworkAttributeMetadataProcessor
 
     private static void AddRequestedFailures(
         List<NetworkAttributeObservation> observations,
-        IReadOnlyList<string>? attributeNames)
+        IReadOnlyList<string>? attributeNames
+    )
     {
         if (attributeNames is null)
         {
@@ -336,15 +363,19 @@ public static class NetworkAttributeMetadataProcessor
 
         foreach (var name in attributeNames.Distinct(StringComparer.Ordinal))
         {
-            observations.Add(new NetworkAttributeObservation
-            {
-                Name = name,
-                CanRead = true,
-                CanWrite = null,
-                Availability = "available",
-                ReadValue = () => throw new InvalidOperationException(
-                    "Dynamic attribute metadata could not be read."),
-            });
+            observations.Add(
+                new NetworkAttributeObservation
+                {
+                    Name = name,
+                    CanRead = true,
+                    CanWrite = null,
+                    Availability = "available",
+                    ReadValue = () =>
+                        throw new InvalidOperationException(
+                            "Dynamic attribute metadata could not be read."
+                        ),
+                }
+            );
         }
     }
 

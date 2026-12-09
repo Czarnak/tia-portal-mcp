@@ -16,7 +16,9 @@ public class ProjectRebindCloseGuardTests
             ProjectRebindCloseGuard.CloseBeforeRebind(
                 isCurrentModified: () => false,
                 closeCurrent: () => throw new InvalidOperationException("close failed"),
-                openReplacement: () => openedReplacement = true));
+                openReplacement: () => openedReplacement = true
+            )
+        );
 
         Assert.Contains("close failed", exception.Message);
         Assert.False(openedReplacement);
@@ -35,7 +37,9 @@ public class ProjectRebindCloseGuardTests
                     return true;
                 },
                 closeCurrent: () => calls.Add("close"),
-                openReplacement: () => calls.Add("open")));
+                openReplacement: () => calls.Add("open")
+            )
+        );
 
         Assert.Equal(WorkerFailureCategories.StateChanged, exception.FailureCategory);
         Assert.Equal(new[] { "read" }, calls);
@@ -54,7 +58,9 @@ public class ProjectRebindCloseGuardTests
                     throw new InvalidOperationException("sensitive Siemens detail");
                 },
                 closeCurrent: () => calls.Add("close"),
-                openReplacement: () => calls.Add("open")));
+                openReplacement: () => calls.Add("open")
+            )
+        );
 
         Assert.Equal(WorkerFailureCategories.WorkerOperationFailed, exception.FailureCategory);
         Assert.DoesNotContain("sensitive Siemens detail", exception.Message);
@@ -73,7 +79,8 @@ public class ProjectRebindCloseGuardTests
                 return false;
             },
             closeCurrent: () => calls.Add("close"),
-            openReplacement: () => calls.Add("open"));
+            openReplacement: () => calls.Add("open")
+        );
 
         Assert.Equal(new[] { "read", "close", "open" }, calls);
     }

@@ -24,7 +24,10 @@ public class BlockImportRoutingTests
         var bundle = Bundle(("Main.xml", "<Document />"), ("Main.s7dcl", "BLOCK\r\n"));
 
         Assert.Equal(BlockImportRoute.SimaticMl, BlockImportRouting.SelectRoute(bundle));
-        Assert.Equal("Main.xml", BlockImportRouting.SelectAuthoritativeDocument(bundle).LogicalName);
+        Assert.Equal(
+            "Main.xml",
+            BlockImportRouting.SelectAuthoritativeDocument(bundle).LogicalName
+        );
     }
 
     [Fact]
@@ -50,7 +53,12 @@ public class BlockImportRoutingTests
         var current = Bundle(("Main.xml", "<Document />"), ("Main.s7dcl", "BLOCK\r\n"));
 
         var exception = Assert.Throws<WorkerOperationException>(() =>
-            BlockImportRouting.EnsureOnlyAuthoritativeDocumentChanged(submitted, current, "Main.xml"));
+            BlockImportRouting.EnsureOnlyAuthoritativeDocumentChanged(
+                submitted,
+                current,
+                "Main.xml"
+            )
+        );
 
         Assert.Contains("Main.s7dcl", exception.Message);
         Assert.Contains("Main.xml", exception.Message);
@@ -59,7 +67,10 @@ public class BlockImportRoutingTests
     [Fact]
     public void Editing_the_authoritative_document_is_allowed()
     {
-        var submitted = Bundle(("Main.xml", "<Document>edited</Document>"), ("Main.s7dcl", "BLOCK\r\n"));
+        var submitted = Bundle(
+            ("Main.xml", "<Document>edited</Document>"),
+            ("Main.s7dcl", "BLOCK\r\n")
+        );
         var current = Bundle(("Main.xml", "<Document />"), ("Main.s7dcl", "BLOCK\r\n"));
 
         BlockImportRouting.EnsureOnlyAuthoritativeDocumentChanged(submitted, current, "Main.xml");
@@ -69,29 +80,45 @@ public class BlockImportRoutingTests
     public void CompanionCheckFromExportTextAcceptsUnchangedCompanions()
     {
         var submitted = Bundle(("B.xml", "new"), ("B.s7dcl", "d"));
-        var currentExport = BlockBundleText.Compose(new[]
-        {
-            new BlockImportDocument("B.xml", "B.xml", "old"),
-            new BlockImportDocument("B.s7dcl", "B.s7dcl", "d"),
-        });
+        var currentExport = BlockBundleText.Compose(
+            new[]
+            {
+                new BlockImportDocument("B.xml", "B.xml", "old"),
+                new BlockImportDocument("B.s7dcl", "B.s7dcl", "d"),
+            }
+        );
 
-        BlockImportRouting.EnsureOnlyAuthoritativeDocumentChanged(submitted, currentExport, "B.xml");
+        BlockImportRouting.EnsureOnlyAuthoritativeDocumentChanged(
+            submitted,
+            currentExport,
+            "B.xml"
+        );
     }
 
     [Fact]
     public void CompanionCheckFromExportTextRefusesEditedCompanion()
     {
         var submitted = Bundle(("B.xml", "new"), ("B.s7dcl", "d"));
-        var currentExport = BlockBundleText.Compose(new[]
-        {
-            new BlockImportDocument("B.xml", "B.xml", "old"),
-            new BlockImportDocument("B.s7dcl", "B.s7dcl", "other"),
-        });
+        var currentExport = BlockBundleText.Compose(
+            new[]
+            {
+                new BlockImportDocument("B.xml", "B.xml", "old"),
+                new BlockImportDocument("B.s7dcl", "B.s7dcl", "other"),
+            }
+        );
 
         var exception = Assert.Throws<WorkerOperationException>(() =>
-            BlockImportRouting.EnsureOnlyAuthoritativeDocumentChanged(submitted, currentExport, "B.xml"));
+            BlockImportRouting.EnsureOnlyAuthoritativeDocumentChanged(
+                submitted,
+                currentExport,
+                "B.xml"
+            )
+        );
 
-        Assert.Equal(TiaMcpServer.Contracts.Worker.WorkerFailureCategories.ValidationError, exception.FailureCategory);
+        Assert.Equal(
+            TiaMcpServer.Contracts.Worker.WorkerFailureCategories.ValidationError,
+            exception.FailureCategory
+        );
         Assert.Contains("'B.s7dcl' was modified", exception.Message);
     }
 }

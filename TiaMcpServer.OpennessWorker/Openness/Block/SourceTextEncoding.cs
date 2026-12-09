@@ -21,10 +21,13 @@ internal static class SourceTextEncoding
 
     // GetBytes never emits the preamble regardless of encoderShouldEmitUTF8Identifier -- only
     // GetPreamble does, which is why the BOM is concatenated explicitly below.
-    private static readonly byte[] Utf8Preamble =
-        new UTF8Encoding(encoderShouldEmitUTF8Identifier: true).GetPreamble();
+    private static readonly byte[] Utf8Preamble = new UTF8Encoding(
+        encoderShouldEmitUTF8Identifier: true
+    ).GetPreamble();
 
-    private static readonly UTF8Encoding Utf8NoBom = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
+    private static readonly UTF8Encoding Utf8NoBom = new UTF8Encoding(
+        encoderShouldEmitUTF8Identifier: false
+    );
 
     /// <summary>Disk text to payload text: drop the BOM, leave everything else alone.</summary>
     public static string ForTransport(string fileText)

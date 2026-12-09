@@ -11,7 +11,9 @@ public sealed class ProjectWriteToolsProtocolTests
     [Fact]
     public async Task RegisteredWriteTools_ToolsList_AdvertisesExactlySixWriteTools()
     {
-        await using var harness = await McpProtocolTestHarness.StartAsync<ProjectWriteTools>(accessMode: McpAccessMode.Full);
+        await using var harness = await McpProtocolTestHarness.StartAsync<ProjectWriteTools>(
+            accessMode: McpAccessMode.Full
+        );
 
         var names = (await harness.Client.ListToolsAsync())
             .Select(tool => tool.Name)
@@ -26,9 +28,10 @@ public sealed class ProjectWriteToolsProtocolTests
                 "create_project",
                 "open_project",
                 "save_project",
-                "save_project_as"
+                "save_project_as",
             },
-            names);
+            names
+        );
     }
 
     [Fact]
@@ -37,7 +40,9 @@ public sealed class ProjectWriteToolsProtocolTests
         using var audit = new TempAuditDirectory();
         using var fixture = new LifecycleProtocolFixture();
         await using var harness = await McpProtocolTestHarness.StartAsync<ProjectWriteTools>(
-            auditDirectory: audit.Path, accessMode: McpAccessMode.Full);
+            auditDirectory: audit.Path,
+            accessMode: McpAccessMode.Full
+        );
         var before = harness.WorkerClient.BindingSnapshot;
 
         var result = await harness.Client.CallToolAsync(
@@ -45,8 +50,9 @@ public sealed class ProjectWriteToolsProtocolTests
             new Dictionary<string, object?>
             {
                 ["projectPath"] = fixture.DestinationPath,
-                ["dryRun"] = true
-            });
+                ["dryRun"] = true,
+            }
+        );
 
         var document = CanonicalToolDocument.Read(result);
         Assert.False(result.IsError == true);
@@ -56,7 +62,10 @@ public sealed class ProjectWriteToolsProtocolTests
         Assert.Equal(JsonValueKind.Null, document.GetProperty("error").ValueKind);
         var effects = document.GetProperty("effects");
         Assert.Equal(JsonValueKind.Null, effects.GetProperty("sourceProjectPath").ValueKind);
-        Assert.Equal(fixture.DestinationPath, effects.GetProperty("destinationProjectPath").GetString());
+        Assert.Equal(
+            fixture.DestinationPath,
+            effects.GetProperty("destinationProjectPath").GetString()
+        );
         Assert.Equal(JsonValueKind.Null, document.GetProperty("result").ValueKind);
         Assert.Equal(JsonValueKind.Null, document.GetProperty("verification").ValueKind);
         Assert.True(before.SameBinding(harness.WorkerClient.BindingSnapshot));

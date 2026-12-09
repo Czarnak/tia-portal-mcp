@@ -7,7 +7,7 @@ internal static class ClientInstallerRegistry
         { ClientKind.ClaudeCode, new ClaudeCodeInstaller() },
         { ClientKind.Codex, new CodexInstaller() },
         { ClientKind.OpenCode, new OpenCodeInstaller() },
-        { ClientKind.MiMoCode, new MiMoCodeInstaller() }
+        { ClientKind.MiMoCode, new MiMoCodeInstaller() },
     };
 
     public static IMcpClientInstaller GetInstaller(ClientKind client)
@@ -17,6 +17,9 @@ internal static class ClientInstallerRegistry
             return installer;
         }
 
-        throw new ArgumentException($"No installer registered for client: {client}", nameof(client));
+        throw new ArgumentException(
+            $"No installer registered for client: {client}",
+            nameof(client)
+        );
     }
 }

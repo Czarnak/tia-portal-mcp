@@ -11,8 +11,9 @@ public class BlockImportBundleParserTests
     [Fact]
     public void Parse_RejectsMissingDocumentName()
     {
-        var exception = Assert.Throws<WorkerOperationException>(
-            () => BlockImportBundleParser.Parse(" ", "<Document />"));
+        var exception = Assert.Throws<WorkerOperationException>(() =>
+            BlockImportBundleParser.Parse(" ", "<Document />")
+        );
 
         Assert.Equal(WorkerFailureCategories.ValidationError, exception.FailureCategory);
     }
@@ -20,10 +21,12 @@ public class BlockImportBundleParserTests
     [Fact]
     public void Parse_RejectsDuplicateDocumentNamesCaseInsensitively()
     {
-        const string content = "--- FILE: Main.xml ---\n<Main />\n--- FILE: main.XML ---\n<Duplicate />";
+        const string content =
+            "--- FILE: Main.xml ---\n<Main />\n--- FILE: main.XML ---\n<Duplicate />";
 
-        var exception = Assert.Throws<WorkerOperationException>(
-            () => BlockImportBundleParser.Parse("fallback.xml", content));
+        var exception = Assert.Throws<WorkerOperationException>(() =>
+            BlockImportBundleParser.Parse("fallback.xml", content)
+        );
 
         Assert.Equal(WorkerFailureCategories.ValidationError, exception.FailureCategory);
     }
@@ -34,8 +37,9 @@ public class BlockImportBundleParserTests
     [InlineData("--- FILE: Main.xml --- trailing\n<Document />")]
     public void Parse_RejectsMalformedDelimiterLines(string content)
     {
-        var exception = Assert.Throws<WorkerOperationException>(
-            () => BlockImportBundleParser.Parse("fallback.xml", content));
+        var exception = Assert.Throws<WorkerOperationException>(() =>
+            BlockImportBundleParser.Parse("fallback.xml", content)
+        );
 
         Assert.Equal(WorkerFailureCategories.ValidationError, exception.FailureCategory);
     }
@@ -51,8 +55,9 @@ public class BlockImportBundleParserTests
     [InlineData("lpt9.xml")]
     public void Parse_RejectsWindowsReservedDeviceNames(string name)
     {
-        var exception = Assert.Throws<WorkerOperationException>(
-            () => BlockImportBundleParser.Parse(name, "<Document />"));
+        var exception = Assert.Throws<WorkerOperationException>(() =>
+            BlockImportBundleParser.Parse(name, "<Document />")
+        );
 
         Assert.Equal(WorkerFailureCategories.ValidationError, exception.FailureCategory);
     }
@@ -63,8 +68,9 @@ public class BlockImportBundleParserTests
     [InlineData("Main.xml ")]
     public void Parse_RejectsDocumentNamesThatWindowsNormalizes(string name)
     {
-        var exception = Assert.Throws<WorkerOperationException>(
-            () => BlockImportBundleParser.Parse(name, "<Document />"));
+        var exception = Assert.Throws<WorkerOperationException>(() =>
+            BlockImportBundleParser.Parse(name, "<Document />")
+        );
 
         Assert.Equal(WorkerFailureCategories.ValidationError, exception.FailureCategory);
     }
@@ -74,8 +80,9 @@ public class BlockImportBundleParserTests
     [InlineData("Main<.xml")]
     public void Parse_RejectsNamesWithInvalidFileNameCharacters(string name)
     {
-        var exception = Assert.Throws<WorkerOperationException>(
-            () => BlockImportBundleParser.Parse(name, "<Document />"));
+        var exception = Assert.Throws<WorkerOperationException>(() =>
+            BlockImportBundleParser.Parse(name, "<Document />")
+        );
 
         Assert.Equal(WorkerFailureCategories.ValidationError, exception.FailureCategory);
     }
@@ -83,8 +90,9 @@ public class BlockImportBundleParserTests
     [Fact]
     public void Parse_RejectsRootEscapingDocumentName()
     {
-        var exception = Assert.Throws<WorkerOperationException>(
-            () => BlockImportBundleParser.Parse("../Main.xml", "<Document />"));
+        var exception = Assert.Throws<WorkerOperationException>(() =>
+            BlockImportBundleParser.Parse("../Main.xml", "<Document />")
+        );
 
         Assert.Equal(WorkerFailureCategories.ValidationError, exception.FailureCategory);
     }
@@ -92,8 +100,9 @@ public class BlockImportBundleParserTests
     [Fact]
     public void Parse_RejectsSeparatorContainingDocumentName()
     {
-        var exception = Assert.Throws<WorkerOperationException>(
-            () => BlockImportBundleParser.Parse("folder/Main.xml", "<Document />"));
+        var exception = Assert.Throws<WorkerOperationException>(() =>
+            BlockImportBundleParser.Parse("folder/Main.xml", "<Document />")
+        );
 
         Assert.Equal(WorkerFailureCategories.ValidationError, exception.FailureCategory);
     }
@@ -101,8 +110,9 @@ public class BlockImportBundleParserTests
     [Fact]
     public void Parse_RejectsRootedDocumentName()
     {
-        var exception = Assert.Throws<WorkerOperationException>(
-            () => BlockImportBundleParser.Parse("C:\\temp\\Main.xml", "<Document />"));
+        var exception = Assert.Throws<WorkerOperationException>(() =>
+            BlockImportBundleParser.Parse("C:\\temp\\Main.xml", "<Document />")
+        );
 
         Assert.Equal(WorkerFailureCategories.ValidationError, exception.FailureCategory);
     }
@@ -112,8 +122,9 @@ public class BlockImportBundleParserTests
     [InlineData("..")]
     public void Parse_RejectsTraversalDocumentName(string name)
     {
-        var exception = Assert.Throws<WorkerOperationException>(
-            () => BlockImportBundleParser.Parse(name, "<Document />"));
+        var exception = Assert.Throws<WorkerOperationException>(() =>
+            BlockImportBundleParser.Parse(name, "<Document />")
+        );
 
         Assert.Equal(WorkerFailureCategories.ValidationError, exception.FailureCategory);
     }
@@ -127,8 +138,9 @@ public class BlockImportBundleParserTests
     [InlineData("folder\\Main.xml")]
     public void Parse_RejectsUnsafeDocumentName(string name)
     {
-        var exception = Assert.Throws<WorkerOperationException>(
-            () => BlockImportBundleParser.Parse(name, "<Document />"));
+        var exception = Assert.Throws<WorkerOperationException>(() =>
+            BlockImportBundleParser.Parse(name, "<Document />")
+        );
 
         Assert.Equal(WorkerFailureCategories.ValidationError, exception.FailureCategory);
     }
@@ -150,8 +162,9 @@ public class BlockImportBundleParserTests
     {
         const string content = "<Preamble />\n--- FILE: Main.xml ---\n<Main />";
 
-        var exception = Assert.Throws<WorkerOperationException>(
-            () => BlockImportBundleParser.Parse("fallback.xml", content));
+        var exception = Assert.Throws<WorkerOperationException>(() =>
+            BlockImportBundleParser.Parse("fallback.xml", content)
+        );
 
         Assert.Equal(WorkerFailureCategories.ValidationError, exception.FailureCategory);
     }
@@ -161,8 +174,9 @@ public class BlockImportBundleParserTests
     {
         const string content = "--- FILE: Main.xml ---\n\n--- FILE: Types.xml ---\n<Types />";
 
-        var exception = Assert.Throws<WorkerOperationException>(
-            () => BlockImportBundleParser.Parse("fallback.xml", content));
+        var exception = Assert.Throws<WorkerOperationException>(() =>
+            BlockImportBundleParser.Parse("fallback.xml", content)
+        );
 
         Assert.Equal(WorkerFailureCategories.ValidationError, exception.FailureCategory);
     }
@@ -170,10 +184,7 @@ public class BlockImportBundleParserTests
     [Fact]
     public void ParsedBlockImportBundle_CopiesSuppliedDocumentList()
     {
-        var documents = new List<BlockImportDocument>
-        {
-            new("Main.xml", "Main.xml", "<Main />")
-        };
+        var documents = new List<BlockImportDocument> { new("Main.xml", "Main.xml", "<Main />") };
 
         var bundle = new ParsedBlockImportBundle("Main.xml", documents);
         documents.Clear();
@@ -184,7 +195,8 @@ public class BlockImportBundleParserTests
     [Fact]
     public void Parse_MultiDocumentBundle_PreservesDeclarationOrder()
     {
-        const string content = "--- FILE: Main.xml ---\n<Main />\n--- FILE: Types.xml ---\n<Types />";
+        const string content =
+            "--- FILE: Main.xml ---\n<Main />\n--- FILE: Types.xml ---\n<Types />";
 
         var bundle = BlockImportBundleParser.Parse("fallback.xml", content);
 
@@ -202,6 +214,7 @@ public class BlockImportBundleParserTests
                 Assert.Equal("Types.xml", document.LogicalName);
                 Assert.Equal("Types.xml", document.SafeFileName);
                 Assert.Equal("<Types />", document.Content);
-            });
+            }
+        );
     }
 }

@@ -7,7 +7,18 @@ public static class CrossReferenceTypeNames
 
     public static readonly IReadOnlyList<string> All = new[]
     {
-        "Uses", "UsedBy", "Undefined", "TypeInstance", "InstanceType", "Assigns", "MemberGroup",
-        "GroupMember", "Defines", "DefinedBy", "OverlapsWith", "Scope", Unknown
+        "Uses",
+        "UsedBy",
+        "Undefined",
+        "TypeInstance",
+        "InstanceType",
+        "Assigns",
+        "MemberGroup",
+        "GroupMember",
+        "Defines",
+        "DefinedBy",
+        "OverlapsWith",
+        "Scope",
+        Unknown,
     };
 }

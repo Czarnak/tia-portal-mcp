@@ -24,7 +24,9 @@ public class HmiScreenReaderTests
         var screen = new HmiScreen
         {
             Name = name,
-            DisplayName = new MultilingualText().With("en-US", name + " EN").With("pl-PL", name + " PL"),
+            DisplayName = new MultilingualText()
+                .With("en-US", name + " EN")
+                .With("pl-PL", name + " PL"),
             ScreenNumber = 3,
             Width = 1280,
             Height = 800,
@@ -33,7 +35,11 @@ public class HmiScreenReaderTests
         return screen;
     }
 
-    private static HmiScreenGroup Group(string name, IEnumerable<HmiScreen> screens, params HmiScreenGroup[] groups)
+    private static HmiScreenGroup Group(
+        string name,
+        IEnumerable<HmiScreen> screens,
+        params HmiScreenGroup[] groups
+    )
     {
         var group = new HmiScreenGroup { Name = name };
         group.Screens.Items.AddRange(screens);
@@ -41,30 +47,55 @@ public class HmiScreenReaderTests
         return group;
     }
 
-    private static HmiFaceplateContainer Faceplate(string name, string type, params (string Property, object? Value)[] bindings)
+    private static HmiFaceplateContainer Faceplate(
+        string name,
+        string type,
+        params (string Property, object? Value)[] bindings
+    )
     {
         var container = new HmiFaceplateContainer { Name = name, ContainedType = type };
         foreach (var (property, value) in bindings)
         {
-            container.Interface.Items.Add(new HmiFaceplateInterface { Name = property, PropertyName = property, Value = value! });
+            container.Interface.Items.Add(
+                new HmiFaceplateInterface
+                {
+                    Name = property,
+                    PropertyName = property,
+                    Value = value!,
+                }
+            );
         }
 
         return container;
     }
 
-    private static HmiScreenWindow Window(string name, string? target)
-        => new() { Name = name, Screen = target! };
+    private static HmiScreenWindow Window(string name, string? target) =>
+        new() { Name = name, Screen = target! };
 
     /// <summary>Root: Start, alpha. Group Plant: Detail; its group Sub: Deep.</summary>
     private static HmiSoftware Plant()
     {
         var software = Unified("Panel_RT");
-        software.Screens.Items.Add(Screen("Start", Window("ToDetail", "Detail"), new HmiButton { Name = "Go" }));
-        software.Screens.Items.Add(Screen("alpha", Window("ToDeep", "Deep"), Window("ToStart", "Start")));
-        software.ScreenGroups.Items.Add(Group(
-            "Plant",
-            new[] { Screen("Detail", Faceplate("FP_b", @"V0.0.3\FP_Estop", ("Tag", "Motor1")), Faceplate("FP_a", @"V1.0.0\FP_Valve")) },
-            Group("Sub", new[] { Screen("Deep", Faceplate("FP_deep", @"V0.0.1\FP_Deep")) })));
+        software.Screens.Items.Add(
+            Screen("Start", Window("ToDetail", "Detail"), new HmiButton { Name = "Go" })
+        );
+        software.Screens.Items.Add(
+            Screen("alpha", Window("ToDeep", "Deep"), Window("ToStart", "Start"))
+        );
+        software.ScreenGroups.Items.Add(
+            Group(
+                "Plant",
+                new[]
+                {
+                    Screen(
+                        "Detail",
+                        Faceplate("FP_b", @"V0.0.3\FP_Estop", ("Tag", "Motor1")),
+                        Faceplate("FP_a", @"V1.0.0\FP_Valve")
+                    ),
+                },
+                Group("Sub", new[] { Screen("Deep", Faceplate("FP_deep", @"V0.0.1\FP_Deep")) })
+            )
+        );
         software.RuntimeSettings.StartScreen = "Start";
         return software;
     }
@@ -87,7 +118,10 @@ public class HmiScreenReaderTests
         var start = tree.Screens[1];
         Assert.Equal(2, start.ItemCount);
         Assert.Equal((3, 1280L, 800L), (start.ScreenNumber, start.Width, start.Height));
-        Assert.Equal(new[] { new HmiText("en-US", "Start EN"), new HmiText("pl-PL", "Start PL") }, start.DisplayName);
+        Assert.Equal(
+            new[] { new HmiText("en-US", "Start EN"), new HmiText("pl-PL", "Start PL") },
+            start.DisplayName
+        );
     }
 
     [Fact]
@@ -112,7 +146,9 @@ public class HmiScreenReaderTests
         Assert.Equal(new[] { new HmiText("pl-PL", "Deep PL") }, deep.DisplayName);
         Assert.Empty(tree.Groups);
 
-        var ex = Assert.Throws<WorkerOperationException>(() => HmiScreenReader.ListScreens(Plant(), "Plant/plant", null));
+        var ex = Assert.Throws<WorkerOperationException>(() =>
+            HmiScreenReader.ListScreens(Plant(), "Plant/plant", null)
+        );
         Assert.Equal(WorkerFailureCategories.TargetNotFound, ex.FailureCategory);
     }
 
@@ -120,7 +156,8 @@ public class HmiScreenReaderTests
     public void UnreadableDisplayNameIsNullWithAMessage()
     {
         var software = Plant();
-        software.Screens.Items[0].Failures["DisplayName"] = new EngineeringTargetInvocationException("no text");
+        software.Screens.Items[0].Failures["DisplayName"] =
+            new EngineeringTargetInvocationException("no text");
 
         var tree = HmiScreenReader.ListScreens(software, null, null);
 
@@ -134,8 +171,18 @@ public class HmiScreenReaderTests
     {
         var items = new HmiScreenItemBase[]
         {
-            new HmiGraphicView { Name = "view", Visible = true, Enabled = false }.At(10, -20, 300, 40),
-            new HmiButton { Name = "Button_2", Visible = false, Enabled = true }.At(1, 2, 3, 4),
+            new HmiGraphicView
+            {
+                Name = "view",
+                Visible = true,
+                Enabled = false,
+            }.At(10, -20, 300, 40),
+            new HmiButton
+            {
+                Name = "Button_2",
+                Visible = false,
+                Enabled = true,
+            }.At(1, 2, 3, 4),
             Window("Window", "Start"),
         };
         var software = Plant();
@@ -152,14 +199,22 @@ public class HmiScreenReaderTests
 
         var button = first.Items[0];
         Assert.Equal("HmiButton", button.ItemType);
-        Assert.Equal((1L, 2L, 3L, 4L, false, true), (button.Left, button.Top, button.Width, button.Height, button.Visible, button.Enabled));
+        Assert.Equal(
+            (1L, 2L, 3L, 4L, false, true),
+            (button.Left, button.Top, button.Width, button.Height, button.Visible, button.Enabled)
+        );
         var view = first.Items[1];
         Assert.Equal("HmiGraphicView", view.ItemType);
         Assert.Equal((10L, -20L, 300L, 40L), (view.Left, view.Top, view.Width, view.Height));
 
         var project = ProjectWith(DeviceWith("Panel", software));
         var ex = Assert.Throws<WorkerOperationException>(() =>
-            HmiReadDispatch.Read(project, "hmi_list_screen_items", new HmiQueryInfo { Offset = 0, Limit = 5 }));
+            HmiReadDispatch.Read(
+                project,
+                "hmi_list_screen_items",
+                new HmiQueryInfo { Offset = 0, Limit = 5 }
+            )
+        );
         Assert.Equal(WorkerFailureCategories.ValidationError, ex.FailureCategory);
         Assert.Contains("screenName", ex.Message);
     }
@@ -175,7 +230,17 @@ public class HmiScreenReaderTests
     public void ItemWithoutBoxGeometryHasNullsAndNoMessage()
     {
         var software = Unified("Panel_RT");
-        software.Screens.Items.Add(Screen("S", new HmiCircle { Name = "Round", Visible = true, Enabled = true }));
+        software.Screens.Items.Add(
+            Screen(
+                "S",
+                new HmiCircle
+                {
+                    Name = "Round",
+                    Visible = true,
+                    Enabled = true,
+                }
+            )
+        );
 
         var list = HmiScreenReader.ListScreenItems(software, "S", Paged(0, 10), TestProject);
 
@@ -191,7 +256,12 @@ public class HmiScreenReaderTests
     public void GeometryReadFailureIsNullWithAMessageAndIncomplete()
     {
         var software = Unified("Panel_RT");
-        var failing = new HmiButton { Name = "Failing", Visible = true, Enabled = true }.At(1, 2, 3, 4);
+        var failing = new HmiButton
+        {
+            Name = "Failing",
+            Visible = true,
+            Enabled = true,
+        }.At(1, 2, 3, 4);
         failing.Failures["Left"] = new EngineeringTargetInvocationException("no left");
         software.Screens.Items.Add(Screen("S", failing));
 
@@ -208,8 +278,12 @@ public class HmiScreenReaderTests
     {
         var software = Plant();
 
-        var items = Assert.Throws<WorkerOperationException>(() => HmiScreenReader.ListScreenItems(software, "Nope", Paged(0, 10), TestProject));
-        var faceplates = Assert.Throws<WorkerOperationException>(() => HmiScreenReader.ListFaceplateInstances(software, "Nope", Paged(0, 10), TestProject));
+        var items = Assert.Throws<WorkerOperationException>(() =>
+            HmiScreenReader.ListScreenItems(software, "Nope", Paged(0, 10), TestProject)
+        );
+        var faceplates = Assert.Throws<WorkerOperationException>(() =>
+            HmiScreenReader.ListFaceplateInstances(software, "Nope", Paged(0, 10), TestProject)
+        );
 
         Assert.Equal(WorkerFailureCategories.TargetNotFound, items.FailureCategory);
         Assert.Equal(WorkerFailureCategories.TargetNotFound, faceplates.FailureCategory);
@@ -220,16 +294,43 @@ public class HmiScreenReaderTests
     public void FaceplateBindingsAreVariants()
     {
         var software = Unified("Panel_RT");
-        software.Screens.Items.Add(Screen("S", Faceplate("FP", @"V0.0.3\FP_Estop", ("Tag", "Motor1"), ("Enabled", false), ("Unset", null)), new HmiButton { Name = "NotAFaceplate" }));
+        software.Screens.Items.Add(
+            Screen(
+                "S",
+                Faceplate(
+                    "FP",
+                    @"V0.0.3\FP_Estop",
+                    ("Tag", "Motor1"),
+                    ("Enabled", false),
+                    ("Unset", null)
+                ),
+                new HmiButton { Name = "NotAFaceplate" }
+            )
+        );
 
         var list = HmiScreenReader.ListFaceplateInstances(software, "S", Paged(0, 10), TestProject);
 
         Assert.True(list.IsComplete);
         var instance = Assert.Single(list.Instances);
-        Assert.Equal(("S", "FP", @"V0.0.3\FP_Estop"), (instance.Screen, instance.Container, instance.ContainedType));
-        Assert.Equal(new[] { "Enabled", "Tag", "Unset" }, instance.Bindings!.Select(b => b.PropertyName));
-        Assert.Equal(("System.Boolean", false), (instance.Bindings![0].Value!.Type, instance.Bindings[0].Value!.Value!.Value.GetBoolean()));
-        Assert.Equal(("System.String", "Motor1"), (instance.Bindings[1].Value!.Type, instance.Bindings[1].Value!.Value!.Value.GetString()));
+        Assert.Equal(
+            ("S", "FP", @"V0.0.3\FP_Estop"),
+            (instance.Screen, instance.Container, instance.ContainedType)
+        );
+        Assert.Equal(
+            new[] { "Enabled", "Tag", "Unset" },
+            instance.Bindings!.Select(b => b.PropertyName)
+        );
+        Assert.Equal(
+            ("System.Boolean", false),
+            (
+                instance.Bindings![0].Value!.Type,
+                instance.Bindings[0].Value!.Value!.Value.GetBoolean()
+            )
+        );
+        Assert.Equal(
+            ("System.String", "Motor1"),
+            (instance.Bindings[1].Value!.Type, instance.Bindings[1].Value!.Value!.Value.GetString())
+        );
         Assert.Null(instance.Bindings[2].Value!.Type);
     }
 
@@ -241,7 +342,9 @@ public class HmiScreenReaderTests
         container.Failures["Interface"] = new EngineeringTargetInvocationException("no interface");
         software.Screens.Items.Add(Screen("S", container));
 
-        var ex = Assert.Throws<WorkerOperationException>(() => HmiScreenReader.ListFaceplateInstances(software, null, Paged(0, 10), TestProject));
+        var ex = Assert.Throws<WorkerOperationException>(() =>
+            HmiScreenReader.ListFaceplateInstances(software, null, Paged(0, 10), TestProject)
+        );
 
         Assert.Equal(WorkerFailureCategories.WorkerOperationFailed, ex.FailureCategory);
         Assert.Contains("FP", ex.Message);
@@ -252,11 +355,22 @@ public class HmiScreenReaderTests
     {
         var all = HmiScreenReader.ListFaceplateInstances(Plant(), null, Paged(0, 2), TestProject);
         var rest = HmiScreenReader.ListFaceplateInstances(Plant(), null, Paged(2, 2), TestProject);
-        var one = HmiScreenReader.ListFaceplateInstances(Plant(), "Deep", Paged(0, 10), TestProject);
+        var one = HmiScreenReader.ListFaceplateInstances(
+            Plant(),
+            "Deep",
+            Paged(0, 10),
+            TestProject
+        );
 
-        Assert.Equal(new[] { ("Deep", "FP_deep"), ("Detail", "FP_a") }, all.Instances.Select(i => (i.Screen, i.Container)));
+        Assert.Equal(
+            new[] { ("Deep", "FP_deep"), ("Detail", "FP_a") },
+            all.Instances.Select(i => (i.Screen, i.Container))
+        );
         Assert.Equal(new HmiPage(0, 2, 3, 2), all.Page with { SnapshotId = null });
-        Assert.Equal(("Detail", "FP_b"), (rest.Instances.Single().Screen, rest.Instances.Single().Container));
+        Assert.Equal(
+            ("Detail", "FP_b"),
+            (rest.Instances.Single().Screen, rest.Instances.Single().Container)
+        );
         Assert.Equal("FP_deep", Assert.Single(one.Instances).Container);
     }
 
@@ -269,15 +383,28 @@ public class HmiScreenReaderTests
         Assert.Empty(navigation.Messages);
         Assert.Equal("Start", navigation.StartScreen);
         Assert.Equal(
-            new[] { ("alpha", "ToDeep", "Deep"), ("alpha", "ToStart", "Start"), ("Start", "ToDetail", "Detail") },
-            navigation.Edges.Select(e => (e.FromScreen, e.ViaItem, e.ToScreen)));
+            new[]
+            {
+                ("alpha", "ToDeep", "Deep"),
+                ("alpha", "ToStart", "Start"),
+                ("Start", "ToDetail", "Detail"),
+            },
+            navigation.Edges.Select(e => (e.FromScreen, e.ViaItem, e.ToScreen))
+        );
     }
 
     [Fact]
     public void WindowWithoutTargetScreenProducesNoEdgeAndAMessage()
     {
         var software = Unified("Panel_RT");
-        software.Screens.Items.Add(Screen("Home", Window("Empty", string.Empty), Window("Unset", null), Window("Ok", "Home")));
+        software.Screens.Items.Add(
+            Screen(
+                "Home",
+                Window("Empty", string.Empty),
+                Window("Unset", null),
+                Window("Ok", "Home")
+            )
+        );
 
         var navigation = HmiScreenReader.GetScreenNavigation(software);
 
@@ -293,7 +420,9 @@ public class HmiScreenReaderTests
     public void UnreadableStartScreenIsNullAndIncomplete()
     {
         var software = Plant();
-        software.RuntimeSettingsFailure = new EngineeringTargetInvocationException("no runtime settings");
+        software.RuntimeSettingsFailure = new EngineeringTargetInvocationException(
+            "no runtime settings"
+        );
 
         var navigation = HmiScreenReader.GetScreenNavigation(software);
 
@@ -322,7 +451,9 @@ public class HmiScreenReaderTests
         var software = Plant();
         software.Screens.EnumerationFailure = new EngineeringTargetInvocationException("gone");
 
-        var ex = Assert.Throws<WorkerOperationException>(() => HmiScreenReader.GetScreenNavigation(software));
+        var ex = Assert.Throws<WorkerOperationException>(() =>
+            HmiScreenReader.GetScreenNavigation(software)
+        );
 
         Assert.Equal(WorkerFailureCategories.WorkerOperationFailed, ex.FailureCategory);
     }

@@ -9,7 +9,8 @@ internal sealed class SourceFormatDecision
         bool isAllowed,
         string extension,
         SourceObjectKind expectedKind,
-        string? refusalMessage)
+        string? refusalMessage
+    )
     {
         IsAllowed = isAllowed;
         Extension = extension;
@@ -27,11 +28,11 @@ internal sealed class SourceFormatDecision
 
     public string? RefusalMessage { get; }
 
-    public static SourceFormatDecision Allow(string extension, SourceObjectKind expectedKind)
-        => new SourceFormatDecision(true, extension, expectedKind, null);
+    public static SourceFormatDecision Allow(string extension, SourceObjectKind expectedKind) =>
+        new SourceFormatDecision(true, extension, expectedKind, null);
 
-    public static SourceFormatDecision Refuse(string message)
-        => new SourceFormatDecision(false, string.Empty, SourceObjectKind.Type, message);
+    public static SourceFormatDecision Refuse(string message) =>
+        new SourceFormatDecision(false, string.Empty, SourceObjectKind.Type, message);
 }
 
 /// <summary>
@@ -57,7 +58,11 @@ internal static class SourceFormatEligibility
     public const string SclExtension = ".scl";
     private const string SclLanguage = "SCL";
 
-    public static SourceFormatDecision Decide(string kindName, string languageName, string displayPath)
+    public static SourceFormatDecision Decide(
+        string kindName,
+        string languageName,
+        string displayPath
+    )
     {
         if (string.Equals(kindName, "GlobalDB", StringComparison.Ordinal))
         {
@@ -68,9 +73,15 @@ internal static class SourceFormatEligibility
         {
             switch (kindName)
             {
-                case "FB": return SourceFormatDecision.Allow(SclExtension, SourceObjectKind.FunctionBlock);
-                case "FC": return SourceFormatDecision.Allow(SclExtension, SourceObjectKind.Function);
-                case "OB": return SourceFormatDecision.Allow(SclExtension, SourceObjectKind.OrganizationBlock);
+                case "FB":
+                    return SourceFormatDecision.Allow(SclExtension, SourceObjectKind.FunctionBlock);
+                case "FC":
+                    return SourceFormatDecision.Allow(SclExtension, SourceObjectKind.Function);
+                case "OB":
+                    return SourceFormatDecision.Allow(
+                        SclExtension,
+                        SourceObjectKind.OrganizationBlock
+                    );
             }
         }
 
@@ -78,20 +89,27 @@ internal static class SourceFormatEligibility
 
         return SourceFormatDecision.Refuse(
             $"'{displayPath}' is {description}. format={SourceFormatNames.Source} is available for "
-            + $"global data blocks and SCL-language FB/FC/OB only; use format={SourceFormatNames.Xml} "
-            + $"for {description}.");
+                + $"global data blocks and SCL-language FB/FC/OB only; use format={SourceFormatNames.Xml} "
+                + $"for {description}."
+        );
     }
 
     public static string Describe(string kindName, string languageName)
     {
         switch (kindName)
         {
-            case "InstanceDB": return "an instance data block (InstanceDB)";
-            case "ArrayDB": return "an array data block (ArrayDB)";
-            case "OB": return $"a {languageName} organization block (OB)";
-            case "FB": return $"a {languageName} function block (FB)";
-            case "FC": return $"a {languageName} function (FC)";
-            default: return $"a {kindName} block ({languageName})";
+            case "InstanceDB":
+                return "an instance data block (InstanceDB)";
+            case "ArrayDB":
+                return "an array data block (ArrayDB)";
+            case "OB":
+                return $"a {languageName} organization block (OB)";
+            case "FB":
+                return $"a {languageName} function block (FB)";
+            case "FC":
+                return $"a {languageName} function (FC)";
+            default:
+                return $"a {kindName} block ({languageName})";
         }
     }
 }

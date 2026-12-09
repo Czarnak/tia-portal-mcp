@@ -6,7 +6,7 @@ public enum AccessModeSource
 {
     Default,
     Option,
-    Environment
+    Environment,
 }
 
 /// <summary>
@@ -21,7 +21,10 @@ public static class AccessModeParser
     /// Resolves the access mode from the given CLI arguments and environment.
     /// Returns a result indicating success with the resolved mode, or failure with a message.
     /// </summary>
-    public static AccessModeParseResult Parse(string[] args, Func<string, string?>? getEnvironmentVariable = null)
+    public static AccessModeParseResult Parse(
+        string[] args,
+        Func<string, string?>? getEnvironmentVariable = null
+    )
     {
         getEnvironmentVariable ??= Environment.GetEnvironmentVariable;
         McpAccessMode? cliMode = null;
@@ -31,7 +34,8 @@ public static class AccessModeParser
             if (cliMode is not null && cliMode.Value != candidate)
             {
                 return AccessModeParseResult.Fail(
-                    "Conflicting access mode arguments were supplied. Specify only one of 'read-only', 'read-write', or 'full'.");
+                    "Conflicting access mode arguments were supplied. Specify only one of 'read-only', 'read-write', or 'full'."
+                );
             }
 
             cliMode = candidate;
@@ -66,12 +70,15 @@ public static class AccessModeParser
 
             if (string.Equals(args[i], "--access-mode", StringComparison.OrdinalIgnoreCase))
             {
-                if (i + 1 >= args.Length ||
-                    string.IsNullOrWhiteSpace(args[i + 1]) ||
-                    args[i + 1].StartsWith("--", StringComparison.Ordinal))
+                if (
+                    i + 1 >= args.Length
+                    || string.IsNullOrWhiteSpace(args[i + 1])
+                    || args[i + 1].StartsWith("--", StringComparison.Ordinal)
+                )
                 {
                     return AccessModeParseResult.Fail(
-                        "--access-mode requires a value. Valid values: 'read-only', 'read-write', 'full'.");
+                        "--access-mode requires a value. Valid values: 'read-only', 'read-write', 'full'."
+                    );
                 }
 
                 var parsed = ParseValue(args[++i]);
@@ -119,7 +126,8 @@ public static class AccessModeParser
             return parsed.IsValid
                 ? AccessModeParseResult.Ok(parsed.Mode, AccessModeSource.Environment)
                 : AccessModeParseResult.Fail(
-                    $"Invalid {EnvVarName} value '{envValue}'. Valid values: 'read-only', 'read-write', 'full'.");
+                    $"Invalid {EnvVarName} value '{envValue}'. Valid values: 'read-only', 'read-write', 'full'."
+                );
         }
 
         // 3. Default
@@ -134,7 +142,8 @@ public static class AccessModeParser
         if (string.IsNullOrWhiteSpace(value))
         {
             return AccessModeParseResult.Fail(
-                "Access mode value is empty. Valid values: 'read-only', 'read-write', 'full'.");
+                "Access mode value is empty. Valid values: 'read-only', 'read-write', 'full'."
+            );
         }
 
         if (McpAccessModeNames.TryParse(value, out var mode))
@@ -143,22 +152,31 @@ public static class AccessModeParser
         }
 
         return AccessModeParseResult.Fail(
-            $"Invalid access mode '{value}'. Valid values: 'read-only', 'read-write', 'full'.");
+            $"Invalid access mode '{value}'. Valid values: 'read-only', 'read-write', 'full'."
+        );
     }
 }
 
-public sealed record AccessModeParseResult(bool IsValid, McpAccessMode Mode, AccessModeSource Source, string? Error)
+public sealed record AccessModeParseResult(
+    bool IsValid,
+    McpAccessMode Mode,
+    AccessModeSource Source,
+    string? Error
+)
 {
-    public static AccessModeParseResult Ok(McpAccessMode mode, AccessModeSource source = AccessModeSource.Option)
-        => new(true, mode, source, null);
+    public static AccessModeParseResult Ok(
+        McpAccessMode mode,
+        AccessModeSource source = AccessModeSource.Option
+    ) => new(true, mode, source, null);
 
     public static AccessModeParseResult Fail(string error) => new(false, default, default, error);
 
-    public static string SourceName(AccessModeSource source) => source switch
-    {
-        AccessModeSource.Default => "default",
-        AccessModeSource.Option => "option",
-        AccessModeSource.Environment => "environment",
-        _ => throw new ArgumentOutOfRangeException(nameof(source), source, null)
-    };
+    public static string SourceName(AccessModeSource source) =>
+        source switch
+        {
+            AccessModeSource.Default => "default",
+            AccessModeSource.Option => "option",
+            AccessModeSource.Environment => "environment",
+            _ => throw new ArgumentOutOfRangeException(nameof(source), source, null),
+        };
 }

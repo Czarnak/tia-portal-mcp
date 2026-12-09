@@ -7,14 +7,20 @@ namespace TiaMcpServer.Tests.Plc;
 
 public sealed class PlcContentDiffTests
 {
-    private static string Sha256(string value)
-        => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(value))).ToLowerInvariant();
+    private static string Sha256(string value) =>
+        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(value))).ToLowerInvariant();
 
     [Theory]
     [InlineData("", "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855")]
     [InlineData("abc", "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")]
-    [InlineData("\u017B\u00F3\u0142\u0107\r\n\U0001F642", "3d623462693e399a0b0ee3bc2d0b73fe167f71a67e51bbeb78d73b11abf61220")]
-    [InlineData("\u017B\u00F3\u0142\u0107\n\U0001F642", "1b1bf63941c2a9597f98f69ba3d2e412d59bd791481188de7808cdca9217419c")]
+    [InlineData(
+        "\u017B\u00F3\u0142\u0107\r\n\U0001F642",
+        "3d623462693e399a0b0ee3bc2d0b73fe167f71a67e51bbeb78d73b11abf61220"
+    )]
+    [InlineData(
+        "\u017B\u00F3\u0142\u0107\n\U0001F642",
+        "1b1bf63941c2a9597f98f69ba3d2e412d59bd791481188de7808cdca9217419c"
+    )]
     public void Build_PreservesRawUtf8Hashes(string content, string expected)
     {
         var diff = PlcContentDiff.Build(content, content);
@@ -27,7 +33,8 @@ public sealed class PlcContentDiffTests
     public void Build_UsesRawHashesAndCounts()
     {
         const string current = "DATA_BLOCK \"Recipe\"\r\nBEGIN\r\nEND_DATA_BLOCK\r\n";
-        const string requested = "DATA_BLOCK \"Recipe\"\r\nBEGIN\r\n  Value := 1;\r\nEND_DATA_BLOCK\r\n";
+        const string requested =
+            "DATA_BLOCK \"Recipe\"\r\nBEGIN\r\n  Value := 1;\r\nEND_DATA_BLOCK\r\n";
 
         var diff = PlcContentDiff.Build(current, requested);
 
@@ -67,7 +74,8 @@ public sealed class PlcContentDiffTests
     public void Build_TruncatesChangedSpanToFirstAndLastTwentyLinesPerSide()
     {
         var current = string.Join("\r\n", Enumerable.Range(1, 60).Select(i => $"OLD {i}")) + "\r\n";
-        var requested = string.Join("\r\n", Enumerable.Range(1, 60).Select(i => $"NEW {i}")) + "\r\n";
+        var requested =
+            string.Join("\r\n", Enumerable.Range(1, 60).Select(i => $"NEW {i}")) + "\r\n";
 
         var diff = PlcContentDiff.Build(current, requested);
 
@@ -86,7 +94,10 @@ public sealed class PlcContentDiffTests
     {
         var longLine = new string('x', 549);
 
-        var diff = PlcContentDiff.Build("TYPE \"A\"\r\nEND_TYPE\r\n", $"TYPE \"A\"\r\n{longLine}\r\nEND_TYPE\r\n");
+        var diff = PlcContentDiff.Build(
+            "TYPE \"A\"\r\nEND_TYPE\r\n",
+            $"TYPE \"A\"\r\n{longLine}\r\nEND_TYPE\r\n"
+        );
         var line = diff.Requested.Excerpt.Lines.Single(x => x.LineNumber == 2);
 
         Assert.Equal(512, line.Text.Length);
@@ -115,12 +126,21 @@ public sealed class PlcContentDiffTests
         var requested = string.Join("\r\n", Enumerable.Repeat(new string('b', 600), 16));
         var budget = new PlcContentDiffBudget();
 
-        var diffs = Enumerable.Range(0, 3).Select(_ => PlcContentDiff.Build(current, requested, budget)).ToArray();
+        var diffs = Enumerable
+            .Range(0, 3)
+            .Select(_ => PlcContentDiff.Build(current, requested, budget))
+            .ToArray();
 
         Assert.All(diffs.Take(2), diff => Assert.False(diff.BudgetExhausted));
-        Assert.Equal(32_768, diffs.Take(2).Sum(diff =>
-            diff.Current.Excerpt.Lines.Sum(line => line.Text.Length)
-            + diff.Requested.Excerpt.Lines.Sum(line => line.Text.Length)));
+        Assert.Equal(
+            32_768,
+            diffs
+                .Take(2)
+                .Sum(diff =>
+                    diff.Current.Excerpt.Lines.Sum(line => line.Text.Length)
+                    + diff.Requested.Excerpt.Lines.Sum(line => line.Text.Length)
+                )
+        );
         Assert.True(diffs[2].BudgetExhausted);
         Assert.Empty(diffs[2].Current.Excerpt.Lines);
         Assert.Empty(diffs[2].Requested.Excerpt.Lines);
@@ -130,10 +150,14 @@ public sealed class PlcContentDiffTests
     public void Build_ExhaustsTheCallLineBudgetAtTheFifthDiff_AndLaterEntriesKeepHashesAndCounts()
     {
         var current = string.Join("\r\n", Enumerable.Range(1, 60).Select(i => $"OLD {i}")) + "\r\n";
-        var requested = string.Join("\r\n", Enumerable.Range(1, 60).Select(i => $"NEW {i}")) + "\r\n";
+        var requested =
+            string.Join("\r\n", Enumerable.Range(1, 60).Select(i => $"NEW {i}")) + "\r\n";
         var budget = new PlcContentDiffBudget();
 
-        var diffs = Enumerable.Range(0, 6).Select(_ => PlcContentDiff.Build(current, requested, budget)).ToArray();
+        var diffs = Enumerable
+            .Range(0, 6)
+            .Select(_ => PlcContentDiff.Build(current, requested, budget))
+            .ToArray();
 
         Assert.All(diffs.Take(4), diff => Assert.NotEmpty(diff.Requested.Excerpt.Lines));
         Assert.True(diffs[4].BudgetExhausted);

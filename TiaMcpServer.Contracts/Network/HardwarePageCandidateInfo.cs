@@ -4,13 +4,15 @@ namespace TiaMcpServer.Contracts.Network;
 public sealed record HardwareDevicePageCandidateInfo(
     int Offset,
     DeviceInfo Device,
-    IReadOnlyList<string> Messages);
+    IReadOnlyList<string> Messages
+);
 
 /// <summary>One subnet candidate, with its stable offset and candidate-scoped degradation messages.</summary>
 public sealed record HardwareSubnetPageCandidateInfo(
     int Offset,
     SubnetInfo Subnet,
-    IReadOnlyList<string> Messages);
+    IReadOnlyList<string> Messages
+);
 
 /// <summary>
 /// Worker-internal candidate enumeration result. Session identity stays in the WorkerResponse
@@ -25,4 +27,5 @@ public sealed record HardwarePageCandidateResultInfo(
     int TotalSubnets,
     IReadOnlyList<string> Messages,
     IReadOnlyList<HardwareDevicePageCandidateInfo> DeviceCandidates,
-    IReadOnlyList<HardwareSubnetPageCandidateInfo> SubnetCandidates);
+    IReadOnlyList<HardwareSubnetPageCandidateInfo> SubnetCandidates
+);

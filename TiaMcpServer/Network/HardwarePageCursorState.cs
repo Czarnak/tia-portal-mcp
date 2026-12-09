@@ -11,4 +11,5 @@ internal sealed record HardwarePageCursorState(
     string QueryHash,
     int OrderingVersion,
     string SnapshotHash,
-    int Offset);
+    int Offset
+);

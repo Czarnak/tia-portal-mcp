@@ -23,23 +23,37 @@ public sealed class StandaloneWireContractTests
         Assert.Equal("get_project_status", root.GetProperty("operation").GetString());
         Assert.Equal(JsonValueKind.Null, root.GetProperty("projectPath").ValueKind);
         Assert.False(root.GetProperty("project").GetProperty("isOpen").GetBoolean());
-        Assert.Equal(JsonValueKind.Null, root.GetProperty("project").GetProperty("metadata").ValueKind);
+        Assert.Equal(
+            JsonValueKind.Null,
+            root.GetProperty("project").GetProperty("metadata").ValueKind
+        );
     }
+
     [Fact]
     public void CompileRoot_WritesExplicitNulls_BatchImportEnvelopeKeepsItsNullPolicy()
     {
-        var report = new CompileCheckReport { Plcs = [new() { PlcName = "PLC_1", State = "Success" }] };
+        var report = new CompileCheckReport
+        {
+            Plcs = [new() { PlcName = "PLC_1", State = "Success" }],
+        };
         using var direct = JsonDocument.Parse(WorkerJson.SerializePayload(report));
         Assert.Equal(JsonValueKind.Null, direct.RootElement.GetProperty("blockPath").ValueKind);
-        Assert.Equal(JsonValueKind.Null, direct.RootElement.GetProperty("plcs")[0].GetProperty("deviceName").ValueKind);
+        Assert.Equal(
+            JsonValueKind.Null,
+            direct.RootElement.GetProperty("plcs")[0].GetProperty("deviceName").ValueKind
+        );
 
         var envelope = new WorkerResponse
         {
             Success = true,
-            BlockImportOutcome = new BlockImportOutcomeInfo { CompileReport = report }
+            BlockImportOutcome = new BlockImportOutcomeInfo { CompileReport = report },
         };
-        using var nested = JsonDocument.Parse(JsonSerializer.Serialize(envelope, WorkerJson.Envelope));
-        var nestedReport = nested.RootElement.GetProperty("blockImportOutcome").GetProperty("compileReport");
+        using var nested = JsonDocument.Parse(
+            JsonSerializer.Serialize(envelope, WorkerJson.Envelope)
+        );
+        var nestedReport = nested
+            .RootElement.GetProperty("blockImportOutcome")
+            .GetProperty("compileReport");
         Assert.False(nestedReport.TryGetProperty("blockPath", out _));
         Assert.False(nestedReport.GetProperty("plcs")[0].TryGetProperty("deviceName", out _));
     }
@@ -51,14 +65,18 @@ public sealed class StandaloneWireContractTests
     [InlineData("save_project_as")]
     [InlineData("archive_project")]
     [InlineData("close_project")]
-    public void LifecyclePayloads_WriteExplicitNulls_AndDecodeThroughWorkerPayloadReader(string operation)
+    public void LifecyclePayloads_WriteExplicitNulls_AndDecodeThroughWorkerPayloadReader(
+        string operation
+    )
     {
         var payload = new ProjectLifecycleResultInfo { Operation = operation };
         var serialized = WorkerJson.SerializePayload(payload);
         using var document = JsonDocument.Parse(serialized);
         Assert.Equal(JsonValueKind.Null, document.RootElement.GetProperty("projectPath").ValueKind);
         Assert.Equal(JsonValueKind.Null, document.RootElement.GetProperty("project").ValueKind);
-        var decoded = CanonicalJson.DeserializeWorkerPayload<ProjectLifecycleResultInfo>(serialized);
+        var decoded = CanonicalJson.DeserializeWorkerPayload<ProjectLifecycleResultInfo>(
+            serialized
+        );
         Assert.True(decoded.Success);
         Assert.Equal(operation, decoded.Operation);
         Assert.Null(decoded.ProjectPath);

@@ -11,7 +11,7 @@ public enum ProjectOpenDecision
     RequestedNotOpen,
 
     /// <summary>A different project is attached; refuse rather than open one alongside it.</summary>
-    Refuse
+    Refuse,
 }
 
 /// <summary>
@@ -40,17 +40,24 @@ public static class ProjectOpenPolicy
             : ProjectOpenDecision.Refuse;
     }
 
-    public static string RefusalMessage(string currentPath, string requestedPath, McpAccessMode mode)
-        => $"TIA Portal currently has project '{currentPath}' open, but this request targets "
-            + $"'{requestedPath}'. This operation does not switch projects implicitly. Call bind_project with "
-            + "the intended projectPath and forceRebind=true to select an already-open project."
-            + (OperationPolicyCatalog.IsAllowed(mode, "open_project")
+    public static string RefusalMessage(
+        string currentPath,
+        string requestedPath,
+        McpAccessMode mode
+    ) =>
+        $"TIA Portal currently has project '{currentPath}' open, but this request targets "
+        + $"'{requestedPath}'. This operation does not switch projects implicitly. Call bind_project with "
+        + "the intended projectPath and forceRebind=true to select an already-open project."
+        + (
+            OperationPolicyCatalog.IsAllowed(mode, "open_project")
                 ? " You can call open_project to switch."
-                : " Open the intended project in TIA Portal before retrying.");
+                : " Open the intended project in TIA Portal before retrying."
+        );
 
     public static string NotOpenMessage(string requestedPath, McpAccessMode mode)
     {
-        var message = $"Requested project '{requestedPath}' is not open in TIA Portal. "
+        var message =
+            $"Requested project '{requestedPath}' is not open in TIA Portal. "
             + "Open the intended project in TIA Portal, then call bind_project with its projectPath.";
         return OperationPolicyCatalog.IsAllowed(mode, "open_project")
             ? message + " You can also call open_project."
@@ -59,7 +66,8 @@ public static class ProjectOpenPolicy
 
     public static string NoProjectOpenMessage(McpAccessMode mode)
     {
-        var message = "No project is open in TIA Portal. Open the intended project manually, "
+        var message =
+            "No project is open in TIA Portal. Open the intended project manually, "
             + "then call bind_project with its projectPath.";
         return OperationPolicyCatalog.IsAllowed(mode, "open_project")
             ? message + " You can also call open_project."

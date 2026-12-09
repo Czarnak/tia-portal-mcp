@@ -144,6 +144,7 @@ public sealed class NetworkAttributeValueNormalizerTests
 
     private sealed class ThrowingToString
     {
-        public override string ToString() => throw new InvalidOperationException("must not be called");
+        public override string ToString() =>
+            throw new InvalidOperationException("must not be called");
     }
 }

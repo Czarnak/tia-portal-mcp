@@ -1,8 +1,8 @@
 using System.Text.Json;
-using TiaMcpServer.OperationBatches;
-using TiaMcpServer.Worker;
 using TiaMcpServer.Contracts.Project;
 using TiaMcpServer.Contracts.Safety;
+using TiaMcpServer.OperationBatches;
+using TiaMcpServer.Worker;
 
 namespace TiaMcpServer.Safety.Pipeline;
 
@@ -27,24 +27,33 @@ public interface IWriteDomain<TItem, TEffect, TVerification, TResponse>
 
     IEnumerable<string> CapabilityOperations(IReadOnlyList<TItem> items) => new[] { ToolName };
 
-    string DescribeForConfirmation(IReadOnlyList<TItem> items, IReadOnlyList<ItemPlan<TEffect>> plans) => ToolName;
+    string DescribeForConfirmation(
+        IReadOnlyList<TItem> items,
+        IReadOnlyList<ItemPlan<TEffect>> plans
+    ) => ToolName;
 
     /// <summary>Validates the items and the access mode before any worker call.</summary>
     WriteValidation Validate(IReadOnlyList<TItem> items, McpAccessMode accessMode);
 
     /// <summary>Validates the entire call against the pinned binding before planning or execution.</summary>
-    WriteToolError? ValidateBound(IReadOnlyList<TItem> items, ProjectBindingSnapshot binding) => null;
+    WriteToolError? ValidateBound(IReadOnlyList<TItem> items, ProjectBindingSnapshot binding) =>
+        null;
 
     /// <summary>Checks full-mode direct admission under the pinned lease without building a descriptive plan.</summary>
     Task<DirectApplyPreparation> PrepareDirectApplyAsync(
-        IReadOnlyList<TItem> items, ProjectBindingSnapshot binding, CancellationToken cancellationToken)
-        => Task.FromResult(DirectApplyPreparation.Ready);
+        IReadOnlyList<TItem> items,
+        ProjectBindingSnapshot binding,
+        CancellationToken cancellationToken
+    ) => Task.FromResult(DirectApplyPreparation.Ready);
 
     /// <summary>Resolves every item against fresh state; one plan per item, in order.</summary>
     Task<WritePlan<TEffect>> PlanAsync(IReadOnlyList<TItem> items);
 
     /// <summary>Pure: the guards the planned items fire. Plans align with items by index.</summary>
-    IReadOnlyList<FiredGuard> EvaluateGuards(IReadOnlyList<TItem> items, IReadOnlyList<ItemPlan<TEffect>> plans);
+    IReadOnlyList<FiredGuard> EvaluateGuards(
+        IReadOnlyList<TItem> items,
+        IReadOnlyList<ItemPlan<TEffect>> plans
+    );
 
     /// <summary>Re-resolves one dependent item just before its own mutation.</summary>
     Task<ItemReplan<TEffect>> ReplanAsync(TItem item);

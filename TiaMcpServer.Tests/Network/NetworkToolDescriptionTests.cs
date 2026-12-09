@@ -16,14 +16,20 @@ public class NetworkToolDescriptionTests
         Assert.Contains("preserving devices and nodes", description);
 
         Assert.Contains("applies it directly with empty effects", description);
-        Assert.Contains("Preview lists connections from its snapshot and reports a block guard for incomplete deletion evidence", description);
+        Assert.Contains(
+            "Preview lists connections from its snapshot and reports a block guard for incomplete deletion evidence",
+            description
+        );
         Assert.DoesNotContain("networkDeviceCountUnchanged", description);
         Assert.Contains("engineering_rejected", description);
         Assert.Contains("appliedSettings", description);
         Assert.Contains("trusted or superseded", description);
         Assert.Contains("without an additional read-back", description);
         Assert.Contains("An ignored subnet rename returns postcondition_failed", description);
-        Assert.Contains("changes.pnDeviceNameAutoGeneration is false; pass both in the same item.", description);
+        Assert.Contains(
+            "changes.pnDeviceNameAutoGeneration is false; pass both in the same item.",
+            description
+        );
     }
 
     [Fact]
@@ -51,8 +57,16 @@ public class NetworkToolDescriptionTests
     {
         var description = MethodDescription(typeof(NetworkWriteTools), "NetworkWrite");
 
-        Assert.DoesNotContain("dependency inventory", description, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("connection deletion", description, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(
+            "dependency inventory",
+            description,
+            StringComparison.OrdinalIgnoreCase
+        );
+        Assert.DoesNotContain(
+            "connection deletion",
+            description,
+            StringComparison.OrdinalIgnoreCase
+        );
         Assert.DoesNotContain("device deletion", description, StringComparison.OrdinalIgnoreCase);
     }
 

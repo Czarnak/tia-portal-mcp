@@ -38,7 +38,7 @@ public static class ProjectMetadataReader
             HistoryEntries = ReadHistory(project, out var truncated),
             HistoryTruncated = truncated,
             UsedProducts = ReadUsedProducts(project),
-            CompilationSettings = ReadCompilationSettings(project)
+            CompilationSettings = ReadCompilationSettings(project),
         };
     }
 
@@ -52,11 +52,13 @@ public static class ProjectMetadataReader
             {
                 foreach (var item in items)
                 {
-                    translations.Add(new ProjectCommentTranslationInfo
-                    {
-                        Culture = item.Language?.Culture?.Name,
-                        Text = item.Text
-                    });
+                    translations.Add(
+                        new ProjectCommentTranslationInfo
+                        {
+                            Culture = item.Language?.Culture?.Name,
+                            Text = item.Text,
+                        }
+                    );
                 }
             }
 
@@ -84,7 +86,7 @@ public static class ProjectMetadataReader
                 Languages = CultureNames(languageSettings.Languages),
                 ActiveLanguages = CultureNames(languageSettings.ActiveLanguages),
                 EditingLanguage = CultureOf(languageSettings.EditingLanguage),
-                ReferenceLanguage = CultureOf(languageSettings.ReferenceLanguage)
+                ReferenceLanguage = CultureOf(languageSettings.ReferenceLanguage),
             };
         }
         catch (EngineeringException ex)
@@ -108,11 +110,9 @@ public static class ProjectMetadataReader
                     break;
                 }
 
-                entries.Add(new ProjectHistoryEntryInfo
-                {
-                    Text = entry.Text,
-                    DateTime = entry.DateTime
-                });
+                entries.Add(
+                    new ProjectHistoryEntryInfo { Text = entry.Text, DateTime = entry.DateTime }
+                );
             }
 
             return entries;
@@ -132,11 +132,9 @@ public static class ProjectMetadataReader
             var products = new List<ProjectUsedProductInfo>();
             foreach (var product in project.UsedProducts)
             {
-                products.Add(new ProjectUsedProductInfo
-                {
-                    Name = product.Name,
-                    Version = product.Version
-                });
+                products.Add(
+                    new ProjectUsedProductInfo { Name = product.Name, Version = product.Version }
+                );
             }
 
             return products;
@@ -155,12 +153,20 @@ public static class ProjectMetadataReader
         result.IsSimulationDuringBlockCompilationEnabled = ReadProviderSetting(
             "PlcSimulationSettingsProvider",
             "IsSimulationDuringBlockCompilationEnabled",
-            () => project.GetService<PlcSimulationSettingsProvider>()?.IsSimulationDuringBlockCompilationEnabled);
+            () =>
+                project
+                    .GetService<PlcSimulationSettingsProvider>()
+                    ?.IsSimulationDuringBlockCompilationEnabled
+        );
 
         result.IsVirtualPlcDuringBlockCompilationEnabled = ReadProviderSetting(
             "VirtualPlcSettingsProvider",
             "IsVirtualPlcDuringBlockCompilationEnabled",
-            () => project.GetService<VirtualPlcSettingsProvider>()?.IsVirtualPlcDuringBlockCompilationEnabled);
+            () =>
+                project
+                    .GetService<VirtualPlcSettingsProvider>()
+                    ?.IsVirtualPlcDuringBlockCompilationEnabled
+        );
 
         // Both values null with no provider available is a genuine "nothing to report" state;
         // but the section is still returned (empty) so the caller sees the schema, and each
@@ -168,7 +174,11 @@ public static class ProjectMetadataReader
         return result;
     }
 
-    private static bool? ReadProviderSetting(string providerName, string settingName, Func<bool?> read)
+    private static bool? ReadProviderSetting(
+        string providerName,
+        string settingName,
+        Func<bool?> read
+    )
     {
         try
         {
@@ -176,15 +186,15 @@ public static class ProjectMetadataReader
             if (value is null)
             {
                 Console.Error.WriteLine(
-                    $"{providerName} was unavailable; {settingName} is not reported.");
+                    $"{providerName} was unavailable; {settingName} is not reported."
+                );
             }
 
             return value;
         }
         catch (EngineeringException ex)
         {
-            Console.Error.WriteLine(
-                $"Could not read {providerName}.{settingName}: {ex.Message}");
+            Console.Error.WriteLine($"Could not read {providerName}.{settingName}: {ex.Message}");
             return null;
         }
     }

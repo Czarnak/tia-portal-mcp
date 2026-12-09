@@ -8,8 +8,9 @@ public class BlockBundleTextTests
     [Fact]
     public void ParseThrowsBundleFormatExceptionWithCurrentMessage()
     {
-        var exception = Assert.Throws<BlockBundleFormatException>(
-            () => BlockBundleText.Parse("a.xml", "--- FILE: a.xml ---\n"));
+        var exception = Assert.Throws<BlockBundleFormatException>(() =>
+            BlockBundleText.Parse("a.xml", "--- FILE: a.xml ---\n")
+        );
 
         Assert.Equal("Every declared block import document must have content.", exception.Message);
     }
@@ -17,11 +18,13 @@ public class BlockBundleTextTests
     [Fact]
     public void ComposeRoundTripsThroughParse()
     {
-        var composed = BlockBundleText.Compose(new[]
-        {
-            new BlockImportDocument("a.xml", "a.xml", "<x/>\r\n"),
-            new BlockImportDocument("a.s7dcl", "a.s7dcl", "d"),
-        });
+        var composed = BlockBundleText.Compose(
+            new[]
+            {
+                new BlockImportDocument("a.xml", "a.xml", "<x/>\r\n"),
+                new BlockImportDocument("a.s7dcl", "a.s7dcl", "d"),
+            }
+        );
 
         var parsed = BlockBundleText.Parse("a.xml", composed);
 
@@ -32,7 +35,10 @@ public class BlockBundleTextTests
     [Fact]
     public void FindSimaticMlDocumentIgnoresCase()
     {
-        var withXml = BlockBundleText.Parse("B.XML", "--- FILE: B.XML ---\n<x/>\n--- FILE: B.s7dcl ---\nd");
+        var withXml = BlockBundleText.Parse(
+            "B.XML",
+            "--- FILE: B.XML ---\n<x/>\n--- FILE: B.s7dcl ---\nd"
+        );
         var withoutXml = BlockBundleText.Parse("B.s7dcl", "--- FILE: B.s7dcl ---\nd");
 
         Assert.Equal("B.XML", BlockBundleText.FindSimaticMlDocument(withXml)?.LogicalName);

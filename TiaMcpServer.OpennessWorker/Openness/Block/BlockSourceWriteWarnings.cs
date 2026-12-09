@@ -25,7 +25,8 @@ internal static class BlockSourceWriteWarnings
     public static List<string> Build(
         BlockAddress address,
         bool projectNodeRemoved,
-        int generatedObjectCount)
+        int generatedObjectCount
+    )
     {
         var warnings = new List<string>();
 
@@ -33,15 +34,17 @@ internal static class BlockSourceWriteWarnings
         {
             warnings.Add(
                 "A temporary external source node could not be removed and is still in the project. "
-                + "Delete it in TIA Portal under the PLC's external source files.");
+                    + "Delete it in TIA Portal under the PLC's external source files."
+            );
         }
 
         if (generatedObjectCount != 1)
         {
             warnings.Add(
                 $"TIA Portal generated {generatedObjectCount} objects from the submitted source; "
-                + $"expected 1. Inspect '{address.ToDisplayPath()}' and its PLC for objects this "
-                + "write was not addressed to.");
+                    + $"expected 1. Inspect '{address.ToDisplayPath()}' and its PLC for objects this "
+                    + "write was not addressed to."
+            );
         }
 
         return warnings;

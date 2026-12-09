@@ -1,5 +1,5 @@
-using TiaMcpServer.Contracts.Paths;
 using TiaMcpServer.Contracts.Multiuser;
+using TiaMcpServer.Contracts.Paths;
 using TiaMcpServer.Contracts.Worker;
 
 namespace TiaMcpServer.Contracts.Project;
@@ -32,7 +32,8 @@ public sealed class ProjectSessionBinding
         {
             lock (_gate)
             {
-                return _state == ProjectBindingSnapshot.VerifiedState && _verifiedIdentity is not null;
+                return _state == ProjectBindingSnapshot.VerifiedState
+                    && _verifiedIdentity is not null;
             }
         }
     }
@@ -46,8 +47,8 @@ public sealed class ProjectSessionBinding
         "Call bind_project with forceRebind=true to rebind this session to an already-open project, "
         + "or call open_project with forceRebind=true in read-write/full mode. You can also start a new MCP session for a different TIA project.";
 
-    private static string AlreadyBoundError(string boundProjectPath, string requestedProjectPath)
-        => $"This MCP session is already bound to project '{boundProjectPath}' and cannot use '{requestedProjectPath}'. {RebindInstruction}";
+    private static string AlreadyBoundError(string boundProjectPath, string requestedProjectPath) =>
+        $"This MCP session is already bound to project '{boundProjectPath}' and cannot use '{requestedProjectPath}'. {RebindInstruction}";
 
     public ProjectBindingSnapshot CaptureSnapshot()
     {
@@ -72,7 +73,8 @@ public sealed class ProjectSessionBinding
 
             if (_state == ProjectBindingSnapshot.InvalidatedState && !forceRebind)
             {
-                error = $"This MCP session binding was invalidated ({_invalidatedReason ?? "session identity changed"}). {RebindInstruction}";
+                error =
+                    $"This MCP session binding was invalidated ({_invalidatedReason ?? "session identity changed"}). {RebindInstruction}";
                 return false;
             }
 
@@ -96,7 +98,8 @@ public sealed class ProjectSessionBinding
         string? requestedProjectPath,
         out ProjectBindingSnapshot snapshot,
         out string? effectiveProjectPath,
-        out string? error)
+        out string? error
+    )
     {
         lock (_gate)
         {
@@ -106,7 +109,8 @@ public sealed class ProjectSessionBinding
 
             if (_state == ProjectBindingSnapshot.InvalidatedState)
             {
-                error = $"This MCP session binding was invalidated ({_invalidatedReason ?? "session identity changed"}). {RebindInstruction}";
+                error =
+                    $"This MCP session binding was invalidated ({_invalidatedReason ?? "session identity changed"}). {RebindInstruction}";
                 return false;
             }
 
@@ -156,11 +160,15 @@ public sealed class ProjectSessionBinding
             }
 
             var current = _verifiedIdentity?.ProjectPath ?? _configuredProjectPath;
-            if (!forceRebind &&
-                (_state == ProjectBindingSnapshot.ConfiguredUnverifiedState ||
-                 _state == ProjectBindingSnapshot.VerifiedState) &&
-                current is not null &&
-                IsSameProject(current, canonical))
+            if (
+                !forceRebind
+                && (
+                    _state == ProjectBindingSnapshot.ConfiguredUnverifiedState
+                    || _state == ProjectBindingSnapshot.VerifiedState
+                )
+                && current is not null
+                && IsSameProject(current, canonical)
+            )
             {
                 // Reasserting the same path must not discard a complete worker identity. A real
                 // rebind (different path or forceRebind) still creates a new unverified revision.
@@ -178,7 +186,8 @@ public sealed class ProjectSessionBinding
     public bool TryAdoptVerified(
         ProjectBindingSnapshot expected,
         WorkerSessionIdentity? identity,
-        out string? error)
+        out string? error
+    )
     {
         lock (_gate)
         {
@@ -187,15 +196,19 @@ public sealed class ProjectSessionBinding
                 return false;
             }
 
-            if (_state == ProjectBindingSnapshot.VerifiedState && _verifiedIdentity is not null &&
-                SameIdentity(_verifiedIdentity, identity!, canonicalPath!))
+            if (
+                _state == ProjectBindingSnapshot.VerifiedState
+                && _verifiedIdentity is not null
+                && SameIdentity(_verifiedIdentity, identity!, canonicalPath!)
+            )
             {
                 return TryRefreshContext(identity!.Context, out error);
             }
 
             if (!expected.SameBinding(SnapshotNoLock()))
             {
-                error = "The project binding changed before the selected worker identity could be adopted.";
+                error =
+                    "The project binding changed before the selected worker identity could be adopted.";
                 return false;
             }
 
@@ -219,8 +232,11 @@ public sealed class ProjectSessionBinding
                 return false;
             }
 
-            if (_state == ProjectBindingSnapshot.VerifiedState && _verifiedIdentity is not null
-                && SameIdentity(_verifiedIdentity, identity!, canonicalPath!))
+            if (
+                _state == ProjectBindingSnapshot.VerifiedState
+                && _verifiedIdentity is not null
+                && SameIdentity(_verifiedIdentity, identity!, canonicalPath!)
+            )
                 return TryRefreshContext(identity!.Context, out error);
 
             SetVerified(identity!, canonicalPath!);
@@ -252,11 +268,15 @@ public sealed class ProjectSessionBinding
                     return TryRefreshContext(identity!.Context, out error);
                 }
 
-                error = "The configured project was already verified against a different worker session identity.";
+                error =
+                    "The configured project was already verified against a different worker session identity.";
                 return false;
             }
 
-            if (_state != ProjectBindingSnapshot.ConfiguredUnverifiedState || _configuredProjectPath is null)
+            if (
+                _state != ProjectBindingSnapshot.ConfiguredUnverifiedState
+                || _configuredProjectPath is null
+            )
             {
                 error = "No explicitly configured project path is waiting for worker verification.";
                 return false;
@@ -282,7 +302,8 @@ public sealed class ProjectSessionBinding
     public bool TryGetVerified(
         string? requestedProjectPath,
         out ProjectBindingSnapshot? binding,
-        out string? error)
+        out string? error
+    )
     {
         lock (_gate)
         {
@@ -291,7 +312,8 @@ public sealed class ProjectSessionBinding
 
             if (_state == ProjectBindingSnapshot.InvalidatedState)
             {
-                error = $"The verified project binding was invalidated ({_invalidatedReason ?? "session identity changed"}). {RebindInstruction}";
+                error =
+                    $"The verified project binding was invalidated ({_invalidatedReason ?? "session identity changed"}). {RebindInstruction}";
                 return false;
             }
 
@@ -331,7 +353,8 @@ public sealed class ProjectSessionBinding
 
             if (!SameIdentity(_verifiedIdentity, identity!, path!))
             {
-                error = $"The worker session identity changed. Expected worker '{_verifiedIdentity.WorkerSessionId}', "
+                error =
+                    $"The worker session identity changed. Expected worker '{_verifiedIdentity.WorkerSessionId}', "
                     + $"generation {_verifiedIdentity.SessionGeneration}, Portal PID {_verifiedIdentity.PortalProcessId}, "
                     + $"project '{_verifiedIdentity.ProjectPath}', but observed worker '{identity!.WorkerSessionId}', "
                     + $"generation {identity.SessionGeneration}, Portal PID {identity.PortalProcessId}, project '{path}'.";
@@ -378,7 +401,8 @@ public sealed class ProjectSessionBinding
         lock (_gate)
         {
             cleared = null;
-            if (!expected.SameBinding(SnapshotNoLock())) return false;
+            if (!expected.SameBinding(SnapshotNoLock()))
+                return false;
             Clear(expected.ProjectPath, out _);
             cleared = SnapshotNoLock();
             return true;
@@ -394,7 +418,8 @@ public sealed class ProjectSessionBinding
             var current = _verifiedIdentity?.ProjectPath ?? _configuredProjectPath;
             if (requested is not null && current is not null && !IsSameProject(current, requested))
             {
-                error = $"This MCP session is already bound to project '{current}' and cannot clear '{requested}'.";
+                error =
+                    $"This MCP session is already bound to project '{current}' and cannot clear '{requested}'.";
                 return false;
             }
 
@@ -414,7 +439,7 @@ public sealed class ProjectSessionBinding
             SessionGeneration = identity.SessionGeneration,
             PortalProcessId = identity.PortalProcessId,
             ProjectPath = canonicalPath,
-            Context = identity.Context?.DeepCopy()
+            Context = identity.Context?.DeepCopy(),
         };
         TransitionTo(ProjectBindingSnapshot.VerifiedState, invalidatedReason: null);
     }
@@ -427,8 +452,8 @@ public sealed class ProjectSessionBinding
         _bindingId = Guid.NewGuid().ToString("N");
     }
 
-    private ProjectBindingSnapshot SnapshotNoLock()
-        => new(
+    private ProjectBindingSnapshot SnapshotNoLock() =>
+        new(
             _state,
             _bindingId,
             _revision,
@@ -437,22 +462,27 @@ public sealed class ProjectSessionBinding
             _verifiedIdentity is null ? null : _verifiedIdentity.SessionGeneration,
             _verifiedIdentity?.PortalProcessId,
             _invalidatedReason,
-            _verifiedIdentity?.Context);
+            _verifiedIdentity?.Context
+        );
 
     private static bool TryValidateCompleteIdentity(
         WorkerSessionIdentity? identity,
         out string? canonicalPath,
-        out string? error)
+        out string? error
+    )
     {
         canonicalPath = null;
         error = null;
-        if (identity is null ||
-            string.IsNullOrWhiteSpace(identity.WorkerSessionId) ||
-            identity.SessionGeneration < 0 ||
-            identity.PortalProcessId is null ||
-            identity.PortalProcessId <= 0)
+        if (
+            identity is null
+            || string.IsNullOrWhiteSpace(identity.WorkerSessionId)
+            || identity.SessionGeneration < 0
+            || identity.PortalProcessId is null
+            || identity.PortalProcessId <= 0
+        )
         {
-            error = "The worker did not return a complete workerSessionId/sessionGeneration/portalProcessId identity.";
+            error =
+                "The worker did not return a complete workerSessionId/sessionGeneration/portalProcessId identity.";
             return false;
         }
 
@@ -464,40 +494,66 @@ public sealed class ProjectSessionBinding
         }
 
         var localEngineeringPath = identity.Context?.EngineeringProjectPath;
-        var isLocalPath = string.Equals(WindowsPath.GetExtension(canonicalPath), ".amc21", StringComparison.OrdinalIgnoreCase);
+        var isLocalPath = string.Equals(
+            WindowsPath.GetExtension(canonicalPath),
+            ".amc21",
+            StringComparison.OrdinalIgnoreCase
+        );
         if (isLocalPath || identity.Context is not null)
         {
-            if (!isLocalPath
+            if (
+                !isLocalPath
                 || identity.Context is null
-                || !string.Equals(identity.Context.ContainerKind, ProjectContainerKinds.LocalSession, StringComparison.Ordinal)
+                || !string.Equals(
+                    identity.Context.ContainerKind,
+                    ProjectContainerKinds.LocalSession,
+                    StringComparison.Ordinal
+                )
                 || !IsSameProject(canonicalPath, localEngineeringPath ?? string.Empty)
                 || identity.Context.Capabilities is null
                 || identity.Context.Capabilities.Any(capability => capability is null)
-                || !MultiuserSessionModes.All.Contains(identity.Context.SessionMode))
+                || !MultiuserSessionModes.All.Contains(identity.Context.SessionMode)
+            )
             {
-                error = "The local-session identity did not include a matching typed engineering context.";
+                error =
+                    "The local-session identity did not include a matching typed engineering context.";
                 return false;
             }
 
             var observation = identity.Context.ConnectionObservation;
-            var unassociatedInitialUnknown = identity.Context.RemoteIdentity is null
+            var unassociatedInitialUnknown =
+                identity.Context.RemoteIdentity is null
                 && observation?.State == ProjectServerConnectionStates.Unknown
-                && observation.ObservationSource is ProjectServerConnectionObservationSources.SessionBind
-                    or ProjectServerConnectionObservationSources.SessionOpen
+                && observation.ObservationSource
+                    is ProjectServerConnectionObservationSources.SessionBind
+                        or ProjectServerConnectionObservationSources.SessionOpen
                 && observation.PreviousState is null
                 && !observation.Transition;
-            if (observation is not null
+            if (
+                observation is not null
                 && !unassociatedInitialUnknown
-                && !HasScopedRemoteSessionIdentity(identity.Context.RemoteIdentity))
+                && !HasScopedRemoteSessionIdentity(identity.Context.RemoteIdentity)
+            )
             {
-                error = "A local-session connection observation requires an exact scoped remote session identity.";
+                error =
+                    "A local-session connection observation requires an exact scoped remote session identity.";
                 return false;
             }
 
             var provenance = identity.Context.SessionContainerPath;
-            if ((identity.Context.OpenedByWorker && (provenance is null
-                    || !string.Equals(WindowsPath.GetExtension(provenance), ".als21", StringComparison.OrdinalIgnoreCase)))
-                || (!identity.Context.OpenedByWorker && provenance is not null))
+            if (
+                (
+                    identity.Context.OpenedByWorker
+                    && (
+                        provenance is null
+                        || !string.Equals(
+                            WindowsPath.GetExtension(provenance),
+                            ".als21",
+                            StringComparison.OrdinalIgnoreCase
+                        )
+                    )
+                ) || (!identity.Context.OpenedByWorker && provenance is not null)
+            )
             {
                 error = "The local-session identity has inconsistent exact opener provenance.";
                 return false;
@@ -510,12 +566,17 @@ public sealed class ProjectSessionBinding
     private static bool SameIdentity(
         WorkerSessionIdentity expected,
         WorkerSessionIdentity actual,
-        string canonicalActualPath)
-        => string.Equals(expected.WorkerSessionId, actual.WorkerSessionId, StringComparison.Ordinal)
-           && expected.SessionGeneration == actual.SessionGeneration
-           && expected.PortalProcessId == actual.PortalProcessId
-           && IsSameProject(expected.ProjectPath!, canonicalActualPath)
-           && string.Equals(expected.Context?.ContainerKind, actual.Context?.ContainerKind, StringComparison.Ordinal);
+        string canonicalActualPath
+    ) =>
+        string.Equals(expected.WorkerSessionId, actual.WorkerSessionId, StringComparison.Ordinal)
+        && expected.SessionGeneration == actual.SessionGeneration
+        && expected.PortalProcessId == actual.PortalProcessId
+        && IsSameProject(expected.ProjectPath!, canonicalActualPath)
+        && string.Equals(
+            expected.Context?.ContainerKind,
+            actual.Context?.ContainerKind,
+            StringComparison.Ordinal
+        );
 
     /// <summary>Update passive facts without changing the verified binding epoch.</summary>
     private bool TryRefreshContext(ProjectContextInfo? observed, out string? error)
@@ -525,17 +586,29 @@ public sealed class ProjectSessionBinding
             return true;
 
         var current = _verifiedIdentity.Context;
-        if (Conflicts(current.RemoteIdentity, observed.RemoteIdentity)
-            || (current.SessionMode != MultiuserSessionModes.Unknown
+        if (
+            Conflicts(current.RemoteIdentity, observed.RemoteIdentity)
+            || (
+                current.SessionMode != MultiuserSessionModes.Unknown
                 && observed.SessionMode != MultiuserSessionModes.Unknown
-                && !string.Equals(current.SessionMode, observed.SessionMode, StringComparison.Ordinal))
-            || (current.SessionContainerPath is not null && observed.SessionContainerPath is not null
-                && !IsSameProject(current.SessionContainerPath, observed.SessionContainerPath)))
+                && !string.Equals(
+                    current.SessionMode,
+                    observed.SessionMode,
+                    StringComparison.Ordinal
+                )
+            )
+            || (
+                current.SessionContainerPath is not null
+                && observed.SessionContainerPath is not null
+                && !IsSameProject(current.SessionContainerPath, observed.SessionContainerPath)
+            )
+        )
         {
             // The owner tuple is still pinned, but endpoint observations cannot be trusted after
             // conflicting identity evidence. Leave prior identity facts for explicit resolution.
             current.ConnectionObservation = null;
-            error = "The local-session context conflicts with previously verified identity evidence.";
+            error =
+                "The local-session context conflicts with previously verified identity evidence.";
             return false;
         }
 
@@ -560,48 +633,78 @@ public sealed class ProjectSessionBinding
             }
         }
 
-        if (observed.ConnectionObservation is not null
-            && (merged.ConnectionObservation is null
-                || observed.ConnectionObservation.ObservedAt >= merged.ConnectionObservation.ObservedAt))
+        if (
+            observed.ConnectionObservation is not null
+            && (
+                merged.ConnectionObservation is null
+                || observed.ConnectionObservation.ObservedAt
+                    >= merged.ConnectionObservation.ObservedAt
+            )
+        )
             merged.ConnectionObservation = observed.DeepCopy().ConnectionObservation;
 
         _verifiedIdentity.Context = merged;
         return true;
     }
 
-    private static bool HasScopedRemoteSessionIdentity(MultiuserRemoteIdentity? remote)
-        => remote is not null
-           && !string.IsNullOrWhiteSpace(remote.ServerAlias)
-           && !string.IsNullOrWhiteSpace(remote.Host)
-           && remote.Port is > 0 and <= 65535
-           && remote.Group is not null
-           && (remote.Group.IsRoot
-               ? remote.Group.Name is null
-               : !string.IsNullOrWhiteSpace(remote.Group.Name))
-           && !string.IsNullOrWhiteSpace(remote.ServerProjectName)
-           && remote.LocalSessionId is >= 0;
+    private static bool HasScopedRemoteSessionIdentity(MultiuserRemoteIdentity? remote) =>
+        remote is not null
+        && !string.IsNullOrWhiteSpace(remote.ServerAlias)
+        && !string.IsNullOrWhiteSpace(remote.Host)
+        && remote.Port is > 0 and <= 65535
+        && remote.Group is not null
+        && (
+            remote.Group.IsRoot
+                ? remote.Group.Name is null
+                : !string.IsNullOrWhiteSpace(remote.Group.Name)
+        )
+        && !string.IsNullOrWhiteSpace(remote.ServerProjectName)
+        && remote.LocalSessionId is >= 0;
 
-    private static bool Conflicts(MultiuserRemoteIdentity? current, MultiuserRemoteIdentity? observed)
-        => current is not null && observed is not null
-           && (DifferentKnown(current.ServerAlias, observed.ServerAlias)
-               || DifferentKnown(current.Host, observed.Host)
-               || (current.Port is not null && observed.Port is not null && current.Port != observed.Port)
-               || DifferentKnown(current.Protocol, observed.Protocol)
-               || DifferentKnown(current.ServerProjectName, observed.ServerProjectName)
-               || (current.LocalSessionId is not null && observed.LocalSessionId is not null
-                   && current.LocalSessionId != observed.LocalSessionId)
-               || DifferentKnown(current.LocalSessionPath, observed.LocalSessionPath)
-               || (current.Group is not null && observed.Group is not null
-                   && (current.Group.IsRoot != observed.Group.IsRoot
-                       || DifferentKnown(current.Group.Name, observed.Group.Name))));
+    private static bool Conflicts(
+        MultiuserRemoteIdentity? current,
+        MultiuserRemoteIdentity? observed
+    ) =>
+        current is not null
+        && observed is not null
+        && (
+            DifferentKnown(current.ServerAlias, observed.ServerAlias)
+            || DifferentKnown(current.Host, observed.Host)
+            || (
+                current.Port is not null
+                && observed.Port is not null
+                && current.Port != observed.Port
+            )
+            || DifferentKnown(current.Protocol, observed.Protocol)
+            || DifferentKnown(current.ServerProjectName, observed.ServerProjectName)
+            || (
+                current.LocalSessionId is not null
+                && observed.LocalSessionId is not null
+                && current.LocalSessionId != observed.LocalSessionId
+            )
+            || DifferentKnown(current.LocalSessionPath, observed.LocalSessionPath)
+            || (
+                current.Group is not null
+                && observed.Group is not null
+                && (
+                    current.Group.IsRoot != observed.Group.IsRoot
+                    || DifferentKnown(current.Group.Name, observed.Group.Name)
+                )
+            )
+        );
 
-    private static bool DifferentKnown(string? current, string? observed)
-        => !string.IsNullOrEmpty(current) && !string.IsNullOrEmpty(observed)
-           && !string.Equals(current, observed, StringComparison.Ordinal);
+    private static bool DifferentKnown(string? current, string? observed) =>
+        !string.IsNullOrEmpty(current)
+        && !string.IsNullOrEmpty(observed)
+        && !string.Equals(current, observed, StringComparison.Ordinal);
 
-    private static void MergeRemoteIdentity(MultiuserRemoteIdentity current, MultiuserRemoteIdentity observed)
+    private static void MergeRemoteIdentity(
+        MultiuserRemoteIdentity current,
+        MultiuserRemoteIdentity observed
+    )
     {
-        if (string.IsNullOrEmpty(current.ServerAlias)) current.ServerAlias = observed.ServerAlias;
+        if (string.IsNullOrEmpty(current.ServerAlias))
+            current.ServerAlias = observed.ServerAlias;
         current.Host ??= observed.Host;
         current.Port ??= observed.Port;
         current.Protocol ??= observed.Protocol;
@@ -609,17 +712,22 @@ public sealed class ProjectSessionBinding
         current.LocalSessionId ??= observed.LocalSessionId;
         current.LocalSessionPath ??= observed.LocalSessionPath;
         if (current.Group is null && observed.Group is not null)
-            current.Group = new ProjectServerGroupIdentity { IsRoot = observed.Group.IsRoot, Name = observed.Group.Name };
+            current.Group = new ProjectServerGroupIdentity
+            {
+                IsRoot = observed.Group.IsRoot,
+                Name = observed.Group.Name,
+            };
         else if (current.Group is not null && observed.Group is not null)
             current.Group.Name ??= observed.Group.Name;
     }
 
-    private static bool IsSameProject(string boundProjectPath, string requestedProjectPath)
-        => string.Equals(
+    private static bool IsSameProject(string boundProjectPath, string requestedProjectPath) =>
+        string.Equals(
             ProjectPathNormalization.Canonicalize(boundProjectPath),
             ProjectPathNormalization.Canonicalize(requestedProjectPath),
-            StringComparison.OrdinalIgnoreCase);
+            StringComparison.OrdinalIgnoreCase
+        );
 
-    private static string? Normalize(string? projectPath)
-        => string.IsNullOrWhiteSpace(projectPath) ? null : projectPath!.Trim();
+    private static string? Normalize(string? projectPath) =>
+        string.IsNullOrWhiteSpace(projectPath) ? null : projectPath!.Trim();
 }

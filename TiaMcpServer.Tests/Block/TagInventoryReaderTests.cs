@@ -31,7 +31,10 @@ public class TagInventoryReaderTests
         Assert.True(inventory.IsComplete);
         Assert.Empty(inventory.Messages);
         Assert.Equal(new[] { "RootPlc", "GroupedPlc" }, inventory.Plcs.Select(p => p.PlcName));
-        Assert.Equal(new[] { "RootDevice", "GroupedDevice" }, inventory.Plcs.Select(p => p.DeviceName));
+        Assert.Equal(
+            new[] { "RootDevice", "GroupedDevice" },
+            inventory.Plcs.Select(p => p.DeviceName)
+        );
         Assert.Equal("GroupedTable", Assert.Single(inventory.Plcs[1].Tables).Name);
     }
 
@@ -56,13 +59,21 @@ public class TagInventoryReaderTests
         var plc = AddPlc(project.Devices, "Device", "Plc");
         var table = AddTable(plc, "T");
         table.IsDefault = true;
-        table.Tags.Items.Add(new PlcTag
-        {
-            Name = "Motor", DataTypeName = "Bool", LogicalAddress = "%Q0.1",
-            ExternalAccessible = true, ExternalVisible = false, ExternalWritable = true
-        });
+        table.Tags.Items.Add(
+            new PlcTag
+            {
+                Name = "Motor",
+                DataTypeName = "Bool",
+                LogicalAddress = "%Q0.1",
+                ExternalAccessible = true,
+                ExternalVisible = false,
+                ExternalWritable = true,
+            }
+        );
 
-        var info = Assert.Single(Assert.Single(TagTableReader.ReadInventory(project, null).Plcs).Tables);
+        var info = Assert.Single(
+            Assert.Single(TagTableReader.ReadInventory(project, null).Plcs).Tables
+        );
         var tag = Assert.Single(info.Tags);
 
         Assert.True(info.IsDefault);
@@ -77,17 +88,26 @@ public class TagInventoryReaderTests
     {
         var project = new SiemensProject();
         var plc = AddPlc(project.Devices, "Device", "Plc");
-        plc.TagTableGroup.TagTables.Items.Add(new PlcTagTable { NameFailure = new EngineeringException("table boom") });
+        plc.TagTableGroup.TagTables.Items.Add(
+            new PlcTagTable { NameFailure = new EngineeringException("table boom") }
+        );
         var table = AddTable(plc, "T");
-        table.Tags.Items.Add(new PlcTag
-        {
-            Name = "Flaky", ExternalVisibleFailure = new EngineeringException("flag boom"),
-            ExternalAccessible = true, ExternalWritable = true
-        });
-        table.UserConstants.Items.Add(new PlcUserConstant
-        {
-            Name = "Limit", ValueFailure = new EngineeringException("value boom")
-        });
+        table.Tags.Items.Add(
+            new PlcTag
+            {
+                Name = "Flaky",
+                ExternalVisibleFailure = new EngineeringException("flag boom"),
+                ExternalAccessible = true,
+                ExternalWritable = true,
+            }
+        );
+        table.UserConstants.Items.Add(
+            new PlcUserConstant
+            {
+                Name = "Limit",
+                ValueFailure = new EngineeringException("value boom"),
+            }
+        );
 
         var inventory = TagTableReader.ReadInventory(project, null);
 
@@ -109,7 +129,9 @@ public class TagInventoryReaderTests
         var project = new SiemensProject();
         AddPlc(project.Devices, "Device", "Plc");
 
-        var failure = Assert.Throws<WorkerOperationException>(() => TagTableReader.ReadInventory(project, "Missing"));
+        var failure = Assert.Throws<WorkerOperationException>(() =>
+            TagTableReader.ReadInventory(project, "Missing")
+        );
 
         Assert.Equal(WorkerFailureCategories.TargetNotFound, failure.FailureCategory);
     }
@@ -155,10 +177,12 @@ public class TagInventoryReaderTests
         var project = new SiemensProject();
         AddTable(AddPlc(project.Devices, "Device", "Plc"), "T");
 
-        var byTable = Assert.Throws<WorkerOperationException>(
-            () => TagTableReader.ReadInventory(project, null, tableName: "Missing"));
-        var byFolder = Assert.Throws<WorkerOperationException>(
-            () => TagTableReader.ReadInventory(project, null, folderPath: "/Missing"));
+        var byTable = Assert.Throws<WorkerOperationException>(() =>
+            TagTableReader.ReadInventory(project, null, tableName: "Missing")
+        );
+        var byFolder = Assert.Throws<WorkerOperationException>(() =>
+            TagTableReader.ReadInventory(project, null, folderPath: "/Missing")
+        );
 
         Assert.Equal(WorkerFailureCategories.TargetNotFound, byTable.FailureCategory);
         Assert.Contains("Missing", byTable.Message);
@@ -172,7 +196,13 @@ public class TagInventoryReaderTests
         var table = AddTable(AddPlc(project.Devices, "Device", "Plc"), "T");
         for (var i = 0; i < 60; i++)
         {
-            table.UserConstants.Items.Add(new PlcUserConstant { Name = $"C{i}", ValueFailure = new EngineeringException("boom") });
+            table.UserConstants.Items.Add(
+                new PlcUserConstant
+                {
+                    Name = $"C{i}",
+                    ValueFailure = new EngineeringException("boom"),
+                }
+            );
         }
 
         var inventory = TagTableReader.ReadInventory(project, null);
@@ -188,12 +218,18 @@ public class TagInventoryReaderTests
     {
         var project = new SiemensProject();
         var plc = AddPlc(project.Devices, "Device", "Plc");
-        AddTable(plc, "T").Tags.Items.Add(new PlcTag { Name = "A", ExternalWritableFailure = new NotSupportedException() });
+        AddTable(plc, "T")
+            .Tags.Items.Add(
+                new PlcTag { Name = "A", ExternalWritableFailure = new NotSupportedException() }
+            );
 
         var json = WorkerJson.SerializePayload(TagTableReader.ReadInventory(project, null));
 
         using var document = JsonDocument.Parse(json);
-        var tag = document.RootElement.GetProperty("plcs")[0].GetProperty("tables")[0].GetProperty("tags")[0];
+        var tag = document
+            .RootElement.GetProperty("plcs")[0]
+            .GetProperty("tables")[0]
+            .GetProperty("tags")[0];
         Assert.Equal(JsonValueKind.Null, tag.GetProperty("externalWritable").ValueKind);
         // Comments are never read, so the inventory does not claim "no comment" with a null.
         Assert.False(tag.TryGetProperty("comment", out _));
@@ -204,16 +240,22 @@ public class TagInventoryReaderTests
     public void EngineeringNotSupportedFlagIsNullWithoutMessage()
     {
         var project = new SiemensProject();
-        AddTable(AddPlc(project.Devices, "Device", "Plc"), "T").Tags.Items.Add(new PlcTag
-        {
-            Name = "A", ExternalWritableFailure = new EngineeringNotSupportedException("not supported"),
-        });
+        AddTable(AddPlc(project.Devices, "Device", "Plc"), "T")
+            .Tags.Items.Add(
+                new PlcTag
+                {
+                    Name = "A",
+                    ExternalWritableFailure = new EngineeringNotSupportedException("not supported"),
+                }
+            );
 
         var inventory = TagTableReader.ReadInventory(project, null);
 
         Assert.True(inventory.IsComplete);
         Assert.Empty(inventory.Messages);
-        Assert.Null(Assert.Single(Assert.Single(Assert.Single(inventory.Plcs).Tables).Tags).ExternalWritable);
+        Assert.Null(
+            Assert.Single(Assert.Single(Assert.Single(inventory.Plcs).Tables).Tags).ExternalWritable
+        );
     }
 
     [Fact]
@@ -227,7 +269,10 @@ public class TagInventoryReaderTests
         var inventory = TagTableReader.ReadInventory(project, null);
 
         Assert.False(inventory.IsComplete);
-        Assert.Contains(inventory.Messages, m => m.Contains("BrokenPlc") && m.Contains("group boom"));
+        Assert.Contains(
+            inventory.Messages,
+            m => m.Contains("BrokenPlc") && m.Contains("group boom")
+        );
         Assert.Equal(new[] { "BrokenPlc", "GoodPlc" }, inventory.Plcs.Select(p => p.PlcName));
         Assert.Empty(inventory.Plcs[0].Tables);
         Assert.Equal("GoodTable", Assert.Single(inventory.Plcs[1].Tables).Name);
@@ -237,16 +282,27 @@ public class TagInventoryReaderTests
     public void ReadAll_ReportsUnreadableItemsWithoutReadingAccessFlags()
     {
         var plc = AddPlc(new SiemensProject().Devices, "Device", "Plc");
-        plc.TagTableGroup.TagTables.Items.Add(new PlcTagTable { NameFailure = new EngineeringException("table boom") });
+        plc.TagTableGroup.TagTables.Items.Add(
+            new PlcTagTable { NameFailure = new EngineeringException("table boom") }
+        );
         var table = AddTable(plc, "T");
-        table.Tags.Items.Add(new PlcTag
-        {
-            Name = "Input_1", LogicalAddress = "%I0.0",
-            ExternalVisibleFailure = new EngineeringException("flag boom")
-        });
+        table.Tags.Items.Add(
+            new PlcTag
+            {
+                Name = "Input_1",
+                LogicalAddress = "%I0.0",
+                ExternalVisibleFailure = new EngineeringException("flag boom"),
+            }
+        );
         for (var i = 0; i < 60; i++)
         {
-            table.UserConstants.Items.Add(new PlcUserConstant { Name = $"C{i}", ValueFailure = new EngineeringException("boom") });
+            table.UserConstants.Items.Add(
+                new PlcUserConstant
+                {
+                    Name = $"C{i}",
+                    ValueFailure = new EngineeringException("boom"),
+                }
+            );
         }
 
         var messages = new List<string> { "existing" };
@@ -262,11 +318,21 @@ public class TagInventoryReaderTests
         Assert.StartsWith("... and 11 more", messages[^1]);
     }
 
-    private static PlcSoftware AddPlc(Composition<Device> devices, string deviceName, string softwareName)
+    private static PlcSoftware AddPlc(
+        Composition<Device> devices,
+        string deviceName,
+        string softwareName
+    )
     {
         var plc = new PlcSoftware { Name = softwareName };
         var device = new Device { Name = deviceName };
-        device.DeviceItems.Items.Add(new DeviceItem { Name = "CPU", Container = new SoftwareContainer { Software = plc } });
+        device.DeviceItems.Items.Add(
+            new DeviceItem
+            {
+                Name = "CPU",
+                Container = new SoftwareContainer { Software = plc },
+            }
+        );
         devices.Items.Add(device);
         return plc;
     }

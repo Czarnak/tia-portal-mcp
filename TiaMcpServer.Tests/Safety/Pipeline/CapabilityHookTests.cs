@@ -15,16 +15,28 @@ public sealed class CapabilityHookTests
         var gate = LocalSessionGate();
         var domain = new FakeWriteDomain(gate)
         {
-            CapabilityOperationsOverride = items => items.Select(item => item.Operation)
+            CapabilityOperationsOverride = items => items.Select(item => item.Operation),
         };
         var audit = new RecordingAuditSink(gate);
-        var result = await new WriteExecution(gate, audit, FakeWriteDomain.Catalog, TimeProvider.System)
-            .RunAsync(domain, new WriteCall<FakeWriteItem>(
-                [new("a", "plc_write"), new("b", "close_project"), new("c", "archive_project")], false));
+        var result = await new WriteExecution(
+            gate,
+            audit,
+            FakeWriteDomain.Catalog,
+            TimeProvider.System
+        ).RunAsync(
+            domain,
+            new WriteCall<FakeWriteItem>(
+                [new("a", "plc_write"), new("b", "close_project"), new("c", "archive_project")],
+                false
+            )
+        );
 
         Assert.True(result.IsError);
         var error = CanonicalToolDocument.Read(result).GetProperty("error");
-        Assert.Equal(WorkerFailureCategories.UnsupportedCapability, error.GetProperty("category").GetString());
+        Assert.Equal(
+            WorkerFailureCategories.UnsupportedCapability,
+            error.GetProperty("category").GetString()
+        );
         Assert.Contains("close_project", error.GetProperty("message").GetString()!);
         Assert.DoesNotContain("archive_project", error.GetProperty("message").GetString()!);
         Assert.Equal(new[] { "validate", "compose" }, domain.Calls);
@@ -39,12 +51,19 @@ public sealed class CapabilityHookTests
         var gate = LocalSessionGate();
         var domain = new FakeWriteDomain(gate);
         var audit = new RecordingAuditSink(gate);
-        var result = await new WriteExecution(gate, audit, FakeWriteDomain.Catalog, TimeProvider.System)
-            .RunAsync(domain, new WriteCall<FakeWriteItem>([new("a", "plc_write")], false));
+        var result = await new WriteExecution(
+            gate,
+            audit,
+            FakeWriteDomain.Catalog,
+            TimeProvider.System
+        ).RunAsync(domain, new WriteCall<FakeWriteItem>([new("a", "plc_write")], false));
 
         Assert.True(result.IsError);
         var error = CanonicalToolDocument.Read(result).GetProperty("error");
-        Assert.Equal(WorkerFailureCategories.UnsupportedCapability, error.GetProperty("category").GetString());
+        Assert.Equal(
+            WorkerFailureCategories.UnsupportedCapability,
+            error.GetProperty("category").GetString()
+        );
         Assert.Contains("fake_write_tool", error.GetProperty("message").GetString()!);
         Assert.Equal(new[] { "validate", "compose" }, domain.Calls);
         Assert.Equal(0, domain.MutationCount);
@@ -57,23 +76,38 @@ public sealed class CapabilityHookTests
         var gate = LocalSessionGate();
         var domain = new FakeWriteDomain(gate)
         {
-            CapabilityOperationsOverride = items => items.Select(item => item.Operation)
+            CapabilityOperationsOverride = items => items.Select(item => item.Operation),
         };
         var audit = new RecordingAuditSink(gate);
-        var result = await new WriteExecution(gate, audit, FakeWriteDomain.Catalog, TimeProvider.System)
-            .RunAsync(domain, new WriteCall<FakeWriteItem>(
-                [new("a", "plc_write"), new("b", "network_write")], false));
+        var result = await new WriteExecution(
+            gate,
+            audit,
+            FakeWriteDomain.Catalog,
+            TimeProvider.System
+        ).RunAsync(
+            domain,
+            new WriteCall<FakeWriteItem>([new("a", "plc_write"), new("b", "network_write")], false)
+        );
 
         Assert.False(result.IsError == true);
         Assert.Equal(2, domain.MutationCount);
         Assert.Equal(1, gate.LeaseCalls);
     }
 
-    private static FakeWriteBindingGate LocalSessionGate() => new()
-    {
-        AccessMode = McpAccessMode.ReadWrite,
-        CurrentBinding = new ProjectBindingSnapshot(
-            ProjectBindingSnapshot.VerifiedState, "binding-1", 3, FakeWriteBindingGate.ProjectPath,
-            "session-1", 1, 4242, null, new ProjectContextInfo { ContainerKind = ProjectContainerKinds.LocalSession })
-    };
+    private static FakeWriteBindingGate LocalSessionGate() =>
+        new()
+        {
+            AccessMode = McpAccessMode.ReadWrite,
+            CurrentBinding = new ProjectBindingSnapshot(
+                ProjectBindingSnapshot.VerifiedState,
+                "binding-1",
+                3,
+                FakeWriteBindingGate.ProjectPath,
+                "session-1",
+                1,
+                4242,
+                null,
+                new ProjectContextInfo { ContainerKind = ProjectContainerKinds.LocalSession }
+            ),
+        };
 }

@@ -14,7 +14,8 @@ public static class ProjectTreeFilter
         List<ProjectTreeNode> roots,
         IReadOnlyList<ProjectTreeSelectorSegment>? startSelector,
         int? depth,
-        List<ProjectTreeSkippedNodeInfo>? skipped = null)
+        List<ProjectTreeSkippedNodeInfo>? skipped = null
+    )
     {
         ProjectTreeNodeTypes.Validate(startSelector);
 
@@ -29,7 +30,8 @@ public static class ProjectTreeFilter
                 current = ResolveOne(
                     current.Children ?? Enumerable.Empty<ProjectTreeNode>(),
                     startSelector[index],
-                    canonical);
+                    canonical
+                );
             }
 
             canonicalSelector = canonical;
@@ -40,45 +42,62 @@ public static class ProjectTreeFilter
             ? selected.Select(Clone).ToList()
             : ApplyDepth(selected, depth.Value);
         // Skipped is walk-wide evidence; the selector and depth do not narrow it.
-        return new ProjectTreeSelectionResult(resultRoots, canonicalSelector, skipped ?? new List<ProjectTreeSkippedNodeInfo>());
+        return new ProjectTreeSelectionResult(
+            resultRoots,
+            canonicalSelector,
+            skipped ?? new List<ProjectTreeSkippedNodeInfo>()
+        );
     }
 
     private static ProjectTreeNode ResolveOne(
         IEnumerable<ProjectTreeNode> candidates,
         ProjectTreeSelectorSegment requested,
-        List<ProjectTreeSelectorSegment> canonical)
+        List<ProjectTreeSelectorSegment> canonical
+    )
     {
-        var matches = candidates.Where(node =>
-            string.Equals(node.NodeType, requested.NodeType, StringComparison.Ordinal)
-            && string.Equals(node.Name, requested.Name, StringComparison.OrdinalIgnoreCase)).ToList();
+        var matches = candidates
+            .Where(node =>
+                string.Equals(node.NodeType, requested.NodeType, StringComparison.Ordinal)
+                && string.Equals(node.Name, requested.Name, StringComparison.OrdinalIgnoreCase)
+            )
+            .ToList();
 
         if (matches.Count == 0)
         {
             throw new ProjectTreeSelectionException(
                 WorkerFailureCategories.TargetNotFound,
-                "The typed project-tree selector did not resolve to a target.");
+                "The typed project-tree selector did not resolve to a target."
+            );
         }
 
         if (matches.Count != 1)
         {
             throw new ProjectTreeSelectionException(
                 WorkerFailureCategories.TargetAmbiguous,
-                "The typed project-tree selector resolved to multiple targets.");
+                "The typed project-tree selector resolved to multiple targets."
+            );
         }
 
-        canonical.Add(new ProjectTreeSelectorSegment
-        {
-            NodeType = matches[0].NodeType,
-            Name = matches[0].Name
-        });
+        canonical.Add(
+            new ProjectTreeSelectorSegment
+            {
+                NodeType = matches[0].NodeType,
+                Name = matches[0].Name,
+            }
+        );
         return matches[0];
     }
 
-    private static List<ProjectTreeNode> ApplyDepth(IEnumerable<ProjectTreeNode> selected, int depth)
+    private static List<ProjectTreeNode> ApplyDepth(
+        IEnumerable<ProjectTreeNode> selected,
+        int depth
+    )
     {
         if (depth < 1)
         {
-            throw new InvalidOperationException("depth must be 1 or greater; 1 returns only the selected root nodes.");
+            throw new InvalidOperationException(
+                "depth must be 1 or greater; 1 returns only the selected root nodes."
+            );
         }
 
         return selected.Select(node => Prune(node, depth)).ToList();
@@ -102,7 +121,7 @@ public static class ProjectTreeFilter
                 Name = node.Name,
                 NodeType = node.NodeType,
                 Details = details,
-                Children = new List<ProjectTreeNode>()
+                Children = new List<ProjectTreeNode>(),
             };
         }
 
@@ -111,7 +130,7 @@ public static class ProjectTreeFilter
             Name = node.Name,
             NodeType = node.NodeType,
             Details = CopyDetailsOrNull(node.Details),
-            Children = children.Select(child => Prune(child, remainingDepth - 1)).ToList()
+            Children = children.Select(child => Prune(child, remainingDepth - 1)).ToList(),
         };
     }
 
@@ -122,9 +141,7 @@ public static class ProjectTreeFilter
             Name = node.Name,
             NodeType = node.NodeType,
             Details = CopyDetailsOrNull(node.Details),
-            Children = node.Children == null
-                ? null
-                : node.Children.Select(Clone).ToList()
+            Children = node.Children == null ? null : node.Children.Select(Clone).ToList(),
         };
     }
 
@@ -135,7 +152,9 @@ public static class ProjectTreeFilter
             : new Dictionary<string, string>(details);
     }
 
-    private static Dictionary<string, string>? CopyDetailsOrNull(Dictionary<string, string>? details)
+    private static Dictionary<string, string>? CopyDetailsOrNull(
+        Dictionary<string, string>? details
+    )
     {
         return details == null ? null : new Dictionary<string, string>(details);
     }

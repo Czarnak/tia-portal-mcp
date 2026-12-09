@@ -17,7 +17,7 @@ public sealed class OpennessWorkerCheck : IDiagnosticCheck
         "System.Text.Encodings.Web.dll",
         "System.Text.Json.dll",
         "System.Threading.Tasks.Extensions.dll",
-        "System.ValueTuple.dll"
+        "System.ValueTuple.dll",
     };
 
     private readonly IApplicationInfoService _appInfo;
@@ -52,7 +52,8 @@ public sealed class OpennessWorkerCheck : IDiagnosticCheck
                 DiagnosticStatus.Failed,
                 "TIA Openness worker executable was not found.",
                 "Build the solution and ensure the openness-worker folder is beside the MCP server executable, or reinstall the tia-mcp global tool.",
-                evidence);
+                evidence
+            );
         }
 
         var path = result.SelectedPath;
@@ -70,7 +71,8 @@ public sealed class OpennessWorkerCheck : IDiagnosticCheck
                 DiagnosticStatus.Failed,
                 $"Worker executable found at {path} but its directory could not be determined.",
                 "Rebuild the solution or reinstall the tia-mcp global tool.",
-                evidence);
+                evidence
+            );
         }
 
         var missingCompanionFiles = new List<string>();
@@ -94,7 +96,8 @@ public sealed class OpennessWorkerCheck : IDiagnosticCheck
                 DiagnosticStatus.Failed,
                 $"Worker executable found at {path} but required companion files are missing: {string.Join(", ", missingCompanionFiles)}.",
                 "Rebuild the solution or reinstall the tia-mcp global tool; the openness-worker folder is incomplete.",
-                evidence);
+                evidence
+            );
         }
 
         var message = version is not null
@@ -107,6 +110,7 @@ public sealed class OpennessWorkerCheck : IDiagnosticCheck
             DiagnosticStatus.Passed,
             message,
             null,
-            evidence);
+            evidence
+        );
     }
 }

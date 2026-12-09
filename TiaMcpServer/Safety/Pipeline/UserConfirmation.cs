@@ -51,7 +51,8 @@ public sealed class UserConfirmation
     public UserConfirmation(
         bool clientSupportsElicitation,
         Func<ElicitRequestParams, CancellationToken, ValueTask<ElicitResult>> elicit,
-        TimeSpan timeout)
+        TimeSpan timeout
+    )
     {
         _clientSupportsElicitation = clientSupportsElicitation;
         _elicit = elicit ?? throw new ArgumentNullException(nameof(elicit));
@@ -60,22 +61,30 @@ public sealed class UserConfirmation
 
     /// <summary>Binds to a live server, reading the elicitation capability the client advertised.</summary>
     public static UserConfirmation For(McpServer server, TimeSpan timeout) =>
-        new(server.ClientCapabilities?.Elicitation is not null,
+        new(
+            server.ClientCapabilities?.Elicitation is not null,
             (request, ct) => new ValueTask<ElicitResult>(server.ElicitAsync(request, ct).AsTask()),
-            timeout);
+            timeout
+        );
 
-    public async Task<UserConfirmationResult> AskAsync(string message, CancellationToken cancellationToken)
+    public async Task<UserConfirmationResult> AskAsync(
+        string message,
+        CancellationToken cancellationToken
+    )
     {
         if (!_clientSupportsElicitation)
         {
             return new UserConfirmationResult(UserConfirmationOutcomes.Unsupported);
         }
 
-        using var timeoutSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        using var timeoutSource = CancellationTokenSource.CreateLinkedTokenSource(
+            cancellationToken
+        );
         timeoutSource.CancelAfter(_timeout);
         try
         {
-            var result = await _elicit(BuildRequest(message), timeoutSource.Token).ConfigureAwait(false);
+            var result = await _elicit(BuildRequest(message), timeoutSource.Token)
+                .ConfigureAwait(false);
             return new UserConfirmationResult(Classify(result));
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
@@ -88,25 +97,29 @@ public sealed class UserConfirmation
         }
     }
 
-    private static ElicitRequestParams BuildRequest(string message) => new()
-    {
-        Message = message,
-        RequestedSchema = new ElicitRequestParams.RequestSchema
+    private static ElicitRequestParams BuildRequest(string message) =>
+        new()
         {
-            Properties = new Dictionary<string, ElicitRequestParams.PrimitiveSchemaDefinition>
+            Message = message,
+            RequestedSchema = new ElicitRequestParams.RequestSchema
             {
-                [ConfirmField] = new ElicitRequestParams.BooleanSchema { Default = false },
+                Properties = new Dictionary<string, ElicitRequestParams.PrimitiveSchemaDefinition>
+                {
+                    [ConfirmField] = new ElicitRequestParams.BooleanSchema { Default = false },
+                },
+                Required = new List<string> { ConfirmField },
             },
-            Required = new List<string> { ConfirmField },
-        },
-    };
+        };
 
-    private static string Classify(ElicitResult result) => result.Action switch
-    {
-        "accept" => IsConfirmTrue(result) ? UserConfirmationOutcomes.Confirmed : UserConfirmationOutcomes.Unconfirmed,
-        "decline" => UserConfirmationOutcomes.Declined,
-        _ => UserConfirmationOutcomes.Cancelled,
-    };
+    private static string Classify(ElicitResult result) =>
+        result.Action switch
+        {
+            "accept" => IsConfirmTrue(result)
+                ? UserConfirmationOutcomes.Confirmed
+                : UserConfirmationOutcomes.Unconfirmed,
+            "decline" => UserConfirmationOutcomes.Declined,
+            _ => UserConfirmationOutcomes.Cancelled,
+        };
 
     private static bool IsConfirmTrue(ElicitResult result) =>
         result.Content is not null

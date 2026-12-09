@@ -2,12 +2,22 @@ using Siemens.Engineering;
 using TiaMcpServer.Contracts.Hmi;
 using TiaMcpServer.Contracts.Worker;
 using TiaMcpServer.OpennessWorker.Worker;
+
 namespace TiaMcpServer.OpennessWorker.Openness.Hmi;
+
 public static class HmiWriteDispatch
 {
-    public static HmiWriteOutcomeInfo Write(ProjectBase project, string method, HmiWriteRequestInfo write)
+    public static HmiWriteOutcomeInfo Write(
+        ProjectBase project,
+        string method,
+        HmiWriteRequestInfo write
+    )
     {
-        var owner = HmiSoftwareLocator.FindUnique(project, write.HmiName, describeClassicDefault: false);
+        var owner = HmiSoftwareLocator.FindUnique(
+            project,
+            write.HmiName,
+            describeClassicDefault: false
+        );
         HmiWriteExecutionScope.RecordOwner(owner);
         var software = owner.Software;
         try
@@ -23,9 +33,15 @@ public static class HmiWriteDispatch
                 "hmi_create_alarm" => HmiAlarmWriter.Create(software, write),
                 "hmi_update_alarm" => HmiAlarmWriter.Update(software, write),
                 "hmi_delete_alarm" => HmiAlarmWriter.Delete(software, write),
-                _ => throw new WorkerOperationException(WorkerFailureCategories.ValidationError, $"Unsupported HMI worker method '{method}'."),
+                _ => throw new WorkerOperationException(
+                    WorkerFailureCategories.ValidationError,
+                    $"Unsupported HMI worker method '{method}'."
+                ),
             };
         }
-        finally { HmiSnapshotStore.Shared.DropFor(project, software); }
+        finally
+        {
+            HmiSnapshotStore.Shared.DropFor(project, software);
+        }
     }
 }

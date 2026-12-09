@@ -9,11 +9,14 @@ public class DoctorCliParserTests
     [InlineData("--worker-timeout-minutes", "10")]
     [InlineData("--worker-timeout-minutes=10")]
     [InlineData("--WORKER-TIMEOUT-MINUTES=10")]
-    public void Parse_WorkerTimeoutOption_ResolvesTimeoutAndFollowingProject(params string[] timeoutArgs)
+    public void Parse_WorkerTimeoutOption_ResolvesTimeoutAndFollowingProject(
+        params string[] timeoutArgs
+    )
     {
         var result = DoctorCliParser.Parse(
             timeoutArgs.Concat(new[] { "--project", "test.ap21" }).ToArray(),
-            name => name == WorkerTimeoutParser.EnvVar ? "abc" : null);
+            name => name == WorkerTimeoutParser.EnvVar ? "abc" : null
+        );
 
         Assert.True(result.Valid);
         Assert.Equal("test.ap21", result.ProjectPath);
@@ -25,10 +28,16 @@ public class DoctorCliParserTests
     [Theory]
     [InlineData(null, 5, WorkerTimeoutSource.Default)]
     [InlineData("30", 30, WorkerTimeoutSource.Environment)]
-    public void Parse_WorkerTimeoutEnvironment_ResolvesTimeout(string? environmentValue, int minutes, WorkerTimeoutSource source)
+    public void Parse_WorkerTimeoutEnvironment_ResolvesTimeout(
+        string? environmentValue,
+        int minutes,
+        WorkerTimeoutSource source
+    )
     {
-        var result = DoctorCliParser.Parse(Array.Empty<string>(),
-            name => name == WorkerTimeoutParser.EnvVar ? environmentValue : null);
+        var result = DoctorCliParser.Parse(
+            Array.Empty<string>(),
+            name => name == WorkerTimeoutParser.EnvVar ? environmentValue : null
+        );
 
         Assert.True(result.Valid);
         Assert.NotNull(result.WorkerTimeout);
@@ -44,18 +53,26 @@ public class DoctorCliParserTests
         var result = DoctorCliParser.Parse(new[] { "--worker-timeout-minutes", value }, _ => null);
 
         Assert.False(result.Valid);
-        Assert.Equal($"Invalid --worker-timeout-minutes value '{value}'. Expected a whole number of minutes from 5 to 60.", result.ParseError);
+        Assert.Equal(
+            $"Invalid --worker-timeout-minutes value '{value}'. Expected a whole number of minutes from 5 to 60.",
+            result.ParseError
+        );
     }
 
     [Fact]
     public void Parse_InvalidWorkerTimeoutEnvironment_ReturnsSharedError()
     {
-        var result = DoctorCliParser.Parse(new[] { "--json" },
-            name => name == WorkerTimeoutParser.EnvVar ? "abc" : null);
+        var result = DoctorCliParser.Parse(
+            new[] { "--json" },
+            name => name == WorkerTimeoutParser.EnvVar ? "abc" : null
+        );
 
         Assert.False(result.Valid);
         Assert.True(result.Json);
-        Assert.Equal("Invalid TIA_MCP_WORKER_TIMEOUT_MINUTES value 'abc'. Expected a whole number of minutes from 5 to 60.", result.ParseError);
+        Assert.Equal(
+            "Invalid TIA_MCP_WORKER_TIMEOUT_MINUTES value 'abc'. Expected a whole number of minutes from 5 to 60.",
+            result.ParseError
+        );
     }
 
     [Theory]
@@ -73,7 +90,10 @@ public class DoctorCliParserTests
     [Fact]
     public void Parse_DuplicateWorkerTimeoutOption_ReturnsSharedError()
     {
-        var result = DoctorCliParser.Parse(new[] { "--worker-timeout-minutes", "10", "--worker-timeout-minutes=20" }, _ => null);
+        var result = DoctorCliParser.Parse(
+            new[] { "--worker-timeout-minutes", "10", "--worker-timeout-minutes=20" },
+            _ => null
+        );
 
         Assert.False(result.Valid);
         Assert.Equal("--worker-timeout-minutes may be specified only once.", result.ParseError);
@@ -112,7 +132,10 @@ public class DoctorCliParserTests
     [Fact]
     public void Parse_ProjectFlag_SetsProjectPath()
     {
-        var result = DoctorCliParser.Parse(new[] { "--project", @"C:\Projects\Line.ap21" }, _ => null);
+        var result = DoctorCliParser.Parse(
+            new[] { "--project", @"C:\Projects\Line.ap21" },
+            _ => null
+        );
 
         Assert.True(result.Valid);
         Assert.Equal(@"C:\Projects\Line.ap21", result.ProjectPath);
@@ -121,7 +144,10 @@ public class DoctorCliParserTests
     [Fact]
     public void Parse_ProjectEquals_SetsProjectPath()
     {
-        var result = DoctorCliParser.Parse(new[] { "--project=C:\\Projects\\Line.ap21" }, _ => null);
+        var result = DoctorCliParser.Parse(
+            new[] { "--project=C:\\Projects\\Line.ap21" },
+            _ => null
+        );
 
         Assert.True(result.Valid);
         Assert.Equal(@"C:\Projects\Line.ap21", result.ProjectPath);
@@ -130,11 +156,10 @@ public class DoctorCliParserTests
     [Fact]
     public void Parse_DuplicateProjectArguments_ReturnsInvalidInsteadOfCheckingDifferentPathThanHost()
     {
-        var result = DoctorCliParser.Parse(new[]
-        {
-            "--project", @"C:\Projects\A.ap21",
-            @"--project=C:\Projects\B.ap21"
-        }, _ => null);
+        var result = DoctorCliParser.Parse(
+            new[] { "--project", @"C:\Projects\A.ap21", @"--project=C:\Projects\B.ap21" },
+            _ => null
+        );
 
         Assert.False(result.Valid);
         Assert.Contains("only once", result.ParseError, StringComparison.OrdinalIgnoreCase);
@@ -143,7 +168,10 @@ public class DoctorCliParserTests
     [Fact]
     public void Parse_CombinedFlags_AllSet()
     {
-        var result = DoctorCliParser.Parse(new[] { "--json", "--verbose", "--project", "test.ap21" }, _ => null);
+        var result = DoctorCliParser.Parse(
+            new[] { "--json", "--verbose", "--project", "test.ap21" },
+            _ => null
+        );
 
         Assert.True(result.Valid);
         Assert.True(result.Json);
@@ -216,7 +244,9 @@ public class DoctorCliParserTests
     public void Parse_HelpWithInvalidEnvironment_StillReportsHelp(string invalidVariable)
     {
         var result = DoctorCliParser.Parse(
-            new[] { "--help" }, name => name == invalidVariable ? "bogus" : null);
+            new[] { "--help" },
+            name => name == invalidVariable ? "bogus" : null
+        );
 
         Assert.False(result.Valid);
         Assert.True(result.Help);

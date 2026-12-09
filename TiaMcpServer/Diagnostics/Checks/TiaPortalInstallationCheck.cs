@@ -11,7 +11,8 @@ public sealed class TiaPortalInstallationCheck : IDiagnosticCheck
     public TiaPortalInstallationCheck(
         IEnvironmentVariableService env,
         IRegistryService registry,
-        IFileSystemService fileSystem)
+        IFileSystemService fileSystem
+    )
     {
         _env = env;
         _registry = registry;
@@ -33,10 +34,18 @@ public sealed class TiaPortalInstallationCheck : IDiagnosticCheck
             evidence[$"candidate[{i}].apiPath"] = candidate.Path;
             evidence[$"candidate[{i}].installationPath"] = candidate.InstallationPath;
             evidence[$"candidate[{i}].source"] = candidate.Source;
-            evidence[$"candidate[{i}].installationPresent"] = candidate.InstallationPresent.ToString().ToLowerInvariant();
-            evidence[$"candidate[{i}].directoryPresent"] = candidate.DirectoryPresent.ToString().ToLowerInvariant();
-            evidence[$"candidate[{i}].apiDirectoryPresent"] = candidate.DirectoryPresent.ToString().ToLowerInvariant();
-            evidence[$"candidate[{i}].assembliesPresent"] = candidate.AssembliesPresent.ToString().ToLowerInvariant();
+            evidence[$"candidate[{i}].installationPresent"] = candidate
+                .InstallationPresent.ToString()
+                .ToLowerInvariant();
+            evidence[$"candidate[{i}].directoryPresent"] = candidate
+                .DirectoryPresent.ToString()
+                .ToLowerInvariant();
+            evidence[$"candidate[{i}].apiDirectoryPresent"] = candidate
+                .DirectoryPresent.ToString()
+                .ToLowerInvariant();
+            evidence[$"candidate[{i}].assembliesPresent"] = candidate
+                .AssembliesPresent.ToString()
+                .ToLowerInvariant();
         }
 
         if (result.Found)
@@ -50,7 +59,8 @@ public sealed class TiaPortalInstallationCheck : IDiagnosticCheck
                 DiagnosticStatus.Passed,
                 $"TIA Portal V21 detected at {result.SelectedInstallationPath} via {result.Source}.",
                 null,
-                evidence);
+                evidence
+            );
         }
 
         return new DiagnosticCheckResult(
@@ -59,6 +69,7 @@ public sealed class TiaPortalInstallationCheck : IDiagnosticCheck
             DiagnosticStatus.Failed,
             "TIA Portal V21 installation was not found in any inspected location.",
             "Install TIA Portal V21, set TiaPortalV21Dir to its PublicAPI\\V21\\net48 folder, or set TiaPortalLocation to the Portal V21 installation root.",
-            evidence);
+            evidence
+        );
     }
 }

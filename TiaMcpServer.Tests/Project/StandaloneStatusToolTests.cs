@@ -11,7 +11,6 @@ namespace TiaMcpServer.Tests.Project;
 [Collection(RealWorkerProcessCollection.Name)]
 public sealed class StandaloneStatusToolTests
 {
-
     [Fact]
     public async Task NoProject_StatusIsStructured_WithoutBindingAnUnboundSession()
     {
@@ -44,8 +43,14 @@ public sealed class StandaloneStatusToolTests
         var result = root.GetProperty("result");
         Assert.Equal("omitted", result.GetProperty("status").GetString());
         Assert.Equal(JsonValueKind.Null, result.GetProperty("value").ValueKind);
-        Assert.Equal("resultExceededItemCharLimit", result.GetProperty("omission").GetProperty("reason").GetString());
+        Assert.Equal(
+            "resultExceededItemCharLimit",
+            result.GetProperty("omission").GetProperty("reason").GetString()
+        );
         Assert.True(result.GetProperty("omission").GetProperty("originalChars").GetInt32() > 60000);
-        Assert.Equal("get_project_status", result.GetProperty("omission").GetProperty("retryTool").GetString());
+        Assert.Equal(
+            "get_project_status",
+            result.GetProperty("omission").GetProperty("retryTool").GetString()
+        );
     }
 }

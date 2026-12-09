@@ -18,7 +18,7 @@ public static class TiaJson
     public static readonly JsonSerializerOptions Presentation = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-        WriteIndented = false
+        WriteIndented = false,
     };
 
     static TiaJson()

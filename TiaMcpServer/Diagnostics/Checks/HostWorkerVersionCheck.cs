@@ -31,7 +31,8 @@ public sealed class HostWorkerVersionCheck : IDiagnosticCheck
                 DiagnosticStatus.Warning,
                 "Worker executable not found; host/worker compatibility could not be checked.",
                 null,
-                evidence);
+                evidence
+            );
         }
 
         var workerVersion = _fileSystem.GetFileVersion(workerLocation.SelectedPath);
@@ -46,18 +47,20 @@ public sealed class HostWorkerVersionCheck : IDiagnosticCheck
                 DiagnosticStatus.Warning,
                 "Worker file version could not be determined.",
                 null,
-                evidence);
+                evidence
+            );
         }
 
         var hostParsed = TryParseMajor(hostVersion, out var hostMajor);
         var workerParsed = TryParseMajor(workerVersion, out var workerMajor);
         if (!hostParsed || !workerParsed)
         {
-            var invalidVersions = string.Join(" and ", new[]
-            {
-                hostParsed ? null : "host",
-                workerParsed ? null : "worker"
-            }.Where(value => value is not null));
+            var invalidVersions = string.Join(
+                " and ",
+                new[] { hostParsed ? null : "host", workerParsed ? null : "worker" }.Where(value =>
+                    value is not null
+                )
+            );
             evidence["versionParseError"] = $"Could not parse the {invalidVersions} major version.";
 
             return new DiagnosticCheckResult(
@@ -66,7 +69,8 @@ public sealed class HostWorkerVersionCheck : IDiagnosticCheck
                 DiagnosticStatus.Warning,
                 $"The {invalidVersions} version could not be parsed; host/worker compatibility could not be verified.",
                 null,
-                evidence);
+                evidence
+            );
         }
 
         evidence["hostMajor"] = hostMajor.ToString();
@@ -80,7 +84,8 @@ public sealed class HostWorkerVersionCheck : IDiagnosticCheck
                 DiagnosticStatus.Failed,
                 $"Host version {hostVersion} and worker version {workerVersion} have different major versions.",
                 "Rebuild the solution so the host and worker share the same version, or reinstall the tia-mcp global tool.",
-                evidence);
+                evidence
+            );
         }
 
         return new DiagnosticCheckResult(
@@ -89,7 +94,8 @@ public sealed class HostWorkerVersionCheck : IDiagnosticCheck
             DiagnosticStatus.Passed,
             $"Host {hostVersion}, worker {workerVersion}.",
             null,
-            evidence);
+            evidence
+        );
     }
 
     private static bool TryParseMajor(string? version, out int major)

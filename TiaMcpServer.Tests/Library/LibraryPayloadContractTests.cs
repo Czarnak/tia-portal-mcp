@@ -11,31 +11,66 @@ namespace TiaMcpServer.Tests.Library;
 
 public sealed class LibraryPayloadContractTests
 {
-    private static readonly LibraryPageCursorCodec Codec = new(AuthenticatedCursorProtector.CreateProcessScoped());
+    private static readonly LibraryPageCursorCodec Codec = new(
+        AuthenticatedCursorProtector.CreateProcessScoped()
+    );
 
     private static readonly ProjectBindingSnapshot Binding = new(
-        ProjectBindingSnapshot.VerifiedState, "binding-a", 3, @"C:\Projects\Lib.ap21", "worker-a", 1, 123, null);
+        ProjectBindingSnapshot.VerifiedState,
+        "binding-a",
+        3,
+        @"C:\Projects\Lib.ap21",
+        "worker-a",
+        1,
+        123,
+        null
+    );
 
     private static readonly LibraryReadItem Request = new()
     {
-        OperationId = "a", Operation = "list_children", Scope = "project", FolderKind = "types",
+        OperationId = "a",
+        Operation = "list_children",
+        Scope = "project",
+        FolderKind = "types",
     };
 
-    private static string Page(int? nextOffset, string? snapshotId, bool complete = false)
-        => WorkerJson.SerializePayload(new LibraryPageInfo
-        {
-            Items = { new LibraryEntryInfo { Identity = { Scope = "project", Kind = "type", Name = "T" } } },
-            Total = 5, Offset = 0, NextOffset = nextOffset, SnapshotId = snapshotId, Complete = complete,
-        });
+    private static string Page(int? nextOffset, string? snapshotId, bool complete = false) =>
+        WorkerJson.SerializePayload(
+            new LibraryPageInfo
+            {
+                Items =
+                {
+                    new LibraryEntryInfo
+                    {
+                        Identity =
+                        {
+                            Scope = "project",
+                            Kind = "type",
+                            Name = "T",
+                        },
+                    },
+                },
+                Total = 5,
+                Offset = 0,
+                NextOffset = nextOffset,
+                SnapshotId = snapshotId,
+                Complete = complete,
+            }
+        );
 
     // Reused by read and create-result decoders: each mutation breaks one declared wire rule.
     public static IEnumerable<object[]> MalformedMetadata()
     {
-        var valid = WorkerJson.SerializePayload(new LibraryMetadataInfo
-        {
-            Comments = [new() { Text = "leak-sentinel" }], SupportedLanguages = ["en-US"],
-            ActiveLanguages = ["en-US"], UsedProducts = [new()], History = [new()],
-        });
+        var valid = WorkerJson.SerializePayload(
+            new LibraryMetadataInfo
+            {
+                Comments = [new() { Text = "leak-sentinel" }],
+                SupportedLanguages = ["en-US"],
+                ActiveLanguages = ["en-US"],
+                UsedProducts = [new()],
+                History = [new()],
+            }
+        );
         var metadata = System.Text.Json.Nodes.JsonNode.Parse(valid)!.AsObject();
         foreach (var member in metadata.ToArray())
         {
@@ -43,10 +78,22 @@ public sealed class LibraryPayloadContractTests
             missing.Remove(member.Key);
             yield return ["missing:" + member.Key, missing.ToJsonString()];
         }
-        foreach (var collection in new[] { "comments", "supportedLanguages", "activeLanguages", "usedProducts", "history", "diagnostics" })
+        foreach (
+            var collection in new[]
+            {
+                "comments",
+                "supportedLanguages",
+                "activeLanguages",
+                "usedProducts",
+                "history",
+                "diagnostics",
+            }
+        )
         {
             var broken = metadata.DeepClone().AsObject();
-            broken[collection] = new System.Text.Json.Nodes.JsonArray((System.Text.Json.Nodes.JsonNode?)null);
+            broken[collection] = new System.Text.Json.Nodes.JsonArray(
+                (System.Text.Json.Nodes.JsonNode?)null
+            );
             yield return ["nullElement:" + collection, broken.ToJsonString()];
         }
         foreach (var collection in new[] { "comments", "usedProducts", "history" })
@@ -59,18 +106,36 @@ public sealed class LibraryPayloadContractTests
             }
         }
         yield return ["wrongType", valid.Replace("\"author\":null", "\"author\":42")];
-        yield return ["wrongCollectionType", valid.Replace("\"diagnostics\":[]", "\"diagnostics\":false")];
-        yield return ["wrongNestedType", valid.Replace("\"text\":\"leak-sentinel\"", "\"text\":42")];
-        yield return ["duplicate", valid.Replace("\"author\":null", "\"author\":null,\"author\":\"leak-sentinel\"")];
+        yield return
+        [
+            "wrongCollectionType",
+            valid.Replace("\"diagnostics\":[]", "\"diagnostics\":false"),
+        ];
+        yield return
+        [
+            "wrongNestedType",
+            valid.Replace("\"text\":\"leak-sentinel\"", "\"text\":42"),
+        ];
+        yield return
+        [
+            "duplicate",
+            valid.Replace("\"author\":null", "\"author\":null,\"author\":\"leak-sentinel\""),
+        ];
         yield return ["case", valid.Replace("\"author\":null", "\"Author\":\"leak-sentinel\"")];
-        yield return ["unknown", valid.Replace("\"author\":null", "\"unknown\":\"leak-sentinel\",\"author\":null")];
+        yield return
+        [
+            "unknown",
+            valid.Replace("\"author\":null", "\"unknown\":\"leak-sentinel\",\"author\":null"),
+        ];
     }
 
     [Theory]
     [MemberData(nameof(MalformedMetadata))]
     public void MetadataMalformed_IsProtocolErrorWithoutEcho(string defect, string metadata)
     {
-        var payload = WorkerJson.SerializePayload(new LibraryPageInfo { Items = [new() { Metadata = new() }] });
+        var payload = WorkerJson.SerializePayload(
+            new LibraryPageInfo { Items = [new() { Metadata = new() }] }
+        );
         payload = payload.Replace(WorkerJson.SerializePayload(new LibraryMetadataInfo()), metadata);
         var item = LibraryPayloadContract.Project(Request, WorkerCallResult.Ok(payload), _ => { });
         Assert.True(item.Status == OperationBatchStatus.Failed, defect);
@@ -86,12 +151,23 @@ public sealed class LibraryPayloadContractTests
     [InlineData("identitySegment")]
     public void PageNullElements_AreProtocolErrorWithoutEcho(string defect)
     {
-        var page = new LibraryPageInfo { Items = [new() { Identity = new() { Name = "leak-sentinel" } }] };
-        if (defect == "pageDiagnostics") page.Diagnostics = [null!];
-        if (defect == "rowDiagnostics") page.Items[0].Diagnostics = [null!];
-        if (defect == "nullRow") page.Items = [null!];
-        if (defect == "identitySegment") page.Items[0].Identity.FolderPath = [null!];
-        var result = LibraryPayloadContract.Project(Request, WorkerCallResult.Ok(WorkerJson.SerializePayload(page)), _ => { });
+        var page = new LibraryPageInfo
+        {
+            Items = [new() { Identity = new() { Name = "leak-sentinel" } }],
+        };
+        if (defect == "pageDiagnostics")
+            page.Diagnostics = [null!];
+        if (defect == "rowDiagnostics")
+            page.Items[0].Diagnostics = [null!];
+        if (defect == "nullRow")
+            page.Items = [null!];
+        if (defect == "identitySegment")
+            page.Items[0].Identity.FolderPath = [null!];
+        var result = LibraryPayloadContract.Project(
+            Request,
+            WorkerCallResult.Ok(WorkerJson.SerializePayload(page)),
+            _ => { }
+        );
         Assert.Equal("protocol_error", result.Failure!.Category);
         Assert.Null(result.Result);
         Assert.DoesNotContain("leak-sentinel", TiaMcpServer.Json.CanonicalJson.Serialize(result));
@@ -100,20 +176,47 @@ public sealed class LibraryPayloadContractTests
     [Fact]
     public void MetadataNullableValuesRemainValid()
     {
-        var payload = WorkerJson.SerializePayload(new LibraryPageInfo
-            { Items = [new() { Metadata = new() }, new() { Metadata = new()
-                { Comments = [new()], UsedProducts = [new()], History = [new()] } }] });
-        var result = LibraryPayloadContract.Project(Request, WorkerCallResult.Ok(payload), _ => { });
+        var payload = WorkerJson.SerializePayload(
+            new LibraryPageInfo
+            {
+                Items =
+                [
+                    new() { Metadata = new() },
+                    new()
+                    {
+                        Metadata = new()
+                        {
+                            Comments = [new()],
+                            UsedProducts = [new()],
+                            History = [new()],
+                        },
+                    },
+                ],
+            }
+        );
+        var result = LibraryPayloadContract.Project(
+            Request,
+            WorkerCallResult.Ok(payload),
+            _ => { }
+        );
         Assert.Equal("succeeded", result.Status);
         var metadata = result.Result!.Value.GetProperty("items")[0].GetProperty("metadata");
         Assert.Equal(System.Text.Json.JsonValueKind.Null, metadata.GetProperty("author").ValueKind);
-        Assert.Equal(System.Text.Json.JsonValueKind.Null, metadata.GetProperty("comments").ValueKind);
+        Assert.Equal(
+            System.Text.Json.JsonValueKind.Null,
+            metadata.GetProperty("comments").ValueKind
+        );
     }
 
     [Fact]
     public void Project_PageWithSnapshot_SealsCursorAndDropsSnapshotId()
     {
-        var item = LibraryPayloadContract.Project(Request, WorkerCallResult.Ok(Page(2, "s1")), Codec, Binding);
+        var item = LibraryPayloadContract.Project(
+            Request,
+            WorkerCallResult.Ok(Page(2, "s1")),
+            Codec,
+            Binding
+        );
 
         var page = item.Result!.Value;
         Assert.False(page.TryGetProperty("snapshotId", out _));
@@ -128,7 +231,12 @@ public sealed class LibraryPayloadContractTests
     [Fact]
     public void Project_LastPage_HasExplicitNullCursorAndNoSnapshotId()
     {
-        var item = LibraryPayloadContract.Project(Request, WorkerCallResult.Ok(Page(null, "s1", complete: true)), Codec, Binding);
+        var item = LibraryPayloadContract.Project(
+            Request,
+            WorkerCallResult.Ok(Page(null, "s1", complete: true)),
+            Codec,
+            Binding
+        );
 
         var page = item.Result!.Value;
         Assert.Equal(System.Text.Json.JsonValueKind.Null, page.GetProperty("nextCursor").ValueKind);
@@ -139,7 +247,12 @@ public sealed class LibraryPayloadContractTests
     [Fact]
     public void Project_TypeRow_WritesExplicitNullLibraryTypeAndIsOpen()
     {
-        var item = LibraryPayloadContract.Project(Request, WorkerCallResult.Ok(Page(null, null, complete: true)), Codec, Binding);
+        var item = LibraryPayloadContract.Project(
+            Request,
+            WorkerCallResult.Ok(Page(null, null, complete: true)),
+            Codec,
+            Binding
+        );
 
         var row = item.Result!.Value.GetProperty("items")[0];
         Assert.Equal(System.Text.Json.JsonValueKind.Null, row.GetProperty("libraryType").ValueKind);
@@ -153,8 +266,11 @@ public sealed class LibraryPayloadContractTests
     {
         var diagnostics = new List<string>();
 
-        var item = LibraryPayloadContract.Project(Request,
-            WorkerCallResult.Ok("{\"items\":[],\"leak-sentinel\":1}"), diagnostics.Add);
+        var item = LibraryPayloadContract.Project(
+            Request,
+            WorkerCallResult.Ok("{\"items\":[],\"leak-sentinel\":1}"),
+            diagnostics.Add
+        );
 
         Assert.Equal(OperationBatchStatus.Failed, item.Status);
         Assert.Equal("protocol_error", item.Failure!.Category);
@@ -164,7 +280,10 @@ public sealed class LibraryPayloadContractTests
     [Fact]
     public void Project_WorkerFailure_KeepsCategoryAndWarnings()
     {
-        var failed = WorkerCallResult.Fail("target_not_found", "Library is not open.") with { Warnings = new[] { "w" } };
+        var failed = WorkerCallResult.Fail("target_not_found", "Library is not open.") with
+        {
+            Warnings = new[] { "w" },
+        };
 
         var item = LibraryPayloadContract.Project(Request, failed, Codec, Binding);
 

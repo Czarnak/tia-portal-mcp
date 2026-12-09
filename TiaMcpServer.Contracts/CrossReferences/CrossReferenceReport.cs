@@ -19,7 +19,8 @@ public class CrossReferenceReport
 
     public List<string> Messages { get; set; } = new List<string>();
 
-    public List<CrossReferenceSourceInfo> Sources { get; set; } = new List<CrossReferenceSourceInfo>();
+    public List<CrossReferenceSourceInfo> Sources { get; set; } =
+        new List<CrossReferenceSourceInfo>();
 
     public int TotalSourceCount { get; set; }
 

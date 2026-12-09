@@ -25,21 +25,22 @@ public static class DoctorCommand
           2  Invalid arguments or an unexpected error.
         """;
 
-    public static Task<int> RunAsync(string[] args)
-        => RunAsync(args, options => BuildRunner(options).Run(), Console.Out, Console.Error);
+    public static Task<int> RunAsync(string[] args) =>
+        RunAsync(args, options => BuildRunner(options).Run(), Console.Out, Console.Error);
 
     public static Task<int> RunAsync(
         string[] args,
         Func<DoctorCliOptions, DoctorReport> runDoctor,
         TextWriter output,
-        TextWriter error)
+        TextWriter error
+    )
     {
         var options = DoctorCliParser.Parse(args);
         if (options.Help)
         {
-            output.WriteLine(options.Json
-                ? JsonSerializer.Serialize(new { usage = UsageText })
-                : UsageText);
+            output.WriteLine(
+                options.Json ? JsonSerializer.Serialize(new { usage = UsageText }) : UsageText
+            );
             return Task.FromResult(0);
         }
 
@@ -64,14 +65,33 @@ public static class DoctorCommand
 
             if (options.Json)
             {
-                output.WriteLine(DoctorJsonRenderer.Render(report, options.Verbose, options.AccessMode, options.WorkerTimeout, options.AccessModeSource));
+                output.WriteLine(
+                    DoctorJsonRenderer.Render(
+                        report,
+                        options.Verbose,
+                        options.AccessMode,
+                        options.WorkerTimeout,
+                        options.AccessModeSource
+                    )
+                );
             }
             else
             {
-                DoctorTextRenderer.Render(report, options.Verbose, output, options.AccessMode, options.WorkerTimeout, options.AccessModeSource);
+                DoctorTextRenderer.Render(
+                    report,
+                    options.Verbose,
+                    output,
+                    options.AccessMode,
+                    options.WorkerTimeout,
+                    options.AccessModeSource
+                );
             }
 
-            return Task.FromResult(report.HasUnexpectedCheckFailure ? 2 : report.Status == DiagnosticStatus.Failed ? 1 : 0);
+            return Task.FromResult(
+                report.HasUnexpectedCheckFailure ? 2
+                : report.Status == DiagnosticStatus.Failed ? 1
+                : 0
+            );
         }
         catch (Exception ex)
         {
@@ -97,7 +117,10 @@ public static class DoctorCommand
         var processes = ProcessEnumerationService.Instance;
         var identity = WindowsIdentityService.Instance;
 
-        var hasConfiguredProjectBinding = ProjectBindingCheck.HasConfiguredBinding(env, options.ProjectPath);
+        var hasConfiguredProjectBinding = ProjectBindingCheck.HasConfiguredBinding(
+            env,
+            options.ProjectPath
+        );
 
         var checks = new List<IDiagnosticCheck>
         {
@@ -113,8 +136,9 @@ public static class DoctorCommand
                 processes,
                 appInfo,
                 options.AccessMode,
-                hasConfiguredProjectBinding),
-            new ProjectBindingCheck(env, fileSystem, options.ProjectPath, options.AccessMode)
+                hasConfiguredProjectBinding
+            ),
+            new ProjectBindingCheck(env, fileSystem, options.ProjectPath, options.AccessMode),
         };
 
         return new DoctorRunner(appInfo, checks);

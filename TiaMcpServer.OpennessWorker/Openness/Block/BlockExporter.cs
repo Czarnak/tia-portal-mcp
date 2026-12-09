@@ -14,7 +14,8 @@ public static partial class BlockExporter
     internal static BlockPostconditionEvidence VerifyPrimaryDocument(
         ProjectBase project,
         string blockPath,
-        string primaryDocumentName)
+        string primaryDocumentName
+    )
     {
         try
         {
@@ -40,14 +41,17 @@ public static partial class BlockExporter
                     }
 
                     return false;
-                });
+                }
+            );
         }
         catch (Exception exception)
         {
             return new BlockPostconditionEvidence(
                 compileSucceeded: true,
                 reExportSucceeded: false,
-                diagnosticMessage: "Re-export could not complete after block import: " + exception.Message);
+                diagnosticMessage: "Re-export could not complete after block import: "
+                    + exception.Message
+            );
         }
     }
 
@@ -67,7 +71,8 @@ public static partial class BlockExporter
         ProjectBase project,
         string blockPath,
         string format,
-        bool withDependencies = false)
+        bool withDependencies = false
+    )
     {
         var address = BlockAddress.Parse(blockPath);
         var target = BlockTargetResolver.ResolveForExport(project, address);
@@ -82,7 +87,10 @@ public static partial class BlockExporter
 
     internal static string ExportXml(ResolvedBlockTarget target, string displayPath)
     {
-        string tempDir = Path.Combine(Path.GetTempPath(), "tia-mcp-export-" + Guid.NewGuid().ToString("N"));
+        string tempDir = Path.Combine(
+            Path.GetTempPath(),
+            "tia-mcp-export-" + Guid.NewGuid().ToString("N")
+        );
         Directory.CreateDirectory(tempDir);
 
         try
@@ -100,19 +108,28 @@ public static partial class BlockExporter
                 documents =>
                 {
                     DocumentExportResult result = target.Block!.ExportAsDocuments(
-                        new DirectoryInfo(tempDir), target.DocumentName);
+                        new DirectoryInfo(tempDir),
+                        target.DocumentName
+                    );
                     if (result.State != DocumentResultState.Success)
                     {
                         throw new InvalidOperationException(
-                            $"TIA Portal returned document export state '{result.State}'.");
+                            $"TIA Portal returned document export state '{result.State}'."
+                        );
                     }
 
                     foreach (FileInfo file in result.ExportedDocuments)
                     {
-                        documents.Add(new BlockImportDocument(
-                            file.Name, file.Name, File.ReadAllText(file.FullName)));
+                        documents.Add(
+                            new BlockImportDocument(
+                                file.Name,
+                                file.Name,
+                                File.ReadAllText(file.FullName)
+                            )
+                        );
                     }
-                });
+                }
+            );
         }
         finally
         {
@@ -134,11 +151,15 @@ public static partial class BlockExporter
     private static string ExportSource(
         ResolvedBlockTarget target,
         BlockAddress address,
-        bool withDependencies)
+        bool withDependencies
+    )
     {
         var decision = DecideSourceFormat(target.Block, address);
 
-        string tempDir = Path.Combine(Path.GetTempPath(), "tia-mcp-block-source-export-" + Guid.NewGuid().ToString("N"));
+        string tempDir = Path.Combine(
+            Path.GetTempPath(),
+            "tia-mcp-block-source-export-" + Guid.NewGuid().ToString("N")
+        );
         Directory.CreateDirectory(tempDir);
 
         try
@@ -150,14 +171,16 @@ public static partial class BlockExporter
             target.ExternalSourceGroup.GenerateSource(
                 new List<IGenerateSource> { target.Block! },
                 new FileInfo(path),
-                withDependencies ? GenerateOptions.WithDependencies : GenerateOptions.None);
+                withDependencies ? GenerateOptions.WithDependencies : GenerateOptions.None
+            );
 
             if (!File.Exists(path))
             {
                 throw new WorkerOperationException(
                     WorkerFailureCategories.WorkerOperationFailed,
                     $"TIA Portal reported no error but produced no source file for "
-                    + $"'{target.DocumentName}'. Compile the block in TIA Portal and try again.");
+                        + $"'{target.DocumentName}'. Compile the block in TIA Portal and try again."
+                );
             }
 
             return SourceTextEncoding.ForTransport(File.ReadAllText(path));
@@ -184,32 +207,36 @@ public static partial class BlockExporter
         {
             throw new WorkerOperationException(
                 WorkerFailureCategories.ValidationError,
-                $"No block was found at '{address.ToDisplayPath()}'.");
+                $"No block was found at '{address.ToDisplayPath()}'."
+            );
         }
 
         var decision = SourceFormatEligibility.Decide(
             BlockKindName(block),
             block.ProgrammingLanguage.ToString(),
-            address.ToDisplayPath());
+            address.ToDisplayPath()
+        );
 
         if (!decision.IsAllowed)
         {
             throw new WorkerOperationException(
                 WorkerFailureCategories.ValidationError,
-                decision.RefusalMessage!);
+                decision.RefusalMessage!
+            );
         }
 
         return decision;
     }
 
-    private static string BlockKindName(PlcBlock block) => block switch
-    {
-        GlobalDB => "GlobalDB",
-        InstanceDB => "InstanceDB",
-        ArrayDB => "ArrayDB",
-        OB => "OB",
-        FB => "FB",
-        FC => "FC",
-        _ => block.GetType().Name
-    };
+    private static string BlockKindName(PlcBlock block) =>
+        block switch
+        {
+            GlobalDB => "GlobalDB",
+            InstanceDB => "InstanceDB",
+            ArrayDB => "ArrayDB",
+            OB => "OB",
+            FB => "FB",
+            FC => "FC",
+            _ => block.GetType().Name,
+        };
 }

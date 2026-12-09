@@ -16,7 +16,8 @@ internal static class BlockXmlSanitizer
 {
     private static readonly Regex DocumentInfoElement = new Regex(
         @"[ \t]*<DocumentInfo(?:\s[^>]*)?(?:/>|>.*?</DocumentInfo>)\r?\n?",
-        RegexOptions.Singleline | RegexOptions.CultureInvariant);
+        RegexOptions.Singleline | RegexOptions.CultureInvariant
+    );
 
     public static string RemoveDocumentInfo(string xml)
     {

@@ -36,22 +36,33 @@ public sealed class PlcLibraryInstancePreviewTests
         Assert.DoesNotContain(response.Guards, guard => guard.Id is EditGuard or DeleteGuard);
         Assert.DoesNotContain(InspectMethod, requests.Methods());
         Assert.Null(response.Batch);
-        Assert.DoesNotContain(requests.Methods(), method => PlcOperationCatalog.WriteOperationNames.Contains(method));
+        Assert.DoesNotContain(
+            requests.Methods(),
+            method => PlcOperationCatalog.WriteOperationNames.Contains(method)
+        );
     }
 
     [Theory]
     [InlineData("delete_block", "Station_1/Blocks/Motors/FB_Motor")]
     [InlineData("delete_block_group", "Station_1/Blocks/Motors")]
-    public async Task DeletionPreviewDescribesWithoutLibraryInspection(string operation, string path)
+    public async Task DeletionPreviewDescribesWithoutLibraryInspection(
+        string operation,
+        string path
+    )
     {
         using var audit = new TempAuditDirectory();
         using var requests = new FakeWorkerRequestLog(audit.Path);
         using var fixture = await PlcGuardedWriteFixture.CreateAsync(audit, Scenario);
 
-        var response = await fixture.RunAsync(true, new PlcOperationRequest
-        {
-            OperationId = "delete", Operation = operation, BlockPath = path
-        });
+        var response = await fixture.RunAsync(
+            true,
+            new PlcOperationRequest
+            {
+                OperationId = "delete",
+                Operation = operation,
+                BlockPath = path,
+            }
+        );
 
         Assert.Equal("preview", response.Phase);
         Assert.True(response.Success);
@@ -59,7 +70,10 @@ public sealed class PlcLibraryInstancePreviewTests
         Assert.DoesNotContain(response.Guards, guard => guard.Id is EditGuard or DeleteGuard);
         Assert.DoesNotContain(InspectMethod, requests.Methods());
         Assert.Null(response.Batch);
-        Assert.DoesNotContain(requests.Methods(), method => PlcOperationCatalog.WriteOperationNames.Contains(method));
+        Assert.DoesNotContain(
+            requests.Methods(),
+            method => PlcOperationCatalog.WriteOperationNames.Contains(method)
+        );
     }
 
     [Theory]
@@ -87,16 +101,24 @@ public sealed class PlcLibraryInstancePreviewTests
     [Theory]
     [InlineData("delete_block", "Station_1/Blocks/Motors/FB_Motor")]
     [InlineData("delete_block_group", "Station_1/Blocks/Motors")]
-    public async Task InWorkDeletionApplyReachesWorkerInsteadOfLibraryGuard(string operation, string path)
+    public async Task InWorkDeletionApplyReachesWorkerInsteadOfLibraryGuard(
+        string operation,
+        string path
+    )
     {
         using var audit = new TempAuditDirectory();
         using var requests = new FakeWorkerRequestLog(audit.Path);
         using var fixture = await PlcGuardedWriteFixture.CreateAsync(audit, Scenario);
 
-        var response = await fixture.RunAsync(false, new PlcOperationRequest
-        {
-            OperationId = "delete", Operation = operation, BlockPath = path
-        });
+        var response = await fixture.RunAsync(
+            false,
+            new PlcOperationRequest
+            {
+                OperationId = "delete",
+                Operation = operation,
+                BlockPath = path,
+            }
+        );
 
         AssertSingleMutationDispatch(requests, operation);
         Assert.DoesNotContain(InspectMethod, requests.Methods());
@@ -114,16 +136,31 @@ public sealed class PlcLibraryInstancePreviewTests
         using var fixture = await PlcGuardedWriteFixture.CreateAsync(audit, Scenario);
         const string path = "PLC_2/Blocks/PreviewOnly";
 
-        var response = await fixture.RunAsync(true,
-            new PlcOperationRequest { OperationId = "create", Operation = "create_block_group", BlockPath = path },
-            new PlcOperationRequest { OperationId = "delete", Operation = "delete_block_group", BlockPath = path });
+        var response = await fixture.RunAsync(
+            true,
+            new PlcOperationRequest
+            {
+                OperationId = "create",
+                Operation = "create_block_group",
+                BlockPath = path,
+            },
+            new PlcOperationRequest
+            {
+                OperationId = "delete",
+                Operation = "delete_block_group",
+                BlockPath = path,
+            }
+        );
 
         Assert.Equal("preview", response.Phase);
         Assert.True(response.Success);
         Assert.Equal("create", response.Effects[1].Effect!.DependsOn);
         Assert.DoesNotContain(response.Guards, guard => guard.Id is EditGuard or DeleteGuard);
         Assert.DoesNotContain(InspectMethod, requests.Methods());
-        Assert.DoesNotContain(requests.Methods(), method => PlcOperationCatalog.WriteOperationNames.Contains(method));
+        Assert.DoesNotContain(
+            requests.Methods(),
+            method => PlcOperationCatalog.WriteOperationNames.Contains(method)
+        );
     }
 
     [Theory]
@@ -134,19 +171,36 @@ public sealed class PlcLibraryInstancePreviewTests
     {
         Assert.False(OperationPolicyCatalog.IsAllowed(mode, InspectMethod));
         Assert.Equal(InspectMethod, ProjectCapabilityCatalog.OperationFor(InspectMethod));
-        Assert.False(ProjectCapabilityCatalog.Supports(ProjectContainerKinds.StandaloneProject, InspectMethod));
-        Assert.False(ProjectCapabilityCatalog.Supports(ProjectContainerKinds.LocalSession, InspectMethod));
-        Assert.False(ProjectCapabilityCatalog.Supports(ProjectContainerKinds.ServerProject, InspectMethod));
+        Assert.False(
+            ProjectCapabilityCatalog.Supports(
+                ProjectContainerKinds.StandaloneProject,
+                InspectMethod
+            )
+        );
+        Assert.False(
+            ProjectCapabilityCatalog.Supports(ProjectContainerKinds.LocalSession, InspectMethod)
+        );
+        Assert.False(
+            ProjectCapabilityCatalog.Supports(ProjectContainerKinds.ServerProject, InspectMethod)
+        );
     }
 
-    private static void AssertSingleMutationDispatch(FakeWorkerRequestLog requests, string workerMethod)
+    private static void AssertSingleMutationDispatch(
+        FakeWorkerRequestLog requests,
+        string workerMethod
+    )
     {
         var methods = requests.Methods();
-        Assert.True(methods.Count(method => method == workerMethod) == 1,
-            $"Expected one '{workerMethod}' mutation dispatch; actual worker methods: {string.Join(", ", methods)}.");
+        Assert.True(
+            methods.Count(method => method == workerMethod) == 1,
+            $"Expected one '{workerMethod}' mutation dispatch; actual worker methods: {string.Join(", ", methods)}."
+        );
     }
 
-    private static async Task<PlcOperationRequest> ContentRequestAsync(PlcGuardedWriteFixture fixture, string operation)
+    private static async Task<PlcOperationRequest> ContentRequestAsync(
+        PlcGuardedWriteFixture fixture,
+        string operation
+    )
     {
         var format = operation == "patch_block_logic" ? "source" : "xml";
         var block = operation != "update_type_content";
@@ -158,13 +212,23 @@ public sealed class PlcLibraryInstancePreviewTests
         Assert.True(export.Success, export.Error);
         var request = new PlcOperationRequest
         {
-            OperationId = "write", Operation = operation, BlockPath = block ? blockPath : null,
-            TypePath = block ? null : typePath, Format = format,
+            OperationId = "write",
+            Operation = operation,
+            BlockPath = block ? blockPath : null,
+            TypePath = block ? null : typePath,
+            Format = format,
             ExpectedContentHash = ContentHashes.Compute(format, export.Payload),
-            Content = operation == "patch_block_logic" ? null : export.Payload
+            Content = operation == "patch_block_logic" ? null : export.Payload,
         };
         if (operation == "patch_block_logic")
-            request.Edits = [new PlcTextEdit { OldText = export.Payload, NewText = "// dispatch control\n" + export.Payload }];
+            request.Edits =
+            [
+                new PlcTextEdit
+                {
+                    OldText = export.Payload,
+                    NewText = "// dispatch control\n" + export.Payload,
+                },
+            ];
         return request;
     }
 }

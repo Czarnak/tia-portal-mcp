@@ -12,9 +12,25 @@ public sealed class WorkerExecutionTests
     public void LibraryOutcome_SurvivesPortalLostReclassification()
     {
         var revision = 0L;
-        var outcome = new TiaMcpServer.Contracts.Library.LibraryWriteOutcomeInfo { Saved = true, ActualName = "Renamed" };
-        var exception = new WorkerOperationException(WorkerFailureCategories.WorkerOperationFailed, "x", libraryWriteOutcome: outcome);
-        var result = WorkerExecution.Execute(() => { revision++; throw exception; }, () => revision, mutates: true);
+        var outcome = new TiaMcpServer.Contracts.Library.LibraryWriteOutcomeInfo
+        {
+            Saved = true,
+            ActualName = "Renamed",
+        };
+        var exception = new WorkerOperationException(
+            WorkerFailureCategories.WorkerOperationFailed,
+            "x",
+            libraryWriteOutcome: outcome
+        );
+        var result = WorkerExecution.Execute(
+            () =>
+            {
+                revision++;
+                throw exception;
+            },
+            () => revision,
+            mutates: true
+        );
         Assert.Equal(WorkerFailureCategories.PortalLost, result.FailureCategory);
         Assert.Null(result.EngineeringError);
         Assert.Same(outcome, result.LibraryWriteOutcome);
@@ -23,19 +39,35 @@ public sealed class WorkerExecutionTests
     [Fact]
     public void LibraryOutcome_WithoutDisposal_IsRethrown()
     {
-        var exception = new WorkerOperationException(WorkerFailureCategories.PostconditionFailed, "x",
-            libraryWriteOutcome: new TiaMcpServer.Contracts.Library.LibraryWriteOutcomeInfo { ActualName = "Renamed" });
-        Assert.Same(exception, Assert.Throws<WorkerOperationException>(() => WorkerExecution.Execute(() => throw exception, () => 0, mutates: true)));
+        var exception = new WorkerOperationException(
+            WorkerFailureCategories.PostconditionFailed,
+            "x",
+            libraryWriteOutcome: new TiaMcpServer.Contracts.Library.LibraryWriteOutcomeInfo
+            {
+                ActualName = "Renamed",
+            }
+        );
+        Assert.Same(
+            exception,
+            Assert.Throws<WorkerOperationException>(() =>
+                WorkerExecution.Execute(() => throw exception, () => 0, mutates: true)
+            )
+        );
     }
 
     [Theory]
     [InlineData(true, true, WorkerFailureCategories.EngineeringRejected)]
     [InlineData(true, false, WorkerFailureCategories.WorkerOperationFailed)]
     [InlineData(false, true, WorkerFailureCategories.WorkerOperationFailed)]
-    public void Classify_UsesExceptionTypeAndMutationFlag(bool targetInvocation, bool mutates, string expected)
+    public void Classify_UsesExceptionTypeAndMutationFlag(
+        bool targetInvocation,
+        bool mutates,
+        string expected
+    )
     {
         EngineeringException exception = targetInvocation
-            ? new EngineeringTargetInvocationException("m") : new EngineeringException("m");
+            ? new EngineeringTargetInvocationException("m")
+            : new EngineeringException("m");
         Assert.Equal(expected, WorkerExecution.Classify(exception, mutates));
     }
 
@@ -45,12 +77,28 @@ public sealed class WorkerExecutionTests
         var revision = 0L;
         var outcome = new ConfigureNetworkDeviceResultInfo
         {
-            DeviceName = "PLC_1", AppliedSettings = { ["Address"] = "10.0.0.1" }
+            DeviceName = "PLC_1",
+            AppliedSettings = { ["Address"] = "10.0.0.1" },
         };
-        var exception = new WorkerOperationException(WorkerFailureCategories.EngineeringRejected, "x",
-            engineeringError: new EngineeringErrorInfo { Type = "EngineeringTargetInvocationException", Message = "gone" },
-            configureNetworkDeviceOutcome: outcome);
-        var result = WorkerExecution.Execute(() => { revision++; throw exception; }, () => revision, mutates: true);
+        var exception = new WorkerOperationException(
+            WorkerFailureCategories.EngineeringRejected,
+            "x",
+            engineeringError: new EngineeringErrorInfo
+            {
+                Type = "EngineeringTargetInvocationException",
+                Message = "gone",
+            },
+            configureNetworkDeviceOutcome: outcome
+        );
+        var result = WorkerExecution.Execute(
+            () =>
+            {
+                revision++;
+                throw exception;
+            },
+            () => revision,
+            mutates: true
+        );
 
         Assert.Equal(WorkerFailureCategories.PortalLost, result.FailureCategory);
         Assert.Null(result.EngineeringError);
@@ -61,9 +109,18 @@ public sealed class WorkerExecutionTests
     [Fact]
     public void WrappedEngineeringFailure_WithoutDisposal_IsRethrown()
     {
-        var exception = new WorkerOperationException(WorkerFailureCategories.EngineeringRejected, "x",
-            engineeringError: new EngineeringErrorInfo { Type = "EngineeringTargetInvocationException", Message = "gone" });
-        var thrown = Assert.Throws<WorkerOperationException>(() => WorkerExecution.Execute(() => throw exception, () => 0, mutates: true));
+        var exception = new WorkerOperationException(
+            WorkerFailureCategories.EngineeringRejected,
+            "x",
+            engineeringError: new EngineeringErrorInfo
+            {
+                Type = "EngineeringTargetInvocationException",
+                Message = "gone",
+            }
+        );
+        var thrown = Assert.Throws<WorkerOperationException>(() =>
+            WorkerExecution.Execute(() => throw exception, () => 0, mutates: true)
+        );
         Assert.Same(exception, thrown);
     }
 
@@ -73,8 +130,20 @@ public sealed class WorkerExecutionTests
         var revision = 0L;
         var outcome = new TiaMcpServer.Contracts.Hmi.HmiWriteOutcomeInfo { ObjectName = "T" };
         outcome.AppliedProperties.Add("Create");
-        var exception = new WorkerOperationException(WorkerFailureCategories.WorkerOperationFailed, "x", hmiWriteOutcome: outcome);
-        var result = WorkerExecution.Execute(() => { revision++; throw exception; }, () => revision, mutates: true);
+        var exception = new WorkerOperationException(
+            WorkerFailureCategories.WorkerOperationFailed,
+            "x",
+            hmiWriteOutcome: outcome
+        );
+        var result = WorkerExecution.Execute(
+            () =>
+            {
+                revision++;
+                throw exception;
+            },
+            () => revision,
+            mutates: true
+        );
 
         Assert.Equal(WorkerFailureCategories.PortalLost, result.FailureCategory);
         Assert.Null(result.EngineeringError);
@@ -84,9 +153,14 @@ public sealed class WorkerExecutionTests
     [Fact]
     public void WrappedHmiFailure_WithoutDisposal_IsRethrown()
     {
-        var exception = new WorkerOperationException(WorkerFailureCategories.WorkerOperationFailed, "x",
-            hmiWriteOutcome: new TiaMcpServer.Contracts.Hmi.HmiWriteOutcomeInfo { ObjectName = "T" });
-        var thrown = Assert.Throws<WorkerOperationException>(() => WorkerExecution.Execute(() => throw exception, () => 0, mutates: true));
+        var exception = new WorkerOperationException(
+            WorkerFailureCategories.WorkerOperationFailed,
+            "x",
+            hmiWriteOutcome: new TiaMcpServer.Contracts.Hmi.HmiWriteOutcomeInfo { ObjectName = "T" }
+        );
+        var thrown = Assert.Throws<WorkerOperationException>(() =>
+            WorkerExecution.Execute(() => throw exception, () => 0, mutates: true)
+        );
         Assert.Same(exception, thrown);
     }
 
@@ -95,8 +169,20 @@ public sealed class WorkerExecutionTests
     {
         var revision = 0L;
         var outcome = new TiaMcpServer.Contracts.Vci.VciWriteOutcomeInfo { Leaves = 1, Failed = 1 };
-        var exception = new WorkerOperationException(WorkerFailureCategories.WorkerOperationFailed, "x", vciWriteOutcome: outcome);
-        var result = WorkerExecution.Execute(() => { revision++; throw exception; }, () => revision, mutates: true);
+        var exception = new WorkerOperationException(
+            WorkerFailureCategories.WorkerOperationFailed,
+            "x",
+            vciWriteOutcome: outcome
+        );
+        var result = WorkerExecution.Execute(
+            () =>
+            {
+                revision++;
+                throw exception;
+            },
+            () => revision,
+            mutates: true
+        );
 
         Assert.Equal(WorkerFailureCategories.PortalLost, result.FailureCategory);
         Assert.Null(result.EngineeringError);
@@ -106,9 +192,14 @@ public sealed class WorkerExecutionTests
     [Fact]
     public void WrappedVciFailure_WithoutDisposal_IsRethrown()
     {
-        var exception = new WorkerOperationException(WorkerFailureCategories.WorkerOperationFailed, "x",
-            vciWriteOutcome: new TiaMcpServer.Contracts.Vci.VciWriteOutcomeInfo { Leaves = 1 });
-        var thrown = Assert.Throws<WorkerOperationException>(() => WorkerExecution.Execute(() => throw exception, () => 0, mutates: true));
+        var exception = new WorkerOperationException(
+            WorkerFailureCategories.WorkerOperationFailed,
+            "x",
+            vciWriteOutcome: new TiaMcpServer.Contracts.Vci.VciWriteOutcomeInfo { Leaves = 1 }
+        );
+        var thrown = Assert.Throws<WorkerOperationException>(() =>
+            WorkerExecution.Execute(() => throw exception, () => 0, mutates: true)
+        );
         Assert.Same(exception, thrown);
     }
 
@@ -116,13 +207,27 @@ public sealed class WorkerExecutionTests
     public void VciPortalLostWrap_AfterDisposal_IsRethrownUnchanged()
     {
         var revision = 0L;
-        var exception = new WorkerOperationException(WorkerFailureCategories.PortalLost, "VCI lost the Portal.",
+        var exception = new WorkerOperationException(
+            WorkerFailureCategories.PortalLost,
+            "VCI lost the Portal.",
             vciWriteOutcome: new TiaMcpServer.Contracts.Vci.VciWriteOutcomeInfo
             {
-                Leaves = 1, Failed = 1, LastAttempted = new() { Operation = "export" }
-            });
-        var thrown = Assert.Throws<WorkerOperationException>(() => WorkerExecution.Execute(
-            () => { revision++; throw exception; }, () => revision, mutates: true));
+                Leaves = 1,
+                Failed = 1,
+                LastAttempted = new() { Operation = "export" },
+            }
+        );
+        var thrown = Assert.Throws<WorkerOperationException>(() =>
+            WorkerExecution.Execute(
+                () =>
+                {
+                    revision++;
+                    throw exception;
+                },
+                () => revision,
+                mutates: true
+            )
+        );
         Assert.Same(exception, thrown);
         Assert.Equal("VCI lost the Portal.", thrown.Message);
         Assert.NotNull(thrown.VciWriteOutcome!.LastAttempted);
@@ -133,12 +238,23 @@ public sealed class WorkerExecutionTests
     {
         var revision = 0L;
         var software = new Siemens.Engineering.HmiUnified.HmiSoftware();
-        software.Tags.FindOverride = _ => { revision++; throw new EngineeringException("Access to a disposed object is not possible."); };
-        var result = WorkerExecution.Execute(() =>
+        software.Tags.FindOverride = _ =>
         {
-            TiaMcpServer.OpennessWorker.Openness.Hmi.HmiTagWriter.Delete(software, new() { TagName = "T" });
-            return new WorkerResponse { Success = true };
-        }, () => revision, mutates: true);
+            revision++;
+            throw new EngineeringException("Access to a disposed object is not possible.");
+        };
+        var result = WorkerExecution.Execute(
+            () =>
+            {
+                TiaMcpServer.OpennessWorker.Openness.Hmi.HmiTagWriter.Delete(
+                    software,
+                    new() { TagName = "T" }
+                );
+                return new WorkerResponse { Success = true };
+            },
+            () => revision,
+            mutates: true
+        );
 
         Assert.Equal(WorkerFailureCategories.PortalLost, result.FailureCategory);
         Assert.Null(result.EngineeringError);
@@ -154,12 +270,19 @@ public sealed class WorkerExecutionTests
         var disposed = new EngineeringException("Access to a disposed object is not possible.");
         software.DiscreteAlarms.EnumerationFailure = disposed;
         software.AnalogAlarms.EnumerationFailure = disposed;
-        var result = WorkerExecution.Execute(() =>
-        {
-            revision++;
-            TiaMcpServer.OpennessWorker.Openness.Hmi.HmiAlarmWriter.Delete(software, new() { AlarmName = "A", AlarmKind = kind });
-            return new WorkerResponse { Success = true };
-        }, () => revision, mutates: true);
+        var result = WorkerExecution.Execute(
+            () =>
+            {
+                revision++;
+                TiaMcpServer.OpennessWorker.Openness.Hmi.HmiAlarmWriter.Delete(
+                    software,
+                    new() { AlarmName = "A", AlarmKind = kind }
+                );
+                return new WorkerResponse { Success = true };
+            },
+            () => revision,
+            mutates: true
+        );
 
         Assert.Equal(WorkerFailureCategories.PortalLost, result.FailureCategory);
         Assert.Null(result.EngineeringError);
@@ -170,7 +293,11 @@ public sealed class WorkerExecutionTests
     {
         var exception = new InvalidOperationException("other");
         var thrown = Assert.Throws<InvalidOperationException>(() =>
-            TiaMcpServer.OpennessWorker.Openness.Hmi.HmiWriteRun.Failure(exception, new() { ObjectName = "T" }));
+            TiaMcpServer.OpennessWorker.Openness.Hmi.HmiWriteRun.Failure(
+                exception,
+                new() { ObjectName = "T" }
+            )
+        );
         Assert.Same(exception, thrown);
     }
 
@@ -179,8 +306,17 @@ public sealed class WorkerExecutionTests
     {
         var revision = 0L;
         var exception = new WorkerOperationException(WorkerFailureCategories.ValidationError, "v");
-        var thrown = Assert.Throws<WorkerOperationException>(() => WorkerExecution.Execute(
-            () => { revision++; throw exception; }, () => revision, mutates: true));
+        var thrown = Assert.Throws<WorkerOperationException>(() =>
+            WorkerExecution.Execute(
+                () =>
+                {
+                    revision++;
+                    throw exception;
+                },
+                () => revision,
+                mutates: true
+            )
+        );
         Assert.Same(exception, thrown);
     }
 
@@ -190,10 +326,15 @@ public sealed class WorkerExecutionTests
     public void EngineeringFailure_WithoutNewDisposalRemainsOrdinary(long revision)
     {
         var result = WorkerExecution.Execute(
-            () => throw new EngineeringException("Access to a disposed object is not possible."), () => revision);
+            () => throw new EngineeringException("Access to a disposed object is not possible."),
+            () => revision
+        );
 
         Assert.Equal(WorkerFailureCategories.WorkerOperationFailed, result.FailureCategory);
-        Assert.Equal("TIA Portal operation failed: Access to a disposed object is not possible.", result.Error);
+        Assert.Equal(
+            "TIA Portal operation failed: Access to a disposed object is not possible.",
+            result.Error
+        );
     }
 
     [Fact]
@@ -202,7 +343,10 @@ public sealed class WorkerExecutionTests
         var root = new InvalidOperationException("root cause");
         var middle = new EngineeringException("middle", root);
         var result = WorkerExecution.Execute(
-            () => throw new EngineeringTargetInvocationException("Siemens text", middle), () => 0, mutates: true);
+            () => throw new EngineeringTargetInvocationException("Siemens text", middle),
+            () => 0,
+            mutates: true
+        );
 
         Assert.False(result.Success);
         Assert.Equal(WorkerFailureCategories.EngineeringRejected, result.FailureCategory);
@@ -210,16 +354,29 @@ public sealed class WorkerExecutionTests
         var info = Assert.IsType<EngineeringErrorInfo>(result.EngineeringError);
         Assert.Equal("EngineeringTargetInvocationException", info.Type);
         Assert.Equal("Siemens text", info.Message);
-        Assert.Collection(info.Inner,
-            first => { Assert.Equal("EngineeringException", first.Type); Assert.Equal("middle", first.Message); },
-            second => { Assert.Equal("InvalidOperationException", second.Type); Assert.Equal("root cause", second.Message); });
+        Assert.Collection(
+            info.Inner,
+            first =>
+            {
+                Assert.Equal("EngineeringException", first.Type);
+                Assert.Equal("middle", first.Message);
+            },
+            second =>
+            {
+                Assert.Equal("InvalidOperationException", second.Type);
+                Assert.Equal("root cause", second.Message);
+            }
+        );
     }
 
     [Fact]
     public void MutationOtherEngineeringFailure_StaysOrdinaryButCarriesTheError()
     {
         var result = WorkerExecution.Execute(
-            () => throw new EngineeringNotSupportedException("not supported here"), () => 0, mutates: true);
+            () => throw new EngineeringNotSupportedException("not supported here"),
+            () => 0,
+            mutates: true
+        );
 
         Assert.Equal(WorkerFailureCategories.WorkerOperationFailed, result.FailureCategory);
         var info = Assert.IsType<EngineeringErrorInfo>(result.EngineeringError);
@@ -232,7 +389,9 @@ public sealed class WorkerExecutionTests
     public void ReadTargetInvocationFailure_NeverMapsToEngineeringRejected()
     {
         var result = WorkerExecution.Execute(
-            () => throw new EngineeringTargetInvocationException("read failed"), () => 0);
+            () => throw new EngineeringTargetInvocationException("read failed"),
+            () => 0
+        );
 
         Assert.Equal(WorkerFailureCategories.WorkerOperationFailed, result.FailureCategory);
         Assert.Equal("TIA Portal operation failed: read failed", result.Error);
@@ -244,7 +403,14 @@ public sealed class WorkerExecutionTests
     {
         var revision = 0L;
         var result = WorkerExecution.Execute(
-            () => { revision++; throw new EngineeringTargetInvocationException("gone"); }, () => revision, mutates: true);
+            () =>
+            {
+                revision++;
+                throw new EngineeringTargetInvocationException("gone");
+            },
+            () => revision,
+            mutates: true
+        );
 
         Assert.Equal(WorkerFailureCategories.PortalLost, result.FailureCategory);
         Assert.Null(result.EngineeringError);
@@ -253,7 +419,11 @@ public sealed class WorkerExecutionTests
     [Fact]
     public void NonEngineeringFailures_CarryNoEngineeringError()
     {
-        var result = WorkerExecution.Execute(() => throw new InvalidOperationException("plain"), () => 0, mutates: true);
+        var result = WorkerExecution.Execute(
+            () => throw new InvalidOperationException("plain"),
+            () => 0,
+            mutates: true
+        );
 
         Assert.Equal(WorkerFailureCategories.WorkerOperationFailed, result.FailureCategory);
         Assert.Null(result.EngineeringError);
@@ -263,19 +433,30 @@ public sealed class WorkerExecutionTests
     public void EngineeringError_BoundsChainDepthAndMessageLength()
     {
         Exception chain = new InvalidOperationException(new string('z', 10_000));
-        for (var depth = 0; depth < 20; depth++) chain = new EngineeringException($"level {depth}", chain);
+        for (var depth = 0; depth < 20; depth++)
+            chain = new EngineeringException($"level {depth}", chain);
 
-        var result = WorkerExecution.Execute(() => throw new EngineeringTargetInvocationException("top", chain), () => 0, mutates: true);
+        var result = WorkerExecution.Execute(
+            () => throw new EngineeringTargetInvocationException("top", chain),
+            () => 0,
+            mutates: true
+        );
 
         var info = result.EngineeringError!;
         Assert.Equal(EngineeringErrorInfo.MaxInnerCount, info.Inner.Count);
-        Assert.All(info.Inner, inner => Assert.True(inner.Message.Length <= EngineeringErrorInfo.MaxMessageChars));
+        Assert.All(
+            info.Inner,
+            inner => Assert.True(inner.Message.Length <= EngineeringErrorInfo.MaxMessageChars)
+        );
     }
 
     [Fact]
     public void NonRecoverableFailure_AlwaysMapsToPortalLost()
     {
-        var result = WorkerExecution.Execute(() => throw new NonRecoverableException("lost"), () => 0);
+        var result = WorkerExecution.Execute(
+            () => throw new NonRecoverableException("lost"),
+            () => 0
+        );
         Assert.Equal(WorkerFailureCategories.PortalLost, result.FailureCategory);
         Assert.Contains("An attempted mutation may have completed", result.Error);
     }
@@ -286,8 +467,20 @@ public sealed class WorkerExecutionTests
     public void ReturnedOutcome_IsPreservedAfterDisposal(bool success)
     {
         var revision = 0L;
-        var expected = new WorkerResponse { Success = success, Payload = "typed outcome", FailureCategory = "postcondition_failed" };
-        var result = WorkerExecution.Execute(() => { revision++; return expected; }, () => revision);
+        var expected = new WorkerResponse
+        {
+            Success = success,
+            Payload = "typed outcome",
+            FailureCategory = "postcondition_failed",
+        };
+        var result = WorkerExecution.Execute(
+            () =>
+            {
+                revision++;
+                return expected;
+            },
+            () => revision
+        );
         Assert.Same(expected, result);
     }
 
@@ -298,7 +491,14 @@ public sealed class WorkerExecutionTests
     {
         var revision = 0L;
         Exception error = io ? new IOException("io") : new InvalidOperationException("invalid");
-        var result = WorkerExecution.Execute(() => { revision++; throw error; }, () => revision);
+        var result = WorkerExecution.Execute(
+            () =>
+            {
+                revision++;
+                throw error;
+            },
+            () => revision
+        );
         Assert.Equal(WorkerFailureCategories.WorkerOperationFailed, result.FailureCategory);
         Assert.Equal(error.Message, result.Error);
     }

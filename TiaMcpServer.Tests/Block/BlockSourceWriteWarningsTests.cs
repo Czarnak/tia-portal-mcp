@@ -24,7 +24,10 @@ public class BlockSourceWriteWarningsTests
 
         // Act
         var warnings = BlockSourceWriteWarnings.Build(
-            address, projectNodeRemoved: true, generatedObjectCount: 1);
+            address,
+            projectNodeRemoved: true,
+            generatedObjectCount: 1
+        );
 
         // Assert
         Assert.Empty(warnings);
@@ -38,15 +41,19 @@ public class BlockSourceWriteWarningsTests
 
         // Act
         var warnings = BlockSourceWriteWarnings.Build(
-            address, projectNodeRemoved: true, generatedObjectCount: 0);
+            address,
+            projectNodeRemoved: true,
+            generatedObjectCount: 0
+        );
 
         // Assert
         var warning = Assert.Single(warnings);
         Assert.Equal(
             "TIA Portal generated 0 objects from the submitted source; expected 1. Inspect "
-            + "'PLC_1/Blocks/Data/Simulation_DB' and its PLC for objects this write was not "
-            + "addressed to.",
-            warning);
+                + "'PLC_1/Blocks/Data/Simulation_DB' and its PLC for objects this write was not "
+                + "addressed to.",
+            warning
+        );
     }
 
     [Fact]
@@ -57,7 +64,10 @@ public class BlockSourceWriteWarningsTests
 
         // Act
         var warnings = BlockSourceWriteWarnings.Build(
-            address, projectNodeRemoved: true, generatedObjectCount: 2);
+            address,
+            projectNodeRemoved: true,
+            generatedObjectCount: 2
+        );
 
         // Assert
         var warning = Assert.Single(warnings);
@@ -74,7 +84,10 @@ public class BlockSourceWriteWarningsTests
 
         // Act
         var warnings = BlockSourceWriteWarnings.Build(
-            address, projectNodeRemoved: false, generatedObjectCount: 1);
+            address,
+            projectNodeRemoved: false,
+            generatedObjectCount: 1
+        );
 
         // Assert
         var warning = Assert.Single(warnings);
@@ -89,7 +102,10 @@ public class BlockSourceWriteWarningsTests
 
         // Act
         var warnings = BlockSourceWriteWarnings.Build(
-            address, projectNodeRemoved: false, generatedObjectCount: 3);
+            address,
+            projectNodeRemoved: false,
+            generatedObjectCount: 3
+        );
 
         // Assert
         Assert.Equal(2, warnings.Count);
@@ -107,7 +123,10 @@ public class BlockSourceWriteWarningsTests
 
         // Act
         var warnings = BlockSourceWriteWarnings.Build(
-            address, projectNodeRemoved: true, generatedObjectCount: 2);
+            address,
+            projectNodeRemoved: true,
+            generatedObjectCount: 2
+        );
 
         // Assert
         var warning = Assert.Single(warnings);

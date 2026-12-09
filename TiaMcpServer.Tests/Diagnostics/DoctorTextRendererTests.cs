@@ -13,10 +13,18 @@ public class DoctorTextRendererTests
         var report = CreateReport(DiagnosticStatus.Passed, Array.Empty<DiagnosticCheckResult>());
         var writer = new StringWriter();
 
-        DoctorTextRenderer.Render(report, false, writer, McpAccessMode.ReadWrite,
-            new WorkerTimeoutParseResult(true, 10, WorkerTimeoutSource.Option, null));
+        DoctorTextRenderer.Render(
+            report,
+            false,
+            writer,
+            McpAccessMode.ReadWrite,
+            new WorkerTimeoutParseResult(true, 10, WorkerTimeoutSource.Option, null)
+        );
 
-        Assert.Contains($"Access mode: READ-WRITE (default){Environment.NewLine}{Environment.NewLine}Worker timeout: 10 minutes (option){Environment.NewLine}", writer.ToString());
+        Assert.Contains(
+            $"Access mode: READ-WRITE (default){Environment.NewLine}{Environment.NewLine}Worker timeout: 10 minutes (option){Environment.NewLine}",
+            writer.ToString()
+        );
     }
 
     [Fact]
@@ -25,7 +33,13 @@ public class DoctorTextRendererTests
         var report = CreateReport(DiagnosticStatus.Passed, Array.Empty<DiagnosticCheckResult>());
         var writer = new StringWriter();
 
-        DoctorTextRenderer.Render(report, false, writer, McpAccessMode.ReadWrite, workerTimeout: null);
+        DoctorTextRenderer.Render(
+            report,
+            false,
+            writer,
+            McpAccessMode.ReadWrite,
+            workerTimeout: null
+        );
 
         Assert.DoesNotContain("Worker timeout:", writer.ToString());
     }
@@ -33,11 +47,14 @@ public class DoctorTextRendererTests
     [Fact]
     public void Render_AllPassed_ShowsPassTagsAndReady()
     {
-        var report = CreateReport(DiagnosticStatus.Passed, new[]
-        {
-            new DiagnosticCheckResult("c1", "OS", DiagnosticStatus.Passed, "Windows 10"),
-            new DiagnosticCheckResult("c2", "Runtime", DiagnosticStatus.Passed, ".NET 10")
-        });
+        var report = CreateReport(
+            DiagnosticStatus.Passed,
+            new[]
+            {
+                new DiagnosticCheckResult("c1", "OS", DiagnosticStatus.Passed, "Windows 10"),
+                new DiagnosticCheckResult("c2", "Runtime", DiagnosticStatus.Passed, ".NET 10"),
+            }
+        );
 
         var writer = new StringWriter();
         DoctorTextRenderer.Render(report, verbose: false, writer);
@@ -52,11 +69,20 @@ public class DoctorTextRendererTests
     [Fact]
     public void Render_WithFailure_ShowsFailTagsAndNotReady()
     {
-        var report = CreateReport(DiagnosticStatus.Failed, new[]
-        {
-            new DiagnosticCheckResult("c1", "OS", DiagnosticStatus.Passed, "Windows 10"),
-            new DiagnosticCheckResult("c2", "Install", DiagnosticStatus.Failed, "Not found", "Install TIA Portal")
-        });
+        var report = CreateReport(
+            DiagnosticStatus.Failed,
+            new[]
+            {
+                new DiagnosticCheckResult("c1", "OS", DiagnosticStatus.Passed, "Windows 10"),
+                new DiagnosticCheckResult(
+                    "c2",
+                    "Install",
+                    DiagnosticStatus.Failed,
+                    "Not found",
+                    "Install TIA Portal"
+                ),
+            }
+        );
 
         var writer = new StringWriter();
         DoctorTextRenderer.Render(report, verbose: false, writer);
@@ -71,10 +97,18 @@ public class DoctorTextRendererTests
     [Fact]
     public void Render_WithWarning_ShowsWarnTag()
     {
-        var report = CreateReport(DiagnosticStatus.Passed, new[]
-        {
-            new DiagnosticCheckResult("c1", "Process", DiagnosticStatus.Warning, "No TIA running")
-        });
+        var report = CreateReport(
+            DiagnosticStatus.Passed,
+            new[]
+            {
+                new DiagnosticCheckResult(
+                    "c1",
+                    "Process",
+                    DiagnosticStatus.Warning,
+                    "No TIA running"
+                ),
+            }
+        );
 
         var writer = new StringWriter();
         DoctorTextRenderer.Render(report, verbose: false, writer);
@@ -88,10 +122,19 @@ public class DoctorTextRendererTests
     public void Render_Verbose_ShowsEvidence()
     {
         var evidence = new Dictionary<string, string?> { ["key1"] = "val1", ["key2"] = null };
-        var report = CreateReport(DiagnosticStatus.Passed, new[]
-        {
-            new DiagnosticCheckResult("c1", "Test", DiagnosticStatus.Passed, "msg", Evidence: evidence)
-        });
+        var report = CreateReport(
+            DiagnosticStatus.Passed,
+            new[]
+            {
+                new DiagnosticCheckResult(
+                    "c1",
+                    "Test",
+                    DiagnosticStatus.Passed,
+                    "msg",
+                    Evidence: evidence
+                ),
+            }
+        );
 
         var writer = new StringWriter();
         DoctorTextRenderer.Render(report, verbose: true, writer);
@@ -106,10 +149,19 @@ public class DoctorTextRendererTests
     public void Render_NonVerbose_HidesEvidence()
     {
         var evidence = new Dictionary<string, string?> { ["key1"] = "val1" };
-        var report = CreateReport(DiagnosticStatus.Passed, new[]
-        {
-            new DiagnosticCheckResult("c1", "Test", DiagnosticStatus.Passed, "msg", Evidence: evidence)
-        });
+        var report = CreateReport(
+            DiagnosticStatus.Passed,
+            new[]
+            {
+                new DiagnosticCheckResult(
+                    "c1",
+                    "Test",
+                    DiagnosticStatus.Passed,
+                    "msg",
+                    Evidence: evidence
+                ),
+            }
+        );
 
         var writer = new StringWriter();
         DoctorTextRenderer.Render(report, verbose: false, writer);
@@ -122,10 +174,19 @@ public class DoctorTextRendererTests
     [Fact]
     public void Render_WithRemediation_ShowsFix()
     {
-        var report = CreateReport(DiagnosticStatus.Failed, new[]
-        {
-            new DiagnosticCheckResult("c1", "Install", DiagnosticStatus.Failed, "Missing", "Install TIA Portal V21.")
-        });
+        var report = CreateReport(
+            DiagnosticStatus.Failed,
+            new[]
+            {
+                new DiagnosticCheckResult(
+                    "c1",
+                    "Install",
+                    DiagnosticStatus.Failed,
+                    "Missing",
+                    "Install TIA Portal V21."
+                ),
+            }
+        );
 
         var writer = new StringWriter();
         DoctorTextRenderer.Render(report, verbose: false, writer);
@@ -138,10 +199,19 @@ public class DoctorTextRendererTests
     [Fact]
     public void Render_MultiLineRemediation_IndentsEachLine()
     {
-        var report = CreateReport(DiagnosticStatus.Failed, new[]
-        {
-            new DiagnosticCheckResult("c1", "X", DiagnosticStatus.Failed, "msg", "Line one\nLine two")
-        });
+        var report = CreateReport(
+            DiagnosticStatus.Failed,
+            new[]
+            {
+                new DiagnosticCheckResult(
+                    "c1",
+                    "X",
+                    DiagnosticStatus.Failed,
+                    "msg",
+                    "Line one\nLine two"
+                ),
+            }
+        );
 
         var writer = new StringWriter();
         DoctorTextRenderer.Render(report, verbose: false, writer);
@@ -151,10 +221,19 @@ public class DoctorTextRendererTests
         Assert.Contains("       Line two", output);
     }
 
-    private static DoctorReport CreateReport(DiagnosticStatus status, DiagnosticCheckResult[] checks)
-        => new(status, DateTimeOffset.UtcNow, "1.0.0",
-            new(checks.Count(c => c.Status == DiagnosticStatus.Passed),
+    private static DoctorReport CreateReport(
+        DiagnosticStatus status,
+        DiagnosticCheckResult[] checks
+    ) =>
+        new(
+            status,
+            DateTimeOffset.UtcNow,
+            "1.0.0",
+            new(
+                checks.Count(c => c.Status == DiagnosticStatus.Passed),
                 checks.Count(c => c.Status == DiagnosticStatus.Warning),
-                checks.Count(c => c.Status == DiagnosticStatus.Failed)),
-            checks);
+                checks.Count(c => c.Status == DiagnosticStatus.Failed)
+            ),
+            checks
+        );
 }

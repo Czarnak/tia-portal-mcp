@@ -29,7 +29,8 @@ internal static class PlcTypeSourcePreflight
         string format,
         SourceObjectKind expectedKind,
         out string declaredName,
-        out string? error)
+        out string? error
+    )
     {
         declaredName = string.Empty;
 
@@ -48,7 +49,8 @@ internal static class PlcTypeSourcePreflight
         string content,
         SourceObjectKind expectedKind,
         out string declaredName,
-        out string? error)
+        out string? error
+    )
     {
         declaredName = string.Empty;
 
@@ -56,14 +58,16 @@ internal static class PlcTypeSourcePreflight
 
         if (declarations.Count == 0)
         {
-            error = "The submitted source declares no object. Expected a line beginning with "
+            error =
+                "The submitted source declares no object. Expected a line beginning with "
                 + "TYPE, DATA_BLOCK, FUNCTION_BLOCK, FUNCTION, or ORGANIZATION_BLOCK.";
             return false;
         }
 
         if (declarations.Count > 1)
         {
-            error = $"The submitted source declares {declarations.Count} objects: "
+            error =
+                $"The submitted source declares {declarations.Count} objects: "
                 + SourceDeclarationScanner.Describe(declarations)
                 + ". A write accepts exactly one, because it names exactly "
                 + "one object. Submit a source declaring only the object being updated, and write "
@@ -75,7 +79,8 @@ internal static class PlcTypeSourcePreflight
 
         if (declaration.Kind != expectedKind)
         {
-            error = $"The submitted source declares "
+            error =
+                $"The submitted source declares "
                 + $"{SourceDeclaration.KeywordFor(declaration.Kind)} '{declaration.Name}', but this "
                 + $"write targets a {SourceDeclaration.KeywordFor(expectedKind)}. Submit a source "
                 + $"declaring a {SourceDeclaration.KeywordFor(expectedKind)}, or address the object "
@@ -111,7 +116,8 @@ internal static class PlcTypeSourcePreflight
 
         if (string.IsNullOrEmpty(name))
         {
-            error = "The submitted Simatic ML document has no <Name> element to identify the object.";
+            error =
+                "The submitted Simatic ML document has no <Name> element to identify the object.";
             return false;
         }
 

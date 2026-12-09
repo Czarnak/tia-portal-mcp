@@ -12,7 +12,10 @@ public class WorkerWarningMergerTests
         // warning (e.g. SaveProjectAs's postcondition_failed guidance) must survive alongside
         // whatever incidental stderr TIA Portal emitted during the same request — not be
         // silently clobbered by it.
-        var existing = new List<string> { "Project state may have changed; inspect the open project before retrying." };
+        var existing = new List<string>
+        {
+            "Project state may have changed; inspect the open project before retrying.",
+        };
         var captured = new List<string> { "Skipping device X: access denied" };
 
         var merged = WorkerWarningMerger.Merge(existing, captured);
@@ -22,9 +25,10 @@ public class WorkerWarningMergerTests
             new[]
             {
                 "Project state may have changed; inspect the open project before retrying.",
-                "Skipping device X: access denied"
+                "Skipping device X: access denied",
             },
-            merged);
+            merged
+        );
     }
 
     [Fact]
@@ -50,7 +54,10 @@ public class WorkerWarningMergerTests
     [Fact]
     public void ReturnsExistingWarningsUnchanged_WhenNothingWasCaptured()
     {
-        var existing = new List<string> { "Project state may have changed; inspect the open project before retrying." };
+        var existing = new List<string>
+        {
+            "Project state may have changed; inspect the open project before retrying.",
+        };
 
         var merged = WorkerWarningMerger.Merge(existing, captured: Array.Empty<string>());
 

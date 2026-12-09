@@ -21,16 +21,32 @@ public class PlcWritePlannerTests
 {
     private const string Scenario = "plc-write-roundtrip";
 
-    private static PlcOperationRequest CreateTag(string id, string? plcName, string table = "Default tag table", string name = "Fresh") => new()
-    {
-        OperationId = id, Operation = "create_tag", PlcName = plcName, TableName = table, Name = name, DataType = "Bool",
-    };
+    private static PlcOperationRequest CreateTag(
+        string id,
+        string? plcName,
+        string table = "Default tag table",
+        string name = "Fresh"
+    ) =>
+        new()
+        {
+            OperationId = id,
+            Operation = "create_tag",
+            PlcName = plcName,
+            TableName = table,
+            Name = name,
+            DataType = "Bool",
+        };
 
-    private static PlcOperationRequest UpdateBlock(string id, string path, string hash) => new()
-    {
-        OperationId = id, Operation = "update_block_logic", BlockPath = path, Format = "xml",
-        Content = "<Block changed=\"true\"/>", ExpectedContentHash = hash,
-    };
+    private static PlcOperationRequest UpdateBlock(string id, string path, string hash) =>
+        new()
+        {
+            OperationId = id,
+            Operation = "update_block_logic",
+            BlockPath = path,
+            Format = "xml",
+            Content = "<Block changed=\"true\"/>",
+            ExpectedContentHash = hash,
+        };
 
     private static async Task<string> HashOf(OpennessWorkerClient client, string blockPath)
     {
@@ -42,11 +58,24 @@ public class PlcWritePlannerTests
     private const string Inventory = "list_tag_tables";
     private const string TreeRead = "browse_project_tree_v3_snapshot";
 
-    private static PlcOperationRequest Blocks(string id, string operation, string path, string? blockType = null)
-        => new() { OperationId = id, Operation = operation, BlockPath = path, BlockType = blockType };
+    private static PlcOperationRequest Blocks(
+        string id,
+        string operation,
+        string path,
+        string? blockType = null
+    ) =>
+        new()
+        {
+            OperationId = id,
+            Operation = operation,
+            BlockPath = path,
+            BlockType = blockType,
+        };
 
     /// <summary>Plans <paramref name="items"/> and returns the worker methods planning issued.</summary>
-    private static async Task<string[]> PlanningReadsAsync(Func<OpennessWorkerClient, Task<PlcOperationRequest[]>> items)
+    private static async Task<string[]> PlanningReadsAsync(
+        Func<OpennessWorkerClient, Task<PlcOperationRequest[]>> items
+    )
     {
         using var directory = new TempAuditDirectory();
         Directory.CreateDirectory(directory.Path);
@@ -64,14 +93,24 @@ public class PlcWritePlannerTests
     [Fact]
     public async Task CreatesReadOnlyThePlcInventory()
     {
-        var reads = await PlanningReadsAsync(_ => Task.FromResult(new[]
-        {
-            Blocks("group", "create_block_group", "Station_1/Blocks/NewGroup"),
-            Blocks("fc", "create_block", "Station_1/NewFC", "FC"),
-            new PlcOperationRequest { OperationId = "table", Operation = "create_tag_table", PlcName = "PLC_2", TableName = "New" },
-            CreateTag("tag", "Station_1"),
-            CreateTag("tag2", "PLC_2"),
-        }));
+        var reads = await PlanningReadsAsync(_ =>
+            Task.FromResult(
+                new[]
+                {
+                    Blocks("group", "create_block_group", "Station_1/Blocks/NewGroup"),
+                    Blocks("fc", "create_block", "Station_1/NewFC", "FC"),
+                    new PlcOperationRequest
+                    {
+                        OperationId = "table",
+                        Operation = "create_tag_table",
+                        PlcName = "PLC_2",
+                        TableName = "New",
+                    },
+                    CreateTag("tag", "Station_1"),
+                    CreateTag("tag2", "PLC_2"),
+                }
+            )
+        );
 
         Assert.Equal(new[] { Inventory }, reads);
     }
@@ -79,13 +118,24 @@ public class PlcWritePlannerTests
     [Fact]
     public async Task DeleteAndObCreateReadTheTreeOnceOnlyForTheirPlc()
     {
-        var reads = await PlanningReadsAsync(_ => Task.FromResult(new[]
-        {
-            Blocks("block", "delete_block", "Station_1/Blocks/Locked"),
-            Blocks("group", "delete_block_group", "Station_1/Blocks/Motors"),
-            Blocks("ob", "create_block", "Station_1/Cycle2", "OB"),
-            new PlcOperationRequest { OperationId = "tag", Operation = "delete_tag", PlcName = "PLC_2", TableName = "Default tag table", Name = "Start" },
-        }));
+        var reads = await PlanningReadsAsync(_ =>
+            Task.FromResult(
+                new[]
+                {
+                    Blocks("block", "delete_block", "Station_1/Blocks/Locked"),
+                    Blocks("group", "delete_block_group", "Station_1/Blocks/Motors"),
+                    Blocks("ob", "create_block", "Station_1/Cycle2", "OB"),
+                    new PlcOperationRequest
+                    {
+                        OperationId = "tag",
+                        Operation = "delete_tag",
+                        PlcName = "PLC_2",
+                        TableName = "Default tag table",
+                        Name = "Start",
+                    },
+                }
+            )
+        );
 
         Assert.Equal(new[] { Inventory, TreeRead }, reads);
     }
@@ -93,7 +143,12 @@ public class PlcWritePlannerTests
     [Fact]
     public async Task ContentUpdateReadsItsExportOnly()
     {
-        var reads = await PlanningReadsAsync(async client => new[] { UpdateBlock("content", "Station_1/Main", await HashOf(client, "Station_1/Main")) });
+        var reads = await PlanningReadsAsync(async client =>
+            new[]
+            {
+                UpdateBlock("content", "Station_1/Main", await HashOf(client, "Station_1/Main")),
+            }
+        );
 
         Assert.Equal(new[] { Inventory, "get_block_content" }, reads);
     }
@@ -103,24 +158,35 @@ public class PlcWritePlannerTests
     {
         using var client = await FakeWorkerClients.CreateBoundAsync(Scenario);
         const string xml = "<Document>\r\n  <Network>A</Network>\r\n</Document>\r\n";
-        var bundle = BlockBundleText.Compose(new[]
-        {
-            new BlockImportDocument("Main.xml", "Main.xml", xml),
-            new BlockImportDocument("Main.s7dcl", "Main.s7dcl", "BLOCK Main\r\n"),
-        });
-        var seeded = await client.UpdateBlockLogicAsync("Station_1/Main", bundle, format: "xml",
-            expectedContentHash: await HashOf(client, "Station_1/Main"));
+        var bundle = BlockBundleText.Compose(
+            new[]
+            {
+                new BlockImportDocument("Main.xml", "Main.xml", xml),
+                new BlockImportDocument("Main.s7dcl", "Main.s7dcl", "BLOCK Main\r\n"),
+            }
+        );
+        var seeded = await client.UpdateBlockLogicAsync(
+            "Station_1/Main",
+            bundle,
+            format: "xml",
+            expectedContentHash: await HashOf(client, "Station_1/Main")
+        );
         Assert.True(seeded.Success, seeded.Error);
 
-        var result = await new PlcWritePlanner(client).PlanAsync(new[]
-        {
-            new PlcOperationRequest
+        var result = await new PlcWritePlanner(client).PlanAsync(
+            new[]
             {
-                OperationId = "xml-only", Operation = "update_block_logic", BlockPath = "Station_1/Main", Format = "xml",
-                Content = xml.Replace("<Network>A</Network>", "<Network>B</Network>"),
-                ExpectedContentHash = ContentHashes.Compute("xml", bundle),
-            },
-        });
+                new PlcOperationRequest
+                {
+                    OperationId = "xml-only",
+                    Operation = "update_block_logic",
+                    BlockPath = "Station_1/Main",
+                    Format = "xml",
+                    Content = xml.Replace("<Network>A</Network>", "<Network>B</Network>"),
+                    ExpectedContentHash = ContentHashes.Compute("xml", bundle),
+                },
+            }
+        );
 
         Assert.True(result.Plan.Success, result.Plan.Error?.Message);
         var diff = result.Plan.Items[0].Effect!.ContentDiff!;
@@ -133,15 +199,27 @@ public class PlcWritePlannerTests
     {
         using var client = await FakeWorkerClients.CreateBoundAsync(Scenario);
 
-        var result = await new PlcWritePlanner(client).PlanAsync(new[]
-        {
-            Blocks("block", "create_block", "Station_1/Blocks/NoSuchGroup/NewFC", "FC"),
-            Blocks("group", "create_block_group", "Station_1/Blocks/NoSuchGroup/Sub"),
-            new PlcOperationRequest { OperationId = "table", Operation = "create_tag_table", PlcName = "PLC_2", FolderPath = "/NoSuchFolder", TableName = "New" },
-        });
+        var result = await new PlcWritePlanner(client).PlanAsync(
+            new[]
+            {
+                Blocks("block", "create_block", "Station_1/Blocks/NoSuchGroup/NewFC", "FC"),
+                Blocks("group", "create_block_group", "Station_1/Blocks/NoSuchGroup/Sub"),
+                new PlcOperationRequest
+                {
+                    OperationId = "table",
+                    Operation = "create_tag_table",
+                    PlcName = "PLC_2",
+                    FolderPath = "/NoSuchFolder",
+                    TableName = "New",
+                },
+            }
+        );
 
         Assert.True(result.Plan.Success, result.Plan.Error?.Message);
-        Assert.Equal("PLC_1/Blocks/NoSuchGroup/NewFC", result.Plan.Items[0].Effect!.Target.BlockPath);
+        Assert.Equal(
+            "PLC_1/Blocks/NoSuchGroup/NewFC",
+            result.Plan.Items[0].Effect!.Target.BlockPath
+        );
         Assert.Equal("PLC_1/Blocks/NoSuchGroup", result.Plan.Items[1].Effect!.Placement);
         Assert.Equal("/NoSuchFolder", result.Plan.Items[2].Effect!.Placement);
     }
@@ -153,7 +231,13 @@ public class PlcWritePlannerTests
         var planner = new PlcWritePlanner(client);
         var delete = Blocks("delete", "delete_block_group", "Station_1/Blocks/Motors/Fresh");
 
-        var result = await planner.PlanAsync(new[] { Blocks("create", "create_block_group", "Station_1/Blocks/Motors/Fresh"), delete });
+        var result = await planner.PlanAsync(
+            new[]
+            {
+                Blocks("create", "create_block_group", "Station_1/Blocks/Motors/Fresh"),
+                delete,
+            }
+        );
 
         Assert.True(result.Plan.Success, result.Plan.Error?.Message);
         Assert.Equal("create", result.Plan.Items[1].DependsOn);
@@ -167,7 +251,9 @@ public class PlcWritePlannerTests
     {
         using var client = await FakeWorkerClients.CreateBoundAsync(Scenario);
 
-        var result = await new PlcWritePlanner(client).PlanAsync(new[] { CreateTag("a", "PLC_2"), CreateTag("b", plcName) });
+        var result = await new PlcWritePlanner(client).PlanAsync(
+            new[] { CreateTag("a", "PLC_2"), CreateTag("b", plcName) }
+        );
 
         Assert.False(result.Plan.Success);
         Assert.Equal(WorkerFailureCategories.TargetAmbiguous, result.Plan.Error!.Category);
@@ -180,11 +266,9 @@ public class PlcWritePlannerTests
         using var client = await FakeWorkerClients.CreateBoundAsync(Scenario);
         var stale = ContentHashes.Compute("xml", "<Block edited-elsewhere=\"true\"/>");
 
-        var result = await new PlcWritePlanner(client).PlanAsync(new[]
-        {
-            CreateTag("first", "PLC_2"),
-            UpdateBlock("content", "Station_1/Main", stale),
-        });
+        var result = await new PlcWritePlanner(client).PlanAsync(
+            new[] { CreateTag("first", "PLC_2"), UpdateBlock("content", "Station_1/Main", stale) }
+        );
 
         Assert.False(result.Plan.Success);
         Assert.Equal(WorkerFailureCategories.StateChanged, result.Plan.Error!.Category);
@@ -199,20 +283,32 @@ public class PlcWritePlannerTests
         using var client = await FakeWorkerClients.CreateBoundAsync(Scenario);
         var anyHash = ContentHashes.Compute("xml", "anything");
 
-        var result = await new PlcWritePlanner(client).PlanAsync(new[]
-        {
-            UpdateBlock("empty", "Station_1/Blocks/Empty_DB", anyHash),
-            UpdateBlock("locked", "Station_1/Blocks/Locked", anyHash),
-        });
+        var result = await new PlcWritePlanner(client).PlanAsync(
+            new[]
+            {
+                UpdateBlock("empty", "Station_1/Blocks/Empty_DB", anyHash),
+                UpdateBlock("locked", "Station_1/Blocks/Locked", anyHash),
+            }
+        );
 
         Assert.True(result.Plan.Success, result.Plan.Error?.Message);
         foreach (var id in new[] { "empty", "locked" })
         {
-            Assert.Contains(result.Guards[id], guard => guard.Id == PlcGuardDefinitions.StateUnverifiable);
+            Assert.Contains(
+                result.Guards[id],
+                guard => guard.Id == PlcGuardDefinitions.StateUnverifiable
+            );
         }
 
         Assert.All(result.Plan.Items, item => Assert.Null(item.Effect!.ContentDiff));
-        Assert.All(result.Plan.Items, item => Assert.DoesNotContain(item.Preconditions, p => p.Name == ContentHashes.PreconditionName));
+        Assert.All(
+            result.Plan.Items,
+            item =>
+                Assert.DoesNotContain(
+                    item.Preconditions,
+                    p => p.Name == ContentHashes.PreconditionName
+                )
+        );
     }
 
     [Fact]
@@ -225,9 +321,15 @@ public class PlcWritePlannerTests
         var result = await new PlcWritePlanner(client).PlanAsync(items);
 
         Assert.True(result.Plan.Success, result.Plan.Error?.Message);
-        Assert.Contains(result.Guards["hidden"], guard => guard.Id == PlcGuardDefinitions.StateUnverifiable);
+        Assert.Contains(
+            result.Guards["hidden"],
+            guard => guard.Id == PlcGuardDefinitions.StateUnverifiable
+        );
         Assert.Equal("PLC_9", result.Plan.Items[0].Effect!.Target.PlcName);
-        Assert.Contains(result.Guards["known"], guard => guard.Id == PlcGuardDefinitions.StateUnverifiable);
+        Assert.Contains(
+            result.Guards["known"],
+            guard => guard.Id == PlcGuardDefinitions.StateUnverifiable
+        );
     }
 
     [Fact]
@@ -236,11 +338,22 @@ public class PlcWritePlannerTests
         using var client = await FakeWorkerClients.CreateBoundAsync(Scenario);
         var planner = new PlcWritePlanner(client);
 
-        var tag = await planner.PlanAsync(new[]
-        {
-            new PlcOperationRequest { OperationId = "d", Operation = "delete_tag", PlcName = "PLC_2", TableName = "Default tag table", Name = "Nope" },
-        });
-        var block = await planner.PlanAsync(new[] { UpdateBlock("u", "Station_1/Blocks/Nope", ContentHashes.Compute("xml", "x")) });
+        var tag = await planner.PlanAsync(
+            new[]
+            {
+                new PlcOperationRequest
+                {
+                    OperationId = "d",
+                    Operation = "delete_tag",
+                    PlcName = "PLC_2",
+                    TableName = "Default tag table",
+                    Name = "Nope",
+                },
+            }
+        );
+        var block = await planner.PlanAsync(
+            new[] { UpdateBlock("u", "Station_1/Blocks/Nope", ContentHashes.Compute("xml", "x")) }
+        );
 
         Assert.Equal(WorkerFailureCategories.TargetNotFound, tag.Plan.Error?.Category);
         Assert.Equal(WorkerFailureCategories.TargetNotFound, block.Plan.Error?.Category);
@@ -252,12 +365,20 @@ public class PlcWritePlannerTests
         using var client = await FakeWorkerClients.CreateBoundAsync(Scenario);
         var hash = await HashOf(client, "Station_1/Main");
 
-        var result = await new PlcWritePlanner(client).PlanAsync(new[]
-        {
-            UpdateBlock("content", "Station_1/Main", hash),
-            new PlcOperationRequest { OperationId = "create", Operation = "create_block", BlockPath = "Station_1/NewFC", BlockType = "FC" },
-            Blocks("delete", "delete_block", "Station_1/Locked"),
-        });
+        var result = await new PlcWritePlanner(client).PlanAsync(
+            new[]
+            {
+                UpdateBlock("content", "Station_1/Main", hash),
+                new PlcOperationRequest
+                {
+                    OperationId = "create",
+                    Operation = "create_block",
+                    BlockPath = "Station_1/NewFC",
+                    BlockType = "FC",
+                },
+                Blocks("delete", "delete_block", "Station_1/Locked"),
+            }
+        );
 
         Assert.True(result.Plan.Success, result.Plan.Error?.Message);
         var content = result.Plan.Items[0];
@@ -275,7 +396,13 @@ public class PlcWritePlannerTests
     {
         using var client = await FakeWorkerClients.CreateBoundAsync(Scenario);
         var planner = new PlcWritePlanner(client);
-        var table = new PlcOperationRequest { OperationId = "t1", Operation = "create_tag_table", PlcName = "PLC_2", TableName = "New" };
+        var table = new PlcOperationRequest
+        {
+            OperationId = "t1",
+            Operation = "create_tag_table",
+            PlcName = "PLC_2",
+            TableName = "New",
+        };
         var tag = CreateTag("t2", "PLC_2", "New");
 
         var result = await planner.PlanAsync(new[] { table, tag });
@@ -289,24 +416,44 @@ public class PlcWritePlannerTests
         Assert.Equal("PLC_1", dependent.Effect.Target.DeviceName);
     }
 
-    private static PlcOperationRequest PatchBlock(string id, string hash, string oldText = "<Network>A</Network>",
-        string newText = "<Network>B</Network>", string? format = null, string path = "Station_1/Main") => new()
-    {
-        OperationId = id, Operation = "patch_block_logic", BlockPath = path, Format = format,
-        ExpectedContentHash = hash, Edits = new[] { new PlcTextEdit { OldText = oldText, NewText = newText } },
-    };
+    private static PlcOperationRequest PatchBlock(
+        string id,
+        string hash,
+        string oldText = "<Network>A</Network>",
+        string newText = "<Network>B</Network>",
+        string? format = null,
+        string path = "Station_1/Main"
+    ) =>
+        new()
+        {
+            OperationId = id,
+            Operation = "patch_block_logic",
+            BlockPath = path,
+            Format = format,
+            ExpectedContentHash = hash,
+            Edits = new[]
+            {
+                new PlcTextEdit { OldText = oldText, NewText = newText },
+            },
+        };
 
     private const string PatchXml = "<Document>\r\n  <Network>A</Network>\r\n</Document>\r\n";
 
     private static async Task<string> SeedPatchBundle(OpennessWorkerClient client)
     {
-        var bundle = BlockBundleText.Compose(new[]
-        {
-            new BlockImportDocument("Main.xml", "Main.xml", PatchXml),
-            new BlockImportDocument("Main.s7dcl", "Main.s7dcl", "BLOCK Main\r\n"),
-        });
-        var seeded = await client.UpdateBlockLogicAsync("Station_1/Main", bundle, format: "xml",
-            expectedContentHash: await HashOf(client, "Station_1/Main"));
+        var bundle = BlockBundleText.Compose(
+            new[]
+            {
+                new BlockImportDocument("Main.xml", "Main.xml", PatchXml),
+                new BlockImportDocument("Main.s7dcl", "Main.s7dcl", "BLOCK Main\r\n"),
+            }
+        );
+        var seeded = await client.UpdateBlockLogicAsync(
+            "Station_1/Main",
+            bundle,
+            format: "xml",
+            expectedContentHash: await HashOf(client, "Station_1/Main")
+        );
         Assert.True(seeded.Success, seeded.Error);
         return bundle;
     }
@@ -341,7 +488,10 @@ public class PlcWritePlannerTests
         Assert.Equal("Station_1/Main", execution.BlockPath);
         Assert.Equal("xml", execution.Format);
         Assert.Equal(hash, execution.ExpectedContentHash);
-        Assert.Equal(PatchXml.Replace("<Network>A</Network>", "<Network>B</Network>"), execution.Content);
+        Assert.Equal(
+            PatchXml.Replace("<Network>A</Network>", "<Network>B</Network>"),
+            execution.Content
+        );
         Assert.Null(execution.Edits);
         Assert.Null(request.Content);
         Assert.Null(request.Format);
@@ -357,10 +507,13 @@ public class PlcWritePlannerTests
         await SeedPatchBundle(client);
         var hash = ContentHashes.Compute("xml", xmlPartHash ? PatchXml : "stale");
 
-        var result = await new PlcWritePlanner(client).PlanAsync(new[]
-        {
-            CreateTag("first", "PLC_2"), PatchBlock("patch", hash, oldText: "absent anchor"),
-        });
+        var result = await new PlcWritePlanner(client).PlanAsync(
+            new[]
+            {
+                CreateTag("first", "PLC_2"),
+                PatchBlock("patch", hash, oldText: "absent anchor"),
+            }
+        );
 
         Assert.False(result.Plan.Success);
         Assert.Equal(WorkerFailureCategories.StateChanged, result.Plan.Error!.Category);
@@ -372,15 +525,20 @@ public class PlcWritePlannerTests
     [Theory]
     [InlineData("absent anchor")]
     [InlineData("Network")]
-    public async Task PatchInvalidAnchorOnCurrentBase_RejectsWholePlanWithoutCreatingEarlierItem(string anchor)
+    public async Task PatchInvalidAnchorOnCurrentBase_RejectsWholePlanWithoutCreatingEarlierItem(
+        string anchor
+    )
     {
         using var client = await FakeWorkerClients.CreateBoundAsync(Scenario);
         await SeedPatchBundle(client);
 
-        var result = await new PlcWritePlanner(client).PlanAsync(new[]
-        {
-            CreateTag("first", "PLC_2"), PatchBlock("patch", await HashOf(client, "Station_1/Main"), oldText: anchor),
-        });
+        var result = await new PlcWritePlanner(client).PlanAsync(
+            new[]
+            {
+                CreateTag("first", "PLC_2"),
+                PatchBlock("patch", await HashOf(client, "Station_1/Main"), oldText: anchor),
+            }
+        );
 
         Assert.False(result.Plan.Success);
         Assert.Equal(WorkerFailureCategories.ValidationError, result.Plan.Error!.Category);
@@ -394,17 +552,30 @@ public class PlcWritePlannerTests
     public async Task PatchSource_ResolvesWholeSourceAndExplicitFormat()
     {
         using var client = await FakeWorkerClients.CreateBoundAsync(Scenario);
-        const string source = "ORGANIZATION_BLOCK Main\r\nBEGIN\r\n  x := FALSE;\r\nEND_ORGANIZATION_BLOCK\r\n";
+        const string source =
+            "ORGANIZATION_BLOCK Main\r\nBEGIN\r\n  x := FALSE;\r\nEND_ORGANIZATION_BLOCK\r\n";
         var current = await client.GetBlockContentAsync("Station_1/Main", format: "source");
         Assert.True(current.Success, current.Error);
-        var seed = await client.UpdateBlockLogicAsync("Station_1/Main", source, format: "source",
-            expectedContentHash: ContentHashes.Compute("source", current.Payload));
+        var seed = await client.UpdateBlockLogicAsync(
+            "Station_1/Main",
+            source,
+            format: "source",
+            expectedContentHash: ContentHashes.Compute("source", current.Payload)
+        );
         Assert.True(seed.Success, seed.Error);
 
-        var result = await new PlcWritePlanner(client).PlanAsync(new[]
-        {
-            PatchBlock("source", ContentHashes.Compute("source", source), "x := FALSE;", "x := TRUE;", "source"),
-        });
+        var result = await new PlcWritePlanner(client).PlanAsync(
+            new[]
+            {
+                PatchBlock(
+                    "source",
+                    ContentHashes.Compute("source", source),
+                    "x := FALSE;",
+                    "x := TRUE;",
+                    "source"
+                ),
+            }
+        );
 
         Assert.True(result.Plan.Success, result.Plan.Error?.Message);
         var resolved = result.ResolvedOperations["source"];
@@ -417,11 +588,21 @@ public class PlcWritePlannerTests
     public async Task PatchUnreadableOrEmptyExport_FiresGuardWithoutRunnableResolution()
     {
         using var client = await FakeWorkerClients.CreateBoundAsync(Scenario);
-        var result = await new PlcWritePlanner(client).PlanAsync(new[]
-        {
-            PatchBlock("empty", ContentHashes.Compute("xml", "x"), path: "Station_1/Blocks/Empty_DB"),
-            PatchBlock("locked", ContentHashes.Compute("xml", "x"), path: "Station_1/Blocks/Locked"),
-        });
+        var result = await new PlcWritePlanner(client).PlanAsync(
+            new[]
+            {
+                PatchBlock(
+                    "empty",
+                    ContentHashes.Compute("xml", "x"),
+                    path: "Station_1/Blocks/Empty_DB"
+                ),
+                PatchBlock(
+                    "locked",
+                    ContentHashes.Compute("xml", "x"),
+                    path: "Station_1/Blocks/Locked"
+                ),
+            }
+        );
 
         Assert.True(result.Plan.Success, result.Plan.Error?.Message);
         Assert.Empty(result.ResolvedOperations);
@@ -435,13 +616,18 @@ public class PlcWritePlannerTests
     public async Task PatchIncompleteInventoryUnknownPlc_IsGuardWithoutRunnableResolution()
     {
         using var client = await FakeWorkerClients.CreateBoundAsync("plc-write-incomplete");
-        var result = await new PlcWritePlanner(client).PlanAsync(new[]
-        {
-            PatchBlock("hidden", ContentHashes.Compute("xml", "x"), path: "PLC_9/Blocks/Main"),
-        });
+        var result = await new PlcWritePlanner(client).PlanAsync(
+            new[]
+            {
+                PatchBlock("hidden", ContentHashes.Compute("xml", "x"), path: "PLC_9/Blocks/Main"),
+            }
+        );
 
         Assert.True(result.Plan.Success, result.Plan.Error?.Message);
-        Assert.Contains(result.Guards["hidden"], g => g.Id == PlcGuardDefinitions.StateUnverifiable);
+        Assert.Contains(
+            result.Guards["hidden"],
+            g => g.Id == PlcGuardDefinitions.StateUnverifiable
+        );
         Assert.Empty(result.ResolvedOperations);
     }
 
@@ -450,10 +636,9 @@ public class PlcWritePlannerTests
     {
         using var client = await FakeWorkerClients.CreateBoundAsync("plc-write-incomplete");
         var bundle = await SeedPatchBundle(client);
-        var result = await new PlcWritePlanner(client).PlanAsync(new[]
-        {
-            PatchBlock("known", ContentHashes.Compute("xml", bundle)),
-        });
+        var result = await new PlcWritePlanner(client).PlanAsync(
+            new[] { PatchBlock("known", ContentHashes.Compute("xml", bundle)) }
+        );
 
         Assert.True(result.Plan.Success, result.Plan.Error?.Message);
         Assert.Equal("patch_block_logic", Assert.Single(result.Plan.Items).Effect!.Operation);
@@ -467,10 +652,9 @@ public class PlcWritePlannerTests
     public async Task PatchTargetLookup_PreservesCategoryAndCannotRun(string path, string category)
     {
         using var client = await FakeWorkerClients.CreateBoundAsync(Scenario);
-        var result = await new PlcWritePlanner(client).PlanAsync(new[]
-        {
-            PatchBlock("patch", ContentHashes.Compute("xml", "x"), path: path),
-        });
+        var result = await new PlcWritePlanner(client).PlanAsync(
+            new[] { PatchBlock("patch", ContentHashes.Compute("xml", "x"), path: path) }
+        );
 
         Assert.False(result.Plan.Success);
         Assert.Equal(category, result.Plan.Error!.Category);

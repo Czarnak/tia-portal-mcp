@@ -15,33 +15,50 @@ public sealed class PlcSharedCompilationTests
     [Fact]
     public void Eligibility_TwoSourceImports_IncludingResolvedPatch()
     {
-        var patch = Import("patch", "PLC_A/Blocks/Second", operation: "patch_block_logic", format: "SOURCE");
+        var patch = Import(
+            "patch",
+            "PLC_A/Blocks/Second",
+            operation: "patch_block_logic",
+            format: "SOURCE"
+        );
         var ids = PlcSharedCompilationPolicy.DeferredOperationIds([Import("update"), patch]);
         Assert.Equal(["patch", "update"], ids.OrderBy(id => id).ToArray());
         // Patch resolution retains the ID and source format while changing only its operation.
         patch.Operation = "update_block_logic";
-        Assert.True(ids.SetEquals(PlcSharedCompilationPolicy.DeferredOperationIds([Import("update"), patch])));
+        Assert.True(
+            ids.SetEquals(
+                PlcSharedCompilationPolicy.DeferredOperationIds([Import("update"), patch])
+            )
+        );
     }
 
     [Fact]
-    public void Eligibility_OneSourceImport_IsEmpty()
-        => Assert.Empty(PlcSharedCompilationPolicy.DeferredOperationIds([Import("only")]));
+    public void Eligibility_OneSourceImport_IsEmpty() =>
+        Assert.Empty(PlcSharedCompilationPolicy.DeferredOperationIds([Import("only")]));
 
     [Fact]
     public void Eligibility_XmlAndTypeImports_NotCounted()
     {
-        Assert.Empty(PlcSharedCompilationPolicy.DeferredOperationIds([
-            Import("source"), Import("xml", format: "xml"), Import("default", format: null),
-            Import("type", operation: "update_type_content"), Import("invalid", format: "invalid")
-        ]));
+        Assert.Empty(
+            PlcSharedCompilationPolicy.DeferredOperationIds([
+                Import("source"),
+                Import("xml", format: "xml"),
+                Import("default", format: null),
+                Import("type", operation: "update_type_content"),
+                Import("invalid", format: "invalid"),
+            ])
+        );
     }
 
     [Fact]
     public void Eligibility_MixedWithTagsAndCreates_StillEligible()
     {
         var ids = PlcSharedCompilationPolicy.DeferredOperationIds([
-            Import("first"), new() { OperationId = "tag", Operation = "update_tag" },
-            Import("create", operation: "create_block"), Import("second"), Import("xml", format: "xml")
+            Import("first"),
+            new() { OperationId = "tag", Operation = "update_tag" },
+            Import("create", operation: "create_block"),
+            Import("second"),
+            Import("xml", format: "xml"),
         ]);
         Assert.Equal(["first", "second"], ids.OrderBy(id => id).ToArray());
     }
@@ -50,8 +67,8 @@ public sealed class PlcSharedCompilationTests
     [InlineData("PLC_A/Blocks/Group/First", "PLC_A")]
     [InlineData("PLC_A/Units/Unit/Blocks/First", "PLC_A")]
     [InlineData("First", null)]
-    public void Selector_MatchesPerOperationBlockAddress(string blockPath, string? expected)
-        => Assert.Equal(expected, PlcSharedCompilationPolicy.Selector(blockPath));
+    public void Selector_MatchesPerOperationBlockAddress(string blockPath, string? expected) =>
+        Assert.Equal(expected, PlcSharedCompilationPolicy.Selector(blockPath));
 
     [Fact]
     public async Task Tracker_GroupsBySelectorCaseInsensitive_FirstCommitOrder()
@@ -61,11 +78,14 @@ public sealed class PlcSharedCompilationTests
         tracker.Record(Import("a1", "PLC_A/Blocks/One"), Committed());
         tracker.Record(Import("b2", "plc_b/Blocks/Two"), Committed());
         var selectors = new List<string?>();
-        var entries = await tracker.CompileAsync(selector =>
-        {
-            selectors.Add(selector);
-            return Task.FromResult(Report());
-        }, Batch());
+        var entries = await tracker.CompileAsync(
+            selector =>
+            {
+                selectors.Add(selector);
+                return Task.FromResult(Report());
+            },
+            Batch()
+        );
 
         Assert.Equal(["PLC_B", "PLC_A"], selectors);
         Assert.Equal(["PLC_B", "PLC_A"], entries.Select(entry => entry.PlcName));
@@ -81,11 +101,14 @@ public sealed class PlcSharedCompilationTests
         tracker.Record(Import("qualified", "PLC_A/Blocks/One"), Committed());
         tracker.Record(Import("second", "Second"), Committed());
         var selectors = new List<string?>();
-        var entries = await tracker.CompileAsync(selector =>
-        {
-            selectors.Add(selector);
-            return Task.FromResult(Report());
-        }, Batch());
+        var entries = await tracker.CompileAsync(
+            selector =>
+            {
+                selectors.Add(selector);
+                return Task.FromResult(Report());
+            },
+            Batch()
+        );
 
         Assert.Equal([null, "PLC_A"], selectors);
         Assert.Equal(["first", "second"], entries[0].OperationIds);
@@ -95,10 +118,19 @@ public sealed class PlcSharedCompilationTests
     public async Task Tracker_CommittedThenFailedItem_IsCompiled()
     {
         var tracker = new PlcSharedCompilationTracker();
-        tracker.Record(Import("failed"), Committed(WorkerCallResult.Fail(
-            WorkerFailureCategories.WorkerOperationFailed, "Final read failed.")));
-        var entries = await tracker.CompileAsync(_ => Task.FromResult(Report()),
-            Batch(Item("failed", WorkerFailureCategories.WorkerOperationFailed)));
+        tracker.Record(
+            Import("failed"),
+            Committed(
+                WorkerCallResult.Fail(
+                    WorkerFailureCategories.WorkerOperationFailed,
+                    "Final read failed."
+                )
+            )
+        );
+        var entries = await tracker.CompileAsync(
+            _ => Task.FromResult(Report()),
+            Batch(Item("failed", WorkerFailureCategories.WorkerOperationFailed))
+        );
 
         var entry = Assert.Single(entries);
         Assert.Equal(["failed"], entry.OperationIds);
@@ -111,10 +143,20 @@ public sealed class PlcSharedCompilationTests
     public async Task Tracker_UncommittedFailure_NotCompiled(bool? committed)
     {
         var tracker = new PlcSharedCompilationTracker();
-        tracker.Record(Import("failed"), WorkerCallResult.Fail(WorkerFailureCategories.WorkerOperationFailed,
-            "Generation failed.") with { BlockImportOutcome = new() { TargetMutationCommitted = committed } });
-        var entries = await tracker.CompileAsync(_ => throw new InvalidOperationException("Unexpected compile."),
-            Batch(Item("failed", WorkerFailureCategories.WorkerOperationFailed)));
+        tracker.Record(
+            Import("failed"),
+            WorkerCallResult.Fail(
+                WorkerFailureCategories.WorkerOperationFailed,
+                "Generation failed."
+            ) with
+            {
+                BlockImportOutcome = new() { TargetMutationCommitted = committed },
+            }
+        );
+        var entries = await tracker.CompileAsync(
+            _ => throw new InvalidOperationException("Unexpected compile."),
+            Batch(Item("failed", WorkerFailureCategories.WorkerOperationFailed))
+        );
         Assert.Empty(entries);
     }
 
@@ -175,7 +217,9 @@ public sealed class PlcSharedCompilationTests
     [Fact]
     public async Task Compile_WorkerFailure_KeepsCategory()
     {
-        var entry = await CompileOne(WorkerCallResult.Fail(WorkerFailureCategories.WorkerTimeout, "Compile timed out."));
+        var entry = await CompileOne(
+            WorkerCallResult.Fail(WorkerFailureCategories.WorkerTimeout, "Compile timed out.")
+        );
         Assert.Equal("unavailable", entry.Stage);
         Assert.Null(entry.Report);
         Assert.Equal(WorkerFailureCategories.WorkerTimeout, entry.Failure!.Category);
@@ -193,17 +237,26 @@ public sealed class PlcSharedCompilationTests
         var tracker = new PlcSharedCompilationTracker();
         tracker.Record(Import("first", "PLC_A/Blocks/One"), Committed());
         tracker.Record(Import("second", "PLC_B/Blocks/Two"), Committed());
-        var entries = await tracker.CompileAsync(_ => throw new InvalidOperationException("Unexpected compile."),
-            Batch(Item("first"), Item("second", category), Item("third", status: OperationBatchStatus.Skipped)));
+        var entries = await tracker.CompileAsync(
+            _ => throw new InvalidOperationException("Unexpected compile."),
+            Batch(
+                Item("first"),
+                Item("second", category),
+                Item("third", status: OperationBatchStatus.Skipped)
+            )
+        );
 
         Assert.Equal(2, entries.Count);
-        Assert.All(entries, entry =>
-        {
-            Assert.Equal("skipped", entry.Stage);
-            Assert.Null(entry.Report);
-            Assert.Null(entry.Failure);
-            Assert.Null(entry.Omission);
-        });
+        Assert.All(
+            entries,
+            entry =>
+            {
+                Assert.Equal("skipped", entry.Stage);
+                Assert.Null(entry.Report);
+                Assert.Null(entry.Failure);
+                Assert.Null(entry.Omission);
+            }
+        );
     }
 
     [Fact]
@@ -211,9 +264,13 @@ public sealed class PlcSharedCompilationTests
     {
         var tracker = new PlcSharedCompilationTracker();
         tracker.Record(Import("first"), Committed());
-        var entries = await tracker.CompileAsync(_ => Task.FromResult(Report()), Batch(
-            Item("first", WorkerFailureCategories.WorkerOperationFailed),
-            Item("later", WorkerFailureCategories.PortalLost)));
+        var entries = await tracker.CompileAsync(
+            _ => Task.FromResult(Report()),
+            Batch(
+                Item("first", WorkerFailureCategories.WorkerOperationFailed),
+                Item("later", WorkerFailureCategories.PortalLost)
+            )
+        );
         Assert.Equal("succeeded", Assert.Single(entries).Stage);
     }
 
@@ -223,13 +280,18 @@ public sealed class PlcSharedCompilationTests
         var tracker = new PlcSharedCompilationTracker();
         tracker.Record(Import("first", "PLC_A/Blocks/One"), Committed());
         tracker.Record(Import("second", "PLC_B/Blocks/Two"), Committed());
-        var first = new TaskCompletionSource<WorkerCallResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var first = new TaskCompletionSource<WorkerCallResult>(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
         var calls = new List<string?>();
-        var compilation = tracker.CompileAsync(selector =>
-        {
-            calls.Add(selector);
-            return calls.Count == 1 ? first.Task : Task.FromResult(Report());
-        }, Batch());
+        var compilation = tracker.CompileAsync(
+            selector =>
+            {
+                calls.Add(selector);
+                return calls.Count == 1 ? first.Task : Task.FromResult(Report());
+            },
+            Batch()
+        );
 
         Assert.Equal(["PLC_A"], calls);
         Assert.False(compilation.IsCompleted);
@@ -240,28 +302,59 @@ public sealed class PlcSharedCompilationTests
     }
 
     [Fact]
-    public async Task NoCommits_ReturnsEmptyList()
-        => Assert.Empty(await new PlcSharedCompilationTracker().CompileAsync(
-            _ => throw new InvalidOperationException("Unexpected compile."), Batch()));
+    public async Task NoCommits_ReturnsEmptyList() =>
+        Assert.Empty(
+            await new PlcSharedCompilationTracker().CompileAsync(
+                _ => throw new InvalidOperationException("Unexpected compile."),
+                Batch()
+            )
+        );
 
-    private static PlcOperationRequest Import(string id, string blockPath = "PLC_A/Blocks/One",
-        string operation = "update_block_logic", string? format = "source")
-        => new() { OperationId = id, Operation = operation, BlockPath = blockPath, Format = format };
-
-    private static WorkerCallResult Committed(WorkerCallResult? result = null)
-        => (result ?? WorkerCallResult.Ok("{}")) with
+    private static PlcOperationRequest Import(
+        string id,
+        string blockPath = "PLC_A/Blocks/One",
+        string operation = "update_block_logic",
+        string? format = "source"
+    ) =>
+        new()
         {
-            BlockImportOutcome = new() { TargetMutationCommitted = true }
+            OperationId = id,
+            Operation = operation,
+            BlockPath = blockPath,
+            Format = format,
         };
 
-    private static WorkerCallResult Report(string state = "Success", int errors = 0, int warnings = 0)
-        => WorkerCallResult.Ok(WorkerJson.SerializePayload(new CompileCheckReport
+    private static WorkerCallResult Committed(WorkerCallResult? result = null) =>
+        (result ?? WorkerCallResult.Ok("{}")) with
         {
-            OverallState = state is "Error" or "Warning" ? state : "Success",
-            TotalErrorCount = errors,
-            TotalWarningCount = warnings,
-            Plcs = [new() { PlcName = "PLC_A", State = state, ErrorCount = errors, WarningCount = warnings }]
-        }));
+            BlockImportOutcome = new() { TargetMutationCommitted = true },
+        };
+
+    private static WorkerCallResult Report(
+        string state = "Success",
+        int errors = 0,
+        int warnings = 0
+    ) =>
+        WorkerCallResult.Ok(
+            WorkerJson.SerializePayload(
+                new CompileCheckReport
+                {
+                    OverallState = state is "Error" or "Warning" ? state : "Success",
+                    TotalErrorCount = errors,
+                    TotalWarningCount = warnings,
+                    Plcs =
+                    [
+                        new()
+                        {
+                            PlcName = "PLC_A",
+                            State = state,
+                            ErrorCount = errors,
+                            WarningCount = warnings,
+                        },
+                    ],
+                }
+            )
+        );
 
     private static async Task<PlcSharedCompilation> CompileOne(WorkerCallResult result)
     {
@@ -270,11 +363,22 @@ public sealed class PlcSharedCompilationTests
         return Assert.Single(await tracker.CompileAsync(_ => Task.FromResult(result), Batch()));
     }
 
-    private static StructuredOperationBatch Batch(params StructuredOperationItem[] items)
-        => StructuredOperationBatch.FromItems(items);
+    private static StructuredOperationBatch Batch(params StructuredOperationItem[] items) =>
+        StructuredOperationBatch.FromItems(items);
 
-    private static StructuredOperationItem Item(string id, string? category = null,
-        string status = OperationBatchStatus.Succeeded)
-        => new(id, "update_block_logic", category is null ? status : OperationBatchStatus.Failed, null,
-            category is null ? null : new(category, "Import failed."), null, null, []);
+    private static StructuredOperationItem Item(
+        string id,
+        string? category = null,
+        string status = OperationBatchStatus.Succeeded
+    ) =>
+        new(
+            id,
+            "update_block_logic",
+            category is null ? status : OperationBatchStatus.Failed,
+            null,
+            category is null ? null : new(category, "Import failed."),
+            null,
+            null,
+            []
+        );
 }

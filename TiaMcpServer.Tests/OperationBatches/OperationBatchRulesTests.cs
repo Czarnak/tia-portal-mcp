@@ -35,7 +35,8 @@ public class OperationBatchRulesTests
 
     private const string LengthMessage = "Each operationId must be at most 256 characters.";
 
-    private static PlcOperationRequest Item(string id) => new() { OperationId = id, Operation = "list_tag_tables" };
+    private static PlcOperationRequest Item(string id) =>
+        new() { OperationId = id, Operation = "list_tag_tables" };
 
     [Theory]
     [InlineData(0, "Batch must contain at least one operation.")]
@@ -53,8 +54,14 @@ public class OperationBatchRulesTests
         var seen = new HashSet<string>(StringComparer.Ordinal);
 
         Assert.Equal("Batch contains a null operation.", OperationBatchRules.CheckItem(null, seen));
-        Assert.Equal("Each operation requires a unique operationId.", OperationBatchRules.CheckItem(Item(""), seen));
-        Assert.Equal("Each operation requires a unique operationId.", OperationBatchRules.CheckItem(Item("  "), seen));
+        Assert.Equal(
+            "Each operation requires a unique operationId.",
+            OperationBatchRules.CheckItem(Item(""), seen)
+        );
+        Assert.Equal(
+            "Each operation requires a unique operationId.",
+            OperationBatchRules.CheckItem(Item("  "), seen)
+        );
         Assert.Null(OperationBatchRules.CheckItem(Item("x"), seen));
         Assert.Equal("Duplicate operationId 'x'.", OperationBatchRules.CheckItem(Item("x"), seen));
     }

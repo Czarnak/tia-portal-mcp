@@ -8,9 +8,14 @@ public static class LibraryVersionRules
     public static string? Check(string? versionNumber)
     {
         var parts = versionNumber?.Split('.');
-        return parts is null || parts.Length != 3
-            || parts.Any(part => !int.TryParse(part, NumberStyles.None, CultureInfo.InvariantCulture, out _))
+        return
+            parts is null
+            || parts.Length != 3
+            || parts.Any(part =>
+                !int.TryParse(part, NumberStyles.None, CultureInfo.InvariantCulture, out _)
+            )
             || parts.All(part => part.All(c => c == '0'))
-            ? "versionNumber must contain three numeric parts, each at most 2147483647, and must not be 0.0.0." : null;
+            ? "versionNumber must contain three numeric parts, each at most 2147483647, and must not be 0.0.0."
+            : null;
     }
 }

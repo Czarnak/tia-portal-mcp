@@ -4,11 +4,11 @@ using System.Text.Json.Nodes;
 using Microsoft.Extensions.AI;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
+using TiaMcpServer.Contracts.Project;
+using TiaMcpServer.Contracts.Worker;
 using TiaMcpServer.Json;
 using TiaMcpServer.ProjectTree;
 using TiaMcpServer.Worker;
-using TiaMcpServer.Contracts.Project;
-using TiaMcpServer.Contracts.Worker;
 
 namespace TiaMcpServer.Tools;
 
@@ -16,17 +16,27 @@ namespace TiaMcpServer.Tools;
 [McpServerToolType]
 public class ProjectReadTools
 {
-    [McpServerTool(Name = "get_project_status", ReadOnly = true, Destructive = false, OpenWorld = false,
-        UseStructuredContent = true, OutputSchemaType = typeof(GetProjectStatusResponse))]
-    [Description("Get status and metadata for the bound project, or for the sole open project when none is bound. Never establishes a new binding.")]
-    public static async Task<CallToolResult> GetProjectStatus(
-        OpennessWorkerClient workerClient)
+    [McpServerTool(
+        Name = "get_project_status",
+        ReadOnly = true,
+        Destructive = false,
+        OpenWorld = false,
+        UseStructuredContent = true,
+        OutputSchemaType = typeof(GetProjectStatusResponse)
+    )]
+    [Description(
+        "Get status and metadata for the bound project, or for the sole open project when none is bound. Never establishes a new binding."
+    )]
+    public static async Task<CallToolResult> GetProjectStatus(OpennessWorkerClient workerClient)
     {
         var result = await workerClient.GetProjectStatusAsync(null).ConfigureAwait(false);
         var rejection = StandalonePayloadContract.Rejection(result);
-        return StructuredStandaloneResult.Create("get_project_status",
+        return StructuredStandaloneResult.Create(
+            "get_project_status",
             rejection is null ? StandalonePayloadContract.DecodeStatus(result) : null,
-            result.Warnings, rejection);
+            result.Warnings,
+            rejection
+        );
     }
 
     [McpServerTool(
@@ -35,18 +45,45 @@ public class ProjectReadTools
         Destructive = false,
         OpenWorld = false,
         UseStructuredContent = true,
-        OutputSchemaType = typeof(BrowseProjectTreeResponse))]
-    [Description("Browse a point-in-time tree of the bound TIA project through typed, bounded, resumable flat-node pages.")]
+        OutputSchemaType = typeof(BrowseProjectTreeResponse)
+    )]
+    [Description(
+        "Browse a point-in-time tree of the bound TIA project through typed, bounded, resumable flat-node pages."
+    )]
     public static async Task<CallToolResult> BrowseProjectTree(
         ProjectTreeBrowseCoordinator coordinator,
-        [Description("Optional ordered selector segments { nodeType, name }. Names match case-insensitively, node types exactly, and each segment must identify one direct child. On continuation, omit it or repeat the equivalent selector.")] ProjectTreeSelectorSegment[]? startSelector = null,
-        [Description("Optional maximum depth from the selected root. Must be 1 or greater. On continuation, omit it or repeat the same depth.")] int? depth = null,
-        [Description("Optional number of flat nodes requested for this page, from 1 through 200; defaults to 100 and may change between continuation pages.")] int? pageSize = null,
-        [Description("Opaque cursor for the same point-in-time snapshot. Cursors can be replayed until idle expiry or eviction, but become unavailable after the server process restarts; restart without a cursor to observe again.")] string? cursor = null)
+        [Description(
+            "Optional ordered selector segments { nodeType, name }. Names match case-insensitively, node types exactly, and each segment must identify one direct child. On continuation, omit it or repeat the equivalent selector."
+        )]
+            ProjectTreeSelectorSegment[]? startSelector = null,
+        [Description(
+            "Optional maximum depth from the selected root. Must be 1 or greater. On continuation, omit it or repeat the same depth."
+        )]
+            int? depth = null,
+        [Description(
+            "Optional number of flat nodes requested for this page, from 1 through 200; defaults to 100 and may change between continuation pages."
+        )]
+            int? pageSize = null,
+        [Description(
+            "Opaque cursor for the same point-in-time snapshot. Cursors can be replayed until idle expiry or eviction, but become unavailable after the server process restarts; restart without a cursor to observe again."
+        )]
+            string? cursor = null
+    )
     {
-        var rendered = await coordinator.BrowseAsync(
-            new ProjectTreeBrowseRequest(StartSelector: startSelector, Depth: depth, PageSize: pageSize, Cursor: cursor)).ConfigureAwait(false);
-        return StructuredToolResult.CreateCanonical(rendered.CanonicalText, isError: !rendered.IsSuccess);
+        var rendered = await coordinator
+            .BrowseAsync(
+                new ProjectTreeBrowseRequest(
+                    StartSelector: startSelector,
+                    Depth: depth,
+                    PageSize: pageSize,
+                    Cursor: cursor
+                )
+            )
+            .ConfigureAwait(false);
+        return StructuredToolResult.CreateCanonical(
+            rendered.CanonicalText,
+            isError: !rendered.IsSuccess
+        );
     }
 }
 
@@ -54,11 +91,14 @@ internal static class ProjectReadToolRegistration
 {
     internal static JsonNode AlignSelectorSchemaNullability(
         AIJsonSchemaCreateContext context,
-        JsonNode schema)
+        JsonNode schema
+    )
     {
-        if (context.TypeInfo.Type == typeof(ProjectTreeSelectorSegment)
+        if (
+            context.TypeInfo.Type == typeof(ProjectTreeSelectorSegment)
             && schema is JsonObject selectorSchema
-            && selectorSchema["properties"] is JsonObject properties)
+            && selectorSchema["properties"] is JsonObject properties
+        )
         {
             RemoveNullType(selectorSchema);
             RemoveNullType(properties["nodeType"]);
@@ -70,8 +110,7 @@ internal static class ProjectReadToolRegistration
 
     private static void RemoveNullType(JsonNode? schema)
     {
-        if (schema is not JsonObject schemaObject
-            || schemaObject["type"] is not JsonArray types)
+        if (schema is not JsonObject schemaObject || schemaObject["type"] is not JsonArray types)
         {
             return;
         }
@@ -89,13 +128,15 @@ internal static class ProjectReadToolRegistration
 internal sealed class ProjectTreeArgumentValidatingTool(McpServerTool innerTool)
     : DelegatingMcpServerTool(innerTool)
 {
-    private const string FixedFailureText = "The browse_project_tree arguments did not match the declared input schema.";
+    private const string FixedFailureText =
+        "The browse_project_tree arguments did not match the declared input schema.";
 
     private readonly IReadOnlySet<string> _rootKeys = StrictArgumentsTool.RootKeys(innerTool);
 
     public override ValueTask<CallToolResult> InvokeAsync(
         RequestContext<CallToolRequestParams> request,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
         var (category, message) = ShapeFailure(request.Params.Arguments);
         return category is null
@@ -103,7 +144,9 @@ internal sealed class ProjectTreeArgumentValidatingTool(McpServerTool innerTool)
             : ValueTask.FromResult(ValidationFailure(category, message!));
     }
 
-    private (string? Category, string? Message) ShapeFailure(IDictionary<string, JsonElement>? arguments)
+    private (string? Category, string? Message) ShapeFailure(
+        IDictionary<string, JsonElement>? arguments
+    )
     {
         if (arguments is null)
         {
@@ -116,11 +159,13 @@ internal sealed class ProjectTreeArgumentValidatingTool(McpServerTool innerTool)
             return Invalid(StrictArgumentsTool.UnknownArgument(unknown));
         }
 
-        foreach (var (name, isValid) in new (string, bool)[]
-                 {
-                     ("depth", IsOptionalInteger(arguments, "depth")),
-                     ("pageSize", IsOptionalInteger(arguments, "pageSize")),
-                 })
+        foreach (
+            var (name, isValid) in new (string, bool)[]
+            {
+                ("depth", IsOptionalInteger(arguments, "depth")),
+                ("pageSize", IsOptionalInteger(arguments, "pageSize")),
+            }
+        )
         {
             if (!isValid)
             {
@@ -132,8 +177,10 @@ internal sealed class ProjectTreeArgumentValidatingTool(McpServerTool innerTool)
             return Fixed(WorkerFailureCategories.InvalidCursor);
         }
 
-        if (!arguments.TryGetValue("startSelector", out var selector)
-            || selector.ValueKind == JsonValueKind.Null)
+        if (
+            !arguments.TryGetValue("startSelector", out var selector)
+            || selector.ValueKind == JsonValueKind.Null
+        )
         {
             return (null, null);
         }
@@ -151,11 +198,13 @@ internal sealed class ProjectTreeArgumentValidatingTool(McpServerTool innerTool)
             }
 
             var properties = segment.EnumerateObject().ToArray();
-            if (properties.Length != 2
+            if (
+                properties.Length != 2
                 || !segment.TryGetProperty("nodeType", out var nodeType)
                 || nodeType.ValueKind != JsonValueKind.String
                 || !segment.TryGetProperty("name", out var name)
-                || name.ValueKind != JsonValueKind.String)
+                || name.ValueKind != JsonValueKind.String
+            )
             {
                 return Fixed(WorkerFailureCategories.InvalidSelector);
             }
@@ -164,23 +213,25 @@ internal sealed class ProjectTreeArgumentValidatingTool(McpServerTool innerTool)
         return (null, null);
     }
 
-    private (string, string) Invalid(string detail)
-        => (WorkerFailureCategories.ValidationError,
-            StrictArgumentsTool.Message("browse_project_tree", detail, _rootKeys));
+    private (string, string) Invalid(string detail) =>
+        (
+            WorkerFailureCategories.ValidationError,
+            StrictArgumentsTool.Message("browse_project_tree", detail, _rootKeys)
+        );
 
     private static (string, string) Fixed(string category) => (category, FixedFailureText);
-    private static bool IsOptionalString(
-        IDictionary<string, JsonElement> arguments,
-        string name)
-        => !arguments.TryGetValue(name, out var value)
-           || value.ValueKind is JsonValueKind.Null or JsonValueKind.String;
+
+    private static bool IsOptionalString(IDictionary<string, JsonElement> arguments, string name) =>
+        !arguments.TryGetValue(name, out var value)
+        || value.ValueKind is JsonValueKind.Null or JsonValueKind.String;
 
     private static bool IsOptionalInteger(
         IDictionary<string, JsonElement> arguments,
-        string name)
-        => !arguments.TryGetValue(name, out var value)
-           || value.ValueKind == JsonValueKind.Null
-           || (value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out _));
+        string name
+    ) =>
+        !arguments.TryGetValue(name, out var value)
+        || value.ValueKind == JsonValueKind.Null
+        || (value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out _));
 
     internal static CallToolResult ValidationFailure(string category, string message)
     {
@@ -189,9 +240,11 @@ internal sealed class ProjectTreeArgumentValidatingTool(McpServerTool innerTool)
             ProjectTreeStatuses.Failed,
             Result: null,
             new BrowseProjectTreeFailure(category, message),
-            Array.Empty<string>());
+            Array.Empty<string>()
+        );
         return StructuredToolResult.CreateCanonical(
             CanonicalJson.Serialize(response),
-            isError: true);
+            isError: true
+        );
     }
 }

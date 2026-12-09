@@ -10,7 +10,10 @@ public class InstallCommandTests
         public List<NativeCommand> ExecutedCommands { get; } = new();
         public Queue<NativeCommandResult> Results { get; } = new();
 
-        public Task<NativeCommandResult> RunAsync(NativeCommand command, CancellationToken cancellationToken)
+        public Task<NativeCommandResult> RunAsync(
+            NativeCommand command,
+            CancellationToken cancellationToken
+        )
         {
             ExecutedCommands.Add(command);
             if (Results.Count > 0)
@@ -24,14 +27,20 @@ public class InstallCommandTests
 
     private static string? FakeResolveServerExe(string? path) => path ?? @"C:\tools\tia-mcp.exe";
 
-    private static ExecutableResolutionResult FakeResolveClientExe(string exe)
-        => new(true, exe, $@"C:\tools\{exe}.exe", ExecutableKind.Native, null);
+    private static ExecutableResolutionResult FakeResolveClientExe(string exe) =>
+        new(true, exe, $@"C:\tools\{exe}.exe", ExecutableKind.Native, null);
 
-    private static ExecutableResolutionResult FakeResolveClientExeAsCmd(string exe)
-        => new(true, exe, $@"C:\Users\user\AppData\Roaming\npm\{exe}.cmd", ExecutableKind.CommandScript, null);
+    private static ExecutableResolutionResult FakeResolveClientExeAsCmd(string exe) =>
+        new(
+            true,
+            exe,
+            $@"C:\Users\user\AppData\Roaming\npm\{exe}.cmd",
+            ExecutableKind.CommandScript,
+            null
+        );
 
-    private static ExecutableResolutionResult NotFoundClientExe(string exe)
-        => new(false, exe, null, ExecutableKind.Native, $"The executable '{exe}' was not found.");
+    private static ExecutableResolutionResult NotFoundClientExe(string exe) =>
+        new(false, exe, null, ExecutableKind.Native, $"The executable '{exe}' was not found.");
 
     [Theory]
     [InlineData("claude-code")]
@@ -45,7 +54,12 @@ public class InstallCommandTests
         var error = new StringWriter();
         var exitCode = await InstallCommand.RunAsync(
             new[] { client, "--access-mode", "full", "--dry-run" },
-            runner, output, error, FakeResolveServerExe, FakeResolveClientExe);
+            runner,
+            output,
+            error,
+            FakeResolveServerExe,
+            FakeResolveClientExe
+        );
         Assert.Equal(0, exitCode);
         Assert.Empty(runner.ExecutedCommands);
         Assert.Contains("--access-mode", output.ToString());
@@ -60,7 +74,13 @@ public class InstallCommandTests
         var error = new StringWriter();
 
         var exitCode = await InstallCommand.RunAsync(
-            new[] { "--help" }, runner, output, error, FakeResolveServerExe, FakeResolveClientExe);
+            new[] { "--help" },
+            runner,
+            output,
+            error,
+            FakeResolveServerExe,
+            FakeResolveClientExe
+        );
 
         Assert.Equal(0, exitCode);
         Assert.Contains("Usage: tia-mcp install", output.ToString());
@@ -74,7 +94,13 @@ public class InstallCommandTests
         var error = new StringWriter();
 
         var exitCode = await InstallCommand.RunAsync(
-            new[] { "--help", "--json" }, runner, output, error, FakeResolveServerExe, FakeResolveClientExe);
+            new[] { "--help", "--json" },
+            runner,
+            output,
+            error,
+            FakeResolveServerExe,
+            FakeResolveClientExe
+        );
 
         Assert.Equal(0, exitCode);
         Assert.Contains("\"usage\"", output.ToString());
@@ -89,14 +115,22 @@ public class InstallCommandTests
     [InlineData("--server-path", "--help")]
     [InlineData("notaclient", "--help")]
     [InlineData("--HELP", "--bogus")]
-    public async Task RunAsync_HelpWithInvalidArguments_ReturnsZeroAndPrintsUsage(params string[] args)
+    public async Task RunAsync_HelpWithInvalidArguments_ReturnsZeroAndPrintsUsage(
+        params string[] args
+    )
     {
         var runner = new FakeProcessRunner();
         var output = new StringWriter();
         var error = new StringWriter();
 
         var exitCode = await InstallCommand.RunAsync(
-            args, runner, output, error, FakeResolveServerExe, FakeResolveClientExe);
+            args,
+            runner,
+            output,
+            error,
+            FakeResolveServerExe,
+            FakeResolveClientExe
+        );
 
         Assert.Equal(0, exitCode);
         Assert.Contains("Usage: tia-mcp install", output.ToString());
@@ -111,11 +145,21 @@ public class InstallCommandTests
         var plainHelp = new StringWriter();
 
         var exitCode = await InstallCommand.RunAsync(
-            new[] { "--bogus", "--help", "--json" }, new FakeProcessRunner(), output, error,
-            FakeResolveServerExe, FakeResolveClientExe);
+            new[] { "--bogus", "--help", "--json" },
+            new FakeProcessRunner(),
+            output,
+            error,
+            FakeResolveServerExe,
+            FakeResolveClientExe
+        );
         await InstallCommand.RunAsync(
-            new[] { "--help", "--json" }, new FakeProcessRunner(), plainHelp, new StringWriter(),
-            FakeResolveServerExe, FakeResolveClientExe);
+            new[] { "--help", "--json" },
+            new FakeProcessRunner(),
+            plainHelp,
+            new StringWriter(),
+            FakeResolveServerExe,
+            FakeResolveClientExe
+        );
 
         Assert.Equal(0, exitCode);
         Assert.Equal(plainHelp.ToString(), output.ToString());
@@ -129,8 +173,13 @@ public class InstallCommandTests
         var error = new StringWriter();
 
         var exitCode = await InstallCommand.RunAsync(
-            new[] { "mimo", "--help", "--json" }, new FakeProcessRunner(), output, error,
-            FakeResolveServerExe, FakeResolveClientExe);
+            new[] { "mimo", "--help", "--json" },
+            new FakeProcessRunner(),
+            output,
+            error,
+            FakeResolveServerExe,
+            FakeResolveClientExe
+        );
 
         using var document = System.Text.Json.JsonDocument.Parse(output.ToString());
         Assert.Equal(0, exitCode);
@@ -148,8 +197,13 @@ public class InstallCommandTests
         var error = new StringWriter();
 
         var exitCode = await InstallCommand.RunAsync(
-            args, new FakeProcessRunner(), output, error,
-            FakeResolveServerExe, FakeResolveClientExe);
+            args,
+            new FakeProcessRunner(),
+            output,
+            error,
+            FakeResolveServerExe,
+            FakeResolveClientExe
+        );
 
         using var document = System.Text.Json.JsonDocument.Parse(output.ToString());
         Assert.Equal(2, exitCode);
@@ -165,7 +219,13 @@ public class InstallCommandTests
         var error = new StringWriter();
 
         var exitCode = await InstallCommand.RunAsync(
-            System.Array.Empty<string>(), runner, output, error, FakeResolveServerExe, FakeResolveClientExe);
+            System.Array.Empty<string>(),
+            runner,
+            output,
+            error,
+            FakeResolveServerExe,
+            FakeResolveClientExe
+        );
 
         Assert.Equal(2, exitCode);
         Assert.Contains("No MCP client specified", error.ToString());
@@ -179,7 +239,13 @@ public class InstallCommandTests
         var error = new StringWriter();
 
         var exitCode = await InstallCommand.RunAsync(
-            new[] { "unknown-client" }, runner, output, error, FakeResolveServerExe, FakeResolveClientExe);
+            new[] { "unknown-client" },
+            runner,
+            output,
+            error,
+            FakeResolveServerExe,
+            FakeResolveClientExe
+        );
 
         Assert.Equal(3, exitCode);
     }
@@ -189,7 +255,10 @@ public class InstallCommandTests
     [InlineData(2, "codex", "--Unsupported MCP client")]
     [InlineData(2, "codex", "--does not support")]
     [InlineData(2, "codex", "--access-mode=does not support")]
-    public async Task RunAsync_ParseErrorExitCode_IgnoresDiagnosticPhrases(int expectedExitCode, params string[] args)
+    public async Task RunAsync_ParseErrorExitCode_IgnoresDiagnosticPhrases(
+        int expectedExitCode,
+        params string[] args
+    )
     {
         foreach (var json in new[] { false, true })
         {
@@ -199,7 +268,13 @@ public class InstallCommandTests
             var arguments = json ? args.Append("--json").ToArray() : args;
 
             var exitCode = await InstallCommand.RunAsync(
-                arguments, runner, output, error, FakeResolveServerExe, FakeResolveClientExe);
+                arguments,
+                runner,
+                output,
+                error,
+                FakeResolveServerExe,
+                FakeResolveClientExe
+            );
 
             Assert.Equal(expectedExitCode, exitCode);
             Assert.Empty(runner.ExecutedCommands);
@@ -207,14 +282,19 @@ public class InstallCommandTests
             {
                 using var document = System.Text.Json.JsonDocument.Parse(output.ToString());
                 Assert.False(document.RootElement.GetProperty("success").GetBoolean());
-                Assert.Equal(InstallCliParser.Parse(args).ParseError,
-                    document.RootElement.GetProperty("error").GetString());
+                Assert.Equal(
+                    InstallCliParser.Parse(args).ParseError,
+                    document.RootElement.GetProperty("error").GetString()
+                );
                 Assert.Empty(error.ToString());
             }
             else
             {
                 Assert.Empty(output.ToString());
-                Assert.StartsWith($"error: {InstallCliParser.Parse(args).ParseError}{Environment.NewLine}", error.ToString());
+                Assert.StartsWith(
+                    $"error: {InstallCliParser.Parse(args).ParseError}{Environment.NewLine}",
+                    error.ToString()
+                );
                 Assert.Contains("Usage: tia-mcp install", error.ToString());
             }
         }
@@ -229,7 +309,13 @@ public class InstallCommandTests
         string? NullResolver(string? _) => null;
 
         var exitCode = await InstallCommand.RunAsync(
-            new[] { "codex" }, runner, output, error, NullResolver, FakeResolveClientExe);
+            new[] { "codex" },
+            runner,
+            output,
+            error,
+            NullResolver,
+            FakeResolveClientExe
+        );
 
         Assert.Equal(5, exitCode);
         Assert.Contains("tia-mcp executable not found", error.ToString());
@@ -243,7 +329,13 @@ public class InstallCommandTests
         var error = new StringWriter();
 
         var exitCode = await InstallCommand.RunAsync(
-            new[] { "codex" }, runner, output, error, FakeResolveServerExe, NotFoundClientExe);
+            new[] { "codex" },
+            runner,
+            output,
+            error,
+            FakeResolveServerExe,
+            NotFoundClientExe
+        );
 
         Assert.Equal(4, exitCode);
     }
@@ -261,7 +353,13 @@ public class InstallCommandTests
         runner.Results.Enqueue(new NativeCommandResult(0, "3 server(s)", string.Empty));
 
         var exitCode = await InstallCommand.RunAsync(
-            new[] { "mimo" }, runner, output, error, FakeResolveServerExe, FakeResolveClientExe);
+            new[] { "mimo" },
+            runner,
+            output,
+            error,
+            FakeResolveServerExe,
+            FakeResolveClientExe
+        );
 
         Assert.Equal(0, exitCode);
         Assert.Equal("mimo", runner.ExecutedCommands[0].Executable);
@@ -276,7 +374,13 @@ public class InstallCommandTests
         var error = new StringWriter();
 
         var exitCode = await InstallCommand.RunAsync(
-            new[] { "mimo", "--json" }, runner, output, error, FakeResolveServerExe, FakeResolveClientExe);
+            new[] { "mimo", "--json" },
+            runner,
+            output,
+            error,
+            FakeResolveServerExe,
+            FakeResolveClientExe
+        );
 
         Assert.Equal(8, exitCode);
         Assert.Contains("does not support --json", output.ToString());
@@ -290,7 +394,13 @@ public class InstallCommandTests
         var error = new StringWriter();
 
         var exitCode = await InstallCommand.RunAsync(
-            new[] { "codex", "--dry-run" }, runner, output, error, FakeResolveServerExe, FakeResolveClientExe);
+            new[] { "codex", "--dry-run" },
+            runner,
+            output,
+            error,
+            FakeResolveServerExe,
+            FakeResolveClientExe
+        );
 
         Assert.Equal(0, exitCode);
         Assert.Contains("Dry run", output.ToString());
@@ -305,7 +415,13 @@ public class InstallCommandTests
         var error = new StringWriter();
 
         var exitCode = await InstallCommand.RunAsync(
-            new[] { "codex", "--dry-run", "--json" }, runner, output, error, FakeResolveServerExe, FakeResolveClientExe);
+            new[] { "codex", "--dry-run", "--json" },
+            runner,
+            output,
+            error,
+            FakeResolveServerExe,
+            FakeResolveClientExe
+        );
 
         Assert.Equal(0, exitCode);
         Assert.Contains("\"dryRun\":true", output.ToString());
@@ -324,7 +440,13 @@ public class InstallCommandTests
         runner.Results.Enqueue(new NativeCommandResult(0, "{}", string.Empty));
 
         var exitCode = await InstallCommand.RunAsync(
-            new[] { "codex" }, runner, output, error, FakeResolveServerExe, FakeResolveClientExe);
+            new[] { "codex" },
+            runner,
+            output,
+            error,
+            FakeResolveServerExe,
+            FakeResolveClientExe
+        );
 
         Assert.Equal(0, exitCode);
         Assert.Contains("Successfully registered", output.ToString());
@@ -345,7 +467,12 @@ public class InstallCommandTests
 
         await InstallCommand.RunAsync(
             new[] { "codex", "--name", "my-tia", "--access-mode", "read-write" },
-            runner, output, error, FakeResolveServerExe, FakeResolveClientExe);
+            runner,
+            output,
+            error,
+            FakeResolveServerExe,
+            FakeResolveClientExe
+        );
 
         // First command is install, second is verification
         Assert.Equal(2, runner.ExecutedCommands.Count);
@@ -366,7 +493,13 @@ public class InstallCommandTests
         runner.Results.Enqueue(new NativeCommandResult(1, string.Empty, "Installation failed"));
 
         var exitCode = await InstallCommand.RunAsync(
-            new[] { "codex" }, runner, output, error, FakeResolveServerExe, FakeResolveClientExe);
+            new[] { "codex" },
+            runner,
+            output,
+            error,
+            FakeResolveServerExe,
+            FakeResolveClientExe
+        );
 
         Assert.Equal(6, exitCode);
         Assert.Contains("Install command failed", error.ToString());
@@ -385,7 +518,13 @@ public class InstallCommandTests
         runner.Results.Enqueue(new NativeCommandResult(1, string.Empty, "Verification error"));
 
         var exitCode = await InstallCommand.RunAsync(
-            new[] { "codex" }, runner, output, error, FakeResolveServerExe, FakeResolveClientExe);
+            new[] { "codex" },
+            runner,
+            output,
+            error,
+            FakeResolveServerExe,
+            FakeResolveClientExe
+        );
 
         Assert.Equal(7, exitCode);
     }
@@ -403,7 +542,13 @@ public class InstallCommandTests
         runner.Results.Enqueue(new NativeCommandResult(0, "{}", string.Empty));
 
         var exitCode = await InstallCommand.RunAsync(
-            new[] { "codex", "--json" }, runner, output, error, FakeResolveServerExe, FakeResolveClientExe);
+            new[] { "codex", "--json" },
+            runner,
+            output,
+            error,
+            FakeResolveServerExe,
+            FakeResolveClientExe
+        );
 
         Assert.Equal(0, exitCode);
         var jsonOutput = output.ToString();
@@ -424,7 +569,13 @@ public class InstallCommandTests
         string? NullResolver(string? _) => null;
 
         var exitCode = await InstallCommand.RunAsync(
-            new[] { "codex", "--json" }, runner, output, error, NullResolver, FakeResolveClientExe);
+            new[] { "codex", "--json" },
+            runner,
+            output,
+            error,
+            NullResolver,
+            FakeResolveClientExe
+        );
 
         Assert.Equal(5, exitCode);
         Assert.Contains("\"success\":false", output.ToString());
@@ -445,7 +596,12 @@ public class InstallCommandTests
 
         await InstallCommand.RunAsync(
             new[] { "codex", "--tia-project", @"C:\Projects\Line.ap21" },
-            runner, output, error, FakeResolveServerExe, FakeResolveClientExe);
+            runner,
+            output,
+            error,
+            FakeResolveServerExe,
+            FakeResolveClientExe
+        );
 
         var installCmd = runner.ExecutedCommands[0];
         Assert.Contains("--project", installCmd.Arguments);
@@ -465,7 +621,13 @@ public class InstallCommandTests
         runner.Results.Enqueue(new NativeCommandResult(0, "{}", string.Empty));
 
         await InstallCommand.RunAsync(
-            new[] { "claude" }, runner, output, error, FakeResolveServerExe, FakeResolveClientExe);
+            new[] { "claude" },
+            runner,
+            output,
+            error,
+            FakeResolveServerExe,
+            FakeResolveClientExe
+        );
 
         Assert.Equal("claude", runner.ExecutedCommands[0].Executable);
         Assert.Contains("--scope", runner.ExecutedCommands[0].Arguments);
@@ -485,7 +647,13 @@ public class InstallCommandTests
         runner.Results.Enqueue(new NativeCommandResult(0, "{}", string.Empty));
 
         await InstallCommand.RunAsync(
-            new[] { "opencode" }, runner, output, error, FakeResolveServerExe, FakeResolveClientExe);
+            new[] { "opencode" },
+            runner,
+            output,
+            error,
+            FakeResolveServerExe,
+            FakeResolveClientExe
+        );
 
         Assert.Equal("opencode", runner.ExecutedCommands[0].Executable);
     }
@@ -503,7 +671,13 @@ public class InstallCommandTests
         runner.Results.Enqueue(new NativeCommandResult(0, "{}", string.Empty));
 
         await InstallCommand.RunAsync(
-            new[] { "claude" }, runner, output, error, FakeResolveServerExe, FakeResolveClientExeAsCmd);
+            new[] { "claude" },
+            runner,
+            output,
+            error,
+            FakeResolveServerExe,
+            FakeResolveClientExeAsCmd
+        );
 
         var installCmd = runner.ExecutedCommands[0];
         Assert.Equal(ExecutableKind.CommandScript, installCmd.Kind);
@@ -518,7 +692,13 @@ public class InstallCommandTests
         var error = new StringWriter();
 
         var exitCode = await InstallCommand.RunAsync(
-            new[] { "claude", "--json" }, runner, output, error, FakeResolveServerExe, NotFoundClientExe);
+            new[] { "claude", "--json" },
+            runner,
+            output,
+            error,
+            FakeResolveServerExe,
+            NotFoundClientExe
+        );
 
         Assert.Equal(4, exitCode);
         var jsonOutput = output.ToString();
@@ -534,7 +714,13 @@ public class InstallCommandTests
         var error = new StringWriter();
 
         var exitCode = await InstallCommand.RunAsync(
-            new[] { "claude", "--dry-run" }, runner, output, error, FakeResolveServerExe, FakeResolveClientExeAsCmd);
+            new[] { "claude", "--dry-run" },
+            runner,
+            output,
+            error,
+            FakeResolveServerExe,
+            FakeResolveClientExeAsCmd
+        );
 
         Assert.Equal(0, exitCode);
         var text = output.ToString();
@@ -554,7 +740,13 @@ public class InstallCommandTests
         runner.Results.Enqueue(new NativeCommandResult(1, string.Empty, "Installation failed"));
 
         var exitCode = await InstallCommand.RunAsync(
-            new[] { "codex", "--json" }, runner, output, error, FakeResolveServerExe, FakeResolveClientExe);
+            new[] { "codex", "--json" },
+            runner,
+            output,
+            error,
+            FakeResolveServerExe,
+            FakeResolveClientExe
+        );
 
         Assert.Equal(6, exitCode);
         var jsonOutput = output.ToString();

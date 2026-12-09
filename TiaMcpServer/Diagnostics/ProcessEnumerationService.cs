@@ -15,7 +15,8 @@ public sealed class ProcessEnumerationService : IProcessEnumerationService
 
         try
         {
-            return Process.GetProcesses()
+            return Process
+                .GetProcesses()
                 .Select(p =>
                 {
                     using (p)

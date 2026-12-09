@@ -6,7 +6,8 @@ namespace TiaMcpServer.Worker;
 internal sealed class PreviewMutationDispatch(
     Func<bool> canSend,
     Action mutationSendStarted,
-    CancellationToken cancellationToken)
+    CancellationToken cancellationToken
+)
 {
     private bool _mutationStarted;
 
@@ -14,22 +15,31 @@ internal sealed class PreviewMutationDispatch(
     // can start the mutation attempt or satisfy the first-send expiry/context check.
     internal static bool IsMutationRequest(string method) =>
         OperationPolicyCatalog.GetCapability(method) == OperationCapability.ProjectMutation
-        || method is "open_project" or "create_project" or "save_project" or "save_project_as"
-            or "archive_project" or "close_project";
+        || method
+            is "open_project"
+                or "create_project"
+                or "save_project"
+                or "save_project_as"
+                or "archive_project"
+                or "close_project";
 
-    internal CancellationToken PreSendCancellation => _mutationStarted ? default : cancellationToken;
+    internal CancellationToken PreSendCancellation =>
+        _mutationStarted ? default : cancellationToken;
 
     internal void CheckBeforeSend()
     {
-        if (_mutationStarted) return;
+        if (_mutationStarted)
+            return;
         cancellationToken.ThrowIfCancellationRequested();
-        if (!canSend()) throw new PreviewDispatchRefusedException();
+        if (!canSend())
+            throw new PreviewDispatchRefusedException();
         cancellationToken.ThrowIfCancellationRequested();
     }
 
     internal void MarkSending()
     {
-        if (_mutationStarted) return;
+        if (_mutationStarted)
+            return;
         _mutationStarted = true;
         mutationSendStarted();
     }

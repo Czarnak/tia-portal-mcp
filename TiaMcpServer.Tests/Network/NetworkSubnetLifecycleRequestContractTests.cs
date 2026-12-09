@@ -15,26 +15,33 @@ public class NetworkSubnetLifecycleRequestContractTests
     [Fact]
     public void WriteCatalog_RegistersOnlyTheThreePhase4SubnetOperations()
     {
-        var phase4 = NetworkOperationCatalog.WriteOperationNames
-            .Where(name => name.EndsWith("_subnet", StringComparison.Ordinal))
+        var phase4 = NetworkOperationCatalog
+            .WriteOperationNames.Where(name => name.EndsWith("_subnet", StringComparison.Ordinal))
             .ToArray();
 
         Assert.Equal(new[] { "create_subnet", "update_subnet", "delete_subnet" }, phase4);
     }
 
-    private static OperationValidation Validate(NetworkOperationRequest request)
-        => NetworkOperationCatalog.ValidateWrite(new[] { request });
+    private static OperationValidation Validate(NetworkOperationRequest request) =>
+        NetworkOperationCatalog.ValidateWrite(new[] { request });
 
     private static NetworkOperationRequest CreateSubnetOp(
         string id = "create",
         NetworkSubnetDefinition? subnet = null,
-        Action<NetworkOperationRequest>? adjust = null)
+        Action<NetworkOperationRequest>? adjust = null
+    )
     {
         var request = new NetworkOperationRequest
         {
             OperationId = id,
             Operation = "create_subnet",
-            Subnet = subnet ?? new NetworkSubnetDefinition { Name = "PN/IE_1", NetworkType = SubnetLifecycleContract.Ethernet },
+            Subnet =
+                subnet
+                ?? new NetworkSubnetDefinition
+                {
+                    Name = "PN/IE_1",
+                    NetworkType = SubnetLifecycleContract.Ethernet,
+                },
         };
         adjust?.Invoke(request);
         return request;
@@ -44,13 +51,16 @@ public class NetworkSubnetLifecycleRequestContractTests
         string id = "update",
         NetworkObjectTarget? target = null,
         NetworkSubnetChanges? changes = null,
-        Action<NetworkOperationRequest>? adjust = null)
+        Action<NetworkOperationRequest>? adjust = null
+    )
     {
         var request = new NetworkOperationRequest
         {
             OperationId = id,
             Operation = "update_subnet",
-            Target = target ?? new NetworkObjectTarget { Kind = NetworkObjectKinds.Subnet, SubnetId = "S1" },
+            Target =
+                target
+                ?? new NetworkObjectTarget { Kind = NetworkObjectKinds.Subnet, SubnetId = "S1" },
             SubnetChanges = changes ?? new NetworkSubnetChanges { Name = "Renamed" },
         };
         adjust?.Invoke(request);
@@ -60,22 +70,33 @@ public class NetworkSubnetLifecycleRequestContractTests
     private static NetworkOperationRequest DeleteSubnetOp(
         string id = "delete",
         NetworkObjectTarget? target = null,
-        Action<NetworkOperationRequest>? adjust = null)
+        Action<NetworkOperationRequest>? adjust = null
+    )
     {
         var request = new NetworkOperationRequest
         {
             OperationId = id,
             Operation = "delete_subnet",
-            Target = target ?? new NetworkObjectTarget { Kind = NetworkObjectKinds.Subnet, SubnetId = "S1" },
+            Target =
+                target
+                ?? new NetworkObjectTarget { Kind = NetworkObjectKinds.Subnet, SubnetId = "S1" },
         };
         adjust?.Invoke(request);
         return request;
     }
 
     /// <summary>Builds a bare update/delete request with the given target, for selector-shape cases.</summary>
-    private static NetworkOperationRequest TargetedSubnetOp(string operationName, NetworkObjectTarget? target)
+    private static NetworkOperationRequest TargetedSubnetOp(
+        string operationName,
+        NetworkObjectTarget? target
+    )
     {
-        var request = new NetworkOperationRequest { OperationId = "op", Operation = operationName, Target = target };
+        var request = new NetworkOperationRequest
+        {
+            OperationId = "op",
+            Operation = operationName,
+            Target = target,
+        };
         if (operationName == "update_subnet")
         {
             request.SubnetChanges = new NetworkSubnetChanges { Name = "Renamed" };
@@ -89,10 +110,18 @@ public class NetworkSubnetLifecycleRequestContractTests
         switch (field)
         {
             case "target":
-                request.Target = new NetworkObjectTarget { Kind = NetworkObjectKinds.Subnet, SubnetId = "S1" };
+                request.Target = new NetworkObjectTarget
+                {
+                    Kind = NetworkObjectKinds.Subnet,
+                    SubnetId = "S1",
+                };
                 break;
             case "subnet":
-                request.Subnet = new NetworkSubnetDefinition { Name = "X", NetworkType = SubnetLifecycleContract.Ethernet };
+                request.Subnet = new NetworkSubnetDefinition
+                {
+                    Name = "X",
+                    NetworkType = SubnetLifecycleContract.Ethernet,
+                };
                 break;
             case "subnetChanges":
                 request.SubnetChanges = new NetworkSubnetChanges { Name = "X" };
@@ -122,7 +151,11 @@ public class NetworkSubnetLifecycleRequestContractTests
                 request.AttributeNames = new[] { "Name" };
                 break;
             default:
-                throw new ArgumentOutOfRangeException(nameof(field), field, "Unrecognised field for this helper.");
+                throw new ArgumentOutOfRangeException(
+                    nameof(field),
+                    field,
+                    "Unrecognised field for this helper."
+                );
         }
     }
 
@@ -141,13 +174,17 @@ public class NetworkSubnetLifecycleRequestContractTests
     [Fact]
     public void ValidateWrite_AcceptsValidProfibusCreateWithBothOptionalAttributes()
     {
-        var result = Validate(CreateSubnetOp(subnet: new NetworkSubnetDefinition
-        {
-            Name = "PB_1",
-            NetworkType = SubnetLifecycleContract.Profibus,
-            HighestAddress = 31,
-            TransmissionSpeed = "Baud1500000",
-        }));
+        var result = Validate(
+            CreateSubnetOp(
+                subnet: new NetworkSubnetDefinition
+                {
+                    Name = "PB_1",
+                    NetworkType = SubnetLifecycleContract.Profibus,
+                    HighestAddress = 31,
+                    TransmissionSpeed = "Baud1500000",
+                }
+            )
+        );
 
         Assert.True(result.IsValid, result.Error);
     }
@@ -163,8 +200,15 @@ public class NetworkSubnetLifecycleRequestContractTests
     [Fact]
     public void ValidateWrite_AcceptsValidProfibusAttributeUpdate()
     {
-        var result = Validate(UpdateSubnetOp(
-            changes: new NetworkSubnetChanges { HighestAddress = 16, TransmissionSpeed = "Baud500000" }));
+        var result = Validate(
+            UpdateSubnetOp(
+                changes: new NetworkSubnetChanges
+                {
+                    HighestAddress = 16,
+                    TransmissionSpeed = "Baud500000",
+                }
+            )
+        );
 
         Assert.True(result.IsValid, result.Error);
     }
@@ -187,8 +231,15 @@ public class NetworkSubnetLifecycleRequestContractTests
     [InlineData("   ")]
     public void ValidateWrite_RejectsMissingOrBlankCreateName(string? name)
     {
-        var result = Validate(CreateSubnetOp(
-            subnet: new NetworkSubnetDefinition { Name = name, NetworkType = SubnetLifecycleContract.Ethernet }));
+        var result = Validate(
+            CreateSubnetOp(
+                subnet: new NetworkSubnetDefinition
+                {
+                    Name = name,
+                    NetworkType = SubnetLifecycleContract.Ethernet,
+                }
+            )
+        );
 
         Assert.False(result.IsValid);
         Assert.Contains("subnet.name", result.Error);
@@ -201,8 +252,11 @@ public class NetworkSubnetLifecycleRequestContractTests
     [InlineData("Foo")]
     public void ValidateWrite_RejectsMissingOrUnknownCreateNetworkType(string? networkType)
     {
-        var result = Validate(CreateSubnetOp(
-            subnet: new NetworkSubnetDefinition { Name = "PN/IE_1", NetworkType = networkType }));
+        var result = Validate(
+            CreateSubnetOp(
+                subnet: new NetworkSubnetDefinition { Name = "PN/IE_1", NetworkType = networkType }
+            )
+        );
 
         Assert.False(result.IsValid);
         Assert.Contains("networkType", result.Error);
@@ -213,7 +267,11 @@ public class NetworkSubnetLifecycleRequestContractTests
     [InlineData("transmissionSpeed")]
     public void ValidateWrite_RejectsEthernetCreateCarryingEitherProfibusAttribute(string field)
     {
-        var subnet = new NetworkSubnetDefinition { Name = "PN/IE_1", NetworkType = SubnetLifecycleContract.Ethernet };
+        var subnet = new NetworkSubnetDefinition
+        {
+            Name = "PN/IE_1",
+            NetworkType = SubnetLifecycleContract.Ethernet,
+        };
         if (field == "highestAddress")
         {
             subnet.HighestAddress = 10;
@@ -262,12 +320,16 @@ public class NetworkSubnetLifecycleRequestContractTests
     [InlineData(127)]
     public void ValidateWrite_RejectsHighestAddressOutOfRange_OnCreate(int value)
     {
-        var result = Validate(CreateSubnetOp(subnet: new NetworkSubnetDefinition
-        {
-            Name = "PB_1",
-            NetworkType = SubnetLifecycleContract.Profibus,
-            HighestAddress = value,
-        }));
+        var result = Validate(
+            CreateSubnetOp(
+                subnet: new NetworkSubnetDefinition
+                {
+                    Name = "PB_1",
+                    NetworkType = SubnetLifecycleContract.Profibus,
+                    HighestAddress = value,
+                }
+            )
+        );
 
         Assert.False(result.IsValid);
         Assert.Contains("highestAddress", result.Error);
@@ -278,7 +340,9 @@ public class NetworkSubnetLifecycleRequestContractTests
     [InlineData(127)]
     public void ValidateWrite_RejectsHighestAddressOutOfRange_OnUpdate(int value)
     {
-        var result = Validate(UpdateSubnetOp(changes: new NetworkSubnetChanges { HighestAddress = value }));
+        var result = Validate(
+            UpdateSubnetOp(changes: new NetworkSubnetChanges { HighestAddress = value })
+        );
 
         Assert.False(result.IsValid);
         Assert.Contains("highestAddress", result.Error);
@@ -289,12 +353,16 @@ public class NetworkSubnetLifecycleRequestContractTests
     [InlineData(126)]
     public void ValidateWrite_AcceptsHighestAddressAtRangeBoundaries(int value)
     {
-        var result = Validate(CreateSubnetOp(subnet: new NetworkSubnetDefinition
-        {
-            Name = "PB_1",
-            NetworkType = SubnetLifecycleContract.Profibus,
-            HighestAddress = value,
-        }));
+        var result = Validate(
+            CreateSubnetOp(
+                subnet: new NetworkSubnetDefinition
+                {
+                    Name = "PB_1",
+                    NetworkType = SubnetLifecycleContract.Profibus,
+                    HighestAddress = value,
+                }
+            )
+        );
 
         Assert.True(result.IsValid, result.Error);
     }
@@ -312,12 +380,16 @@ public class NetworkSubnetLifecycleRequestContractTests
     [InlineData("Baud12000000")]
     public void ValidateWrite_AcceptsEveryAcceptedBaudSymbol(string speed)
     {
-        var result = Validate(CreateSubnetOp(subnet: new NetworkSubnetDefinition
-        {
-            Name = "PB_1",
-            NetworkType = SubnetLifecycleContract.Profibus,
-            TransmissionSpeed = speed,
-        }));
+        var result = Validate(
+            CreateSubnetOp(
+                subnet: new NetworkSubnetDefinition
+                {
+                    Name = "PB_1",
+                    NetworkType = SubnetLifecycleContract.Profibus,
+                    TransmissionSpeed = speed,
+                }
+            )
+        );
 
         Assert.True(result.IsValid, result.Error);
     }
@@ -328,12 +400,16 @@ public class NetworkSubnetLifecycleRequestContractTests
     [InlineData("baud9600")]
     public void ValidateWrite_RejectsUnsupportedBaudSymbols(string speed)
     {
-        var result = Validate(CreateSubnetOp(subnet: new NetworkSubnetDefinition
-        {
-            Name = "PB_1",
-            NetworkType = SubnetLifecycleContract.Profibus,
-            TransmissionSpeed = speed,
-        }));
+        var result = Validate(
+            CreateSubnetOp(
+                subnet: new NetworkSubnetDefinition
+                {
+                    Name = "PB_1",
+                    NetworkType = SubnetLifecycleContract.Profibus,
+                    TransmissionSpeed = speed,
+                }
+            )
+        );
 
         Assert.False(result.IsValid);
         Assert.Contains("transmissionSpeed", result.Error);
@@ -359,9 +435,17 @@ public class NetworkSubnetLifecycleRequestContractTests
     [InlineData("delete_subnet")]
     public void ValidateWrite_RejectsWrongKindTarget(string operationName)
     {
-        var result = Validate(TargetedSubnetOp(
-            operationName,
-            target: new NetworkObjectTarget { Kind = NetworkObjectKinds.Node, DeviceName = "PLC_1", NodeId = "7" }));
+        var result = Validate(
+            TargetedSubnetOp(
+                operationName,
+                target: new NetworkObjectTarget
+                {
+                    Kind = NetworkObjectKinds.Node,
+                    DeviceName = "PLC_1",
+                    NodeId = "7",
+                }
+            )
+        );
 
         Assert.False(result.IsValid);
         Assert.Contains("kind", result.Error);
@@ -372,9 +456,12 @@ public class NetworkSubnetLifecycleRequestContractTests
     [InlineData("delete_subnet")]
     public void ValidateWrite_RejectsMissingKindTarget(string operationName)
     {
-        var result = Validate(TargetedSubnetOp(
-            operationName,
-            target: new NetworkObjectTarget { SubnetId = "subnet-eth-1" }));
+        var result = Validate(
+            TargetedSubnetOp(
+                operationName,
+                target: new NetworkObjectTarget { SubnetId = "subnet-eth-1" }
+            )
+        );
 
         Assert.False(result.IsValid);
         Assert.Contains("'target.kind'", result.Error);
@@ -386,9 +473,16 @@ public class NetworkSubnetLifecycleRequestContractTests
     [InlineData("delete_subnet")]
     public void ValidateWrite_RejectsBlankSubnetIdTarget(string operationName)
     {
-        var result = Validate(TargetedSubnetOp(
-            operationName,
-            target: new NetworkObjectTarget { Kind = NetworkObjectKinds.Subnet, SubnetId = "   " }));
+        var result = Validate(
+            TargetedSubnetOp(
+                operationName,
+                target: new NetworkObjectTarget
+                {
+                    Kind = NetworkObjectKinds.Subnet,
+                    SubnetId = "   ",
+                }
+            )
+        );
 
         Assert.False(result.IsValid);
         Assert.Contains("subnetId", result.Error);
@@ -399,9 +493,17 @@ public class NetworkSubnetLifecycleRequestContractTests
     [InlineData("delete_subnet")]
     public void ValidateWrite_RejectsExtraSelectorMembersOnTarget(string operationName)
     {
-        var result = Validate(TargetedSubnetOp(
-            operationName,
-            target: new NetworkObjectTarget { Kind = NetworkObjectKinds.Subnet, SubnetId = "S1", DeviceName = "PLC_1" }));
+        var result = Validate(
+            TargetedSubnetOp(
+                operationName,
+                target: new NetworkObjectTarget
+                {
+                    Kind = NetworkObjectKinds.Subnet,
+                    SubnetId = "S1",
+                    DeviceName = "PLC_1",
+                }
+            )
+        );
 
         Assert.False(result.IsValid);
         Assert.Contains("deviceName", result.Error);

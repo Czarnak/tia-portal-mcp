@@ -15,11 +15,11 @@ internal sealed class BlockDocumentPackageOutcome
     /// <summary>Error text when <see cref="IsFatal"/>; warning text otherwise. Never empty.</summary>
     public string Message { get; }
 
-    public static BlockDocumentPackageOutcome Fatal(string message)
-        => new BlockDocumentPackageOutcome(true, message);
+    public static BlockDocumentPackageOutcome Fatal(string message) =>
+        new BlockDocumentPackageOutcome(true, message);
 
-    public static BlockDocumentPackageOutcome Degraded(string message)
-        => new BlockDocumentPackageOutcome(false, message);
+    public static BlockDocumentPackageOutcome Degraded(string message) =>
+        new BlockDocumentPackageOutcome(false, message);
 }
 
 /// <summary>
@@ -51,7 +51,8 @@ internal static class BlockDocumentPackagePolicy
     public static BlockDocumentPackageOutcome Decide(
         bool hasPrimaryXmlDocument,
         string displayPath,
-        string failureDetail)
+        string failureDetail
+    )
     {
         var detail = Summarize(failureDetail);
 
@@ -59,14 +60,16 @@ internal static class BlockDocumentPackagePolicy
         {
             return BlockDocumentPackageOutcome.Fatal(
                 $"No document could be exported for '{displayPath}'. The Simatic ML XML export did "
-                + $"not succeed and the s7dcl document package failed: {detail}");
+                    + $"not succeed and the s7dcl document package failed: {detail}"
+            );
         }
 
         return BlockDocumentPackageOutcome.Degraded(
             $"Human-readable rung text (s7dcl) is unavailable for '{displayPath}': {detail} The "
-            + "Simatic ML XML document was exported, so this payload is complete for reading and "
-            + "for update_block_logic. CPUs of the S7-300/S7-400 series never support this "
-            + "document package.");
+                + "Simatic ML XML document was exported, so this payload is complete for reading and "
+                + "for update_block_logic. CPUs of the S7-300/S7-400 series never support this "
+                + "document package."
+        );
     }
 
     /// <summary>

@@ -62,8 +62,12 @@ public sealed class ProjectDeviceNameMatcherTests
             project.DeviceGroups.EnumerationFailure = failure;
         }
 
-        Assert.Same(failure, Assert.Throws<InvalidOperationException>(
-            () => ProjectDeviceNameMatcher.FindMatches(project, "Station")));
+        Assert.Same(
+            failure,
+            Assert.Throws<InvalidOperationException>(() =>
+                ProjectDeviceNameMatcher.FindMatches(project, "Station")
+            )
+        );
     }
 
     [Fact]
@@ -75,8 +79,12 @@ public sealed class ProjectDeviceNameMatcherTests
         project.UngroupedDevicesGroupFailure = failure;
         var reported = new List<EngineeringException>();
 
-        Assert.Same(failure, Assert.Throws<EngineeringException>(
-            () => ProjectDeviceNameMatcher.FindMatches(project, "Station", reported.Add)));
+        Assert.Same(
+            failure,
+            Assert.Throws<EngineeringException>(() =>
+                ProjectDeviceNameMatcher.FindMatches(project, "Station", reported.Add)
+            )
+        );
         Assert.Empty(reported);
     }
 
@@ -88,8 +96,12 @@ public sealed class ProjectDeviceNameMatcherTests
         var failure = new InvalidOperationException("Direct devices unavailable");
         project.Devices.EnumerationFailure = failure;
 
-        Assert.Same(failure, Assert.Throws<InvalidOperationException>(
-            () => ProjectDeviceNameMatcher.FindMatches(project, "Station")));
+        Assert.Same(
+            failure,
+            Assert.Throws<InvalidOperationException>(() =>
+                ProjectDeviceNameMatcher.FindMatches(project, "Station")
+            )
+        );
     }
 
     [Fact]
@@ -102,7 +114,9 @@ public sealed class ProjectDeviceNameMatcherTests
         project.Devices.Items.Add(readable);
         var reported = new List<EngineeringException>();
 
-        var match = Assert.Single(ProjectDeviceNameMatcher.FindMatches(project, "Station", reported.Add));
+        var match = Assert.Single(
+            ProjectDeviceNameMatcher.FindMatches(project, "Station", reported.Add)
+        );
 
         Assert.Same(readable, match.Device);
         Assert.Same(failure, Assert.Single(reported));
@@ -115,8 +129,12 @@ public sealed class ProjectDeviceNameMatcherTests
         var failure = new InvalidOperationException("Unexpected name getter failure");
         project.Devices.Items.Add(new Device { Name = "Station", NameFailure = failure });
 
-        Assert.Same(failure, Assert.Throws<InvalidOperationException>(
-            () => ProjectDeviceNameMatcher.FindMatches(project, "Station")));
+        Assert.Same(
+            failure,
+            Assert.Throws<InvalidOperationException>(() =>
+                ProjectDeviceNameMatcher.FindMatches(project, "Station")
+            )
+        );
     }
 
     [Theory]

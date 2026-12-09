@@ -12,23 +12,37 @@ public sealed class NetworkObjectDiscoveryEvidenceTests
     [InlineData("filteredEvidence")]
     public void FinalInventoryEvidence_CannotCertifyAnEarlierNodeAfterLaterLoss(string failure)
     {
-        var inventory = NetworkDiscoveryRepairFixture.Metadata(new() { Scope = "project", Complete = true });
+        var inventory = NetworkDiscoveryRepairFixture.Metadata(
+            new() { Scope = "project", Complete = true }
+        );
         NetworkNodeReadSelectorBuilder.Apply(inventory.Devices[0], true);
         var earlierNode = inventory.Devices[0].Items[0].Items[0].NetworkInterfaces[0].Nodes[0];
         Assert.True(earlierNode.Selectable);
-        if (failure == "laterTraversal") inventory.DiscoveryEvidence!.Complete = false;
-        if (failure == "filteredEvidence") inventory.DiscoveryEvidence!.Scope = "device";
-        if (failure == "unreadableDevice") inventory.Devices.Add(new() { Name = null });
-        if (failure == "duplicateDevice") inventory.Devices.Add(new() { Name = "s7-1500/et200mp STATION_1" });
+        if (failure == "laterTraversal")
+            inventory.DiscoveryEvidence!.Complete = false;
+        if (failure == "filteredEvidence")
+            inventory.DiscoveryEvidence!.Scope = "device";
+        if (failure == "unreadableDevice")
+            inventory.Devices.Add(new() { Name = null });
+        if (failure == "duplicateDevice")
+            inventory.Devices.Add(new() { Name = "s7-1500/et200mp STATION_1" });
         NetworkNodeReadSelectorBuilder.ApplyInventory(inventory);
         Assert.False(earlierNode.Selectable);
         Assert.Null(earlierNode.Selector);
     }
+
     [Fact]
     public void TwoInterfacesWithE1_EmitDistinctRoundTripSelectors()
     {
-        var device = NetworkDiscoveryRepairFixture.Metadata(new TiaMcpServer.Contracts.Network.HardwareDiscoveryEvidenceInfo
-            { Scope = "project", Complete = true }).Devices[0];
+        var device = NetworkDiscoveryRepairFixture
+            .Metadata(
+                new TiaMcpServer.Contracts.Network.HardwareDiscoveryEvidenceInfo
+                {
+                    Scope = "project",
+                    Complete = true,
+                }
+            )
+            .Devices[0];
         NetworkNodeReadSelectorBuilder.Apply(device, true);
         var x1Selector = device.Items[0].Items[0].NetworkInterfaces[0].Nodes[0].Selector!;
         var x2Selector = device.Items[0].Items[1].NetworkInterfaces[0].Nodes[0].Selector!;
@@ -47,8 +61,15 @@ public sealed class NetworkObjectDiscoveryEvidenceTests
     [Fact]
     public void NullParentType_DoesNotDisableQualifiedNode()
     {
-        var device = NetworkDiscoveryRepairFixture.Metadata(new TiaMcpServer.Contracts.Network.HardwareDiscoveryEvidenceInfo
-            { Scope = "project", Complete = true }).Devices[0];
+        var device = NetworkDiscoveryRepairFixture
+            .Metadata(
+                new TiaMcpServer.Contracts.Network.HardwareDiscoveryEvidenceInfo
+                {
+                    Scope = "project",
+                    Complete = true,
+                }
+            )
+            .Devices[0];
         NetworkNodeReadSelectorBuilder.Apply(device, true);
         Assert.True(device.Items[0].Items[0].NetworkInterfaces[0].Nodes[0].Selectable);
         Assert.Null(device.Items[0].Items[0].Selector);
@@ -60,24 +81,37 @@ public sealed class NetworkObjectDiscoveryEvidenceTests
     [InlineData("traversal")]
     public void ReadSelectability_RequiresReadableUniqueOwnerAndNode(string failure)
     {
-        var device = NetworkDiscoveryRepairFixture.Metadata(new TiaMcpServer.Contracts.Network.HardwareDiscoveryEvidenceInfo
-            { Scope = "project", Complete = true }).Devices[0];
+        var device = NetworkDiscoveryRepairFixture
+            .Metadata(
+                new TiaMcpServer.Contracts.Network.HardwareDiscoveryEvidenceInfo
+                {
+                    Scope = "project",
+                    Complete = true,
+                }
+            )
+            .Devices[0];
         var networkInterface = device.Items[0].Items[0].NetworkInterfaces[0];
         networkInterface.Nodes[0].Selectable = true;
-        if (failure == "sibling") device.Items[0].Items[1].Name = null;
-        if (failure == "duplicate") networkInterface.Nodes.Add(new() { NodeId = "E1" });
+        if (failure == "sibling")
+            device.Items[0].Items[1].Name = null;
+        if (failure == "duplicate")
+            networkInterface.Nodes.Add(new() { NodeId = "E1" });
         NetworkNodeReadSelectorBuilder.Apply(device, failure != "traversal");
         Assert.False(networkInterface.Nodes[0].Selectable);
         Assert.Null(networkInterface.Nodes[0].Selector);
         Assert.NotEmpty(networkInterface.Nodes[0].SelectorDiagnostics);
     }
+
     [Fact]
     public void ReadString_AcceptsOnlyNonblankExactStrings()
     {
         var valid = NetworkObjectDiscoveryEvidence.ReadString("node-1", "Node identity");
         var nullValue = NetworkObjectDiscoveryEvidence.ReadString(null, "Node identity");
         var blank = NetworkObjectDiscoveryEvidence.ReadString(" ", "Node identity");
-        var wrongType = NetworkObjectDiscoveryEvidence.ReadString(new ThrowsOnToString(), "Node identity");
+        var wrongType = NetworkObjectDiscoveryEvidence.ReadString(
+            new ThrowsOnToString(),
+            "Node identity"
+        );
 
         Assert.True(valid.IsUsable);
         Assert.Equal("node-1", valid.Value);
@@ -94,7 +128,11 @@ public sealed class NetworkObjectDiscoveryEvidenceTests
         Assert.False(wrongType.IsUsable);
         Assert.Equal("wrongType", wrongType.SnapshotToken);
         Assert.Contains("unexpected CLR type", wrongType.Diagnostic, StringComparison.Ordinal);
-        Assert.DoesNotContain(ThrowsOnToString.LeakToken, wrongType.Diagnostic, StringComparison.Ordinal);
+        Assert.DoesNotContain(
+            ThrowsOnToString.LeakToken,
+            wrongType.Diagnostic,
+            StringComparison.Ordinal
+        );
     }
 
     [Fact]
@@ -121,7 +159,8 @@ public sealed class NetworkObjectDiscoveryEvidenceTests
         Assert.Equal("negative", root.SnapshotToken);
         Assert.Equal(
             "Device item position number was negative; selector not available.",
-            root.Diagnostic);
+            root.Diagnostic
+        );
 
         Assert.False(nested.IsUsable);
         Assert.Equal("negative", nested.SnapshotToken);
@@ -141,9 +180,7 @@ public sealed class NetworkObjectDiscoveryEvidenceTests
 
         Assert.False(invalid.IsUsable);
         Assert.Equal("negative", invalid.SnapshotToken);
-        Assert.Equal(
-            "IO system number was negative; selector not available.",
-            invalid.Diagnostic);
+        Assert.Equal("IO system number was negative; selector not available.", invalid.Diagnostic);
 
         Assert.True(later.IsUsable);
         Assert.Equal(3, later.Value);

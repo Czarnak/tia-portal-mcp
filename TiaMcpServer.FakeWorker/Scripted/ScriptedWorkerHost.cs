@@ -14,7 +14,9 @@ internal static class ScriptedWorkerHost
 {
     public const int UnknownScenarioExitCode = 64;
 
-    private static readonly Dictionary<string, Func<ScriptedContext, int>> Scenarios = new(StringComparer.Ordinal)
+    private static readonly Dictionary<string, Func<ScriptedContext, int>> Scenarios = new(
+        StringComparer.Ordinal
+    )
     {
         ["status-sequence"] = StatusScenarios.StatusSequence,
         ["legacy-hello"] = StatusScenarios.LegacyHello,
@@ -33,11 +35,14 @@ internal static class ScriptedWorkerHost
     public static int? TryRun(string[] args)
     {
         var name = Option(args, "--scripted");
-        if (name is null) return null;
+        if (name is null)
+            return null;
         var root = Option(args, "--root");
         if (root is null || !Scenarios.TryGetValue(name, out var scenario))
         {
-            Console.Error.WriteLine(root is null ? "--scripted requires --root" : $"unknown scripted scenario '{name}'");
+            Console.Error.WriteLine(
+                root is null ? "--scripted requires --root" : $"unknown scripted scenario '{name}'"
+            );
             return UnknownScenarioExitCode;
         }
 
@@ -66,7 +71,8 @@ internal sealed class ScriptedContext
 
     public string Read(string name) => File.ReadAllText(PathOf(name), Utf8);
 
-    public void Append(string name, string line) => File.AppendAllText(PathOf(name), line + Environment.NewLine, Utf8);
+    public void Append(string name, string line) =>
+        File.AppendAllText(PathOf(name), line + Environment.NewLine, Utf8);
 
     public string? ReadLine() => Console.In.ReadLine();
 
@@ -77,14 +83,17 @@ internal sealed class ScriptedContext
     }
 
     /// <summary>The current protocol's successful hello reply.</summary>
-    public static string Hello() => JsonSerializer.Serialize(new
-    {
-        success = true,
-        payload = "{}",
-        protocolVersion = WorkerProtocol.Version,
-        capabilities = WorkerProtocol.RequiredCapabilities
-    });
+    public static string Hello() =>
+        JsonSerializer.Serialize(
+            new
+            {
+                success = true,
+                payload = "{}",
+                protocolVersion = WorkerProtocol.Version,
+                capabilities = WorkerProtocol.RequiredCapabilities,
+            }
+        );
 
-    public static string? MethodOf(string requestLine)
-        => JsonNode.Parse(requestLine)?["method"]?.GetValue<string>();
+    public static string? MethodOf(string requestLine) =>
+        JsonNode.Parse(requestLine)?["method"]?.GetValue<string>();
 }

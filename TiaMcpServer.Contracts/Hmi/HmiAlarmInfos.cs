@@ -103,7 +103,8 @@ public class HmiAlarmClassesInfo
     /// <summary>Audit class names only: the audit/GMP properties were never read live (see the spike report).</summary>
     public List<HmiAuditClassInfo> AuditClasses { get; set; } = new List<HmiAuditClassInfo>();
 
-    public List<HmiOpcUaAlarmTypeInfo> OpcUaAlarmTypes { get; set; } = new List<HmiOpcUaAlarmTypeInfo>();
+    public List<HmiOpcUaAlarmTypeInfo> OpcUaAlarmTypes { get; set; } =
+        new List<HmiOpcUaAlarmTypeInfo>();
 }
 
 public class HmiAlarmClassInfo

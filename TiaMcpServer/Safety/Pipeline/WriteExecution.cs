@@ -38,7 +38,8 @@ public sealed class WriteExecution
         IWriteBindingGate gate,
         IWriteAuditSink audit,
         WriteGuardCatalog catalog,
-        TimeProvider time)
+        TimeProvider time
+    )
     {
         _gate = gate ?? throw new ArgumentNullException(nameof(gate));
         _audit = audit ?? throw new ArgumentNullException(nameof(audit));
@@ -57,13 +58,23 @@ public sealed class WriteExecution
         WriteCall<TItem> call,
         WriteConfirmationContext? confirmation = null,
         IWriteBindingStrategy<TItem>? bindingStrategy = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
         where TItem : IOperationBatchItem
     {
         ArgumentNullException.ThrowIfNull(domain);
         ArgumentNullException.ThrowIfNull(call);
         var run = new WriteRun<TItem, TEffect, TVerification, TResponse>(
-            domain, call, _gate, _audit, _catalog, _time, bindingStrategy, confirmation, cancellationToken);
+            domain,
+            call,
+            _gate,
+            _audit,
+            _catalog,
+            _time,
+            bindingStrategy,
+            confirmation,
+            cancellationToken
+        );
         return run.ExecuteAsync();
     }
 }

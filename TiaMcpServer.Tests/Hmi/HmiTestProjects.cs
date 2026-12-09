@@ -14,19 +14,26 @@ internal static class HmiTestProjects
     public static readonly object TestProject = new();
 
     /// <summary>Fresh-scan paging for reader tests.</summary>
-    public static TiaMcpServer.OpennessWorker.Openness.Hmi.HmiPaging Paged(int offset, int limit) => new(offset, limit, "test", null);
+    public static TiaMcpServer.OpennessWorker.Openness.Hmi.HmiPaging Paged(int offset, int limit) =>
+        new(offset, limit, "test", null);
 
     public static Siemens.Engineering.Hmi.HmiTarget Classic(string name) => new() { Name = name };
 
     /// <summary>A device whose single depth-1 item hosts <paramref name="software"/>.</summary>
-    public static Device DeviceWith(string deviceName, object software, string? typeIdentifier = null)
+    public static Device DeviceWith(
+        string deviceName,
+        object software,
+        string? typeIdentifier = null
+    )
     {
         var device = new Device { Name = deviceName, TypeIdentifier = typeIdentifier };
-        device.DeviceItems.Items.Add(new DeviceItem
-        {
-            Name = deviceName + "_Software",
-            Container = new SoftwareContainer { Software = software },
-        });
+        device.DeviceItems.Items.Add(
+            new DeviceItem
+            {
+                Name = deviceName + "_Software",
+                Container = new SoftwareContainer { Software = software },
+            }
+        );
         return device;
     }
 
@@ -37,7 +44,12 @@ internal static class HmiTestProjects
         return project;
     }
 
-    public static Siemens.Engineering.Project WithLanguages(this Siemens.Engineering.Project project, string editing, string reference, params string[] active)
+    public static Siemens.Engineering.Project WithLanguages(
+        this Siemens.Engineering.Project project,
+        string editing,
+        string reference,
+        params string[] active
+    )
     {
         foreach (var culture in active)
         {

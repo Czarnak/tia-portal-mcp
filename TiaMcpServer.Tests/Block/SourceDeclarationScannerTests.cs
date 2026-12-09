@@ -5,8 +5,8 @@ namespace TiaMcpServer.Tests.Block;
 
 public class SourceDeclarationScannerTests
 {
-    private static string Fixture(string name)
-        => File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", name));
+    private static string Fixture(string name) =>
+        File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", name));
 
     [Fact]
     public void Single_object_scl_export_yields_one_function_block()
@@ -39,7 +39,8 @@ public class SourceDeclarationScannerTests
         Assert.Equal(4, declarations.Count);
         Assert.Equal(
             new[] { "AnalogInputSettings", "UDT_Settings", "HMI_Settings_DB", "DamperAnalog" },
-            declarations.Select(d => d.Name).ToArray());
+            declarations.Select(d => d.Name).ToArray()
+        );
         Assert.Equal(
             new[]
             {
@@ -48,7 +49,8 @@ public class SourceDeclarationScannerTests
                 SourceObjectKind.DataBlock,
                 SourceObjectKind.FunctionBlock,
             },
-            declarations.Select(d => d.Kind).ToArray());
+            declarations.Select(d => d.Kind).ToArray()
+        );
     }
 
     [Fact]
@@ -93,7 +95,8 @@ public class SourceDeclarationScannerTests
     public void A_declaration_inside_a_line_comment_is_ignored()
     {
         var declarations = SourceDeclarationScanner.Scan(
-            "// TYPE \"Ghost\"\r\nTYPE \"Real\"\r\nEND_TYPE\r\n");
+            "// TYPE \"Ghost\"\r\nTYPE \"Real\"\r\nEND_TYPE\r\n"
+        );
 
         var declaration = Assert.Single(declarations);
         Assert.Equal("Real", declaration.Name);
@@ -104,7 +107,8 @@ public class SourceDeclarationScannerTests
     public void A_declaration_inside_a_block_comment_is_ignored()
     {
         var declarations = SourceDeclarationScanner.Scan(
-            "(*\r\nTYPE \"Ghost\"\r\n*)\r\nTYPE \"Real\"\r\nEND_TYPE\r\n");
+            "(*\r\nTYPE \"Ghost\"\r\n*)\r\nTYPE \"Real\"\r\nEND_TYPE\r\n"
+        );
 
         var declaration = Assert.Single(declarations);
         Assert.Equal("Real", declaration.Name);
@@ -115,7 +119,8 @@ public class SourceDeclarationScannerTests
     public void A_declaration_inside_a_string_literal_is_ignored()
     {
         var declarations = SourceDeclarationScanner.Scan(
-            "FUNCTION_BLOCK \"Real\"\r\nBEGIN\r\n#msg := '\r\nTYPE \"Ghost\"\r\n';\r\nEND_FUNCTION_BLOCK\r\n");
+            "FUNCTION_BLOCK \"Real\"\r\nBEGIN\r\n#msg := '\r\nTYPE \"Ghost\"\r\n';\r\nEND_FUNCTION_BLOCK\r\n"
+        );
 
         var declaration = Assert.Single(declarations);
         Assert.Equal("Real", declaration.Name);
@@ -125,7 +130,8 @@ public class SourceDeclarationScannerTests
     public void An_END_keyword_is_not_a_declaration()
     {
         var declarations = SourceDeclarationScanner.Scan(
-            "FUNCTION_BLOCK \"Real\"\r\nEND_FUNCTION_BLOCK\r\n");
+            "FUNCTION_BLOCK \"Real\"\r\nEND_FUNCTION_BLOCK\r\n"
+        );
 
         Assert.Single(declarations);
     }
@@ -151,7 +157,8 @@ public class SourceDeclarationScannerTests
     {
         var declarations = SourceDeclarationScanner.Scan(
             "FUNCTION \"Calc\" : Real\r\nEND_FUNCTION\r\n"
-            + "ORGANIZATION_BLOCK \"Main\"\r\nEND_ORGANIZATION_BLOCK\r\n");
+                + "ORGANIZATION_BLOCK \"Main\"\r\nEND_ORGANIZATION_BLOCK\r\n"
+        );
 
         Assert.Equal(SourceObjectKind.Function, declarations[0].Kind);
         Assert.Equal("Calc", declarations[0].Name);
@@ -169,7 +176,8 @@ public class SourceDeclarationScannerTests
     public void Describe_lists_every_declaration_with_keyword_name_and_line()
     {
         var text = SourceDeclarationScanner.Describe(
-            SourceDeclarationScanner.Scan(Fixture("AnalogInput.scl")));
+            SourceDeclarationScanner.Scan(Fixture("AnalogInput.scl"))
+        );
 
         Assert.Contains("TYPE 'AnalogInputSettings' (line 1)", text);
         Assert.Contains("FUNCTION_BLOCK 'AnalogInput' (line 21)", text);

@@ -156,7 +156,13 @@ public class IoChannelControllerResolverTests
         Assert.Equal(IoChannelControllerStatus.Resolved, wordResult.Status);
 
         // Channel 1 bit before start (79, width 1)
-        var beforeResult = IoChannelControllerResolver.Resolve("Input", 79, 1u, addresses, ItemDesc);
+        var beforeResult = IoChannelControllerResolver.Resolve(
+            "Input",
+            79,
+            1u,
+            addresses,
+            ItemDesc
+        );
         Assert.Equal(IoChannelControllerStatus.NoContainingAddress, beforeResult.Status);
 
         // Channel 1 bit past end (96, width 1)
@@ -193,7 +199,10 @@ public class IoChannelControllerResolverTests
     [InlineData(-1, 2)] // negative start
     [InlineData(null, 2)] // null start
     [InlineData(0, null)] // null length
-    public void Resolve_ZeroLengthNullAndNegativeNormalizedRanges_AreIgnored(int? start, int? length)
+    public void Resolve_ZeroLengthNullAndNegativeNormalizedRanges_AreIgnored(
+        int? start,
+        int? length
+    )
     {
         var addresses = new List<IoAddressRecord>
         {
@@ -350,7 +359,8 @@ public class IoChannelControllerResolverTests
     public void Resolve_InvalidOrMissingChannelEvidence_ReturnsNoInterval(
         string? ioType,
         int? startBit,
-        uint? widthBits)
+        uint? widthBits
+    )
     {
         var addresses = new List<IoAddressRecord>
         {
@@ -363,7 +373,13 @@ public class IoChannelControllerResolverTests
             },
         };
 
-        var result = IoChannelControllerResolver.Resolve(ioType, startBit, widthBits, addresses, ItemDesc);
+        var result = IoChannelControllerResolver.Resolve(
+            ioType,
+            startBit,
+            widthBits,
+            addresses,
+            ItemDesc
+        );
 
         Assert.Equal(IoChannelControllerStatus.NoInterval, result.Status);
         Assert.Null(result.ControllerName);

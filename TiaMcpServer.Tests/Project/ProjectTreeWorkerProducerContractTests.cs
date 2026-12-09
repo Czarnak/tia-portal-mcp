@@ -24,10 +24,17 @@ public class ProjectTreeWorkerProducerContractTests
     [InlineData(1, false)]
     [InlineData(null, true)]
     [InlineData(1, true)]
-    public void DefaultAndShallowSnapshots_RealWorkerSerializationPassesStrictDecoder(int? depth, bool selected)
+    public void DefaultAndShallowSnapshots_RealWorkerSerializationPassesStrictDecoder(
+        int? depth,
+        bool selected
+    )
     {
         var selector = selected ? Selector(("Device", "plc_1")) : null;
-        var snapshot = new ProjectTreeSnapshotWalker().WalkSnapshot(ProjectWithLeaves(includeLeaves: false), selector, depth);
+        var snapshot = new ProjectTreeSnapshotWalker().WalkSnapshot(
+            ProjectWithLeaves(includeLeaves: false),
+            selector,
+            depth
+        );
 
         var observation = Decode(snapshot, selector, depth);
 
@@ -51,12 +58,26 @@ public class ProjectTreeWorkerProducerContractTests
     [InlineData("TagTableFolder", "PLC tags", "TagTable", "Signals", true)]
     [InlineData("TypeFolder", "PLC data types", "Type", "State", true)]
     public void FullAndLeafSelectedSnapshots_AllLeafFamiliesPassStrictDecoder(
-        string folderType, string folderName, string leafType, string leafName, bool selected)
+        string folderType,
+        string folderName,
+        string leafType,
+        string leafName,
+        bool selected
+    )
     {
         var selector = selected
-            ? Selector(("Device", "PLC_1"), ("PlcSoftware", "PLC"), (folderType, folderName), (leafType, leafName))
+            ? Selector(
+                ("Device", "PLC_1"),
+                ("PlcSoftware", "PLC"),
+                (folderType, folderName),
+                (leafType, leafName)
+            )
             : null;
-        var snapshot = new ProjectTreeSnapshotWalker().WalkSnapshot(ProjectWithLeaves(), selector, depth: null);
+        var snapshot = new ProjectTreeSnapshotWalker().WalkSnapshot(
+            ProjectWithLeaves(),
+            selector,
+            depth: null
+        );
 
         // Check the producer first so a missing children array is diagnosed independently
         // of the separate null-member serialization defect.
@@ -82,7 +103,7 @@ public class ProjectTreeWorkerProducerContractTests
                 HeaderAuthor = " \tExample Controls Ltd. ",
                 HeaderVersion = new Version(2, 3),
                 HeaderFamily = "Motion",
-                HeaderName = "Reusable motor control"
+                HeaderName = "Reusable motor control",
             },
             systemBlock: new FC
             {
@@ -91,9 +112,14 @@ public class ProjectTreeWorkerProducerContractTests
                 HeaderAuthor = "Siemens",
                 HeaderVersion = new Version(1, 0),
                 HeaderFamily = "System",
-                HeaderName = "System cycle header"
-            });
-        var snapshot = new ProjectTreeSnapshotWalker().WalkSnapshot(project, startSelector: null, depth: null);
+                HeaderName = "System cycle header",
+            }
+        );
+        var snapshot = new ProjectTreeSnapshotWalker().WalkSnapshot(
+            project,
+            startSelector: null,
+            depth: null
+        );
 
         var observation = Decode(snapshot, selector: null, depth: null);
         var userBlock = Descendants(observation.Roots).Single(node => node.Name == "Motor");
@@ -103,10 +129,15 @@ public class ProjectTreeWorkerProducerContractTests
         Assert.Equal(
             new[]
             {
-                "Number", "ProgrammingLanguage", "HeaderAuthor", "HeaderVersion",
-                "HeaderFamily", "HeaderName"
+                "Number",
+                "ProgrammingLanguage",
+                "HeaderAuthor",
+                "HeaderVersion",
+                "HeaderFamily",
+                "HeaderName",
             },
-            userBlock.Details!.Keys);
+            userBlock.Details!.Keys
+        );
         Assert.Equal(" \tExample Controls Ltd. ", userBlock.Details["HeaderAuthor"]);
         Assert.Equal("2.3", userBlock.Details["HeaderVersion"]);
         Assert.Equal("Motion", userBlock.Details["HeaderFamily"]);
@@ -129,17 +160,22 @@ public class ProjectTreeWorkerProducerContractTests
         unit.BlockGroup.Name = "Program blocks";
         unit.TagTableGroup.Name = "PLC tags";
         unit.TypeGroup.Name = "PLC data types";
-        unit.BlockGroup.Blocks.Items.Add(new FB
-        {
-            Name = "UnitMotor",
-            Number = 3,
-            HeaderAuthor = "Example Controls Ltd.",
-            HeaderVersion = new Version(4, 5),
-            HeaderFamily = "Motion",
-            HeaderName = "Unit motor header"
-        });
+        unit.BlockGroup.Blocks.Items.Add(
+            new FB
+            {
+                Name = "UnitMotor",
+                Number = 3,
+                HeaderAuthor = "Example Controls Ltd.",
+                HeaderVersion = new Version(4, 5),
+                HeaderFamily = "Motion",
+                HeaderName = "Unit motor header",
+            }
+        );
         var snapshot = new ProjectTreeSnapshotWalker().WalkSnapshot(
-            ProjectWithLeaves(softwareUnit: unit), startSelector: null, depth: null);
+            ProjectWithLeaves(softwareUnit: unit),
+            startSelector: null,
+            depth: null
+        );
 
         var observation = Decode(snapshot, selector: null, depth: null);
         var decodedUnit = Descendants(observation.Roots).Single(node => node.Name == "MotionUnit");
@@ -150,10 +186,16 @@ public class ProjectTreeWorkerProducerContractTests
         Assert.Equal(
             new[]
             {
-                "Number", "ProgrammingLanguage", "HeaderAuthor", "HeaderVersion",
-                "HeaderFamily", "HeaderName", "SoftwareUnit"
+                "Number",
+                "ProgrammingLanguage",
+                "HeaderAuthor",
+                "HeaderVersion",
+                "HeaderFamily",
+                "HeaderName",
+                "SoftwareUnit",
             },
-            block.Details!.Keys);
+            block.Details!.Keys
+        );
         Assert.Equal("3", block.Details["Number"]);
         Assert.Equal("SCL", block.Details["ProgrammingLanguage"]);
         Assert.Equal("Example Controls Ltd.", block.Details["HeaderAuthor"]);
@@ -167,16 +209,22 @@ public class ProjectTreeWorkerProducerContractTests
     [Fact]
     public void BlockHeaders_NullEmptyAndWhitespaceValuesAreOmitted()
     {
-        var project = ProjectWithLeaves(userBlock: new FB
-        {
-            Name = "Motor",
-            Number = 1,
-            HeaderAuthor = null,
-            HeaderVersion = null,
-            HeaderFamily = string.Empty,
-            HeaderName = " \t "
-        });
-        var snapshot = new ProjectTreeSnapshotWalker().WalkSnapshot(project, startSelector: null, depth: null);
+        var project = ProjectWithLeaves(
+            userBlock: new FB
+            {
+                Name = "Motor",
+                Number = 1,
+                HeaderAuthor = null,
+                HeaderVersion = null,
+                HeaderFamily = string.Empty,
+                HeaderName = " \t ",
+            }
+        );
+        var snapshot = new ProjectTreeSnapshotWalker().WalkSnapshot(
+            project,
+            startSelector: null,
+            depth: null
+        );
 
         var observation = Decode(snapshot, selector: null, depth: null);
         var block = Descendants(observation.Roots).Single(node => node.Name == "Motor");
@@ -194,18 +242,29 @@ public class ProjectTreeWorkerProducerContractTests
     {
         Assert.Equal(
             """{"name":"unchanged","optional":null}""",
-            WorkerSerializationHarness.Serialize(new { Name = "unchanged", Optional = (string?)null }).Payload);
+            WorkerSerializationHarness
+                .Serialize(new { Name = "unchanged", Optional = (string?)null })
+                .Payload
+        );
 
         Assert.Equal(
             """{"success":true,"operation":"save_project","projectPath":null,"project":null}""",
-            WorkerSerializationHarness.Serialize(new ProjectLifecycleResultInfo { Operation = "save_project" }).Payload);
+            WorkerSerializationHarness
+                .Serialize(new ProjectLifecycleResultInfo { Operation = "save_project" })
+                .Payload
+        );
 
         Assert.Equal(
             """[{"typeName":"CPU","articleNumber":null,"version":null,"typeIdentifier":"OrderNumber:X","typeIdentifierNormalized":null,"catalogPath":null,"description":null}]""",
-            WorkerSerializationHarness.Serialize(new List<CatalogEntryInfo>
-            {
-                new() { TypeName = "CPU", TypeIdentifier = "OrderNumber:X" }
-            }).Payload);
+            WorkerSerializationHarness
+                .Serialize(
+                    new List<CatalogEntryInfo>
+                    {
+                        new() { TypeName = "CPU", TypeIdentifier = "OrderNumber:X" },
+                    }
+                )
+                .Payload
+        );
     }
 
     [Fact]
@@ -221,25 +280,63 @@ public class ProjectTreeWorkerProducerContractTests
     {
         var project = ProjectWithLeaves(includeLeaves: false);
         var plc = PlcOf(project);
-        plc.BlockGroup.Blocks.Items.Add(new FB { Name = "Bad", NameFailure = new Siemens.Engineering.EngineeringException("block hidden") });
-        plc.BlockGroup.Groups.Items.Add(new PlcBlockUserGroup { Name = "BadGroup", NameFailure = new Siemens.Engineering.EngineeringException("group hidden") });
-        plc.TagTableGroup.TagTables.Items.Add(new PlcTagTable { Name = "BadTable", NameFailure = new Siemens.Engineering.EngineeringException("table hidden") });
+        plc.BlockGroup.Blocks.Items.Add(
+            new FB
+            {
+                Name = "Bad",
+                NameFailure = new Siemens.Engineering.EngineeringException("block hidden"),
+            }
+        );
+        plc.BlockGroup.Groups.Items.Add(
+            new PlcBlockUserGroup
+            {
+                Name = "BadGroup",
+                NameFailure = new Siemens.Engineering.EngineeringException("group hidden"),
+            }
+        );
+        plc.TagTableGroup.TagTables.Items.Add(
+            new PlcTagTable
+            {
+                Name = "BadTable",
+                NameFailure = new Siemens.Engineering.EngineeringException("table hidden"),
+            }
+        );
         plc.BlockGroup.Blocks.Items.Add(new FB { Name = "Good", Number = 1 });
 
-        var snapshot = new ProjectTreeSnapshotWalker().WalkSnapshot(project, startSelector: null, depth: null);
+        var snapshot = new ProjectTreeSnapshotWalker().WalkSnapshot(
+            project,
+            startSelector: null,
+            depth: null
+        );
 
         Assert.Equal(3, snapshot.Skipped.Count);
         var block = Assert.Single(snapshot.Skipped, s => s.NodeType == ProjectTreeNodeTypes.Block);
         Assert.Equal("block hidden", block.Reason);
         Assert.Equal(
             new[] { "Device:PLC_1", "PlcSoftware:PLC", "BlockFolder:Program blocks" },
-            block.ParentPath.Select(p => p.NodeType + ":" + p.Name).ToArray());
-        var group = Assert.Single(snapshot.Skipped, s => s.NodeType == ProjectTreeNodeTypes.BlockFolder);
-        Assert.Equal("BlockFolder:Program blocks", group.ParentPath[^1].NodeType + ":" + group.ParentPath[^1].Name);
-        var table = Assert.Single(snapshot.Skipped, s => s.NodeType == ProjectTreeNodeTypes.TagTable);
-        Assert.Equal("TagTableFolder:PLC tags", table.ParentPath[^1].NodeType + ":" + table.ParentPath[^1].Name);
+            block.ParentPath.Select(p => p.NodeType + ":" + p.Name).ToArray()
+        );
+        var group = Assert.Single(
+            snapshot.Skipped,
+            s => s.NodeType == ProjectTreeNodeTypes.BlockFolder
+        );
+        Assert.Equal(
+            "BlockFolder:Program blocks",
+            group.ParentPath[^1].NodeType + ":" + group.ParentPath[^1].Name
+        );
+        var table = Assert.Single(
+            snapshot.Skipped,
+            s => s.NodeType == ProjectTreeNodeTypes.TagTable
+        );
+        Assert.Equal(
+            "TagTableFolder:PLC tags",
+            table.ParentPath[^1].NodeType + ":" + table.ParentPath[^1].Name
+        );
         Assert.Contains(Descendants(snapshot.Roots), n => n.Name == "Good");
-        Assert.DoesNotContain(Descendants(snapshot.Roots), n => n.Name == "Bad" || n.Name == "BadTable");
+        Assert.DoesNotContain(
+            Descendants(snapshot.Roots),
+            n => n.Name == "Bad" || n.Name == "BadTable"
+        );
 
         // The strict host decoder carries the same evidence.
         var observation = Decode(snapshot, selector: null, depth: null);
@@ -249,28 +346,40 @@ public class ProjectTreeWorkerProducerContractTests
     [Fact]
     public void Walker_ReportsNothingSkippedForAReadableProject()
     {
-        var snapshot = new ProjectTreeSnapshotWalker().WalkSnapshot(ProjectWithLeaves(), startSelector: null, depth: null);
+        var snapshot = new ProjectTreeSnapshotWalker().WalkSnapshot(
+            ProjectWithLeaves(),
+            startSelector: null,
+            depth: null
+        );
         Assert.Empty(snapshot.Skipped);
         Assert.Empty(Decode(snapshot, selector: null, depth: null).Skipped);
     }
 
-    private static PlcSoftware PlcOf(Siemens.Engineering.Project project)
-        => (PlcSoftware)((SoftwareContainer)(object)project.Devices.Items[0].DeviceItems.Items[0].Container!).Software!;
+    private static PlcSoftware PlcOf(Siemens.Engineering.Project project) =>
+        (PlcSoftware)
+            (
+                (SoftwareContainer)(object)project.Devices.Items[0].DeviceItems.Items[0].Container!
+            ).Software!;
 
-    private static ProjectTreeObservation Decode(ProjectTreeSelectionResult snapshot,
-        IReadOnlyList<ProjectTreeSelectorSegment>? selector, int? depth)
+    private static ProjectTreeObservation Decode(
+        ProjectTreeSelectionResult snapshot,
+        IReadOnlyList<ProjectTreeSelectorSegment>? selector,
+        int? depth
+    )
     {
-        var response = WorkerSerializationHarness.Serialize(new ProjectTreeBrowseResultInfo
-        {
-            StartSelector = snapshot.CanonicalStartSelector?.ToList(),
-            Depth = depth,
-            Roots = snapshot.Roots.ToList(),
-            Skipped = snapshot.Skipped.ToList()
-        });
+        var response = WorkerSerializationHarness.Serialize(
+            new ProjectTreeBrowseResultInfo
+            {
+                StartSelector = snapshot.CanonicalStartSelector?.ToList(),
+                Depth = depth,
+                Roots = snapshot.Roots.ToList(),
+                Skipped = snapshot.Skipped.ToList(),
+            }
+        );
         Assert.True(response.Success);
         var worker = WorkerCallResult.Ok(response.Payload!) with
         {
-            ResolvedProjectPath = @"C:\Projects\Plant.ap21"
+            ResolvedProjectPath = @"C:\Projects\Plant.ap21",
         };
         return ProjectTreeWorkerPayloadContract.Decode(worker, selector, depth);
     }
@@ -279,7 +388,8 @@ public class ProjectTreeWorkerProducerContractTests
         bool includeLeaves = true,
         PlcBlock? userBlock = null,
         PlcBlock? systemBlock = null,
-        PlcUnit? softwareUnit = null)
+        PlcUnit? softwareUnit = null
+    )
     {
         var project = new Siemens.Engineering.Project();
         var device = new Device { Name = "PLC_1" };
@@ -305,16 +415,23 @@ public class ProjectTreeWorkerProducerContractTests
             plc.UnitProvider = new PlcUnitProvider();
             plc.UnitProvider.UnitGroup.Units.Items.Add(softwareUnit);
         }
-        device.DeviceItems.Items.Add(new DeviceItem
-        {
-            Container = new SoftwareContainer { Software = plc }
-        });
+        device.DeviceItems.Items.Add(
+            new DeviceItem { Container = new SoftwareContainer { Software = plc } }
+        );
         project.Devices.Items.Add(device);
         return project;
     }
 
-    private static List<ProjectTreeSelectorSegment> Selector(params (string Type, string Name)[] segments)
-        => segments.Select(segment => new ProjectTreeSelectorSegment { NodeType = segment.Type, Name = segment.Name }).ToList();
+    private static List<ProjectTreeSelectorSegment> Selector(
+        params (string Type, string Name)[] segments
+    ) =>
+        segments
+            .Select(segment => new ProjectTreeSelectorSegment
+            {
+                NodeType = segment.Type,
+                Name = segment.Name,
+            })
+            .ToList();
 
     private static IEnumerable<ProjectTreeNode> Descendants(IEnumerable<ProjectTreeNode> roots)
     {

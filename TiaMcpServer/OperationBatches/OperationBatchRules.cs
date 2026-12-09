@@ -5,7 +5,8 @@ public sealed record OperationValidation(bool IsValid, string Category, string E
 {
     public static OperationValidation Valid { get; } = new(true, string.Empty, string.Empty);
 
-    public static OperationValidation Invalid(string category, string error) => new(false, category, error);
+    public static OperationValidation Invalid(string category, string error) =>
+        new(false, category, error);
 }
 
 /// <summary>
@@ -19,12 +20,13 @@ internal static class OperationBatchRules
     public const int MaxOperationNameChars = 256;
 
     /// <summary>Returns the count error, or null for 1 to <see cref="MaxItems"/> items.</summary>
-    public static string? CheckCount(int count) => count switch
-    {
-        < 1 => "Batch must contain at least one operation.",
-        > MaxItems => $"Batch exceeds the maximum of {MaxItems} operations (received {count}).",
-        _ => null,
-    };
+    public static string? CheckCount(int count) =>
+        count switch
+        {
+            < 1 => "Batch must contain at least one operation.",
+            > MaxItems => $"Batch exceeds the maximum of {MaxItems} operations (received {count}).",
+            _ => null,
+        };
 
     /// <summary>
     /// Returns the first failing envelope message in the order null, blank ID, ID/name length, duplicate, or
@@ -55,6 +57,8 @@ internal static class OperationBatchRules
             return $"Each operation name must be at most {MaxOperationNameChars} characters.";
         }
 
-        return seenIds.Add(item.OperationId) ? null : $"Duplicate operationId '{item.OperationId}'.";
+        return seenIds.Add(item.OperationId)
+            ? null
+            : $"Duplicate operationId '{item.OperationId}'.";
     }
 }

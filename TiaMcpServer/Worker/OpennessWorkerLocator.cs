@@ -2,13 +2,13 @@ using TiaMcpServer.Diagnostics;
 
 namespace TiaMcpServer.Worker;
 
-
 public sealed record WorkerCandidate(string Path, bool Exists);
 
 public sealed record WorkerLocationResult(
     bool Found,
     string? SelectedPath,
-    IReadOnlyList<WorkerCandidate> Candidates);
+    IReadOnlyList<WorkerCandidate> Candidates
+);
 
 /// <summary>
 /// Resolves the TIA Openness worker executable. Extracted from
@@ -43,9 +43,12 @@ public static class OpennessWorkerLocator
                     "bin",
                     configuration,
                     "net48",
-                    WorkerExecutableName);
+                    WorkerExecutableName
+                );
 
-                candidates.Add(new WorkerCandidate(candidatePath, fileSystem.FileExists(candidatePath)));
+                candidates.Add(
+                    new WorkerCandidate(candidatePath, fileSystem.FileExists(candidatePath))
+                );
                 if (fileSystem.FileExists(candidatePath))
                 {
                     return new WorkerLocationResult(true, candidatePath, candidates);
@@ -68,7 +71,9 @@ public static class OpennessWorkerLocator
 
         var inspected = string.Join("; ", result.Candidates.Select(c => c.Path));
         throw new FileNotFoundException(
-            "TIA Openness worker executable was not found. Build the solution and ensure the openness-worker folder is beside the MCP server executable. Inspected: " + inspected,
-            result.Candidates.FirstOrDefault()?.Path ?? WorkerExecutableName);
+            "TIA Openness worker executable was not found. Build the solution and ensure the openness-worker folder is beside the MCP server executable. Inspected: "
+                + inspected,
+            result.Candidates.FirstOrDefault()?.Path ?? WorkerExecutableName
+        );
     }
 }

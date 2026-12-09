@@ -24,7 +24,8 @@ public class NetworkIoMapFakeWorkerTests : IDisposable
 {
     private const string Scenario = "network-io-map";
     private const string ProjectCompletenessScenario = "project-enumeration-completeness";
-    private readonly FakeWorkerUiOpenProject _uiOpen = FakeWorkerUiOpenProject.ForWorkerRelativePath(Scenario);
+    private readonly FakeWorkerUiOpenProject _uiOpen =
+        FakeWorkerUiOpenProject.ForWorkerRelativePath(Scenario);
 
     public void Dispose() => _uiOpen.Dispose();
 
@@ -33,15 +34,17 @@ public class NetworkIoMapFakeWorkerTests : IDisposable
         bool? includeIoDetails = null,
         bool? includeTagMatches = null,
         string? deviceName = null,
-        string? plcName = null) => new()
-    {
-        OperationId = id,
-        Operation = "read_hardware_config",
-        DeviceName = deviceName,
-        PlcName = plcName,
-        IncludeIoDetails = includeIoDetails,
-        IncludeTagMatches = includeTagMatches,
-    };
+        string? plcName = null
+    ) =>
+        new()
+        {
+            OperationId = id,
+            Operation = "read_hardware_config",
+            DeviceName = deviceName,
+            PlcName = plcName,
+            IncludeIoDetails = includeIoDetails,
+            IncludeTagMatches = includeTagMatches,
+        };
 
     [Fact]
     public async Task NetworkRead_ProjectCompletenessFixtureReturnsGroupedDeviceAsOrdinaryHardware()
@@ -53,18 +56,21 @@ public class NetworkIoMapFakeWorkerTests : IDisposable
         var result = await NetworkReadTools.NetworkRead(
             client,
             executor,
-            new[] { ReadHardware("complete") });
+            new[] { ReadHardware("complete") }
+        );
 
         Assert.False(result.IsError);
-        var operation = CanonicalToolDocument.Read(result)
+        var operation = CanonicalToolDocument
+            .Read(result)
             .GetProperty("batch")
             .GetProperty("operations")[0];
         Assert.Equal("succeeded", operation.GetProperty("status").GetString());
 
         var devices = operation.GetProperty("result").GetProperty("devices");
         Assert.Equal(2, devices.GetArrayLength());
-        var grouped = devices.EnumerateArray().Single(
-            device => device.GetProperty("name").GetString() == "Grouped ET200");
+        var grouped = devices
+            .EnumerateArray()
+            .Single(device => device.GetProperty("name").GetString() == "Grouped ET200");
         Assert.False(grouped.TryGetProperty("group", out _));
         Assert.False(grouped.TryGetProperty("deviceFolder", out _));
     }
@@ -79,13 +85,12 @@ public class NetworkIoMapFakeWorkerTests : IDisposable
         var result = await NetworkReadTools.NetworkRead(
             client,
             executor,
-            new[]
-            {
-                ReadHardware("io-map", includeIoDetails: true, includeTagMatches: true),
-            });
+            new[] { ReadHardware("io-map", includeIoDetails: true, includeTagMatches: true) }
+        );
 
         Assert.False(result.IsError);
-        var operation = CanonicalToolDocument.Read(result)
+        var operation = CanonicalToolDocument
+            .Read(result)
             .GetProperty("batch")
             .GetProperty("operations")[0];
         Assert.Equal("succeeded", operation.GetProperty("status").GetString());
@@ -114,7 +119,10 @@ public class NetworkIoMapFakeWorkerTests : IDisposable
         Assert.Equal(4, addresses[1].GetProperty("startAddress").GetInt32());
         Assert.Equal(2, addresses[1].GetProperty("length").GetInt32());
         Assert.Equal("Device", addresses[1].GetProperty("context").GetString());
-        Assert.Equal(new[] { "PLC_1" }, addresses[1].GetProperty("controllerNames").EnumerateArray().Select(e => e.GetString()));
+        Assert.Equal(
+            new[] { "PLC_1" },
+            addresses[1].GetProperty("controllerNames").EnumerateArray().Select(e => e.GetString())
+        );
 
         var channels = ioDetails.GetProperty("channels");
         Assert.Equal(2, channels.GetArrayLength());
@@ -132,7 +140,8 @@ public class NetworkIoMapFakeWorkerTests : IDisposable
         Assert.Equal(2, digitalMatches.Count);
         Assert.Equal(
             new[] { "RunPermit", "StartButton" },
-            digitalMatches.Select(match => match.GetProperty("name").GetString()).ToArray());
+            digitalMatches.Select(match => match.GetProperty("name").GetString()).ToArray()
+        );
 
         var analog = channels[1];
         Assert.Equal("Analog", analog.GetProperty("type").GetString());
@@ -153,10 +162,15 @@ public class NetworkIoMapFakeWorkerTests : IDisposable
         var result = await NetworkReadTools.NetworkRead(
             client,
             executor,
-            new[] { ReadHardware("no-tag-matches", includeIoDetails: true, includeTagMatches: false) });
+            new[]
+            {
+                ReadHardware("no-tag-matches", includeIoDetails: true, includeTagMatches: false),
+            }
+        );
 
         Assert.False(result.IsError);
-        var channels = CanonicalToolDocument.Read(result)
+        var channels = CanonicalToolDocument
+            .Read(result)
             .GetProperty("batch")
             .GetProperty("operations")[0]
             .GetProperty("result")
@@ -167,7 +181,8 @@ public class NetworkIoMapFakeWorkerTests : IDisposable
 
         Assert.All(
             channels.EnumerateArray(),
-            channel => Assert.Empty(channel.GetProperty("tagMatches").EnumerateArray()));
+            channel => Assert.Empty(channel.GetProperty("tagMatches").EnumerateArray())
+        );
     }
 
     [Fact]
@@ -180,10 +195,12 @@ public class NetworkIoMapFakeWorkerTests : IDisposable
         var result = await NetworkReadTools.NetworkRead(
             client,
             executor,
-            new[] { ReadHardware("other-device", deviceName: "OTHER_PLC") });
+            new[] { ReadHardware("other-device", deviceName: "OTHER_PLC") }
+        );
 
         Assert.False(result.IsError);
-        var operation = CanonicalToolDocument.Read(result)
+        var operation = CanonicalToolDocument
+            .Read(result)
             .GetProperty("batch")
             .GetProperty("operations")[0];
 
@@ -203,11 +220,18 @@ public class NetworkIoMapFakeWorkerTests : IDisposable
             executor,
             new[]
             {
-                ReadHardware("plc-name-mismatch", includeIoDetails: true, includeTagMatches: true, plcName: "plc_1"),
-            });
+                ReadHardware(
+                    "plc-name-mismatch",
+                    includeIoDetails: true,
+                    includeTagMatches: true,
+                    plcName: "plc_1"
+                ),
+            }
+        );
 
         Assert.False(result.IsError);
-        var resultElement = CanonicalToolDocument.Read(result)
+        var resultElement = CanonicalToolDocument
+            .Read(result)
             .GetProperty("batch")
             .GetProperty("operations")[0]
             .GetProperty("result");
@@ -219,10 +243,15 @@ public class NetworkIoMapFakeWorkerTests : IDisposable
 
         Assert.All(
             channels.EnumerateArray(),
-            channel => Assert.Empty(channel.GetProperty("tagMatches").EnumerateArray()));
+            channel => Assert.Empty(channel.GetProperty("tagMatches").EnumerateArray())
+        );
         Assert.Contains(
-            resultElement.GetProperty("messages").EnumerateArray().Select(message => message.GetString()),
-            message => message == "No PLC named 'plc_1' was found; no tag matches are reported.");
+            resultElement
+                .GetProperty("messages")
+                .EnumerateArray()
+                .Select(message => message.GetString()),
+            message => message == "No PLC named 'plc_1' was found; no tag matches are reported."
+        );
     }
 
     [Fact]
@@ -235,11 +264,13 @@ public class NetworkIoMapFakeWorkerTests : IDisposable
         var result = await NetworkReadTools.NetworkRead(
             client,
             executor,
-            new[] { ReadHardware("plain") });
+            new[] { ReadHardware("plain") }
+        );
 
         Assert.False(result.IsError);
         var canonicalText = Assert.IsType<TextContentBlock>(Assert.Single(result.Content)).Text;
-        var operation = CanonicalToolDocument.Read(result)
+        var operation = CanonicalToolDocument
+            .Read(result)
             .GetProperty("batch")
             .GetProperty("operations")[0];
 
@@ -260,15 +291,29 @@ public class NetworkIoMapFakeWorkerTests : IDisposable
             executor,
             new[]
             {
-                ReadHardware("filtered", includeIoDetails: true, deviceName: "PLC_1", plcName: "PLC_1"),
-            });
+                ReadHardware(
+                    "filtered",
+                    includeIoDetails: true,
+                    deviceName: "PLC_1",
+                    plcName: "PLC_1"
+                ),
+            }
+        );
 
         Assert.False(result.IsError);
-        var operation = CanonicalToolDocument.Read(result)
+        var operation = CanonicalToolDocument
+            .Read(result)
             .GetProperty("batch")
             .GetProperty("operations")[0];
         Assert.Equal("succeeded", operation.GetProperty("status").GetString());
-        Assert.Equal("PLC_1", operation.GetProperty("result").GetProperty("devices")[0].GetProperty("name").GetString());
+        Assert.Equal(
+            "PLC_1",
+            operation
+                .GetProperty("result")
+                .GetProperty("devices")[0]
+                .GetProperty("name")
+                .GetString()
+        );
     }
 
     [Fact]
@@ -281,13 +326,12 @@ public class NetworkIoMapFakeWorkerTests : IDisposable
         var result = await NetworkReadTools.NetworkRead(
             client,
             executor,
-            new[]
-            {
-                ReadHardware("mixed-case-device", deviceName: "plc_1"),
-            });
+            new[] { ReadHardware("mixed-case-device", deviceName: "plc_1") }
+        );
 
         Assert.False(result.IsError);
-        var devices = CanonicalToolDocument.Read(result)
+        var devices = CanonicalToolDocument
+            .Read(result)
             .GetProperty("batch")
             .GetProperty("operations")[0]
             .GetProperty("result")
@@ -306,35 +350,42 @@ public class NetworkIoMapFakeWorkerTests : IDisposable
         var result = await NetworkReadTools.NetworkRead(
             client,
             executor,
-            new[] { ReadHardware("malformed", includeIoDetails: true) });
+            new[] { ReadHardware("malformed", includeIoDetails: true) }
+        );
 
         // The batch ran (tool call is not an error), but the item failed the declared contract.
         Assert.False(result.IsError);
-        var operation = CanonicalToolDocument.Read(result)
+        var operation = CanonicalToolDocument
+            .Read(result)
             .GetProperty("batch")
             .GetProperty("operations")[0];
         Assert.Equal("failed", operation.GetProperty("status").GetString());
-        Assert.Equal("protocol_error", operation.GetProperty("failure").GetProperty("category").GetString());
+        Assert.Equal(
+            "protocol_error",
+            operation.GetProperty("failure").GetProperty("category").GetString()
+        );
         Assert.Equal(JsonValueKind.Null, operation.GetProperty("result").ValueKind);
     }
 
     [Fact]
     public async Task NetworkRead_ReadOnlyModePermitsTheIoMapRead()
     {
-        using var client = await FakeWorkerClients.CreateBoundAsync(Scenario, McpAccessMode.ReadOnly);
+        using var client = await FakeWorkerClients.CreateBoundAsync(
+            Scenario,
+            McpAccessMode.ReadOnly
+        );
         using var protector = AuthenticatedCursorProtector.CreateProcessScoped();
         var executor = NetworkReadTestFactory.Create(client, protector);
 
         var result = await NetworkReadTools.NetworkRead(
             client,
             executor,
-            new[]
-            {
-                ReadHardware("readonly", includeIoDetails: true, includeTagMatches: true),
-            });
+            new[] { ReadHardware("readonly", includeIoDetails: true, includeTagMatches: true) }
+        );
 
         Assert.False(result.IsError);
-        var operation = CanonicalToolDocument.Read(result)
+        var operation = CanonicalToolDocument
+            .Read(result)
             .GetProperty("batch")
             .GetProperty("operations")[0];
         Assert.Equal("succeeded", operation.GetProperty("status").GetString());
@@ -353,5 +404,4 @@ public class NetworkIoMapFakeWorkerTests : IDisposable
         var canonical = CanonicalJson.Serialize(snapshot.State!);
         Assert.DoesNotContain("ioDetails", canonical);
     }
-
 }

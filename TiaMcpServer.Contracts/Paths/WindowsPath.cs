@@ -24,16 +24,21 @@ public static class WindowsPath
     private static readonly bool IsWindows = RuntimeInformation.IsOSPlatform(OSPlatform.Windows);
 
     /// <summary>True only off Windows, for a path starting with one <c>/</c> (not a <c>//</c> UNC).</summary>
-    public static bool IsNativeUnixPath(string? path)
-        => !IsWindows && path is { Length: > 0 } && path[0] == '/' && !(path.Length > 1 && path[1] == '/');
+    public static bool IsNativeUnixPath(string? path) =>
+        !IsWindows
+        && path is { Length: > 0 }
+        && path[0] == '/'
+        && !(path.Length > 1 && path[1] == '/');
 
     private static bool UseBcl(string? path) => IsWindows || IsNativeUnixPath(path);
 
-    public static bool IsPathFullyQualified(string path)
-        => IsNativeUnixPath(path) ? Path.IsPathRooted(path) : WindowsPathEmulation.IsPathFullyQualified(path);
+    public static bool IsPathFullyQualified(string path) =>
+        IsNativeUnixPath(path)
+            ? Path.IsPathRooted(path)
+            : WindowsPathEmulation.IsPathFullyQualified(path);
 
-    public static bool IsPathRooted(string? path)
-        => UseBcl(path) ? Path.IsPathRooted(path) : WindowsPathEmulation.IsPathRooted(path);
+    public static bool IsPathRooted(string? path) =>
+        UseBcl(path) ? Path.IsPathRooted(path) : WindowsPathEmulation.IsPathRooted(path);
 
     /// <summary>
     /// Off Windows a plain relative path (no drive, no leading separator) resolves against the
@@ -42,7 +47,8 @@ public static class WindowsPath
     /// </summary>
     public static string GetFullPath(string path)
     {
-        if (UseBcl(path)) return Path.GetFullPath(path);
+        if (UseBcl(path))
+            return Path.GetFullPath(path);
         if (path is not null && !WindowsPathEmulation.IsPathRooted(path) && path.IndexOf('\0') < 0)
         {
             return Path.GetFullPath(path.Replace('\\', '/'));
@@ -51,20 +57,22 @@ public static class WindowsPath
         return WindowsPathEmulation.GetFullPath(path!);
     }
 
-    public static string? GetPathRoot(string? path)
-        => UseBcl(path) ? Path.GetPathRoot(path) : WindowsPathEmulation.GetPathRoot(path);
+    public static string? GetPathRoot(string? path) =>
+        UseBcl(path) ? Path.GetPathRoot(path) : WindowsPathEmulation.GetPathRoot(path);
 
-    public static string? GetDirectoryName(string? path)
-        => UseBcl(path) ? Path.GetDirectoryName(path) : WindowsPathEmulation.GetDirectoryName(path);
+    public static string? GetDirectoryName(string? path) =>
+        UseBcl(path) ? Path.GetDirectoryName(path) : WindowsPathEmulation.GetDirectoryName(path);
 
-    public static string? GetFileName(string? path)
-        => UseBcl(path) ? Path.GetFileName(path) : WindowsPathEmulation.GetFileName(path);
+    public static string? GetFileName(string? path) =>
+        UseBcl(path) ? Path.GetFileName(path) : WindowsPathEmulation.GetFileName(path);
 
-    public static string? GetFileNameWithoutExtension(string? path)
-        => UseBcl(path) ? Path.GetFileNameWithoutExtension(path) : WindowsPathEmulation.GetFileNameWithoutExtension(path);
+    public static string? GetFileNameWithoutExtension(string? path) =>
+        UseBcl(path)
+            ? Path.GetFileNameWithoutExtension(path)
+            : WindowsPathEmulation.GetFileNameWithoutExtension(path);
 
-    public static string? GetExtension(string? path)
-        => UseBcl(path) ? Path.GetExtension(path) : WindowsPathEmulation.GetExtension(path);
+    public static string? GetExtension(string? path) =>
+        UseBcl(path) ? Path.GetExtension(path) : WindowsPathEmulation.GetExtension(path);
 
     /// <summary>
     /// Off Windows, a relative engineering part appended to a native root keeps its meaning:
@@ -72,16 +80,18 @@ public static class WindowsPath
     /// </summary>
     public static string Combine(string path1, string path2)
     {
-        if (IsWindows || IsNativeUnixPath(path2)) return Path.Combine(path1, path2);
-        if (IsNativeUnixPath(path1)) return Path.Combine(path1, path2?.Replace('\\', '/')!);
+        if (IsWindows || IsNativeUnixPath(path2))
+            return Path.Combine(path1, path2);
+        if (IsNativeUnixPath(path1))
+            return Path.Combine(path1, path2?.Replace('\\', '/')!);
         return WindowsPathEmulation.Combine(path1, path2!);
     }
 
-    public static char[] GetInvalidFileNameChars()
-        => IsWindows ? Path.GetInvalidFileNameChars() : WindowsPathEmulation.GetInvalidFileNameChars();
+    public static char[] GetInvalidFileNameChars() =>
+        IsWindows ? Path.GetInvalidFileNameChars() : WindowsPathEmulation.GetInvalidFileNameChars();
 
-    public static char[] GetInvalidPathChars()
-        => IsWindows ? Path.GetInvalidPathChars() : WindowsPathEmulation.GetInvalidPathChars();
+    public static char[] GetInvalidPathChars() =>
+        IsWindows ? Path.GetInvalidPathChars() : WindowsPathEmulation.GetInvalidPathChars();
 
     /// <summary>
     /// The full path of a <see cref="FileInfo"/>/<see cref="DirectoryInfo"/> handed out by Openness
@@ -92,10 +102,14 @@ public static class WindowsPath
     /// </summary>
     public static string? FullNameOf(FileSystemInfo? info)
     {
-        if (info is null) return null;
-        if (IsWindows) return info.FullName;
+        if (info is null)
+            return null;
+        if (IsWindows)
+            return info.FullName;
         var original = info.ToString();
-        return string.IsNullOrEmpty(original) || IsNativeUnixPath(original) ? info.FullName : GetFullPath(original);
+        return string.IsNullOrEmpty(original) || IsNativeUnixPath(original)
+            ? info.FullName
+            : GetFullPath(original);
     }
 
     /// <summary>
@@ -115,9 +129,10 @@ public static class WindowsPath
     public static string TrimEndingSeparators(string path) => path.TrimEnd('\\', '/');
 
     /// <summary>Same location: full paths compared case-insensitively, trailing separators ignored.</summary>
-    public static bool PathsEqual(string left, string right)
-        => string.Equals(
+    public static bool PathsEqual(string left, string right) =>
+        string.Equals(
             TrimEndingSeparators(GetFullPath(left)),
             TrimEndingSeparators(GetFullPath(right)),
-            StringComparison.OrdinalIgnoreCase);
+            StringComparison.OrdinalIgnoreCase
+        );
 }

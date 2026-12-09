@@ -7,24 +7,51 @@ namespace TiaMcpServer.Tests.Project;
 
 public class ProjectTreeFilterTests
 {
-    private static List<ProjectTreeNode> TypedSampleTree()
-        => new()
+    private static List<ProjectTreeNode> TypedSampleTree() =>
+        new()
         {
-            TypedNode(ProjectTreeNodeTypes.Device, "PLC_1",
-                TypedNode(ProjectTreeNodeTypes.PlcSoftware, "PLC_1",
-                    TypedNode(ProjectTreeNodeTypes.SoftwareUnit, "Unit_A",
-                        TypedNode(ProjectTreeNodeTypes.BlockFolder, "UnitBlocks",
-                            TypedNode(ProjectTreeNodeTypes.Fb, "UnitMotor"))),
-                    TypedNode(ProjectTreeNodeTypes.BlockFolder, "Blocks",
-                        TypedNode(ProjectTreeNodeTypes.BlockFolder, "Motors",
+            TypedNode(
+                ProjectTreeNodeTypes.Device,
+                "PLC_1",
+                TypedNode(
+                    ProjectTreeNodeTypes.PlcSoftware,
+                    "PLC_1",
+                    TypedNode(
+                        ProjectTreeNodeTypes.SoftwareUnit,
+                        "Unit_A",
+                        TypedNode(
+                            ProjectTreeNodeTypes.BlockFolder,
+                            "UnitBlocks",
+                            TypedNode(ProjectTreeNodeTypes.Fb, "UnitMotor")
+                        )
+                    ),
+                    TypedNode(
+                        ProjectTreeNodeTypes.BlockFolder,
+                        "Blocks",
+                        TypedNode(
+                            ProjectTreeNodeTypes.BlockFolder,
+                            "Motors",
                             TypedNode(ProjectTreeNodeTypes.Fb, "MotorControl"),
-                            TypedNode(ProjectTreeNodeTypes.InstanceDb, "MotorControl_DB")),
-                        TypedNode(ProjectTreeNodeTypes.SystemBlockFolder, "SystemBlocks",
-                            TypedNode(ProjectTreeNodeTypes.Ob, "Startup"))),
-                    TypedNode(ProjectTreeNodeTypes.TagTableFolder, "Tags",
-                        TypedNode(ProjectTreeNodeTypes.TagTable, "DefaultTags")),
-                    TypedNode(ProjectTreeNodeTypes.TypeFolder, "Types",
-                        TypedNode(ProjectTreeNodeTypes.Type, "MotorType"))))
+                            TypedNode(ProjectTreeNodeTypes.InstanceDb, "MotorControl_DB")
+                        ),
+                        TypedNode(
+                            ProjectTreeNodeTypes.SystemBlockFolder,
+                            "SystemBlocks",
+                            TypedNode(ProjectTreeNodeTypes.Ob, "Startup")
+                        )
+                    ),
+                    TypedNode(
+                        ProjectTreeNodeTypes.TagTableFolder,
+                        "Tags",
+                        TypedNode(ProjectTreeNodeTypes.TagTable, "DefaultTags")
+                    ),
+                    TypedNode(
+                        ProjectTreeNodeTypes.TypeFolder,
+                        "Types",
+                        TypedNode(ProjectTreeNodeTypes.Type, "MotorType")
+                    )
+                )
+            ),
         };
 
     public static IEnumerable<object[]> ValidTransitions()
@@ -39,7 +66,9 @@ public class ProjectTreeFilterTests
         yield return new object[] { "SoftwareUnit", "TypeFolder" };
         yield return new object[] { "BlockFolder", "BlockFolder" };
         yield return new object[] { "BlockFolder", "SystemBlockFolder" };
-        foreach (var leaf in new[] { "OB", "FB", "FC", "GlobalDB", "InstanceDB", "ArrayDB", "Block" })
+        foreach (
+            var leaf in new[] { "OB", "FB", "FC", "GlobalDB", "InstanceDB", "ArrayDB", "Block" }
+        )
         {
             yield return new object[] { "BlockFolder", leaf };
             yield return new object[] { "SystemBlockFolder", leaf };
@@ -92,7 +121,9 @@ public class ProjectTreeFilterTests
             ProjectTreeFilter.Apply(
                 new List<ProjectTreeNode> { TypedNode(ProjectTreeNodeTypes.PlcSoftware, "PLC_1") },
                 Selector(ProjectTreeNodeTypes.PlcSoftware, "PLC_1"),
-                depth: null));
+                depth: null
+            )
+        );
 
         Assert.Equal(WorkerFailureCategories.InvalidSelector, error.Category);
     }
@@ -104,10 +135,8 @@ public class ProjectTreeFilterTests
     public void UnknownNodeType_IsInvalidSelector(string nodeType)
     {
         var error = Assert.Throws<ProjectTreeSelectionException>(() =>
-            ProjectTreeFilter.Apply(
-                TypedSampleTree(),
-                Selector(nodeType, "PLC_1"),
-                depth: null));
+            ProjectTreeFilter.Apply(TypedSampleTree(), Selector(nodeType, "PLC_1"), depth: null)
+        );
 
         Assert.Equal(WorkerFailureCategories.InvalidSelector, error.Category);
     }
@@ -122,7 +151,9 @@ public class ProjectTreeFilterTests
             ProjectTreeFilter.Apply(
                 TypedSampleTree(),
                 Selector(ProjectTreeNodeTypes.Device, name),
-                depth: null));
+                depth: null
+            )
+        );
 
         Assert.Equal(WorkerFailureCategories.InvalidSelector, error.Category);
     }
@@ -132,7 +163,12 @@ public class ProjectTreeFilterTests
     public void EmptySelector_IsInvalidSelector()
     {
         var error = Assert.Throws<ProjectTreeSelectionException>(() =>
-            ProjectTreeFilter.Apply(TypedSampleTree(), Array.Empty<ProjectTreeSelectorSegment>(), depth: null));
+            ProjectTreeFilter.Apply(
+                TypedSampleTree(),
+                Array.Empty<ProjectTreeSelectorSegment>(),
+                depth: null
+            )
+        );
 
         Assert.Equal(WorkerFailureCategories.InvalidSelector, error.Category);
     }
@@ -145,9 +181,14 @@ public class ProjectTreeFilterTests
             ProjectTreeFilter.Apply(
                 TypedSampleTree(),
                 Selector(
-                    ProjectTreeNodeTypes.Device, "PLC_1",
-                    ProjectTreeNodeTypes.BlockFolder, "Blocks"),
-                depth: null));
+                    ProjectTreeNodeTypes.Device,
+                    "PLC_1",
+                    ProjectTreeNodeTypes.BlockFolder,
+                    "Blocks"
+                ),
+                depth: null
+            )
+        );
 
         Assert.Equal(WorkerFailureCategories.InvalidSelector, error.Category);
     }
@@ -160,12 +201,20 @@ public class ProjectTreeFilterTests
             ProjectTreeFilter.Apply(
                 TypedSampleTree(),
                 Selector(
-                    ProjectTreeNodeTypes.Device, "PLC_1",
-                    ProjectTreeNodeTypes.PlcSoftware, "PLC_1",
-                    ProjectTreeNodeTypes.BlockFolder, "Blocks",
-                    ProjectTreeNodeTypes.Fb, "MotorControl",
-                    ProjectTreeNodeTypes.BlockFolder, "Nested"),
-                depth: null));
+                    ProjectTreeNodeTypes.Device,
+                    "PLC_1",
+                    ProjectTreeNodeTypes.PlcSoftware,
+                    "PLC_1",
+                    ProjectTreeNodeTypes.BlockFolder,
+                    "Blocks",
+                    ProjectTreeNodeTypes.Fb,
+                    "MotorControl",
+                    ProjectTreeNodeTypes.BlockFolder,
+                    "Nested"
+                ),
+                depth: null
+            )
+        );
 
         Assert.Equal(WorkerFailureCategories.InvalidSelector, error.Category);
     }
@@ -178,10 +227,16 @@ public class ProjectTreeFilterTests
             ProjectTreeFilter.Apply(
                 TypedSampleTree(),
                 Selector(
-                    ProjectTreeNodeTypes.Device, "PLC_1",
-                    ProjectTreeNodeTypes.PlcSoftware, "PLC_1",
-                    ProjectTreeNodeTypes.BlockFolder, "Motors"),
-                depth: null));
+                    ProjectTreeNodeTypes.Device,
+                    "PLC_1",
+                    ProjectTreeNodeTypes.PlcSoftware,
+                    "PLC_1",
+                    ProjectTreeNodeTypes.BlockFolder,
+                    "Motors"
+                ),
+                depth: null
+            )
+        );
 
         Assert.Equal(WorkerFailureCategories.TargetNotFound, error.Category);
     }
@@ -195,10 +250,16 @@ public class ProjectTreeFilterTests
             ProjectTreeFilter.Apply(
                 tree,
                 Selector(
-                    ProjectTreeNodeTypes.Device, "PLC_1",
-                    ProjectTreeNodeTypes.PlcSoftware, "PLC_1",
-                    ProjectTreeNodeTypes.BlockFolder, "Motors"),
-                depth: null));
+                    ProjectTreeNodeTypes.Device,
+                    "PLC_1",
+                    ProjectTreeNodeTypes.PlcSoftware,
+                    "PLC_1",
+                    ProjectTreeNodeTypes.BlockFolder,
+                    "Motors"
+                ),
+                depth: null
+            )
+        );
 
         Assert.Equal(WorkerFailureCategories.TargetAmbiguous, error.Category);
     }
@@ -210,15 +271,22 @@ public class ProjectTreeFilterTests
         var selected = ProjectTreeFilter.Apply(
             TypedSampleTree(),
             Selector(
-                ProjectTreeNodeTypes.Device, "plc_1",
-                ProjectTreeNodeTypes.PlcSoftware, "plc_1",
-                ProjectTreeNodeTypes.BlockFolder, "blocks",
-                ProjectTreeNodeTypes.BlockFolder, "motors"),
-            depth: null);
+                ProjectTreeNodeTypes.Device,
+                "plc_1",
+                ProjectTreeNodeTypes.PlcSoftware,
+                "plc_1",
+                ProjectTreeNodeTypes.BlockFolder,
+                "blocks",
+                ProjectTreeNodeTypes.BlockFolder,
+                "motors"
+            ),
+            depth: null
+        );
 
         Assert.Equal(
             new[] { "PLC_1", "PLC_1", "Blocks", "Motors" },
-            selected.CanonicalStartSelector!.Select(segment => segment.Name));
+            selected.CanonicalStartSelector!.Select(segment => segment.Name)
+        );
     }
 
     // Production bug caught: depth one must promote the match, report the exact pruned count, and leave the source untouched.
@@ -259,13 +327,17 @@ public class ProjectTreeFilterTests
         Assert.Equal(CanonicalJson.Serialize(new[] { expected }), CanonicalJson.Serialize(actual));
     }
 
-    private static ProjectTreeNode TypedNode(string nodeType, string name, params ProjectTreeNode[] children)
-        => new()
+    private static ProjectTreeNode TypedNode(
+        string nodeType,
+        string name,
+        params ProjectTreeNode[] children
+    ) =>
+        new()
         {
             Name = name,
             NodeType = nodeType,
             Details = new Dictionary<string, string> { ["ObservedName"] = name },
-            Children = new List<ProjectTreeNode>(children)
+            Children = new List<ProjectTreeNode>(children),
         };
 
     private static IReadOnlyList<ProjectTreeSelectorSegment> Selector(params string[] parts)
@@ -277,33 +349,50 @@ public class ProjectTreeFilterTests
             .ToList();
     }
 
-    private static IReadOnlyList<ProjectTreeSelectorSegment> MotorsSelector()
-        => Selector(
-            ProjectTreeNodeTypes.Device, "PLC_1",
-            ProjectTreeNodeTypes.PlcSoftware, "PLC_1",
-            ProjectTreeNodeTypes.BlockFolder, "Blocks",
-            ProjectTreeNodeTypes.BlockFolder, "Motors");
+    private static IReadOnlyList<ProjectTreeSelectorSegment> MotorsSelector() =>
+        Selector(
+            ProjectTreeNodeTypes.Device,
+            "PLC_1",
+            ProjectTreeNodeTypes.PlcSoftware,
+            "PLC_1",
+            ProjectTreeNodeTypes.BlockFolder,
+            "Blocks",
+            ProjectTreeNodeTypes.BlockFolder,
+            "Motors"
+        );
 
-    private static IReadOnlyList<ProjectTreeSelectorSegment> BlocksSelector()
-        => Selector(
-            ProjectTreeNodeTypes.Device, "PLC_1",
-            ProjectTreeNodeTypes.PlcSoftware, "PLC_1",
-            ProjectTreeNodeTypes.BlockFolder, "Blocks");
+    private static IReadOnlyList<ProjectTreeSelectorSegment> BlocksSelector() =>
+        Selector(
+            ProjectTreeNodeTypes.Device,
+            "PLC_1",
+            ProjectTreeNodeTypes.PlcSoftware,
+            "PLC_1",
+            ProjectTreeNodeTypes.BlockFolder,
+            "Blocks"
+        );
 
-    private static ProjectTreeNode FindMotors(List<ProjectTreeNode> roots)
-        => roots[0].Children![0].Children![1].Children![0];
+    private static ProjectTreeNode FindMotors(List<ProjectTreeNode> roots) =>
+        roots[0].Children![0].Children![1].Children![0];
 
-    private static List<ProjectTreeNode> TreeWithDuplicateMotorFolders()
-        => new()
+    private static List<ProjectTreeNode> TreeWithDuplicateMotorFolders() =>
+        new()
         {
-            TypedNode(ProjectTreeNodeTypes.Device, "PLC_1",
-                TypedNode(ProjectTreeNodeTypes.PlcSoftware, "PLC_1",
+            TypedNode(
+                ProjectTreeNodeTypes.Device,
+                "PLC_1",
+                TypedNode(
+                    ProjectTreeNodeTypes.PlcSoftware,
+                    "PLC_1",
                     TypedNode(ProjectTreeNodeTypes.BlockFolder, "Motors"),
-                    TypedNode(ProjectTreeNodeTypes.BlockFolder, "MOTORS")))
+                    TypedNode(ProjectTreeNodeTypes.BlockFolder, "MOTORS")
+                )
+            ),
         };
 
-    private static (List<ProjectTreeNode> Tree, IReadOnlyList<ProjectTreeSelectorSegment> Selector)
-        TreeForTransition(string parentType, string childType)
+    private static (
+        List<ProjectTreeNode> Tree,
+        IReadOnlyList<ProjectTreeSelectorSegment> Selector
+    ) TreeForTransition(string parentType, string childType)
     {
         var prefix = PrefixTo(parentType);
         var child = TypedNode(childType, "SelectedChild");
@@ -315,54 +404,69 @@ public class ProjectTreeFilterTests
         }
 
         var selector = prefix
-            .Concat(new[] { new ProjectTreeSelectorSegment { NodeType = childType, Name = "SelectedChild" } })
+            .Concat(
+                new[]
+                {
+                    new ProjectTreeSelectorSegment { NodeType = childType, Name = "SelectedChild" },
+                }
+            )
             .ToList();
         return (new List<ProjectTreeNode> { parent }, selector);
     }
 
-    private static List<ProjectTreeSelectorSegment> PrefixTo(string nodeType)
-        => nodeType switch
+    private static List<ProjectTreeSelectorSegment> PrefixTo(string nodeType) =>
+        nodeType switch
         {
             ProjectTreeNodeTypes.Device => Segments((ProjectTreeNodeTypes.Device, "RootDevice")),
             ProjectTreeNodeTypes.PlcSoftware => Segments(
                 (ProjectTreeNodeTypes.Device, "RootDevice"),
-                (ProjectTreeNodeTypes.PlcSoftware, "Software")),
+                (ProjectTreeNodeTypes.PlcSoftware, "Software")
+            ),
             ProjectTreeNodeTypes.SoftwareUnit => Segments(
                 (ProjectTreeNodeTypes.Device, "RootDevice"),
                 (ProjectTreeNodeTypes.PlcSoftware, "Software"),
-                (ProjectTreeNodeTypes.SoftwareUnit, "Unit")),
+                (ProjectTreeNodeTypes.SoftwareUnit, "Unit")
+            ),
             ProjectTreeNodeTypes.BlockFolder => Segments(
                 (ProjectTreeNodeTypes.Device, "RootDevice"),
                 (ProjectTreeNodeTypes.PlcSoftware, "Software"),
-                (ProjectTreeNodeTypes.BlockFolder, "Blocks")),
+                (ProjectTreeNodeTypes.BlockFolder, "Blocks")
+            ),
             ProjectTreeNodeTypes.SystemBlockFolder => Segments(
                 (ProjectTreeNodeTypes.Device, "RootDevice"),
                 (ProjectTreeNodeTypes.PlcSoftware, "Software"),
                 (ProjectTreeNodeTypes.BlockFolder, "Blocks"),
-                (ProjectTreeNodeTypes.SystemBlockFolder, "SystemBlocks")),
+                (ProjectTreeNodeTypes.SystemBlockFolder, "SystemBlocks")
+            ),
             ProjectTreeNodeTypes.TagTableFolder => Segments(
                 (ProjectTreeNodeTypes.Device, "RootDevice"),
                 (ProjectTreeNodeTypes.PlcSoftware, "Software"),
-                (ProjectTreeNodeTypes.TagTableFolder, "Tags")),
+                (ProjectTreeNodeTypes.TagTableFolder, "Tags")
+            ),
             ProjectTreeNodeTypes.TypeFolder => Segments(
                 (ProjectTreeNodeTypes.Device, "RootDevice"),
                 (ProjectTreeNodeTypes.PlcSoftware, "Software"),
-                (ProjectTreeNodeTypes.TypeFolder, "Types")),
-            _ => throw new InvalidOperationException($"No valid prefix fixture exists for '{nodeType}'.")
+                (ProjectTreeNodeTypes.TypeFolder, "Types")
+            ),
+            _ => throw new InvalidOperationException(
+                $"No valid prefix fixture exists for '{nodeType}'."
+            ),
         };
 
-    private static List<ProjectTreeSelectorSegment> Segments(params (string NodeType, string Name)[] values)
-        => values.Select(value => new ProjectTreeSelectorSegment
-        {
-            NodeType = value.NodeType,
-            Name = value.Name
-        }).ToList();
+    private static List<ProjectTreeSelectorSegment> Segments(
+        params (string NodeType, string Name)[] values
+    ) =>
+        values
+            .Select(value => new ProjectTreeSelectorSegment
+            {
+                NodeType = value.NodeType,
+                Name = value.Name,
+            })
+            .ToList();
 
     private static ProjectTreeNode IndependentlyCloneAndPrune(ProjectTreeNode node, int depth)
     {
-        var details = node.Details == null
-            ? null
-            : new Dictionary<string, string>(node.Details);
+        var details = node.Details == null ? null : new Dictionary<string, string>(node.Details);
         var children = node.Children ?? new List<ProjectTreeNode>();
 
         if (depth == 1 && children.Count > 0)
@@ -374,7 +478,7 @@ public class ProjectTreeFilterTests
                 Name = node.Name,
                 NodeType = node.NodeType,
                 Details = details,
-                Children = new List<ProjectTreeNode>()
+                Children = new List<ProjectTreeNode>(),
             };
         }
 
@@ -383,9 +487,12 @@ public class ProjectTreeFilterTests
             Name = node.Name,
             NodeType = node.NodeType,
             Details = details,
-            Children = node.Children == null
-                ? null
-                : children.Select(child => IndependentlyCloneAndPrune(child, depth - 1)).ToList()
+            Children =
+                node.Children == null
+                    ? null
+                    : children
+                        .Select(child => IndependentlyCloneAndPrune(child, depth - 1))
+                        .ToList(),
         };
     }
 }

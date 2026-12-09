@@ -6,20 +6,27 @@ internal sealed class OpenCodeInstaller : IMcpClientInstaller
 
     public Task<ClientDetectionResult> DetectAsync(
         Func<string, ExecutableResolutionResult> resolveClientExe,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken
+    )
     {
         var result = resolveClientExe("opencode");
-        return Task.FromResult(new ClientDetectionResult(
-            result.Found,
-            result.ResolvedPath,
-            result.Kind,
-            result.Found ? null : "OpenCode CLI was not found.\n\nExpected command:\n  opencode\n\nVerify the installation with:\n  opencode --version\n\nAfter installing OpenCode, run:\n  tia-mcp install opencode"));
+        return Task.FromResult(
+            new ClientDetectionResult(
+                result.Found,
+                result.ResolvedPath,
+                result.Kind,
+                result.Found
+                    ? null
+                    : "OpenCode CLI was not found.\n\nExpected command:\n  opencode\n\nVerify the installation with:\n  opencode --version\n\nAfter installing OpenCode, run:\n  tia-mcp install opencode"
+            )
+        );
     }
 
     public NativeCommand BuildInstallCommand(
         InstallOptions options,
         McpLaunchSpec spec,
-        Func<string, ExecutableResolutionResult> resolveClientExe)
+        Func<string, ExecutableResolutionResult> resolveClientExe
+    )
     {
         var args = new List<string> { "mcp", "add", spec.ServerName, "--", spec.ExecutablePath };
         args.AddRange(spec.Arguments);

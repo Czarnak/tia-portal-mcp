@@ -24,10 +24,12 @@ public sealed class WorkerJsonTests
     {
         Assert.Equal(
             """[{"name":"a","optional":null}]""",
-            WorkerJson.SerializePayload(new List<Payload> { new() { Name = "a" } }));
+            WorkerJson.SerializePayload(new List<Payload> { new() { Name = "a" } })
+        );
         Assert.Equal(
             """[{"name":"a","optional":null}]""",
-            WorkerJson.SerializePayload(new[] { new Payload { Name = "a" } }));
+            WorkerJson.SerializePayload(new[] { new Payload { Name = "a" } })
+        );
     }
 
     [Fact]
@@ -43,19 +45,27 @@ public sealed class WorkerJsonTests
     {
         var response = JsonSerializer.Deserialize<WorkerResponse>(
             """{"Success":true,"PAYLOAD":"{}"}""",
-            WorkerJson.Envelope)!;
+            WorkerJson.Envelope
+        )!;
 
         Assert.True(response.Success);
         Assert.Equal("{}", response.Payload);
         Assert.Equal(
             """{"success":true,"payload":"{}"}""",
-            JsonSerializer.Serialize(new WorkerResponse { Success = true, Payload = "{}" }, WorkerJson.Envelope));
+            JsonSerializer.Serialize(
+                new WorkerResponse { Success = true, Payload = "{}" },
+                WorkerJson.Envelope
+            )
+        );
     }
 
     [Fact]
     public void Request_WritesNullMembers()
     {
-        var json = JsonSerializer.Serialize(new WorkerRequest { Method = "get_project_status" }, WorkerJson.Request);
+        var json = JsonSerializer.Serialize(
+            new WorkerRequest { Method = "get_project_status" },
+            WorkerJson.Request
+        );
 
         using var document = JsonDocument.Parse(json);
         Assert.Equal("get_project_status", document.RootElement.GetProperty("method").GetString());
@@ -65,11 +75,16 @@ public sealed class WorkerJsonTests
     [Fact]
     public void Request_OmitsRetiredConfirmMember()
     {
-        var json = JsonSerializer.Serialize(new WorkerRequest { Method = "save_project" }, WorkerJson.Request);
+        var json = JsonSerializer.Serialize(
+            new WorkerRequest { Method = "save_project" },
+            WorkerJson.Request
+        );
 
         using var document = JsonDocument.Parse(json);
-        Assert.DoesNotContain(document.RootElement.EnumerateObject(),
-            property => property.Name.Equals("confirm", StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(
+            document.RootElement.EnumerateObject(),
+            property => property.Name.Equals("confirm", StringComparison.OrdinalIgnoreCase)
+        );
     }
 
     private sealed class Payload

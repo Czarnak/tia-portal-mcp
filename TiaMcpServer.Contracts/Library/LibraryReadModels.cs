@@ -30,17 +30,22 @@ public sealed class LibraryQueryInfo
 public sealed class LibraryIdentityInfo
 {
     public string Scope { get; set; } = string.Empty;
+
     [JsonIgnore(Condition = JsonIgnoreCondition.Never)]
     public string? LibraryPath { get; set; }
+
     [JsonIgnore(Condition = JsonIgnoreCondition.Never)]
     public string? LibraryName { get; set; }
+
     [JsonIgnore(Condition = JsonIgnoreCondition.Never)]
     public string? FolderKind { get; set; }
     public List<string> FolderPath { get; set; } = new();
     public string Kind { get; set; } = string.Empty;
     public string Name { get; set; } = string.Empty;
+
     [JsonIgnore(Condition = JsonIgnoreCondition.Never)]
     public string? TypeGuid { get; set; }
+
     [JsonIgnore(Condition = JsonIgnoreCondition.Never)]
     public string? VersionGuid { get; set; }
 }
@@ -58,11 +63,13 @@ public sealed class LibraryEntryInfo
     public bool? IsReadOnly { get; set; }
     public bool? IsWriteProtected { get; set; }
     public bool? IsModified { get; set; }
+
     /// <summary>
     /// Library rows of <c>list_global_libraries</c> and of global <c>inspect_library</c>: <c>system</c>, <c>corporate</c>
     /// or <c>user</c>; null (with a row diagnostic) when unknown or unmatched. Null on project-library and every non-library row.
     /// </summary>
     public string? LibraryType { get; set; }
+
     /// <summary>
     /// Library rows of <c>list_global_libraries</c> (whether open in the bound Portal) and of global <c>inspect_library</c>
     /// (always true). Null on project-library and every non-library row.

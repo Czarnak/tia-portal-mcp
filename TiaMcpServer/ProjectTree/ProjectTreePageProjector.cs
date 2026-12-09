@@ -1,6 +1,6 @@
+using TiaMcpServer.Contracts.Worker;
 using TiaMcpServer.Cursors;
 using TiaMcpServer.Json;
-using TiaMcpServer.Contracts.Worker;
 
 namespace TiaMcpServer.ProjectTree;
 
@@ -8,7 +8,8 @@ internal sealed record ProjectTreeRenderedResponse(
     BrowseProjectTreeResponse Response,
     string CanonicalText,
     bool IsSuccess,
-    bool HasNextPage);
+    bool HasNextPage
+);
 
 internal sealed class ProjectTreePageProjector
 {
@@ -21,22 +22,29 @@ internal sealed class ProjectTreePageProjector
     internal ProjectTreePageProjector(
         ProjectTreeCursorCodec cursorCodec,
         int maxResponseChars = ProjectTreeContract.MaximumResponseChars,
-        Action<int>? observeSerialization = null)
+        Action<int>? observeSerialization = null
+    )
     {
         _cursorCodec = cursorCodec ?? throw new ArgumentNullException(nameof(cursorCodec));
-        _maxResponseChars = maxResponseChars > 0
-            ? maxResponseChars
-            : throw new ArgumentOutOfRangeException(nameof(maxResponseChars));
+        _maxResponseChars =
+            maxResponseChars > 0
+                ? maxResponseChars
+                : throw new ArgumentOutOfRangeException(nameof(maxResponseChars));
         _observeSerialization = observeSerialization;
     }
 
     internal ProjectTreeRenderedResponse Project(
         ProjectTreeSnapshotView snapshot,
         int offset,
-        int requestedPageSize)
+        int requestedPageSize
+    )
     {
         ArgumentNullException.ThrowIfNull(snapshot);
-        if (requestedPageSize is < ProjectTreeContract.MinimumPageSize or > ProjectTreeContract.MaximumPageSize)
+        if (
+            requestedPageSize
+            is < ProjectTreeContract.MinimumPageSize
+                or > ProjectTreeContract.MaximumPageSize
+        )
         {
             throw new ArgumentOutOfRangeException(nameof(requestedPageSize));
         }
@@ -48,7 +56,8 @@ internal sealed class ProjectTreePageProjector
             return Failure(
                 WorkerFailureCategories.CursorOutOfRange,
                 "The requested project-tree cursor offset is outside the snapshot range.",
-                budget);
+                budget
+            );
         }
 
         if (totalNodes == 0)
@@ -59,7 +68,8 @@ internal sealed class ProjectTreePageProjector
                 : Failure(
                     WorkerFailureCategories.ResultMetadataTooLarge,
                     "Project-tree response metadata exceeds the configured response limit.",
-                    budget);
+                    budget
+                );
         }
 
         var maximumTake = Math.Min(requestedPageSize, totalNodes - offset);
@@ -75,7 +85,8 @@ internal sealed class ProjectTreePageProjector
             return Failure(
                 WorkerFailureCategories.ResultMetadataTooLarge,
                 "Project-tree response metadata exceeds the configured response limit.",
-                budget);
+                budget
+            );
         }
 
         ProjectTreeRenderedResponse? largestFittingPrefix = null;
@@ -96,10 +107,12 @@ internal sealed class ProjectTreePageProjector
             }
         }
 
-        return largestFittingPrefix ?? Failure(
-            WorkerFailureCategories.ResultItemTooLarge,
-            "A project-tree response item exceeds the configured response limit.",
-            budget);
+        return largestFittingPrefix
+            ?? Failure(
+                WorkerFailureCategories.ResultItemTooLarge,
+                "A project-tree response item exceeds the configured response limit.",
+                budget
+            );
     }
 
     private ProjectTreeRenderedResponse TryPage(
@@ -107,38 +120,63 @@ internal sealed class ProjectTreePageProjector
         int offset,
         int requestedPageSize,
         int take,
-        SerializationBudget budget)
+        SerializationBudget budget
+    )
     {
         var end = checked(offset + take);
-        var nextCursor = end < snapshot.Content.Nodes.Count
-            ? _cursorCodec.Encode(new ProjectTreeCursorState(snapshot.SnapshotId, snapshot.QueryHash, end,
-                ProjectBindingCursorState.FromSnapshot(snapshot.HostBinding)))
-            : null;
+        var nextCursor =
+            end < snapshot.Content.Nodes.Count
+                ? _cursorCodec.Encode(
+                    new ProjectTreeCursorState(
+                        snapshot.SnapshotId,
+                        snapshot.QueryHash,
+                        end,
+                        ProjectBindingCursorState.FromSnapshot(snapshot.HostBinding)
+                    )
+                )
+                : null;
         var response = Success(
             snapshot,
             new ProjectTreePagination(offset, requestedPageSize, take, nextCursor),
-            snapshot.Content.Nodes.Skip(offset).Take(take).ToArray());
+            snapshot.Content.Nodes.Skip(offset).Take(take).ToArray()
+        );
         var text = budget.Serialize(response);
-        return new ProjectTreeRenderedResponse(response, text, text.Length <= _maxResponseChars, nextCursor is not null);
+        return new ProjectTreeRenderedResponse(
+            response,
+            text,
+            text.Length <= _maxResponseChars,
+            nextCursor is not null
+        );
     }
 
-    private ProjectTreeRenderedResponse Failure(string category, string message, SerializationBudget budget)
+    private ProjectTreeRenderedResponse Failure(
+        string category,
+        string message,
+        SerializationBudget budget
+    )
     {
         var response = new BrowseProjectTreeResponse(
             ProjectTreeContract.Version,
             ProjectTreeStatuses.Failed,
             Result: null,
             new BrowseProjectTreeFailure(category, message),
-            Warnings: Array.Empty<string>());
+            Warnings: Array.Empty<string>()
+        );
         var text = budget.Serialize(response);
-        return new ProjectTreeRenderedResponse(response, text, IsSuccess: false, HasNextPage: false);
+        return new ProjectTreeRenderedResponse(
+            response,
+            text,
+            IsSuccess: false,
+            HasNextPage: false
+        );
     }
 
     private BrowseProjectTreeResponse Success(
         ProjectTreeSnapshotView snapshot,
         ProjectTreePagination pagination,
-        IReadOnlyList<ProjectTreeFlatNode> nodes)
-        => new(
+        IReadOnlyList<ProjectTreeFlatNode> nodes
+    ) =>
+        new(
             ProjectTreeContract.Version,
             ProjectTreeStatuses.Succeeded,
             new BrowseProjectTreeResult(
@@ -146,12 +184,15 @@ internal sealed class ProjectTreePageProjector
                     snapshot.SnapshotId,
                     snapshot.CreatedAt,
                     snapshot.IdleExpiresAt,
-                    snapshot.Content.Nodes.Count),
+                    snapshot.Content.Nodes.Count
+                ),
                 snapshot.Content.Query,
                 pagination,
-                nodes),
+                nodes
+            ),
             Failure: null,
-            snapshot.Warnings);
+            snapshot.Warnings
+        );
 
     private sealed class SerializationBudget
     {
@@ -167,7 +208,9 @@ internal sealed class ProjectTreePageProjector
         {
             if (_attempts >= MaximumSerializationAttempts)
             {
-                throw new InvalidOperationException("Project-tree page projection exceeded its serialization-attempt limit.");
+                throw new InvalidOperationException(
+                    "Project-tree page projection exceeded its serialization-attempt limit."
+                );
             }
 
             var text = CanonicalJson.Serialize(value);

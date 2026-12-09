@@ -19,29 +19,45 @@ public static class PlcContentDiff
     /// calls of a single plan so their excerpts together stay inside the per-call bound; a diff
     /// past the bound keeps its hashes and counts but carries empty excerpts.
     /// </summary>
-    public static PlcContentDiffEvidence Build(string current, string requested, PlcContentDiffBudget? budget = null)
+    public static PlcContentDiffEvidence Build(
+        string current,
+        string requested,
+        PlcContentDiffBudget? budget = null
+    )
     {
         budget ??= new PlcContentDiffBudget();
         var compared = Compare(current, requested);
         var currentExcerpt = BuildExcerpt(
             compared.CurrentLines,
             compared.FirstChangedCurrentLineIndex,
-            compared.LastChangedCurrentLineIndex);
+            compared.LastChangedCurrentLineIndex
+        );
         var requestedExcerpt = BuildExcerpt(
             compared.RequestedLines,
             compared.FirstChangedRequestedLineIndex,
-            compared.LastChangedRequestedLineIndex);
+            compared.LastChangedRequestedLineIndex
+        );
 
         var excerptLines = currentExcerpt.Lines.Count + requestedExcerpt.Lines.Count;
-        var excerptChars = CountExcerptCharacters(currentExcerpt) + CountExcerptCharacters(requestedExcerpt);
-        var exhausted = budget.Exhausted
+        var excerptChars =
+            CountExcerptCharacters(currentExcerpt) + CountExcerptCharacters(requestedExcerpt);
+        var exhausted =
+            budget.Exhausted
             || excerptLines > budget.RemainingLines
             || excerptChars > budget.RemainingChars;
         if (exhausted)
         {
             budget.Exhausted = true;
-            currentExcerpt = EmptyExcerpt(compared.CurrentLines, compared.FirstChangedCurrentLineIndex, compared.LastChangedCurrentLineIndex);
-            requestedExcerpt = EmptyExcerpt(compared.RequestedLines, compared.FirstChangedRequestedLineIndex, compared.LastChangedRequestedLineIndex);
+            currentExcerpt = EmptyExcerpt(
+                compared.CurrentLines,
+                compared.FirstChangedCurrentLineIndex,
+                compared.LastChangedCurrentLineIndex
+            );
+            requestedExcerpt = EmptyExcerpt(
+                compared.RequestedLines,
+                compared.FirstChangedRequestedLineIndex,
+                compared.LastChangedRequestedLineIndex
+            );
         }
         else
         {
@@ -50,8 +66,18 @@ public static class PlcContentDiff
         }
 
         return new PlcContentDiffEvidence(
-            new PlcContentDiffSide(ContentHashRules.Sha256Hex(current), current.Length, CountLines(current), currentExcerpt),
-            new PlcContentDiffSide(ContentHashRules.Sha256Hex(requested), requested.Length, CountLines(requested), requestedExcerpt),
+            new PlcContentDiffSide(
+                ContentHashRules.Sha256Hex(current),
+                current.Length,
+                CountLines(current),
+                currentExcerpt
+            ),
+            new PlcContentDiffSide(
+                ContentHashRules.Sha256Hex(requested),
+                requested.Length,
+                CountLines(requested),
+                requestedExcerpt
+            ),
             compared.RawTextEqual,
             compared.NormalizedLinesEqual,
             compared.LineEndingOnly,
@@ -59,26 +85,34 @@ public static class PlcContentDiff
             compared.UnchangedSuffixLineCount,
             compared.CurrentChangedLineCount,
             compared.RequestedChangedLineCount,
-            exhausted);
+            exhausted
+        );
     }
+
     private static ComparedLines Compare(string currentText, string requestedText)
     {
         var currentLines = NormalizeLineEndings(currentText).Split('\n');
         var requestedLines = NormalizeLineEndings(requestedText).Split('\n');
         var prefix = 0;
         var commonLength = Math.Min(currentLines.Length, requestedLines.Length);
-        while (prefix < commonLength && string.Equals(currentLines[prefix], requestedLines[prefix], StringComparison.Ordinal))
+        while (
+            prefix < commonLength
+            && string.Equals(currentLines[prefix], requestedLines[prefix], StringComparison.Ordinal)
+        )
         {
             prefix++;
         }
 
         var suffix = 0;
-        while (suffix < currentLines.Length - prefix
+        while (
+            suffix < currentLines.Length - prefix
             && suffix < requestedLines.Length - prefix
             && string.Equals(
                 currentLines[currentLines.Length - 1 - suffix],
                 requestedLines[requestedLines.Length - 1 - suffix],
-                StringComparison.Ordinal))
+                StringComparison.Ordinal
+            )
+        )
         {
             suffix++;
         }
@@ -91,7 +125,8 @@ public static class PlcContentDiff
             requestedLines,
             string.Equals(currentText, requestedText, StringComparison.Ordinal),
             normalizedLinesEqual,
-            !string.Equals(currentText, requestedText, StringComparison.Ordinal) && normalizedLinesEqual,
+            !string.Equals(currentText, requestedText, StringComparison.Ordinal)
+                && normalizedLinesEqual,
             prefix,
             suffix,
             currentChangedLineCount,
@@ -99,10 +134,15 @@ public static class PlcContentDiff
             currentChangedLineCount == 0 ? -1 : prefix,
             currentChangedLineCount == 0 ? -1 : currentLines.Length - suffix - 1,
             requestedChangedLineCount == 0 ? -1 : prefix,
-            requestedChangedLineCount == 0 ? -1 : requestedLines.Length - suffix - 1);
+            requestedChangedLineCount == 0 ? -1 : requestedLines.Length - suffix - 1
+        );
     }
 
-    private static PlcContentDiffExcerpt BuildExcerpt(string[] lines, int firstChangedLineIndex, int lastChangedLineIndex)
+    private static PlcContentDiffExcerpt BuildExcerpt(
+        string[] lines,
+        int firstChangedLineIndex,
+        int lastChangedLineIndex
+    )
     {
         if (firstChangedLineIndex < 0)
         {
@@ -110,9 +150,10 @@ public static class PlcContentDiff
         }
 
         var selectedIndexes = SelectExcerptLineIndexes(firstChangedLineIndex, lastChangedLineIndex);
-        var charactersPerLine = selectedIndexes.Count == 0
-            ? 0
-            : Math.Min(MaxExcerptCharsPerLine, MaxExcerptCharsPerSide / selectedIndexes.Count);
+        var charactersPerLine =
+            selectedIndexes.Count == 0
+                ? 0
+                : Math.Min(MaxExcerptCharsPerLine, MaxExcerptCharsPerSide / selectedIndexes.Count);
         var selected = selectedIndexes
             .Select(index => ToExcerptLine(lines[index], index, charactersPerLine))
             .ToArray();
@@ -132,7 +173,11 @@ public static class PlcContentDiff
         return new PlcContentDiffExcerpt(selected, omittedLineCount, omittedCharacterCount, false);
     }
 
-    private static PlcContentDiffExcerpt EmptyExcerpt(string[] lines, int firstChangedLineIndex, int lastChangedLineIndex)
+    private static PlcContentDiffExcerpt EmptyExcerpt(
+        string[] lines,
+        int firstChangedLineIndex,
+        int lastChangedLineIndex
+    )
     {
         if (firstChangedLineIndex < 0)
         {
@@ -149,10 +194,14 @@ public static class PlcContentDiff
             Array.Empty<PlcContentDiffLine>(),
             lastChangedLineIndex - firstChangedLineIndex + 1,
             omittedCharacterCount,
-            true);
+            true
+        );
     }
 
-    private static IReadOnlyList<int> SelectExcerptLineIndexes(int firstChangedLineIndex, int lastChangedLineIndex)
+    private static IReadOnlyList<int> SelectExcerptLineIndexes(
+        int firstChangedLineIndex,
+        int lastChangedLineIndex
+    )
     {
         var changedLineCount = lastChangedLineIndex - firstChangedLineIndex + 1;
         if (changedLineCount <= MaxExcerptLinesPerSide)
@@ -161,28 +210,33 @@ public static class PlcContentDiff
         }
 
         var firstCount = MaxExcerptLinesPerSide / 2;
-        return Enumerable.Range(firstChangedLineIndex, firstCount)
+        return Enumerable
+            .Range(firstChangedLineIndex, firstCount)
             .Concat(Enumerable.Range(lastChangedLineIndex - firstCount + 1, firstCount))
             .ToArray();
     }
 
-    private static PlcContentDiffLine ToExcerptLine(string text, int zeroBasedLineNumber, int charactersPerLine)
+    private static PlcContentDiffLine ToExcerptLine(
+        string text,
+        int zeroBasedLineNumber,
+        int charactersPerLine
+    )
     {
         var retainedCharacterCount = Math.Min(text.Length, charactersPerLine);
         return new PlcContentDiffLine(
             zeroBasedLineNumber + 1,
             text[..retainedCharacterCount],
-            text.Length - retainedCharacterCount);
+            text.Length - retainedCharacterCount
+        );
     }
 
-    private static int CountExcerptCharacters(PlcContentDiffExcerpt excerpt)
-        => excerpt.Lines.Sum(line => line.Text.Length);
+    private static int CountExcerptCharacters(PlcContentDiffExcerpt excerpt) =>
+        excerpt.Lines.Sum(line => line.Text.Length);
 
-    private static int CountLines(string text)
-        => NormalizeLineEndings(text).Split('\n').Length;
+    private static int CountLines(string text) => NormalizeLineEndings(text).Split('\n').Length;
 
-    private static string NormalizeLineEndings(string text)
-        => text.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n');
+    private static string NormalizeLineEndings(string text) =>
+        text.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n');
 
     private sealed record ComparedLines(
         string[] CurrentLines,
@@ -197,7 +251,8 @@ public static class PlcContentDiff
         int FirstChangedCurrentLineIndex,
         int LastChangedCurrentLineIndex,
         int FirstChangedRequestedLineIndex,
-        int LastChangedRequestedLineIndex);
+        int LastChangedRequestedLineIndex
+    );
 }
 
 /// <summary>Remaining excerpt allowance shared by the diffs of one call.</summary>
@@ -220,14 +275,21 @@ public sealed record PlcContentDiffEvidence(
     int UnchangedSuffixLineCount,
     int CurrentChangedLineCount,
     int RequestedChangedLineCount,
-    bool BudgetExhausted);
+    bool BudgetExhausted
+);
 
-public sealed record PlcContentDiffSide(string Sha256, int CharacterCount, int LineCount, PlcContentDiffExcerpt Excerpt);
+public sealed record PlcContentDiffSide(
+    string Sha256,
+    int CharacterCount,
+    int LineCount,
+    PlcContentDiffExcerpt Excerpt
+);
 
 public sealed record PlcContentDiffExcerpt(
     IReadOnlyList<PlcContentDiffLine> Lines,
     int OmittedLineCount,
     int OmittedCharacterCount,
-    bool BudgetExhausted);
+    bool BudgetExhausted
+);
 
 public sealed record PlcContentDiffLine(int LineNumber, string Text, int OmittedCharacterCount);

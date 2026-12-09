@@ -55,7 +55,9 @@ public class PlcTypeAddressTests
     [Fact]
     public void Software_unit_path_captures_the_unit_name()
     {
-        var address = PlcTypeAddress.Parse("PLC_1/Units/DriveUnit/Types/Sensors/AnalogInputSettings");
+        var address = PlcTypeAddress.Parse(
+            "PLC_1/Units/DriveUnit/Types/Sensors/AnalogInputSettings"
+        );
 
         Assert.Equal("PLC_1", address.PlcName);
         Assert.Equal("DriveUnit", address.UnitName);
@@ -86,9 +88,14 @@ public class PlcTypeAddressTests
     [Fact]
     public void Round_trips_through_ToDisplayPath()
     {
-        var address = PlcTypeAddress.Parse("PLC_1/Units/DriveUnit/Types/Sensors/AnalogInputSettings");
+        var address = PlcTypeAddress.Parse(
+            "PLC_1/Units/DriveUnit/Types/Sensors/AnalogInputSettings"
+        );
 
-        Assert.Equal("PLC_1/Units/DriveUnit/Types/Sensors/AnalogInputSettings", address.ToDisplayPath());
+        Assert.Equal(
+            "PLC_1/Units/DriveUnit/Types/Sensors/AnalogInputSettings",
+            address.ToDisplayPath()
+        );
     }
 
     [Fact]

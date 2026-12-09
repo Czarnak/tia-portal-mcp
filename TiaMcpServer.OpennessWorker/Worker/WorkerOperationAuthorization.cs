@@ -35,9 +35,11 @@ internal static class WorkerOperationAuthorization
         {
             if (string.Equals(args[i], "--access-mode", StringComparison.OrdinalIgnoreCase))
             {
-                if (i + 1 >= args.Length ||
-                    string.IsNullOrWhiteSpace(args[i + 1]) ||
-                    args[i + 1].StartsWith("--", StringComparison.Ordinal))
+                if (
+                    i + 1 >= args.Length
+                    || string.IsNullOrWhiteSpace(args[i + 1])
+                    || args[i + 1].StartsWith("--", StringComparison.Ordinal)
+                )
                 {
                     return FailClosed("--access-mode requires a value");
                 }
@@ -80,8 +82,8 @@ internal static class WorkerOperationAuthorization
     /// Whether the worker may automatically accept TIA Portal confirmation dialogs.
     /// Read-only mode must never auto-confirm an action that could change state.
     /// </summary>
-    public static bool AllowsTiaConfirmations(McpAccessMode mode)
-        => mode is McpAccessMode.ReadWrite or McpAccessMode.Full;
+    public static bool AllowsTiaConfirmations(McpAccessMode mode) =>
+        mode is McpAccessMode.ReadWrite or McpAccessMode.Full;
 
     /// <summary>
     /// Returns null if the operation is allowed, or a failure response if denied.
@@ -96,8 +98,9 @@ internal static class WorkerOperationAuthorization
         return new WorkerResponse
         {
             Success = false,
-            Error = $"Operation '{operation}' is disabled because the worker is running in {ModeLabel(mode)} mode.",
-            FailureCategory = WorkerFailureCategories.AccessDenied
+            Error =
+                $"Operation '{operation}' is disabled because the worker is running in {ModeLabel(mode)} mode.",
+            FailureCategory = WorkerFailureCategories.AccessDenied,
         };
     }
 
@@ -109,10 +112,10 @@ internal static class WorkerOperationAuthorization
     private static McpAccessMode FailClosed(string reason)
     {
         Console.Error.WriteLine(
-            $"Error: Worker access-mode configuration is invalid ({reason}). Falling back to read-only.");
+            $"Error: Worker access-mode configuration is invalid ({reason}). Falling back to read-only."
+        );
         return McpAccessMode.ReadOnly;
     }
 
-    private static string ModeLabel(McpAccessMode mode)
-        => McpAccessModeNames.ToName(mode);
+    private static string ModeLabel(McpAccessMode mode) => McpAccessModeNames.ToName(mode);
 }

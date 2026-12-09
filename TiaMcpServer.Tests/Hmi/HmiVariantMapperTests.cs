@@ -29,7 +29,10 @@ public class HmiVariantMapperTests
 
         Assert.Equal("System.String", empty.Type);
         Assert.Equal("\"\"", Json(empty));
-        Assert.Equal("<?xml version=\"1.0\"?><body><p>a\"b</p></body>", xml.Value!.Value.GetString());
+        Assert.Equal(
+            "<?xml version=\"1.0\"?><body><p>a\"b</p></body>",
+            xml.Value!.Value.GetString()
+        );
         Assert.Equal(JsonValueKind.String, xml.Value.Value.ValueKind);
     }
 
@@ -163,7 +166,11 @@ public class HmiVariantMapperTests
     {
         var messages = new List<string>();
 
-        var result = HmiVariantMapper.MapStringList(new List<object> { "a", 1 }, messages, "AlarmParameterTags");
+        var result = HmiVariantMapper.MapStringList(
+            new List<object> { "a", 1 },
+            messages,
+            "AlarmParameterTags"
+        );
 
         Assert.Null(result);
         Assert.Single(messages);
@@ -172,7 +179,18 @@ public class HmiVariantMapperTests
     [Fact]
     public void NeverProducesAnUndefinedJsonElement()
     {
-        foreach (var value in new object?[] { null, "", 0.0, true, HmiLimitKind.None, new Custom(), double.NaN })
+        foreach (
+            var value in new object?[]
+            {
+                null,
+                "",
+                0.0,
+                true,
+                HmiLimitKind.None,
+                new Custom(),
+                double.NaN,
+            }
+        )
         {
             var v = HmiVariantMapper.Map(value);
             if (v.Value is { } element)
@@ -183,7 +201,11 @@ public class HmiVariantMapperTests
         }
     }
 
-    private enum HmiLimitKind { None, Constant }
+    private enum HmiLimitKind
+    {
+        None,
+        Constant,
+    }
 
     private sealed class Custom
     {

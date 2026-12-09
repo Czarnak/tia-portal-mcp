@@ -9,18 +9,20 @@ namespace TiaMcpServer.Tests.TestSupport;
 /// </summary>
 internal static class PlatformFacts
 {
-    private static readonly Lazy<bool> Pwsh = new(() => IsOnPath(OperatingSystem.IsWindows() ? "pwsh.exe" : "pwsh"));
+    private static readonly Lazy<bool> Pwsh = new(() =>
+        IsOnPath(OperatingSystem.IsWindows() ? "pwsh.exe" : "pwsh")
+    );
 
     public static bool PwshAvailable => Pwsh.Value;
 
-    public static string? WindowsOnlySkip(string subject)
-        => OperatingSystem.IsWindows() ? null : $"Windows-only: {subject}";
+    public static string? WindowsOnlySkip(string subject) =>
+        OperatingSystem.IsWindows() ? null : $"Windows-only: {subject}";
 
-    public static string? RequiresPwshSkip(string subject)
-        => PwshAvailable ? null : $"Requires pwsh: {subject}";
+    public static string? RequiresPwshSkip(string subject) =>
+        PwshAvailable ? null : $"Requires pwsh: {subject}";
 
-    private static bool IsOnPath(string fileName)
-        => (Environment.GetEnvironmentVariable("PATH") ?? string.Empty)
+    private static bool IsOnPath(string fileName) =>
+        (Environment.GetEnvironmentVariable("PATH") ?? string.Empty)
             .Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries)
             .Any(directory => File.Exists(Path.Combine(directory, fileName)));
 }
@@ -40,11 +42,13 @@ public sealed class WindowsTheoryAttribute : TheoryAttribute
 /// <summary>A fact that runs a repository PowerShell script; skipped when <c>pwsh</c> is not on PATH.</summary>
 public sealed class RequiresPwshFactAttribute : FactAttribute
 {
-    public RequiresPwshFactAttribute(string subject) => Skip = PlatformFacts.RequiresPwshSkip(subject);
+    public RequiresPwshFactAttribute(string subject) =>
+        Skip = PlatformFacts.RequiresPwshSkip(subject);
 }
 
 /// <summary>A theory that runs a repository PowerShell script; skipped when <c>pwsh</c> is not on PATH.</summary>
 public sealed class RequiresPwshTheoryAttribute : TheoryAttribute
 {
-    public RequiresPwshTheoryAttribute(string subject) => Skip = PlatformFacts.RequiresPwshSkip(subject);
+    public RequiresPwshTheoryAttribute(string subject) =>
+        Skip = PlatformFacts.RequiresPwshSkip(subject);
 }

@@ -11,4 +11,5 @@ public sealed record InstallOptions(
     bool Json,
     bool Help,
     string? ParseError,
-    int ParseErrorExitCode = 2);
+    int ParseErrorExitCode = 2
+);

@@ -20,13 +20,18 @@ public sealed class LifecycleBindingStrategyTests
     [InlineData(McpAccessMode.ReadWrite, "create_project")]
     [InlineData(McpAccessMode.Full, "open_project")]
     [InlineData(McpAccessMode.Full, "create_project")]
-    public async Task UnboundOpenAndCreate_PrepareTheExactUnboundSource(McpAccessMode mode, string operation)
+    public async Task UnboundOpenAndCreate_PrepareTheExactUnboundSource(
+        McpAccessMode mode,
+        string operation
+    )
     {
         var binding = new ProjectSessionBinding(null);
         using var client = FakeWorkerClients.Create(mode, binding: binding);
         var before = client.BindingSnapshot;
 
-        var prepared = await new LifecycleBindingStrategy(client).PrepareAsync(Call(Item(operation, Destination())));
+        var prepared = await new LifecycleBindingStrategy(client).PrepareAsync(
+            Call(Item(operation, Destination()))
+        );
 
         Assert.True(prepared.Success, prepared.Error?.Message);
         Assert.Equal(ProjectBindingSnapshot.UnboundState, prepared.Binding!.State);
@@ -45,7 +50,9 @@ public sealed class LifecycleBindingStrategyTests
         await FakeWorkerBinding.BindVerifiedAsync(client, binding, source);
         var before = client.BindingSnapshot;
 
-        var prepared = await new LifecycleBindingStrategy(client).PrepareAsync(Call(Item("open_project", source)));
+        var prepared = await new LifecycleBindingStrategy(client).PrepareAsync(
+            Call(Item("open_project", source))
+        );
 
         Assert.True(prepared.Success, prepared.Error?.Message);
         Assert.True(before.SameBinding(prepared.Binding!));
@@ -60,9 +67,14 @@ public sealed class LifecycleBindingStrategyTests
         var destination = Destination();
         var binding = new ProjectSessionBinding(source);
         using var client = FakeWorkerClients.Create(McpAccessMode.Full, binding: binding);
-        Assert.Equal(ProjectBindingSnapshot.ConfiguredUnverifiedState, client.BindingSnapshot.State);
+        Assert.Equal(
+            ProjectBindingSnapshot.ConfiguredUnverifiedState,
+            client.BindingSnapshot.State
+        );
 
-        var prepared = await new LifecycleBindingStrategy(client).PrepareAsync(Call(Item("open_project", destination, force: true)));
+        var prepared = await new LifecycleBindingStrategy(client).PrepareAsync(
+            Call(Item("open_project", destination, force: true))
+        );
 
         Assert.True(prepared.Success, prepared.Error?.Message);
         Assert.True(prepared.Binding!.IsVerified);
@@ -81,7 +93,9 @@ public sealed class LifecycleBindingStrategyTests
         binding.Invalidate("The connection was lost.");
         var invalidated = client.BindingSnapshot;
 
-        var prepared = await new LifecycleBindingStrategy(client).PrepareAsync(Call(Item("open_project", Destination(), force: true)));
+        var prepared = await new LifecycleBindingStrategy(client).PrepareAsync(
+            Call(Item("open_project", Destination(), force: true))
+        );
 
         Assert.True(prepared.Success, prepared.Error?.Message);
         Assert.True(prepared.Binding!.IsVerified);
@@ -100,7 +114,9 @@ public sealed class LifecycleBindingStrategyTests
         await FakeWorkerBinding.BindVerifiedAsync(client, binding, source);
         var before = client.BindingSnapshot;
 
-        var prepared = await new LifecycleBindingStrategy(client).PrepareAsync(Call(Item("open_project", Destination())));
+        var prepared = await new LifecycleBindingStrategy(client).PrepareAsync(
+            Call(Item("open_project", Destination()))
+        );
 
         Assert.False(prepared.Success);
         Assert.Equal(WorkerFailureCategories.BindingConflict, prepared.Error!.Category);
@@ -110,7 +126,9 @@ public sealed class LifecycleBindingStrategyTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task SourcePreparation_PreservesBothWorkerOwnedAndExternallyOwnedProjects(bool externallyOwned)
+    public async Task SourcePreparation_PreservesBothWorkerOwnedAndExternallyOwnedProjects(
+        bool externallyOwned
+    )
     {
         var source = Source(externallyOwned ? "Source-ui-owned" : "Source");
         using var uiOpen = new FakeWorkerUiOpenProject(source);
@@ -120,7 +138,9 @@ public sealed class LifecycleBindingStrategyTests
         await FakeWorkerBinding.BindVerifiedAsync(client, binding, source);
         var before = client.BindingSnapshot;
 
-        var prepared = await new LifecycleBindingStrategy(client).PrepareAsync(Call(Item("open_project", destination, force: true)));
+        var prepared = await new LifecycleBindingStrategy(client).PrepareAsync(
+            Call(Item("open_project", destination, force: true))
+        );
         var probe = await client.ProbeOpenProjectRebindAsync(source, destination);
         Assert.True(prepared.Success, prepared.Error?.Message);
         Assert.True(probe.Success, probe.Error);
@@ -141,7 +161,9 @@ public sealed class LifecycleBindingStrategyTests
         await FakeWorkerBinding.BindVerifiedAsync(client, binding, source);
         var before = client.BindingSnapshot;
 
-        var prepared = await new LifecycleBindingStrategy(client).PrepareAsync(Call(Item("create_project", Destination())));
+        var prepared = await new LifecycleBindingStrategy(client).PrepareAsync(
+            Call(Item("create_project", Destination()))
+        );
 
         Assert.True(prepared.Success, prepared.Error?.Message);
         Assert.Equal(source, prepared.Binding!.ProjectPath);
@@ -156,15 +178,20 @@ public sealed class LifecycleBindingStrategyTests
         var binding = new ProjectSessionBinding(null);
         using var client = FakeWorkerClients.Create(McpAccessMode.Full, binding: binding);
         await FakeWorkerBinding.BindVerifiedAsync(client, binding, source);
-        var prepared = await new LifecycleBindingStrategy(client).PrepareAsync(Call(Item("save_project", source)));
+        var prepared = await new LifecycleBindingStrategy(client).PrepareAsync(
+            Call(Item("save_project", source))
+        );
         binding.Invalidate("Another operation changed the session.");
         var invoked = false;
 
-        var lease = await new OpennessWriteBindingGate(client).RunUnderLeaseAsync(prepared.Binding!, () =>
-        {
-            invoked = true;
-            return Task.FromResult("mutated");
-        });
+        var lease = await new OpennessWriteBindingGate(client).RunUnderLeaseAsync(
+            prepared.Binding!,
+            () =>
+            {
+                invoked = true;
+                return Task.FromResult("mutated");
+            }
+        );
 
         Assert.True(prepared.Success, prepared.Error?.Message);
         Assert.False(lease.Success);
@@ -175,34 +202,49 @@ public sealed class LifecycleBindingStrategyTests
     [Theory]
     [InlineData(McpAccessMode.ReadOnly, "open_project")]
     [InlineData(McpAccessMode.ReadOnly, "create_project")]
-    public async Task ReadOnly_CannotPrepareLifecycleOrGroundAConfiguredSource(McpAccessMode mode, string operation)
+    public async Task ReadOnly_CannotPrepareLifecycleOrGroundAConfiguredSource(
+        McpAccessMode mode,
+        string operation
+    )
     {
         var binding = new ProjectSessionBinding(Source());
         using var client = FakeWorkerClients.Create(mode, binding: binding);
         var before = client.BindingSnapshot;
 
-        var prepared = await new LifecycleBindingStrategy(client).PrepareAsync(Call(Item(operation, Destination(), force: true)));
+        var prepared = await new LifecycleBindingStrategy(client).PrepareAsync(
+            Call(Item(operation, Destination(), force: true))
+        );
 
         Assert.False(prepared.Success);
         Assert.Equal(WorkerFailureCategories.AccessDenied, prepared.Error!.Category);
         Assert.True(before.SameBinding(client.BindingSnapshot));
-        Assert.Equal(ProjectBindingSnapshot.ConfiguredUnverifiedState, client.BindingSnapshot.State);
+        Assert.Equal(
+            ProjectBindingSnapshot.ConfiguredUnverifiedState,
+            client.BindingSnapshot.State
+        );
     }
 
-    private static LifecycleWriteItem Item(string operation, string target, bool force = false) => new(operation)
-    {
-        ProjectPath = operation == "open_project" ? target : null,
-        ForceRebind = force,
-        ProjectDirectory = operation == "create_project" ? Path.GetDirectoryName(target) : null,
-        ProjectName = operation == "create_project" ? Path.GetFileNameWithoutExtension(target) : null
-    };
+    private static LifecycleWriteItem Item(string operation, string target, bool force = false) =>
+        new(operation)
+        {
+            ProjectPath = operation == "open_project" ? target : null,
+            ForceRebind = force,
+            ProjectDirectory = operation == "create_project" ? Path.GetDirectoryName(target) : null,
+            ProjectName =
+                operation == "create_project" ? Path.GetFileNameWithoutExtension(target) : null,
+        };
 
-    private static WriteCall<LifecycleWriteItem> Call(LifecycleWriteItem item) => new(new[] { item }, false);
+    private static WriteCall<LifecycleWriteItem> Call(LifecycleWriteItem item) =>
+        new(new[] { item }, false);
 
     private static string Source(string name = "Source") => FixturePath(name);
 
     private static string Destination() => FixturePath("Destination");
 
-    private static string FixturePath(string name)
-        => Path.Combine(Path.GetTempPath(), "guarded-lifecycle-binding-" + Guid.NewGuid().ToString("N"), name + ".ap21");
+    private static string FixturePath(string name) =>
+        Path.Combine(
+            Path.GetTempPath(),
+            "guarded-lifecycle-binding-" + Guid.NewGuid().ToString("N"),
+            name + ".ap21"
+        );
 }

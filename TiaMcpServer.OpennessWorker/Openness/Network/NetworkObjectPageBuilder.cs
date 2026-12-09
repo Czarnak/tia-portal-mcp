@@ -24,7 +24,8 @@ public static class NetworkObjectPageBuilder
         int pageSize,
         int offset,
         string queryHash,
-        string snapshotHash)
+        string snapshotHash
+    )
     {
         if (offset > orderedItems.Count)
         {
@@ -38,9 +39,10 @@ public static class NetworkObjectPageBuilder
             Items = page,
             TotalCount = orderedItems.Count,
             ReturnedCount = page.Count,
-            NextCursor = nextOffset < orderedItems.Count
-                ? NetworkObjectCursorCodec.Encode(nextOffset, queryHash, snapshotHash)
-                : null,
+            NextCursor =
+                nextOffset < orderedItems.Count
+                    ? NetworkObjectCursorCodec.Encode(nextOffset, queryHash, snapshotHash)
+                    : null,
         };
     }
 }

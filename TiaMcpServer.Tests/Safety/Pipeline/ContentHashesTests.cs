@@ -1,13 +1,14 @@
+using TiaMcpServer.Contracts.Shared;
 using TiaMcpServer.Contracts.Worker;
 using TiaMcpServer.Safety.Pipeline;
 using Xunit;
-using TiaMcpServer.Contracts.Shared;
 
 namespace TiaMcpServer.Tests.Safety.Pipeline;
 
 public sealed class ContentHashesTests
 {
-    private const string AbcHex = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
+    private const string AbcHex =
+        "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
 
     [Theory]
     [InlineData("xml")]

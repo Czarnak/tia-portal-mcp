@@ -4,35 +4,46 @@ using TiaMcpServer.Contracts.Plc;
 using TiaMcpServer.Contracts.Worker;
 using TiaMcpServer.OperationBatches;
 using TiaMcpServer.Plc;
+using TiaMcpServer.Safety.Pipeline;
 using TiaMcpServer.Worker;
 using Xunit;
-using TiaMcpServer.Safety.Pipeline;
 
 namespace TiaMcpServer.Tests.Plc;
 
 public class PlcPayloadContractTests
 {
-    private static PlcOperationRequest Block(bool? withDependencies = null, string? format = null) => new()
-    {
-        OperationId = "a",
-        Operation = "get_block_content",
-        BlockPath = "PLC_1/Main",
-        WithDependencies = withDependencies,
-        Format = format,
-    };
+    private static PlcOperationRequest Block(
+        bool? withDependencies = null,
+        string? format = null
+    ) =>
+        new()
+        {
+            OperationId = "a",
+            Operation = "get_block_content",
+            BlockPath = "PLC_1/Main",
+            WithDependencies = withDependencies,
+            Format = format,
+        };
 
-    private static PlcOperationRequest Tags() => new() { OperationId = "t", Operation = "list_tag_tables" };
+    private static PlcOperationRequest Tags() =>
+        new() { OperationId = "t", Operation = "list_tag_tables" };
 
     [Fact]
     public void ContentResultCarriesFormatAndHash()
     {
-        var item = PlcPayloadContract.Project(Block(), WorkerCallResult.Ok("<Doc/>", new[] { "w" }));
+        var item = PlcPayloadContract.Project(
+            Block(),
+            WorkerCallResult.Ok("<Doc/>", new[] { "w" })
+        );
 
         Assert.Equal(OperationBatchStatus.Succeeded, item.Status);
         var result = item.Result!.Value;
         Assert.Equal("xml", result.GetProperty("format").GetString());
         Assert.Equal("<Doc/>", result.GetProperty("content").GetString());
-        Assert.Equal(ContentHashes.Compute("xml", "<Doc/>"), result.GetProperty("contentHash").GetString());
+        Assert.Equal(
+            ContentHashes.Compute("xml", "<Doc/>"),
+            result.GetProperty("contentHash").GetString()
+        );
         Assert.StartsWith("xml:sha256:", result.GetProperty("contentHash").GetString());
         Assert.Equal("w", result.GetProperty("warnings")[0].GetString());
         Assert.Equal("w", Assert.Single(item.Warnings));
@@ -41,17 +52,28 @@ public class PlcPayloadContractTests
     [Fact]
     public void TypeContentDefaultsToSourceFormat()
     {
-        var op = new PlcOperationRequest { OperationId = "a", Operation = "get_type_content", TypePath = "PLC_1/Types/T" };
+        var op = new PlcOperationRequest
+        {
+            OperationId = "a",
+            Operation = "get_type_content",
+            TypePath = "PLC_1/Types/T",
+        };
 
         var item = PlcPayloadContract.Project(op, WorkerCallResult.Ok("TYPE"));
 
-        Assert.StartsWith("source:sha256:", item.Result!.Value.GetProperty("contentHash").GetString());
+        Assert.StartsWith(
+            "source:sha256:",
+            item.Result!.Value.GetProperty("contentHash").GetString()
+        );
     }
 
     [Fact]
     public void WithDependenciesHashIsNull()
     {
-        var item = PlcPayloadContract.Project(Block(withDependencies: true, format: "source"), WorkerCallResult.Ok("many"));
+        var item = PlcPayloadContract.Project(
+            Block(withDependencies: true, format: "source"),
+            WorkerCallResult.Ok("many")
+        );
 
         var hash = item.Result!.Value.GetProperty("contentHash");
         Assert.Equal(JsonValueKind.Null, hash.ValueKind);
@@ -64,16 +86,25 @@ public class PlcPayloadContractTests
         {
             IsComplete = false,
             Messages = { "skipped table X" },
-            Plcs = { new PlcTagInventoryPlcInfo { PlcName = "PLC_1", DeviceName = null } },
+            Plcs =
+            {
+                new PlcTagInventoryPlcInfo { PlcName = "PLC_1", DeviceName = null },
+            },
         };
 
-        var item = PlcPayloadContract.Project(Tags(), WorkerCallResult.Ok(WorkerJson.SerializePayload(inventory)));
+        var item = PlcPayloadContract.Project(
+            Tags(),
+            WorkerCallResult.Ok(WorkerJson.SerializePayload(inventory))
+        );
 
         Assert.Equal(OperationBatchStatus.Succeeded, item.Status);
         var result = item.Result!.Value;
         Assert.False(result.GetProperty("isComplete").GetBoolean());
         Assert.Equal("PLC_1", result.GetProperty("plcs")[0].GetProperty("plcName").GetString());
-        Assert.Equal(JsonValueKind.Null, result.GetProperty("plcs")[0].GetProperty("deviceName").ValueKind);
+        Assert.Equal(
+            JsonValueKind.Null,
+            result.GetProperty("plcs")[0].GetProperty("deviceName").ValueKind
+        );
     }
 
     [Theory]
@@ -94,29 +125,35 @@ public class PlcPayloadContractTests
     private const string ValidTag =
         """{"name":"A","dataType":"Bool","logicalAddress":"%I0.0","externalAccessible":null,"externalVisible":null,"externalWritable":null}""";
 
-    private static string Inventory(string messages = "[]", string tables = "[]")
-        => $$"""{"isComplete":true,"messages":{{messages}},"plcs":[{"plcName":"P","deviceName":null,"tables":{{tables}}}]}""";
+    private static string Inventory(string messages = "[]", string tables = "[]") =>
+        $$"""{"isComplete":true,"messages":{{messages}},"plcs":[{"plcName":"P","deviceName":null,"tables":{{tables}}}]}""";
 
-    private static string Table(string tags = "[" + ValidTag + "]", string constants = "[]")
-        => $$"""[{"name":"T","folderPath":"/","isDefault":false,"tags":{{tags}},"userConstants":{{constants}}}]""";
+    private static string Table(string tags = "[" + ValidTag + "]", string constants = "[]") =>
+        $$"""[{"name":"T","folderPath":"/","isDefault":false,"tags":{{tags}},"userConstants":{{constants}}}]""";
 
-    public static IEnumerable<object[]> NullElementInventories() => new[]
-    {
-        new object[] { """{"isComplete":true,"messages":[],"plcs":[null]}""" },
-        new object[] { """{"isComplete":true,"messages":[],"plcs":null}""" },
-        new object[] { Inventory(messages: "null") },
-        new object[] { Inventory(tables: "null") },
-        new object[] { Inventory(messages: "[null]") },
-        new object[] { Inventory(tables: "[null]") },
-        new object[] { Inventory(tables: Table(tags: "[null]")) },
-        new object[] { Inventory(tables: Table(tags: "null")) },
-        new object[] { Inventory(tables: Table(constants: "[null]")) },
-        new object[] { Inventory(tables: Table(constants: "null")) },
-    };
+    public static IEnumerable<object[]> NullElementInventories() =>
+        new[]
+        {
+            new object[] { """{"isComplete":true,"messages":[],"plcs":[null]}""" },
+            new object[] { """{"isComplete":true,"messages":[],"plcs":null}""" },
+            new object[] { Inventory(messages: "null") },
+            new object[] { Inventory(tables: "null") },
+            new object[] { Inventory(messages: "[null]") },
+            new object[] { Inventory(tables: "[null]") },
+            new object[] { Inventory(tables: Table(tags: "[null]")) },
+            new object[] { Inventory(tables: Table(tags: "null")) },
+            new object[] { Inventory(tables: Table(constants: "[null]")) },
+            new object[] { Inventory(tables: Table(constants: "null")) },
+        };
 
     [Fact]
-    public void InventoryFixtureIsValid()
-        => Assert.Equal(OperationBatchStatus.Succeeded, PlcPayloadContract.Project(Tags(), WorkerCallResult.Ok(Inventory(tables: Table()))).Status);
+    public void InventoryFixtureIsValid() =>
+        Assert.Equal(
+            OperationBatchStatus.Succeeded,
+            PlcPayloadContract
+                .Project(Tags(), WorkerCallResult.Ok(Inventory(tables: Table())))
+                .Status
+        );
 
     [Theory]
     [MemberData(nameof(NullElementInventories))]
@@ -145,7 +182,9 @@ public class PlcPayloadContractTests
     [Fact]
     public void FormatErrorTextCarriesNoParameterSuffix()
     {
-        var error = Assert.Throws<ArgumentException>(() => PlcFormatNames.Normalize("get_block_content", "yaml"));
+        var error = Assert.Throws<ArgumentException>(() =>
+            PlcFormatNames.Normalize("get_block_content", "yaml")
+        );
         Assert.DoesNotContain("(Parameter", error.Message);
         Assert.StartsWith("Invalid format 'yaml'", error.Message.Replace("'", "'"));
     }
@@ -153,7 +192,11 @@ public class PlcPayloadContractTests
     [Fact]
     public void WorkerFailureKeepsCategory()
     {
-        var failure = WorkerCallResult.Fail(WorkerFailureCategories.TargetNotFound, "nope", new[] { "w" });
+        var failure = WorkerCallResult.Fail(
+            WorkerFailureCategories.TargetNotFound,
+            "nope",
+            new[] { "w" }
+        );
 
         var item = PlcPayloadContract.Project(Block(), failure);
 

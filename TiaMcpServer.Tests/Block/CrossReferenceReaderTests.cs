@@ -20,7 +20,9 @@ namespace TiaMcpServer.Tests.Block;
 public class CrossReferenceReaderTests
 {
     private static readonly CrossReferenceSelectorInfo PlcPath = Path(
-        (ProjectTreeNodeTypes.Device, "Station_1"), (ProjectTreeNodeTypes.PlcSoftware, "PLC_DP"));
+        (ProjectTreeNodeTypes.Device, "Station_1"),
+        (ProjectTreeNodeTypes.PlcSoftware, "PLC_DP")
+    );
 
     [Fact]
     public void Harness_PreservesNestedProjectionAndFilter()
@@ -30,13 +32,24 @@ public class CrossReferenceReaderTests
         var root = service.Result.Sources.Items[0];
         var child = new SourceObject { Name = "child" };
         var reference = new ReferenceObject { Name = "target", Path = "target/path" };
-        reference.Locations.Items.Add(new Location { Name = "network", Access = Access.Read, ReferencedAsName = "tag" });
+        reference.Locations.Items.Add(
+            new Location
+            {
+                Name = "network",
+                Access = Access.Read,
+                ReferencedAsName = "tag",
+            }
+        );
         child.References.Items.Add(reference);
         root.Children.Items.Add(child);
         plc.CrossReferenceService = service;
         plc.BlockGroup.Blocks.Items.Add(new FC { Name = "owner", CrossReferenceService = service });
 
-        var report = CrossReferenceReader.Read(project, PlcPath, CrossReferenceFilterNames.UnusedObjects);
+        var report = CrossReferenceReader.Read(
+            project,
+            PlcPath,
+            CrossReferenceFilterNames.UnusedObjects
+        );
 
         var source = Assert.Single(report.Sources);
         Assert.Equal("root", source.Name);
@@ -53,7 +66,8 @@ public class CrossReferenceReaderTests
     {
         var (project, plc) = Fixture();
         var owners = new List<NamedObject>();
-        T Owner<T>(T owner, string name) where T : NamedObject
+        T Owner<T>(T owner, string name)
+            where T : NamedObject
         {
             owner.Name = name;
             owner.CrossReferenceService = Service(name);
@@ -68,15 +82,25 @@ public class CrossReferenceReaderTests
         nested.Blocks.Items.Add(Owner(new FB(), "nestedFB"));
         nested.Blocks.Items.Add(Owner(new FC(), "nestedFC"));
         var system = new PlcSystemBlockGroup();
-        plc.BlockGroup.SystemBlockGroups.Items.Add(new PlcSystemBlockGroup { Groups = { Items = { system } } });
+        plc.BlockGroup.SystemBlockGroups.Items.Add(
+            new PlcSystemBlockGroup { Groups = { Items = { system } } }
+        );
         system.Blocks.Items.Add(Owner(new GlobalDB(), "systemDB"));
         system.Blocks.Items.Add(Owner(new InstanceDB(), "systemIDB"));
-        var table = new PlcTagTable { Name = "table", CrossReferenceService = Service("forbiddenTable") };
+        var table = new PlcTagTable
+        {
+            Name = "table",
+            CrossReferenceService = Service("forbiddenTable"),
+        };
         table.UserConstants.Items.Add(Owner(new PlcUserConstant(), "userConstant"));
         table.Tags.Items.Add(Owner(new PlcTag(), "tag"));
         table.SystemConstants.Items.Add(Owner(new PlcSystemConstant(), "systemConstant"));
-        plc.TagTableGroup.Groups.Items.Add(new PlcTagTableGroup { TagTables = { Items = { table } } });
-        plc.TypeGroup.Groups.Items.Add(new PlcTypeGroup { Types = { Items = { Owner(new PlcType(), "nestedUDT") } } });
+        plc.TagTableGroup.Groups.Items.Add(
+            new PlcTagTableGroup { TagTables = { Items = { table } } }
+        );
+        plc.TypeGroup.Groups.Items.Add(
+            new PlcTypeGroup { Types = { Items = { Owner(new PlcType(), "nestedUDT") } } }
+        );
         var unit = new PlcUnit { Name = "Unit1", CrossReferenceService = Service("forbiddenUnit") };
         plc.UnitProvider = new PlcUnitProvider();
         plc.UnitProvider.UnitGroup.Units.Items.Add(unit);
@@ -88,9 +112,16 @@ public class CrossReferenceReaderTests
         unit.TagTableGroup.TagTables.Items.Add(unitTable);
         plc.CrossReferenceService = Service("forbiddenSoftware");
 
-        var report = CrossReferenceReader.Read(project, PlcPath, CrossReferenceFilterNames.AllObjects);
+        var report = CrossReferenceReader.Read(
+            project,
+            PlcPath,
+            CrossReferenceFilterNames.AllObjects
+        );
 
-        Assert.Equal(owners.Select(o => o.Name).OrderBy(n => n), report.Sources.Select(s => s.Name).OrderBy(n => n));
+        Assert.Equal(
+            owners.Select(o => o.Name).OrderBy(n => n),
+            report.Sources.Select(s => s.Name).OrderBy(n => n)
+        );
         Assert.Equal(owners.Count, report.OwnerQueryCount);
         Assert.Equal(owners.Count, report.SuccessfulOwnerQueryCount);
         Assert.True(report.IsComplete);
@@ -98,19 +129,32 @@ public class CrossReferenceReaderTests
         Assert.Equal(0, plc.CrossReferenceServiceRequests);
         Assert.Equal(0, table.CrossReferenceServiceRequests);
         Assert.Equal(0, unit.CrossReferenceServiceRequests);
-        Assert.All(owners, o => Assert.Equal(CrossReferenceFilter.AllObjects, Assert.Single(o.CrossReferenceService!.Queries)));
+        Assert.All(
+            owners,
+            o =>
+                Assert.Equal(
+                    CrossReferenceFilter.AllObjects,
+                    Assert.Single(o.CrossReferenceService!.Queries)
+                )
+        );
     }
 
     [Fact]
     public void SweepCountsNonStandardBlockWithoutServiceAsIncomplete()
     {
         var (project, plc) = Fixture();
-        plc.BlockGroup.Blocks.Items.Add(new FC { Name = "fc", CrossReferenceService = Service("fcSource") });
+        plc.BlockGroup.Blocks.Items.Add(
+            new FC { Name = "fc", CrossReferenceService = Service("fcSource") }
+        );
         var system = new PlcSystemBlockGroup();
         plc.BlockGroup.SystemBlockGroups.Items.Add(system);
         system.Blocks.Items.Add(new PlcBlock { Name = "noService" });
 
-        var report = CrossReferenceReader.Read(project, PlcPath, CrossReferenceFilterNames.AllObjects);
+        var report = CrossReferenceReader.Read(
+            project,
+            PlcPath,
+            CrossReferenceFilterNames.AllObjects
+        );
 
         Assert.Equal(2, report.OwnerQueryCount);
         Assert.Equal(1, report.SuccessfulOwnerQueryCount);
@@ -125,9 +169,14 @@ public class CrossReferenceReaderTests
         var (project, plc) = Fixture();
         plc.BlockGroup.Blocks.Items.Add(new FC { CrossReferenceService = Service("source") });
 
-        var report = CrossReferenceReader.Read(project,
-            Path((ProjectTreeNodeTypes.Device, "STATION_1"), (ProjectTreeNodeTypes.PlcSoftware, "plc_dp")),
-            CrossReferenceFilterNames.AllObjects);
+        var report = CrossReferenceReader.Read(
+            project,
+            Path(
+                (ProjectTreeNodeTypes.Device, "STATION_1"),
+                (ProjectTreeNodeTypes.PlcSoftware, "plc_dp")
+            ),
+            CrossReferenceFilterNames.AllObjects
+        );
 
         Assert.Equal(new[] { "Station_1", "PLC_DP" }, report.Target.Path.Select(s => s.Name));
         Assert.Null(report.Target.Member);
@@ -144,15 +193,25 @@ public class CrossReferenceReaderTests
         plc.BlockGroup.Blocks.Items.Add(leaf);
         plc.BlockGroup.Blocks.Items.Add(sibling);
 
-        var report = CrossReferenceReader.Read(project, Path((ProjectTreeNodeTypes.Device, "Station_1"),
-            (ProjectTreeNodeTypes.PlcSoftware, "PLC_DP"), (ProjectTreeNodeTypes.BlockFolder, "Program blocks"),
-            (ProjectTreeNodeTypes.Fc, "leaf")), CrossReferenceFilterNames.ObjectsWithReferences);
+        var report = CrossReferenceReader.Read(
+            project,
+            Path(
+                (ProjectTreeNodeTypes.Device, "Station_1"),
+                (ProjectTreeNodeTypes.PlcSoftware, "PLC_DP"),
+                (ProjectTreeNodeTypes.BlockFolder, "Program blocks"),
+                (ProjectTreeNodeTypes.Fc, "leaf")
+            ),
+            CrossReferenceFilterNames.ObjectsWithReferences
+        );
 
         Assert.Equal("leafSource", Assert.Single(report.Sources).Name);
         Assert.Equal(1, report.OwnerQueryCount);
         Assert.Equal(1, report.SuccessfulOwnerQueryCount);
         Assert.True(report.IsComplete);
-        Assert.Equal(CrossReferenceFilter.ObjectsWithReferences, Assert.Single(leaf.CrossReferenceService!.Queries));
+        Assert.Equal(
+            CrossReferenceFilter.ObjectsWithReferences,
+            Assert.Single(leaf.CrossReferenceService!.Queries)
+        );
         Assert.Equal(0, sibling.CrossReferenceServiceRequests);
     }
 
@@ -161,16 +220,29 @@ public class CrossReferenceReaderTests
     {
         var (project, plc) = Fixture();
         plc.BlockGroup.Name = "Program blocks";
-        plc.BlockGroup.Blocks.Items.Add(new FC
-        {
-            Name = "Leaf",
-            CrossReferenceService = new CrossReferenceService { Failure = new EngineeringException("private") }
-        });
+        plc.BlockGroup.Blocks.Items.Add(
+            new FC
+            {
+                Name = "Leaf",
+                CrossReferenceService = new CrossReferenceService
+                {
+                    Failure = new EngineeringException("private"),
+                },
+            }
+        );
 
-        var error = Assert.Throws<WorkerOperationException>(() => CrossReferenceReader.Read(project,
-            Path((ProjectTreeNodeTypes.Device, "Station_1"), (ProjectTreeNodeTypes.PlcSoftware, "PLC_DP"),
-                (ProjectTreeNodeTypes.BlockFolder, "Program blocks"), (ProjectTreeNodeTypes.Fc, "Leaf")),
-            CrossReferenceFilterNames.AllObjects));
+        var error = Assert.Throws<WorkerOperationException>(() =>
+            CrossReferenceReader.Read(
+                project,
+                Path(
+                    (ProjectTreeNodeTypes.Device, "Station_1"),
+                    (ProjectTreeNodeTypes.PlcSoftware, "PLC_DP"),
+                    (ProjectTreeNodeTypes.BlockFolder, "Program blocks"),
+                    (ProjectTreeNodeTypes.Fc, "Leaf")
+                ),
+                CrossReferenceFilterNames.AllObjects
+            )
+        );
 
         Assert.Equal(WorkerFailureCategories.WorkerOperationFailed, error.FailureCategory);
         Assert.DoesNotContain("private", error.Message);
@@ -181,21 +253,43 @@ public class CrossReferenceReaderTests
     {
         var (project, plc) = Fixture();
         plc.TagTableGroup.Name = "PLC tags";
-        var table = new PlcTagTable { Name = "Motors", CrossReferenceService = Service("forbiddenTable") };
-        table.Tags.Items.Add(new PlcTag { Name = "Start", CrossReferenceService = Service("Start") });
+        var table = new PlcTagTable
+        {
+            Name = "Motors",
+            CrossReferenceService = Service("forbiddenTable"),
+        };
+        table.Tags.Items.Add(
+            new PlcTag { Name = "Start", CrossReferenceService = Service("Start") }
+        );
         table.Tags.Items.Add(new PlcTag { Name = "Stop", CrossReferenceService = Service("Stop") });
-        table.UserConstants.Items.Add(new PlcUserConstant { Name = "Stages", CrossReferenceService = Service("Stages") });
-        table.SystemConstants.Items.Add(new PlcSystemConstant { Name = "HwId", CrossReferenceService = Service("HwId") });
+        table.UserConstants.Items.Add(
+            new PlcUserConstant { Name = "Stages", CrossReferenceService = Service("Stages") }
+        );
+        table.SystemConstants.Items.Add(
+            new PlcSystemConstant { Name = "HwId", CrossReferenceService = Service("HwId") }
+        );
         var other = new PlcTagTable { Name = "Other" };
-        other.Tags.Items.Add(new PlcTag { Name = "Elsewhere", CrossReferenceService = Service("Elsewhere") });
+        other.Tags.Items.Add(
+            new PlcTag { Name = "Elsewhere", CrossReferenceService = Service("Elsewhere") }
+        );
         plc.TagTableGroup.TagTables.Items.Add(table);
         plc.TagTableGroup.TagTables.Items.Add(other);
 
-        var report = CrossReferenceReader.Read(project, Path((ProjectTreeNodeTypes.Device, "Station_1"),
-            (ProjectTreeNodeTypes.PlcSoftware, "PLC_DP"), (ProjectTreeNodeTypes.TagTableFolder, "PLC tags"),
-            (ProjectTreeNodeTypes.TagTable, "Motors")), CrossReferenceFilterNames.AllObjects);
+        var report = CrossReferenceReader.Read(
+            project,
+            Path(
+                (ProjectTreeNodeTypes.Device, "Station_1"),
+                (ProjectTreeNodeTypes.PlcSoftware, "PLC_DP"),
+                (ProjectTreeNodeTypes.TagTableFolder, "PLC tags"),
+                (ProjectTreeNodeTypes.TagTable, "Motors")
+            ),
+            CrossReferenceFilterNames.AllObjects
+        );
 
-        Assert.Equal(new[] { "HwId", "Stages", "Start", "Stop" }, report.Sources.Select(s => s.Name).OrderBy(n => n));
+        Assert.Equal(
+            new[] { "HwId", "Stages", "Start", "Stop" },
+            report.Sources.Select(s => s.Name).OrderBy(n => n)
+        );
         Assert.Equal(4, report.OwnerQueryCount);
         Assert.Equal(4, report.SuccessfulOwnerQueryCount);
         Assert.Equal(0, table.CrossReferenceServiceRequests);
@@ -209,32 +303,59 @@ public class CrossReferenceReaderTests
     [InlineData(ProjectTreeNodeTypes.TagTableFolder, "PLC tags", "tag")]
     [InlineData(ProjectTreeNodeTypes.TypeFolder, "PLC data types", "udt")]
     [InlineData(ProjectTreeNodeTypes.SoftwareUnit, "Unit1", "unitFC")]
-    public void FolderContainersFanOutOverOwnersBeneathOnly(string nodeType, string name, string expectedSource)
+    public void FolderContainersFanOutOverOwnersBeneathOnly(
+        string nodeType,
+        string name,
+        string expectedSource
+    )
     {
         var (project, plc) = Fixture();
         plc.BlockGroup.Name = "Program blocks";
         plc.TagTableGroup.Name = "PLC tags";
         plc.TypeGroup.Name = "PLC data types";
-        plc.BlockGroup.Blocks.Items.Add(new FB { Name = "fb", CrossReferenceService = Service("blockFB") });
+        plc.BlockGroup.Blocks.Items.Add(
+            new FB { Name = "fb", CrossReferenceService = Service("blockFB") }
+        );
         var system = new PlcSystemBlockGroup { Name = "System blocks" };
-        system.Blocks.Items.Add(new GlobalDB { Name = "db", CrossReferenceService = Service("systemDB") });
+        system.Blocks.Items.Add(
+            new GlobalDB { Name = "db", CrossReferenceService = Service("systemDB") }
+        );
         plc.BlockGroup.SystemBlockGroups.Items.Add(system);
         var table = new PlcTagTable { Name = "t" };
         table.Tags.Items.Add(new PlcTag { Name = "tag", CrossReferenceService = Service("tag") });
         plc.TagTableGroup.TagTables.Items.Add(table);
-        plc.TypeGroup.Types.Items.Add(new PlcType { Name = "udt", CrossReferenceService = Service("udt") });
+        plc.TypeGroup.Types.Items.Add(
+            new PlcType { Name = "udt", CrossReferenceService = Service("udt") }
+        );
         var unit = new PlcUnit { Name = "Unit1" };
-        unit.BlockGroup.Blocks.Items.Add(new FC { Name = "fc", CrossReferenceService = Service("unitFC") });
+        unit.BlockGroup.Blocks.Items.Add(
+            new FC { Name = "fc", CrossReferenceService = Service("unitFC") }
+        );
         plc.UnitProvider = new PlcUnitProvider();
         plc.UnitProvider.UnitGroup.Units.Items.Add(unit);
-        var path = PlcPath.Path.Append(new ProjectTreeSelectorSegment { NodeType = nodeType, Name = name }).ToList();
+        var path = PlcPath
+            .Path.Append(new ProjectTreeSelectorSegment { NodeType = nodeType, Name = name })
+            .ToList();
         if (nodeType == ProjectTreeNodeTypes.SystemBlockFolder)
-            path.Insert(2, new ProjectTreeSelectorSegment { NodeType = ProjectTreeNodeTypes.BlockFolder, Name = "Program blocks" });
+            path.Insert(
+                2,
+                new ProjectTreeSelectorSegment
+                {
+                    NodeType = ProjectTreeNodeTypes.BlockFolder,
+                    Name = "Program blocks",
+                }
+            );
 
-        var report = CrossReferenceReader.Read(project, new CrossReferenceSelectorInfo { Path = path },
-            CrossReferenceFilterNames.AllObjects);
+        var report = CrossReferenceReader.Read(
+            project,
+            new CrossReferenceSelectorInfo { Path = path },
+            CrossReferenceFilterNames.AllObjects
+        );
 
-        var expected = nodeType == ProjectTreeNodeTypes.BlockFolder ? new[] { "blockFB", "systemDB" } : new[] { expectedSource };
+        var expected =
+            nodeType == ProjectTreeNodeTypes.BlockFolder
+                ? new[] { "blockFB", "systemDB" }
+                : new[] { expectedSource };
         Assert.Equal(expected, report.Sources.Select(s => s.Name));
         Assert.True(report.IsComplete);
     }
@@ -245,14 +366,34 @@ public class CrossReferenceReaderTests
         var (project, plc) = Fixture();
         plc.TagTableGroup.Name = "PLC tags";
         var table = new PlcTagTable { Name = "Motors" };
-        table.Tags.Items.Add(new PlcTag { Name = "Start", CrossReferenceService = Service("tagSource") });
-        table.UserConstants.Items.Add(new PlcUserConstant { Name = "Start", CrossReferenceService = Service("constantSource") });
+        table.Tags.Items.Add(
+            new PlcTag { Name = "Start", CrossReferenceService = Service("tagSource") }
+        );
+        table.UserConstants.Items.Add(
+            new PlcUserConstant
+            {
+                Name = "Start",
+                CrossReferenceService = Service("constantSource"),
+            }
+        );
         plc.TagTableGroup.TagTables.Items.Add(table);
-        var selector = Path((ProjectTreeNodeTypes.Device, "Station_1"), (ProjectTreeNodeTypes.PlcSoftware, "PLC_DP"),
-            (ProjectTreeNodeTypes.TagTableFolder, "PLC tags"), (ProjectTreeNodeTypes.TagTable, "Motors"));
-        selector.Member = new CrossReferenceMemberSelectorInfo { Kind = CrossReferenceMemberKinds.UserConstant, Name = "START" };
+        var selector = Path(
+            (ProjectTreeNodeTypes.Device, "Station_1"),
+            (ProjectTreeNodeTypes.PlcSoftware, "PLC_DP"),
+            (ProjectTreeNodeTypes.TagTableFolder, "PLC tags"),
+            (ProjectTreeNodeTypes.TagTable, "Motors")
+        );
+        selector.Member = new CrossReferenceMemberSelectorInfo
+        {
+            Kind = CrossReferenceMemberKinds.UserConstant,
+            Name = "START",
+        };
 
-        var report = CrossReferenceReader.Read(project, selector, CrossReferenceFilterNames.AllObjects);
+        var report = CrossReferenceReader.Read(
+            project,
+            selector,
+            CrossReferenceFilterNames.AllObjects
+        );
 
         Assert.Equal("constantSource", Assert.Single(report.Sources).Name);
         Assert.Equal(CrossReferenceMemberKinds.UserConstant, report.Target.Member!.Kind);
@@ -265,7 +406,11 @@ public class CrossReferenceReaderTests
     {
         var (project, _) = Fixture();
 
-        var report = CrossReferenceReader.Read(project, PlcPath, CrossReferenceFilterNames.UnusedObjects);
+        var report = CrossReferenceReader.Read(
+            project,
+            PlcPath,
+            CrossReferenceFilterNames.UnusedObjects
+        );
 
         Assert.True(report.IsComplete);
         Assert.Empty(report.Sources);
@@ -279,7 +424,11 @@ public class CrossReferenceReaderTests
     {
         var (project, plc) = Fixture();
         plc.BlockGroup.Blocks.Items.Add(new FC { CrossReferenceService = Service() });
-        var report = CrossReferenceReader.Read(project, PlcPath, CrossReferenceFilterNames.UnusedObjects);
+        var report = CrossReferenceReader.Read(
+            project,
+            PlcPath,
+            CrossReferenceFilterNames.UnusedObjects
+        );
         Assert.True(report.IsComplete);
         Assert.Empty(report.Sources);
         Assert.Empty(report.Messages);
@@ -299,7 +448,8 @@ public class CrossReferenceReaderTests
         var (project, plc) = Fixture();
         plc.BlockGroup.Blocks.Items.Add(FailingOwner(failure));
         var error = Assert.Throws<WorkerOperationException>(() =>
-            CrossReferenceReader.Read(project, PlcPath, CrossReferenceFilterNames.AllObjects));
+            CrossReferenceReader.Read(project, PlcPath, CrossReferenceFilterNames.AllObjects)
+        );
         Assert.Equal(WorkerFailureCategories.WorkerOperationFailed, error.FailureCategory);
         Assert.DoesNotContain("private", error.Message);
         Assert.True(error.Message.Length < 300);
@@ -311,12 +461,22 @@ public class CrossReferenceReaderTests
         var (project, plc) = Fixture();
         var service = Service("source");
         var reference = new ReferenceObject { Name = "target" };
-        reference.Locations.Items.Add(new Location { Name = "resolved", ReferencedAs = new PlcTag { Name = "Start" } });
+        reference.Locations.Items.Add(
+            new Location
+            {
+                Name = "resolved",
+                ReferencedAs = new PlcTag { Name = "Start" },
+            }
+        );
         reference.Locations.Items.Add(new Location { Name = "none", ReferencedAs = null });
         service.Result.Sources.Items[0].References.Items.Add(reference);
         plc.BlockGroup.Blocks.Items.Add(new FC { CrossReferenceService = service });
 
-        var report = CrossReferenceReader.Read(project, PlcPath, CrossReferenceFilterNames.AllObjects);
+        var report = CrossReferenceReader.Read(
+            project,
+            PlcPath,
+            CrossReferenceFilterNames.AllObjects
+        );
 
         var locations = Assert.Single(Assert.Single(report.Sources).References).Locations;
         Assert.Equal("Start", locations[0].ReferencedAs!.Name);
@@ -331,17 +491,25 @@ public class CrossReferenceReaderTests
         var (project, plc) = Fixture();
         var service = Service("source");
         var reference = new ReferenceObject { Name = "target" };
-        reference.Locations.Items.Add(new Location
-        {
-            Name = "kept",
-            ReferencedAs = new PlcTag { NameFailure = new EngineeringException("private") }
-        });
+        reference.Locations.Items.Add(
+            new Location
+            {
+                Name = "kept",
+                ReferencedAs = new PlcTag { NameFailure = new EngineeringException("private") },
+            }
+        );
         service.Result.Sources.Items[0].References.Items.Add(reference);
         plc.BlockGroup.Blocks.Items.Add(new FC { CrossReferenceService = service });
 
-        var report = CrossReferenceReader.Read(project, PlcPath, CrossReferenceFilterNames.AllObjects);
+        var report = CrossReferenceReader.Read(
+            project,
+            PlcPath,
+            CrossReferenceFilterNames.AllObjects
+        );
 
-        var location = Assert.Single(Assert.Single(Assert.Single(report.Sources).References).Locations);
+        var location = Assert.Single(
+            Assert.Single(Assert.Single(report.Sources).References).Locations
+        );
         Assert.Equal("kept", location.Name);
         Assert.Equal("PlcTag", location.ReferencedAs!.TypeName);
         Assert.Equal(string.Empty, location.ReferencedAs.Name);
@@ -356,17 +524,41 @@ public class CrossReferenceReaderTests
         var (project, plc) = Fixture();
         var service = Service("source");
         var reference = new ReferenceObject { Name = "target" };
-        reference.Locations.Items.Add(new Location { Access = Access.ReadWriteAndSymbol, ReferenceType = ReferenceType.UsedBy });
-        reference.Locations.Items.Add(new Location { Access = Access.CreateReferenceAndSymbol, ReferenceType = ReferenceType.Scope });
-        reference.Locations.Items.Add(new Location { Access = (Access)999, ReferenceType = (ReferenceType)999 });
+        reference.Locations.Items.Add(
+            new Location
+            {
+                Access = Access.ReadWriteAndSymbol,
+                ReferenceType = ReferenceType.UsedBy,
+            }
+        );
+        reference.Locations.Items.Add(
+            new Location
+            {
+                Access = Access.CreateReferenceAndSymbol,
+                ReferenceType = ReferenceType.Scope,
+            }
+        );
+        reference.Locations.Items.Add(
+            new Location { Access = (Access)999, ReferenceType = (ReferenceType)999 }
+        );
         service.Result.Sources.Items[0].References.Items.Add(reference);
         plc.BlockGroup.Blocks.Items.Add(new FC { CrossReferenceService = service });
 
-        var report = CrossReferenceReader.Read(project, PlcPath, CrossReferenceFilterNames.AllObjects);
+        var report = CrossReferenceReader.Read(
+            project,
+            PlcPath,
+            CrossReferenceFilterNames.AllObjects
+        );
 
         var locations = Assert.Single(Assert.Single(report.Sources).References).Locations;
-        Assert.Equal(new[] { "ReadWriteAndSymbol", "CreateReferenceAndSymbol", "Unknown" }, locations.Select(l => l.Access));
-        Assert.Equal(new[] { "UsedBy", "Scope", "Unknown" }, locations.Select(l => l.ReferenceType));
+        Assert.Equal(
+            new[] { "ReadWriteAndSymbol", "CreateReferenceAndSymbol", "Unknown" },
+            locations.Select(l => l.Access)
+        );
+        Assert.Equal(
+            new[] { "UsedBy", "Scope", "Unknown" },
+            locations.Select(l => l.ReferenceType)
+        );
         Assert.All(locations, l => Assert.Contains(l.Access, CrossReferenceAccessNames.All));
         Assert.All(locations, l => Assert.Contains(l.ReferenceType, CrossReferenceTypeNames.All));
     }
@@ -392,15 +584,24 @@ public class CrossReferenceReaderTests
         {
             var service = Service("projected");
             var source = service.Result.Sources.Items[0];
-            if (failure == "rootProjection") source.TypeNameFailure = new EngineeringException("private");
+            if (failure == "rootProjection")
+                source.TypeNameFailure = new EngineeringException("private");
             if (failure == "targetProjection")
-                source.References.Items.Add(new ReferenceObject { TypeNameFailure = new EngineeringException("private") });
+                source.References.Items.Add(
+                    new ReferenceObject { TypeNameFailure = new EngineeringException("private") }
+                );
             if (failure == "childProjection")
-                source.Children.Items.Add(new SourceObject { TypeNameFailure = new EngineeringException("private") });
-            if (failure == "sourceEnumeration") service.Result.Sources.EnumerationFailure = new EngineeringException("private");
+                source.Children.Items.Add(
+                    new SourceObject { TypeNameFailure = new EngineeringException("private") }
+                );
+            if (failure == "sourceEnumeration")
+                service.Result.Sources.EnumerationFailure = new EngineeringException("private");
             plc.BlockGroup.Blocks.Items.Add(new FC { CrossReferenceService = service });
         }
-        var (report, warning) = ReadCapturingWarnings(project, CrossReferenceFilterNames.UnusedObjects);
+        var (report, warning) = ReadCapturingWarnings(
+            project,
+            CrossReferenceFilterNames.UnusedObjects
+        );
         Assert.Contains(report.Sources, s => s.Name == "retained");
         Assert.False(report.IsComplete);
         Assert.NotEmpty(report.Messages);
@@ -409,8 +610,10 @@ public class CrossReferenceReaderTests
         Assert.Single(warning.Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries));
         Assert.True(warning.Length < 300);
         Assert.Equal(failure == "ownerEnumeration" ? 1 : 2, report.OwnerQueryCount);
-        Assert.Equal(failure is "unavailable" or "query" or "service" or "ownerEnumeration" ? 1 : 2,
-            report.SuccessfulOwnerQueryCount);
+        Assert.Equal(
+            failure is "unavailable" or "query" or "service" or "ownerEnumeration" ? 1 : 2,
+            report.SuccessfulOwnerQueryCount
+        );
     }
 
     [Theory]
@@ -422,7 +625,12 @@ public class CrossReferenceReaderTests
         var (project, plc) = Fixture();
         plc.BlockGroup.Blocks.Items.Add(new FC { CrossReferenceService = Service("first") });
         plc.BlockGroup.Blocks.Items.Add(new FC { CrossReferenceService = Service("second") });
-        var report = CrossReferenceReader.Read(project, PlcPath, CrossReferenceFilterNames.AllObjects, maximum);
+        var report = CrossReferenceReader.Read(
+            project,
+            PlcPath,
+            CrossReferenceFilterNames.AllObjects,
+            maximum
+        );
         Assert.Equal(maximum, report.TotalSourceCount);
         Assert.Equal(complete, report.IsComplete);
         Assert.Equal(2, report.SuccessfulOwnerQueryCount);
@@ -433,8 +641,13 @@ public class CrossReferenceReaderTests
     {
         var (project, plc) = Fixture();
         plc.BlockGroup.Blocks.Items.Add(new FC { CrossReferenceService = Service() });
-        for (var i = 0; i < 250; i++) plc.BlockGroup.Blocks.Items.Add(FailingOwner("query"));
-        var report = CrossReferenceReader.Read(project, PlcPath, CrossReferenceFilterNames.AllObjects);
+        for (var i = 0; i < 250; i++)
+            plc.BlockGroup.Blocks.Items.Add(FailingOwner("query"));
+        var report = CrossReferenceReader.Read(
+            project,
+            PlcPath,
+            CrossReferenceFilterNames.AllObjects
+        );
         Assert.Equal(251, report.OwnerQueryCount);
         Assert.Equal(1, report.SuccessfulOwnerQueryCount);
         Assert.False(report.IsComplete);
@@ -455,22 +668,37 @@ public class CrossReferenceReaderTests
         {
             "session" => new NonRecoverableException("session"),
             "io" => new IOException("I/O"),
-            _ => new OperationCanceledException("cancel")
+            _ => new OperationCanceledException("cancel"),
         };
         var (project, plc) = Fixture();
-        plc.BlockGroup.Blocks.Items.Add(new FC
-        {
-            CrossReferenceServiceFailure = serviceAccess ? failure : null,
-            CrossReferenceService = new CrossReferenceService { Failure = serviceAccess ? null : failure }
-        });
-        Assert.Same(failure, Assert.ThrowsAny<Exception>(() =>
-            CrossReferenceReader.Read(project, PlcPath, CrossReferenceFilterNames.AllObjects)));
+        plc.BlockGroup.Blocks.Items.Add(
+            new FC
+            {
+                CrossReferenceServiceFailure = serviceAccess ? failure : null,
+                CrossReferenceService = new CrossReferenceService
+                {
+                    Failure = serviceAccess ? null : failure,
+                },
+            }
+        );
+        Assert.Same(
+            failure,
+            Assert.ThrowsAny<Exception>(() =>
+                CrossReferenceReader.Read(project, PlcPath, CrossReferenceFilterNames.AllObjects)
+            )
+        );
     }
 
     [Theory]
     [InlineData(CrossReferenceFilterNames.AllObjects, CrossReferenceFilter.AllObjects)]
-    [InlineData(CrossReferenceFilterNames.ObjectsWithReferences, CrossReferenceFilter.ObjectsWithReferences)]
-    [InlineData(CrossReferenceFilterNames.ObjectsWithoutReferences, CrossReferenceFilter.ObjectsWithoutReferences)]
+    [InlineData(
+        CrossReferenceFilterNames.ObjectsWithReferences,
+        CrossReferenceFilter.ObjectsWithReferences
+    )]
+    [InlineData(
+        CrossReferenceFilterNames.ObjectsWithoutReferences,
+        CrossReferenceFilter.ObjectsWithoutReferences
+    )]
     [InlineData(CrossReferenceFilterNames.UnusedObjects, CrossReferenceFilter.UnusedObjects)]
     public void Read_ForwardsEveryFilterUnchanged(string name, CrossReferenceFilter expected)
     {
@@ -490,7 +718,11 @@ public class CrossReferenceReaderTests
         var table = new PlcTagTable();
         table.Tags.Items.Add(new PlcTag { CrossReferenceService = Service("tag") });
         plc.TagTableGroup.TagTables.Items.Add(table);
-        var report = CrossReferenceReader.Read(project, PlcPath, CrossReferenceFilterNames.AllObjects);
+        var report = CrossReferenceReader.Read(
+            project,
+            PlcPath,
+            CrossReferenceFilterNames.AllObjects
+        );
         Assert.Equal("tag", Assert.Single(report.Sources).Name);
         Assert.False(report.IsComplete);
     }
@@ -501,7 +733,11 @@ public class CrossReferenceReaderTests
         var (project, plc) = Fixture();
         plc.BlockGroup.Blocks.Items.Add(new FC { CrossReferenceService = Service("same") });
         plc.BlockGroup.Blocks.Items.Add(new FC { CrossReferenceService = Service("same") });
-        var report = CrossReferenceReader.Read(project, PlcPath, CrossReferenceFilterNames.AllObjects);
+        var report = CrossReferenceReader.Read(
+            project,
+            PlcPath,
+            CrossReferenceFilterNames.AllObjects
+        );
         Assert.Equal(2, report.TotalSourceCount);
         Assert.True(report.IsComplete);
     }
@@ -512,7 +748,12 @@ public class CrossReferenceReaderTests
         var (project, plc) = Fixture();
         var service = Service("retained", "omitted", "mustNotEnumerate");
         plc.BlockGroup.Blocks.Items.Add(new FC { CrossReferenceService = service });
-        var report = CrossReferenceReader.Read(project, PlcPath, CrossReferenceFilterNames.AllObjects, 1);
+        var report = CrossReferenceReader.Read(
+            project,
+            PlcPath,
+            CrossReferenceFilterNames.AllObjects,
+            1
+        );
         Assert.Equal(1, report.TotalSourceCount);
         Assert.False(report.IsComplete);
         Assert.Equal(2, service.Result.Sources.YieldedItemCount);
@@ -525,10 +766,17 @@ public class CrossReferenceReaderTests
         plc.BlockGroup.Blocks.Items.Add(new FC { CrossReferenceService = Service("first") });
         var second = new PlcSoftware { Name = "PLC_2" };
         second.BlockGroup.Blocks.Items.Add(new FC { CrossReferenceService = Service("second") });
-        project.Devices.Items[0].DeviceItems.Items.Add(new DeviceItem { Container = new SoftwareContainer { Software = second } });
+        project
+            .Devices.Items[0]
+            .DeviceItems.Items.Add(
+                new DeviceItem { Container = new SoftwareContainer { Software = second } }
+            );
 
-        var report = CrossReferenceReader.Read(project, Path((ProjectTreeNodeTypes.Device, "Station_1")),
-            CrossReferenceFilterNames.AllObjects);
+        var report = CrossReferenceReader.Read(
+            project,
+            Path((ProjectTreeNodeTypes.Device, "Station_1")),
+            CrossReferenceFilterNames.AllObjects
+        );
 
         Assert.Equal(new[] { "first", "second" }, report.Sources.Select(s => s.Name));
         Assert.True(report.IsComplete);
@@ -545,9 +793,14 @@ public class CrossReferenceReaderTests
         const string privateDetail = @"C:\private\fixture.ap21: adapter detail";
         var (project, plc) = Fixture();
         plc.BlockGroup.Blocks.Items.Add(new FC { CrossReferenceService = Service("retained") });
-        plc.BlockGroup.Blocks.Items.Add(AdapterFailureOwner(stage, new InvalidOperationException(privateDetail)));
+        plc.BlockGroup.Blocks.Items.Add(
+            AdapterFailureOwner(stage, new InvalidOperationException(privateDetail))
+        );
         plc.BlockGroup.Blocks.Items.Add(new FC { CrossReferenceService = Service("later") });
-        var (report, warning) = ReadCapturingWarnings(project, CrossReferenceFilterNames.UnusedObjects);
+        var (report, warning) = ReadCapturingWarnings(
+            project,
+            CrossReferenceFilterNames.UnusedObjects
+        );
 
         Assert.Contains(report.Sources, s => s.Name == "retained");
         Assert.Contains(report.Sources, s => s.Name == "later");
@@ -569,13 +822,18 @@ public class CrossReferenceReaderTests
     public static IEnumerable<object[]> UnexpectedAdapterFailures()
     {
         foreach (var stage in new[] { "service", "query", "source", "target", "location" })
-            foreach (var kind in new[] { "session", "derivedInvalidOperation", "io", "cancel", "unexpected" })
-                yield return new object[] { stage, kind };
+        foreach (
+            var kind in new[] { "session", "derivedInvalidOperation", "io", "cancel", "unexpected" }
+        )
+            yield return new object[] { stage, kind };
     }
 
     [Theory]
     [MemberData(nameof(UnexpectedAdapterFailures))]
-    public void Read_UnexpectedAdapterFailurePropagatesEvenAfterEarlierSuccess(string stage, string kind)
+    public void Read_UnexpectedAdapterFailurePropagatesEvenAfterEarlierSuccess(
+        string stage,
+        string kind
+    )
     {
         Exception failure = kind switch
         {
@@ -583,7 +841,7 @@ public class CrossReferenceReaderTests
             "derivedInvalidOperation" => new ObjectDisposedException("disposed adapter"),
             "io" => new IOException("transport lost"),
             "cancel" => new OperationCanceledException("interrupted"),
-            _ => new FormatException("unexpected adapter fault")
+            _ => new FormatException("unexpected adapter fault"),
         };
         var (project, plc) = Fixture();
         var first = Service("retained-before-fault");
@@ -591,7 +849,8 @@ public class CrossReferenceReaderTests
         plc.BlockGroup.Blocks.Items.Add(AdapterFailureOwner(stage, failure));
 
         var propagated = Assert.ThrowsAny<Exception>(() =>
-            CrossReferenceReader.Read(project, PlcPath, CrossReferenceFilterNames.AllObjects));
+            CrossReferenceReader.Read(project, PlcPath, CrossReferenceFilterNames.AllObjects)
+        );
 
         Assert.Same(failure, propagated);
         Assert.Single(first.Queries);
@@ -599,7 +858,9 @@ public class CrossReferenceReaderTests
     }
 
     private static (CrossReferenceReport Report, string Warning) ReadCapturingWarnings(
-        Siemens.Engineering.Project project, string filter)
+        Siemens.Engineering.Project project,
+        string filter
+    )
     {
         var savedError = Console.Error;
         using var warning = new StringWriter();
@@ -609,59 +870,73 @@ public class CrossReferenceReaderTests
             var report = CrossReferenceReader.Read(project, PlcPath, filter);
             return (report, warning.ToString());
         }
-        finally { Console.SetError(savedError); }
+        finally
+        {
+            Console.SetError(savedError);
+        }
     }
 
     private static FC AdapterFailureOwner(string stage, Exception failure)
     {
         var service = Service("partially-projected");
         var owner = new FC { CrossReferenceService = service };
-        if (stage == "service") owner.CrossReferenceServiceFailure = failure;
-        else if (stage == "query") service.Failure = failure;
+        if (stage == "service")
+            owner.CrossReferenceServiceFailure = failure;
+        else if (stage == "query")
+            service.Failure = failure;
         else
         {
             var source = service.Result.Sources.Items[0];
-            if (stage == "source") source.TypeNameFailure = failure;
+            if (stage == "source")
+                source.TypeNameFailure = failure;
             else
             {
                 var target = new ReferenceObject { Name = "target" };
                 source.References.Items.Add(target);
-                if (stage == "target") target.TypeNameFailure = failure;
+                if (stage == "target")
+                    target.TypeNameFailure = failure;
                 else if (stage == "location")
                     target.Locations.Items.Add(new Location { TypeNameFailure = failure });
-                else throw new ArgumentOutOfRangeException(nameof(stage));
+                else
+                    throw new ArgumentOutOfRangeException(nameof(stage));
             }
         }
         return owner;
     }
 
-    private static FC FailingOwner(string failure) => new()
-    {
-        Name = "private" + new string('x', 3000),
-        CrossReferenceServiceFailure = failure == "service" ? new EngineeringException("private") : null,
-        CrossReferenceService = failure == "unavailable" ? null : new CrossReferenceService
+    private static FC FailingOwner(string failure) =>
+        new()
         {
-            Failure = new EngineeringException("private")
-        }
-    };
+            Name = "private" + new string('x', 3000),
+            CrossReferenceServiceFailure =
+                failure == "service" ? new EngineeringException("private") : null,
+            CrossReferenceService =
+                failure == "unavailable"
+                    ? null
+                    : new CrossReferenceService { Failure = new EngineeringException("private") },
+        };
 
     private static (Siemens.Engineering.Project Project, PlcSoftware Software) Fixture()
     {
         var project = new Siemens.Engineering.Project();
         var software = new PlcSoftware { Name = "PLC_DP" };
         var device = new Device { Name = "Station_1" };
-        device.DeviceItems.Items.Add(new DeviceItem { Container = new SoftwareContainer { Software = software } });
+        device.DeviceItems.Items.Add(
+            new DeviceItem { Container = new SoftwareContainer { Software = software } }
+        );
         project.Devices.Items.Add(device);
         return (project, software);
     }
 
-    private static CrossReferenceSelectorInfo Path(params (string NodeType, string Name)[] segments)
-        => CrossReferenceTargetResolverTests.Selector(segments);
+    private static CrossReferenceSelectorInfo Path(
+        params (string NodeType, string Name)[] segments
+    ) => CrossReferenceTargetResolverTests.Selector(segments);
 
     private static CrossReferenceService Service(params string[] names)
     {
         var service = new CrossReferenceService();
-        foreach (var name in names) service.Result.Sources.Items.Add(new SourceObject { Name = name });
+        foreach (var name in names)
+            service.Result.Sources.Items.Add(new SourceObject { Name = name });
         return service;
     }
 }

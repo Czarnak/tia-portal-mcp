@@ -30,7 +30,7 @@ public static class CanonicalJson
     private static readonly JsonDocumentOptions DocumentOptions = new()
     {
         AllowTrailingCommas = false,
-        CommentHandling = JsonCommentHandling.Disallow
+        CommentHandling = JsonCommentHandling.Disallow,
     };
 
     private static readonly JsonSerializerOptions StrictRead = CreateStrictRead();
@@ -52,22 +52,28 @@ public static class CanonicalJson
     /// unless it is declared conditional with
     /// <see cref="JsonIgnoreAttribute"/>'s <see cref="JsonIgnoreCondition.WhenWritingNull"/>.
     /// </summary>
-    public static T DeserializeWorkerPayload<T>(string json)
-        => DeserializeUsing<T>(json, WorkerPayloadRead);
+    public static T DeserializeWorkerPayload<T>(string json) =>
+        DeserializeUsing<T>(json, WorkerPayloadRead);
 
     /// <summary>Renders <paramref name="value"/> as canonical JSON text.</summary>
     public static string Serialize<T>(T value)
     {
         using var document = JsonDocument.Parse(
             JsonSerializer.Serialize(value, CanonicalWrite),
-            DocumentOptions);
+            DocumentOptions
+        );
 
         var buffer = new ArrayBufferWriter<byte>();
-        using (var writer = new Utf8JsonWriter(buffer, new JsonWriterOptions
-        {
-            Indented = false,
-            Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
-        }))
+        using (
+            var writer = new Utf8JsonWriter(
+                buffer,
+                new JsonWriterOptions
+                {
+                    Indented = false,
+                    Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+                }
+            )
+        )
         {
             WriteCanonical(document.RootElement, writer);
         }
@@ -95,7 +101,8 @@ public static class CanonicalJson
     /// </summary>
     public static (T Value, string Text, JsonElement Element) Normalize<T>(
         string json,
-        Action<T>? validate = null)
+        Action<T>? validate = null
+    )
     {
         var value = Deserialize<T>(json);
         return FinishNormalize(value, validate);
@@ -108,7 +115,8 @@ public static class CanonicalJson
     /// </summary>
     public static (T Value, string Text, JsonElement Element) NormalizeWorkerPayload<T>(
         string json,
-        Action<T>? validate = null)
+        Action<T>? validate = null
+    )
     {
         var value = DeserializeWorkerPayload<T>(json);
         return FinishNormalize(value, validate);
@@ -116,7 +124,8 @@ public static class CanonicalJson
 
     private static (T Value, string Text, JsonElement Element) FinishNormalize<T>(
         T value,
-        Action<T>? validate)
+        Action<T>? validate
+    )
     {
         validate?.Invoke(value);
         var text = Serialize(value);
@@ -146,8 +155,11 @@ public static class CanonicalJson
         {
             case JsonValueKind.Object:
                 writer.WriteStartObject();
-                foreach (var property in element.EnumerateObject()
-                    .OrderBy(property => property.Name, StringComparer.Ordinal))
+                foreach (
+                    var property in element
+                        .EnumerateObject()
+                        .OrderBy(property => property.Name, StringComparer.Ordinal)
+                )
                 {
                     writer.WritePropertyName(property.Name);
                     WriteCanonical(property.Value, writer);
@@ -184,7 +196,8 @@ public static class CanonicalJson
                     if (!seen.Add(property.Name))
                     {
                         throw new JsonException(
-                            $"Duplicate property name '{property.Name}' is not allowed.");
+                            $"Duplicate property name '{property.Name}' is not allowed."
+                        );
                     }
 
                     RejectDuplicateProperties(property.Value);
@@ -210,7 +223,7 @@ public static class CanonicalJson
             PropertyNameCaseInsensitive = false,
             UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
             AllowTrailingCommas = false,
-            ReadCommentHandling = JsonCommentHandling.Disallow
+            ReadCommentHandling = JsonCommentHandling.Disallow,
         };
         options.MakeReadOnly(populateMissingResolver: true);
         return options;
@@ -233,7 +246,7 @@ public static class CanonicalJson
             // does not check missing members (RequireDeclaredMembers below does that), collection
             // elements, or generic type arguments on its own.
             RespectNullableAnnotations = true,
-            TypeInfoResolver = resolver
+            TypeInfoResolver = resolver,
         };
         options.MakeReadOnly(populateMissingResolver: true);
         return options;
@@ -269,11 +282,12 @@ public static class CanonicalJson
         }
     }
 
-    private static bool IsWhenWritingNullConditional(JsonPropertyInfo property)
-        => property.AttributeProvider?
-            .GetCustomAttributes(typeof(JsonIgnoreAttribute), inherit: true)
+    private static bool IsWhenWritingNullConditional(JsonPropertyInfo property) =>
+        property
+            .AttributeProvider?.GetCustomAttributes(typeof(JsonIgnoreAttribute), inherit: true)
             .OfType<JsonIgnoreAttribute>()
-            .Any(attribute => attribute.Condition == JsonIgnoreCondition.WhenWritingNull) ?? false;
+            .Any(attribute => attribute.Condition == JsonIgnoreCondition.WhenWritingNull)
+        ?? false;
 
     private static JsonSerializerOptions CreateCanonicalWrite()
     {
@@ -285,7 +299,7 @@ public static class CanonicalJson
 
             // Explicit nulls are part of the contract: an absent field and a null field must not
             // be indistinguishable to a consumer reading the declared output schema.
-            DefaultIgnoreCondition = JsonIgnoreCondition.Never
+            DefaultIgnoreCondition = JsonIgnoreCondition.Never,
         };
         options.MakeReadOnly(populateMissingResolver: true);
         return options;

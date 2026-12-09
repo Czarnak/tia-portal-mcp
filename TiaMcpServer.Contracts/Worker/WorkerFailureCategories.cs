@@ -126,7 +126,7 @@ public static class WorkerFailureCategories
         SnapshotUnavailable,
         ResultItemTooLarge,
         ResultMetadataTooLarge,
-        GuardBlocked
+        GuardBlocked,
     };
 
     private static readonly HashSet<string> PreconditionRefusalSet = new(StringComparer.Ordinal)
@@ -137,14 +137,15 @@ public static class WorkerFailureCategories
         StateChanged,
         GuardBlocked,
         BindingConflict,
-        AccessDenied
+        AccessDenied,
     };
 
     /// <summary>Categories normally used for precondition refusals; a returned outcome may still describe partial mutation.</summary>
     public static IReadOnlyCollection<string> PreconditionRefusals => PreconditionRefusalSet;
 
     /// <summary>True when <paramref name="category"/> normally denotes a precondition refusal (see <see cref="PreconditionRefusals"/>).</summary>
-    public static bool IsPreconditionRefusal(string? category) => category is not null && PreconditionRefusalSet.Contains(category);
+    public static bool IsPreconditionRefusal(string? category) =>
+        category is not null && PreconditionRefusalSet.Contains(category);
 
     /// <summary>True when <paramref name="value"/> is exactly one of the approved category constants.</summary>
     public static bool IsKnown(string? value) => value is not null && Known.Contains(value);

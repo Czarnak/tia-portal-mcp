@@ -1,9 +1,9 @@
+using System.Runtime.Versioning;
 using TiaMcpServer.Contracts.Paths;
-using TiaMcpServer.Tests.TestSupport;
 using TiaMcpServer.Diagnostics;
 using TiaMcpServer.Diagnostics.Checks;
+using TiaMcpServer.Tests.TestSupport;
 using TiaMcpServer.Worker;
-using System.Runtime.Versioning;
 using Xunit;
 
 namespace TiaMcpServer.Tests.Diagnostics;
@@ -62,7 +62,8 @@ public class TiaPortalInstallationCheckTests
         Assert.Equal(root, result.Evidence!["selectedInstallationPath"]);
         Assert.Equal(
             WindowsPath.Combine(root, @"PublicAPI\V21\net48"),
-            result.Evidence["selectedPath"]);
+            result.Evidence["selectedPath"]
+        );
     }
 
     [Fact]
@@ -87,10 +88,13 @@ public class TiaPortalInstallationCheckTests
     {
         var env = new FakeEnvironmentVariableService();
         var registry = new FakeRegistryService();
-        registry.SetStringValue(Microsoft.Win32.RegistryHive.LocalMachine,
+        registry.SetStringValue(
+            Microsoft.Win32.RegistryHive.LocalMachine,
             Microsoft.Win32.RegistryView.Registry64,
             @"SOFTWARE\Siemens\Automation\InstalledApps\Totally Integrated Automation Portal V21",
-            "INSTALLPATH", @"C:\Program Files\Siemens\Automation\Portal V21");
+            "INSTALLPATH",
+            @"C:\Program Files\Siemens\Automation\Portal V21"
+        );
         var fileSystem = new FakeFileSystemService();
         fileSystem.AddDirectory(@"C:\Program Files\Siemens\Automation\Portal V21");
         var apiPath = @"C:\Program Files\Siemens\Automation\Portal V21\PublicAPI\V21\net48";
@@ -116,7 +120,8 @@ public class TiaPortalInstallationCheckTests
             Microsoft.Win32.RegistryView.Registry64,
             @"SOFTWARE\Siemens\Automation\InstalledApps\Totally Integrated Automation Portal V21",
             "INSTALLPATH",
-            root);
+            root
+        );
         var fileSystem = new FakeFileSystemService();
         fileSystem.AddDirectory(root);
 
@@ -140,7 +145,8 @@ public class TiaPortalInstallationCheckTests
             Microsoft.Win32.RegistryView.Registry64,
             @"SOFTWARE\Siemens\Automation\InstalledApps\Totally Integrated Automation Portal V21",
             "INSTALLPATH",
-            registryRoot);
+            registryRoot
+        );
         var fileSystem = new FakeFileSystemService();
         fileSystem.AddDirectory(locationRoot);
         fileSystem.AddDirectory(registryRoot);
@@ -163,9 +169,22 @@ public class TiaPortalInstallationCheckTests
         const string registry32Root = @"D:\Siemens\Portal V21";
         var env = new FakeEnvironmentVariableService();
         var registry = new FakeRegistryService();
-        const string registryKey = @"SOFTWARE\Siemens\Automation\InstalledApps\Totally Integrated Automation Portal V21";
-        registry.SetStringValue(Microsoft.Win32.RegistryHive.LocalMachine, Microsoft.Win32.RegistryView.Registry64, registryKey, "INSTALLPATH", registry64Root);
-        registry.SetStringValue(Microsoft.Win32.RegistryHive.LocalMachine, Microsoft.Win32.RegistryView.Registry32, registryKey, "INSTALLPATH", registry32Root);
+        const string registryKey =
+            @"SOFTWARE\Siemens\Automation\InstalledApps\Totally Integrated Automation Portal V21";
+        registry.SetStringValue(
+            Microsoft.Win32.RegistryHive.LocalMachine,
+            Microsoft.Win32.RegistryView.Registry64,
+            registryKey,
+            "INSTALLPATH",
+            registry64Root
+        );
+        registry.SetStringValue(
+            Microsoft.Win32.RegistryHive.LocalMachine,
+            Microsoft.Win32.RegistryView.Registry32,
+            registryKey,
+            "INSTALLPATH",
+            registry32Root
+        );
         var fileSystem = new FakeFileSystemService();
         fileSystem.AddDirectory(registry64Root);
         fileSystem.AddDirectory(registry32Root);

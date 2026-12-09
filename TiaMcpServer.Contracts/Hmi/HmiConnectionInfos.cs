@@ -34,7 +34,8 @@ public class HmiConnectionInfo
     public string? Comment { get; set; }
 
     /// <summary>Ordered by property name; an unreadable driver-property composition fails the item.</summary>
-    public List<HmiDriverPropertyInfo> DriverProperties { get; set; } = new List<HmiDriverPropertyInfo>();
+    public List<HmiDriverPropertyInfo> DriverProperties { get; set; } =
+        new List<HmiDriverPropertyInfo>();
 }
 
 /// <summary>

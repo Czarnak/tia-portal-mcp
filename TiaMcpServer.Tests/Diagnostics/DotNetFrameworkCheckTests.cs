@@ -1,5 +1,5 @@
-using Microsoft.Win32;
 using System.Runtime.Versioning;
+using Microsoft.Win32;
 using TiaMcpServer.Diagnostics;
 using TiaMcpServer.Diagnostics.Checks;
 using Xunit;
@@ -41,7 +41,13 @@ public class DotNetFrameworkCheckTests
     public void OldRelease_ReturnsFailed()
     {
         var registry = new FakeRegistryService();
-        registry.SetIntValue(RegistryHive.LocalMachine, RegistryView.Registry64, NetFrameworkKey, "Release", 461808); // 4.7.2
+        registry.SetIntValue(
+            RegistryHive.LocalMachine,
+            RegistryView.Registry64,
+            NetFrameworkKey,
+            "Release",
+            461808
+        ); // 4.7.2
         var appInfo = new FakeApplicationInfoService { IsWindows = true };
         var check = new DotNetFrameworkCheck(registry, appInfo);
 
@@ -56,7 +62,13 @@ public class DotNetFrameworkCheckTests
     public void Release48_ReturnsPassed()
     {
         var registry = new FakeRegistryService();
-        registry.SetIntValue(RegistryHive.LocalMachine, RegistryView.Registry64, NetFrameworkKey, "Release", 528040);
+        registry.SetIntValue(
+            RegistryHive.LocalMachine,
+            RegistryView.Registry64,
+            NetFrameworkKey,
+            "Release",
+            528040
+        );
         var appInfo = new FakeApplicationInfoService { IsWindows = true };
         var check = new DotNetFrameworkCheck(registry, appInfo);
 
@@ -70,7 +82,13 @@ public class DotNetFrameworkCheckTests
     public void Release481_ReturnsPassed()
     {
         var registry = new FakeRegistryService();
-        registry.SetIntValue(RegistryHive.LocalMachine, RegistryView.Registry64, NetFrameworkKey, "Release", 533320);
+        registry.SetIntValue(
+            RegistryHive.LocalMachine,
+            RegistryView.Registry64,
+            NetFrameworkKey,
+            "Release",
+            533320
+        );
         var appInfo = new FakeApplicationInfoService { IsWindows = true };
         var check = new DotNetFrameworkCheck(registry, appInfo);
 
@@ -85,7 +103,13 @@ public class DotNetFrameworkCheckTests
     {
         var registry = new FakeRegistryService();
         // Registry64 returns null, Registry32 returns 528040
-        registry.SetIntValue(RegistryHive.LocalMachine, RegistryView.Registry32, NetFrameworkKey, "Release", 528040);
+        registry.SetIntValue(
+            RegistryHive.LocalMachine,
+            RegistryView.Registry32,
+            NetFrameworkKey,
+            "Release",
+            528040
+        );
         var appInfo = new FakeApplicationInfoService { IsWindows = true };
         var check = new DotNetFrameworkCheck(registry, appInfo);
 

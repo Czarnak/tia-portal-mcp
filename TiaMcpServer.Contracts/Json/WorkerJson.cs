@@ -16,16 +16,18 @@ namespace TiaMcpServer.Contracts.Json;
 public static class WorkerJson
 {
     /// <summary>Envelope reads (both directions) and response writes: camelCase, case-insensitive read, null members omitted.</summary>
-    public static JsonSerializerOptions Envelope { get; } = Create(JsonIgnoreCondition.WhenWritingNull);
+    public static JsonSerializerOptions Envelope { get; } =
+        Create(JsonIgnoreCondition.WhenWritingNull);
 
     /// <summary>Request writes: every member is written, null or not, so a request states what it leaves unset.</summary>
     public static JsonSerializerOptions Request { get; } = Create(JsonIgnoreCondition.Never);
 
     /// <summary>Payload options: every member is written, null or not, unless explicitly conditional.</summary>
-    public static JsonSerializerOptions ExplicitNullPayload { get; } = Create(JsonIgnoreCondition.Never);
+    public static JsonSerializerOptions ExplicitNullPayload { get; } =
+        Create(JsonIgnoreCondition.Never);
 
-    public static string SerializePayload<T>(T payload)
-        => JsonSerializer.Serialize(payload, ExplicitNullPayload);
+    public static string SerializePayload<T>(T payload) =>
+        JsonSerializer.Serialize(payload, ExplicitNullPayload);
 
     private static JsonSerializerOptions Create(JsonIgnoreCondition nullMembers)
     {
@@ -33,7 +35,7 @@ public static class WorkerJson
         {
             PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
             PropertyNameCaseInsensitive = true,
-            DefaultIgnoreCondition = nullMembers
+            DefaultIgnoreCondition = nullMembers,
         };
         options.MakeReadOnly(populateMissingResolver: true);
         return options;

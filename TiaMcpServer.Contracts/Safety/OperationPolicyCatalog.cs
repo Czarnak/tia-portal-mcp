@@ -20,8 +20,11 @@ public static class OperationPolicyCatalog
     /// Returns the capability for <paramref name="operation"/>, or null if the operation
     /// is not classified (unknown operations are denied in every mode).
     /// </summary>
-    public static OperationCapability? GetCapability(string? operation)
-        => !string.IsNullOrWhiteSpace(operation) && Classifications.TryGetValue(operation!, out var cap) ? cap : null;
+    public static OperationCapability? GetCapability(string? operation) =>
+        !string.IsNullOrWhiteSpace(operation)
+        && Classifications.TryGetValue(operation!, out var cap)
+            ? cap
+            : null;
 
     /// <summary>
     /// True when <paramref name="operation"/> is allowed under the given access mode.
@@ -35,23 +38,28 @@ public static class OperationPolicyCatalog
     }
 
     /// <summary>Immutable capability presets, shared by discovery and request authorization.</summary>
-    public static bool IsCapabilityAllowed(McpAccessMode mode, OperationCapability capability)
-        => mode switch
+    public static bool IsCapabilityAllowed(McpAccessMode mode, OperationCapability capability) =>
+        mode switch
         {
-            McpAccessMode.ReadOnly => capability is OperationCapability.Observe
-                or OperationCapability.TemporaryExport
-                or OperationCapability.SessionSelection,
-            McpAccessMode.ReadWrite => capability is OperationCapability.Observe
-                or OperationCapability.TemporaryExport
-                or OperationCapability.SessionSelection
-                or OperationCapability.Compile or OperationCapability.ProjectMutation
-                or OperationCapability.ProjectLifecycle,
-            McpAccessMode.Full => capability is OperationCapability.Observe
-                or OperationCapability.TemporaryExport
-                or OperationCapability.SessionSelection
-                or OperationCapability.Compile or OperationCapability.ProjectMutation
-                or OperationCapability.ProjectLifecycle,
-            _ => false
+            McpAccessMode.ReadOnly => capability
+                is OperationCapability.Observe
+                    or OperationCapability.TemporaryExport
+                    or OperationCapability.SessionSelection,
+            McpAccessMode.ReadWrite => capability
+                is OperationCapability.Observe
+                    or OperationCapability.TemporaryExport
+                    or OperationCapability.SessionSelection
+                    or OperationCapability.Compile
+                    or OperationCapability.ProjectMutation
+                    or OperationCapability.ProjectLifecycle,
+            McpAccessMode.Full => capability
+                is OperationCapability.Observe
+                    or OperationCapability.TemporaryExport
+                    or OperationCapability.SessionSelection
+                    or OperationCapability.Compile
+                    or OperationCapability.ProjectMutation
+                    or OperationCapability.ProjectLifecycle,
+            _ => false,
         };
 
     /// <summary>
@@ -70,11 +78,14 @@ public static class OperationPolicyCatalog
             return true;
         }
 
-        if (string.Equals(operation, "open_project", StringComparison.Ordinal) ||
-            string.Equals(operation, "create_project", StringComparison.Ordinal) ||
+        if (
+            string.Equals(operation, "open_project", StringComparison.Ordinal)
+            || string.Equals(operation, "create_project", StringComparison.Ordinal)
+            ||
             // The lifecycle-only non-opening read verifies the empty state after close cleared the
             // project binding. A supplied identity is still checked by worker dispatch.
-            string.Equals(operation, "get_basic_project_status", StringComparison.Ordinal))
+            string.Equals(operation, "get_basic_project_status", StringComparison.Ordinal)
+        )
         {
             return false;
         }
@@ -84,14 +95,15 @@ public static class OperationPolicyCatalog
             OperationCapability.Observe => false,
             OperationCapability.TemporaryExport => false,
             OperationCapability.SessionSelection => false,
-            _ => true
+            _ => true,
         };
     }
 
     /// <summary>
     /// Every known operation name. Used by tests to verify completeness.
     /// </summary>
-    public static IReadOnlyCollection<string> AllOperationNames => new List<string>(Classifications.Keys);
+    public static IReadOnlyCollection<string> AllOperationNames =>
+        new List<string>(Classifications.Keys);
 
     private static IReadOnlyDictionary<string, OperationCapability> BuildClassifications()
     {
@@ -167,8 +179,11 @@ public static class OperationPolicyCatalog
         foreach (var method in LibraryReadMethods.All)
             dict[method] = OperationCapability.Observe;
         foreach (var method in LibraryWriteMethods.All)
-            dict[method] = method == LibraryWriteMethods.GlobalPlan || method == LibraryWriteMethods.ProjectPlan
-                ? OperationCapability.Observe : OperationCapability.ProjectMutation;
+            dict[method] =
+                method == LibraryWriteMethods.GlobalPlan
+                || method == LibraryWriteMethods.ProjectPlan
+                    ? OperationCapability.Observe
+                    : OperationCapability.ProjectMutation;
         foreach (var method in VciMethods.Read)
             dict[method] = OperationCapability.Observe;
         dict[VciMethods.Plan] = OperationCapability.Observe;

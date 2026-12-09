@@ -14,16 +14,26 @@ public sealed class StructuredPayloadProjectionTests
     {
         string? diagnostic = null;
 
-        StructuredPayloadProjection.TryWriteProtocolDiagnostic("list_workspaces", text => diagnostic = text);
+        StructuredPayloadProjection.TryWriteProtocolDiagnostic(
+            "list_workspaces",
+            text => diagnostic = text
+        );
 
-        Assert.Equal("TiaMcpServer: worker payload contract rejection: operation=list_workspaces.", diagnostic);
+        Assert.Equal(
+            "TiaMcpServer: worker payload contract rejection: operation=list_workspaces.",
+            diagnostic
+        );
     }
 
     [Fact]
     public void TryWriteProtocolDiagnostic_ThrowingWriterDoesNotEscape()
     {
-        var exception = Record.Exception(() => StructuredPayloadProjection.TryWriteProtocolDiagnostic(
-            "list_workspaces", _ => throw new IOException("private writer failure")));
+        var exception = Record.Exception(() =>
+            StructuredPayloadProjection.TryWriteProtocolDiagnostic(
+                "list_workspaces",
+                _ => throw new IOException("private writer failure")
+            )
+        );
 
         Assert.Null(exception);
     }
@@ -33,9 +43,13 @@ public sealed class StructuredPayloadProjectionTests
     {
         var writerCalled = false;
 
-        var exception = Record.Exception(() => StructuredPayloadProjection.TryWriteProtocolDiagnostic(
-            "list_workspaces", _ => writerCalled = true,
-            () => throw new InvalidOperationException("private formatter failure")));
+        var exception = Record.Exception(() =>
+            StructuredPayloadProjection.TryWriteProtocolDiagnostic(
+                "list_workspaces",
+                _ => writerCalled = true,
+                () => throw new InvalidOperationException("private formatter failure")
+            )
+        );
 
         Assert.Null(exception);
         Assert.False(writerCalled);
@@ -49,11 +63,15 @@ public sealed class StructuredPayloadProjectionTests
         var item = VciPayloadContract.Project(
             new() { OperationId = "read", Operation = "list_workspaces" },
             WorkerCallResult.Ok(payloadMarker),
-            _ => throw new IOException(diagnosticFailure));
+            _ => throw new IOException(diagnosticFailure)
+        );
 
         Assert.Equal(OperationBatchStatus.Failed, item.Status);
         Assert.Equal(WorkerFailureCategories.ProtocolError, item.Failure!.Category);
-        Assert.Equal("The worker payload for 'list_workspaces' did not match its declared result contract and was rejected.", item.Failure.Message);
+        Assert.Equal(
+            "The worker payload for 'list_workspaces' did not match its declared result contract and was rejected.",
+            item.Failure.Message
+        );
         var document = CanonicalJson.Serialize(item);
         Assert.DoesNotContain(payloadMarker, document);
         Assert.DoesNotContain(diagnosticFailure, document);

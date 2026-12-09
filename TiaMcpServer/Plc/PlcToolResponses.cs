@@ -7,7 +7,8 @@ public sealed record PlcContentResult(
     string Format,
     string Content,
     string? ContentHash,
-    IReadOnlyList<string> Warnings);
+    IReadOnlyList<string> Warnings
+);
 
 /// <summary>Result of a completed update_block_logic: the normalized write format and the worker's typed import evidence.</summary>
 public sealed record PlcBlockImportResult(string Format, BlockImportOutcomeInfo ImportOutcome);

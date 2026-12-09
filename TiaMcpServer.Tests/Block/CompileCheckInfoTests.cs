@@ -49,21 +49,18 @@ public class CompileCheckInfoTests
                         {
                             Description = "Unknown tag",
                             Path = "PLC_1/Blocks/Main",
-                            Severity = "Error"
+                            Severity = "Error",
                         },
                         new CompileMessageInfo
                         {
                             Description = "Implicit conversion",
                             Path = "PLC_1/Blocks/Helper",
-                            Severity = "Warning"
-                        }
+                            Severity = "Warning",
+                        },
                     },
-                    DiagnosticNotes =
-                    {
-                        "Skipped one compiler detail."
-                    }
-                }
-            }
+                    DiagnosticNotes = { "Skipped one compiler detail." },
+                },
+            },
         };
 
         var roundTripped = RoundTrip(report);
@@ -92,7 +89,7 @@ public class CompileCheckInfoTests
         {
             Scope = "block",
             BlockPath = "PLC_1/Blocks/Main",
-            OverallState = "Success"
+            OverallState = "Success",
         };
 
         var roundTripped = RoundTrip(report);
@@ -105,7 +102,8 @@ public class CompileCheckInfoTests
     [Fact]
     public void DeviceIdentitySurvivesJsonRoundTrip()
     {
-        const string json = "{\"plcName\":\"PLC_DP\",\"deviceName\":\"Station_1\",\"state\":\"Success\"}";
+        const string json =
+            "{\"plcName\":\"PLC_DP\",\"deviceName\":\"Station_1\",\"state\":\"Success\"}";
         var plc = JsonSerializer.Deserialize<PlcCompileInfo>(json, JsonOptions)!;
 
         using var roundTripped = JsonDocument.Parse(JsonSerializer.Serialize(plc, JsonOptions));
@@ -118,13 +116,19 @@ public class CompileCheckInfoTests
     [Fact]
     public void LegacyJsonRetainsUnknownDeviceIdentityAsExplicitNull()
     {
-        var plc = JsonSerializer.Deserialize<PlcCompileInfo>("{\"plcName\":\"Legacy_PLC\"}", JsonOptions)!;
+        var plc = JsonSerializer.Deserialize<PlcCompileInfo>(
+            "{\"plcName\":\"Legacy_PLC\"}",
+            JsonOptions
+        )!;
 
         using var roundTripped = JsonDocument.Parse(JsonSerializer.Serialize(plc, JsonOptions));
 
         Assert.Equal("Legacy_PLC", plc.PlcName);
         Assert.Null(plc.DeviceName);
-        Assert.Equal(JsonValueKind.Null, roundTripped.RootElement.GetProperty("deviceName").ValueKind);
+        Assert.Equal(
+            JsonValueKind.Null,
+            roundTripped.RootElement.GetProperty("deviceName").ValueKind
+        );
     }
 
     private static CompileCheckReport RoundTrip(CompileCheckReport report)

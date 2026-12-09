@@ -31,7 +31,8 @@ public static class NetworkSelectorFactory
     /// </param>
     public static NetworkObjectSelectorInfo DeviceItem(
         string deviceName,
-        IReadOnlyList<DeviceItemPathSegmentInfo> itemPath)
+        IReadOnlyList<DeviceItemPathSegmentInfo> itemPath
+    )
     {
         RequireNonBlank(deviceName, nameof(deviceName));
         RequireNonEmptyPath(itemPath);
@@ -54,7 +55,8 @@ public static class NetworkSelectorFactory
         IReadOnlyList<DeviceItemPathSegmentInfo> itemPath,
         string? interfaceName,
         string? interfaceType,
-        string? interfaceOperatingMode)
+        string? interfaceOperatingMode
+    )
     {
         RequireNonBlank(deviceName, nameof(deviceName));
         RequireNonEmptyPath(itemPath);
@@ -72,24 +74,48 @@ public static class NetworkSelectorFactory
     }
 
     /// <summary>Builds the preferred node selector without requiring generic item indices or type evidence.</summary>
-    public static NetworkObjectSelectorInfo QualifiedNode(string deviceName, string nodeId,
-        IReadOnlyList<NetworkInterfacePathSegmentInfo> interfacePath, string? interfaceName = null, int? nodeIndex = null)
+    public static NetworkObjectSelectorInfo QualifiedNode(
+        string deviceName,
+        string nodeId,
+        IReadOnlyList<NetworkInterfacePathSegmentInfo> interfacePath,
+        string? interfaceName = null,
+        int? nodeIndex = null
+    )
     {
         RequireNonBlank(deviceName, nameof(deviceName));
         RequireNonBlank(nodeId, nameof(nodeId));
         if (interfacePath.Count == 0 || nodeIndex < 0)
-            throw new ArgumentException("A qualified node requires a nonempty owner path and nonnegative optional node index.");
-        if (interfaceName is not null) RequireNonBlank(interfaceName, nameof(interfaceName));
+            throw new ArgumentException(
+                "A qualified node requires a nonempty owner path and nonnegative optional node index."
+            );
+        if (interfaceName is not null)
+            RequireNonBlank(interfaceName, nameof(interfaceName));
         var path = new List<NetworkInterfacePathSegmentInfo>();
         foreach (var segment in interfacePath)
         {
-            if (segment is null || segment.PositionNumber < 0) throw new ArgumentException("Invalid interface owner path segment.");
+            if (segment is null || segment.PositionNumber < 0)
+                throw new ArgumentException("Invalid interface owner path segment.");
             RequireNonBlank(segment.Name, nameof(interfacePath));
-            if (segment.TypeIdentifier is not null) RequireNonBlank(segment.TypeIdentifier, nameof(interfacePath));
-            path.Add(new NetworkInterfacePathSegmentInfo { Name = segment.Name, PositionNumber = segment.PositionNumber, TypeIdentifier = segment.TypeIdentifier });
+            if (segment.TypeIdentifier is not null)
+                RequireNonBlank(segment.TypeIdentifier, nameof(interfacePath));
+            path.Add(
+                new NetworkInterfacePathSegmentInfo
+                {
+                    Name = segment.Name,
+                    PositionNumber = segment.PositionNumber,
+                    TypeIdentifier = segment.TypeIdentifier,
+                }
+            );
         }
-        return new NetworkObjectSelectorInfo { Kind = NetworkObjectKinds.Node, DeviceName = deviceName,
-            NodeId = nodeId, InterfacePath = path, InterfaceName = interfaceName, NodeIndex = nodeIndex };
+        return new NetworkObjectSelectorInfo
+        {
+            Kind = NetworkObjectKinds.Node,
+            DeviceName = deviceName,
+            NodeId = nodeId,
+            InterfacePath = path,
+            InterfaceName = interfaceName,
+            NodeIndex = nodeIndex,
+        };
     }
 
     /// <summary>Builds a subnet selector from the subnet's own identity.</summary>
@@ -114,7 +140,8 @@ public static class NetworkSelectorFactory
         string subnetId,
         int number,
         int? ioSystemIndex = null,
-        string? ioSystemName = null)
+        string? ioSystemName = null
+    )
     {
         RequireNonBlank(subnetId, nameof(subnetId));
 
@@ -122,14 +149,16 @@ public static class NetworkSelectorFactory
         {
             throw new ArgumentException(
                 $"IO system number must be non-negative but was {number}.",
-                nameof(number));
+                nameof(number)
+            );
         }
 
         if (ioSystemIndex < 0)
         {
             throw new ArgumentException(
                 $"IO system index must be non-negative but was {ioSystemIndex}.",
-                nameof(ioSystemIndex));
+                nameof(ioSystemIndex)
+            );
         }
 
         return new NetworkObjectSelectorInfo
@@ -161,7 +190,8 @@ public static class NetworkSelectorFactory
         {
             throw new ArgumentException(
                 $"'{paramName}' must be a non-blank string but was '{value}'.",
-                paramName);
+                paramName
+            );
         }
     }
 
@@ -171,7 +201,8 @@ public static class NetworkSelectorFactory
         {
             throw new ArgumentException(
                 "Item path must contain at least one segment.",
-                nameof(itemPath));
+                nameof(itemPath)
+            );
         }
     }
 
@@ -184,7 +215,8 @@ public static class NetworkSelectorFactory
             {
                 throw new ArgumentException(
                     $"Segment at position {i} must not be null.",
-                    nameof(itemPath));
+                    nameof(itemPath)
+                );
             }
 
             if (segment.Index < 0)
@@ -192,14 +224,16 @@ public static class NetworkSelectorFactory
                 throw new ArgumentException(
                     $"Segment at position {i} has a negative Index ({segment.Index}), "
                         + "which is not a valid zero-based sibling index.",
-                    nameof(itemPath));
+                    nameof(itemPath)
+                );
             }
 
             if (string.IsNullOrWhiteSpace(segment.Name))
             {
                 throw new ArgumentException(
                     $"Segment at position {i} must contain a non-blank Name.",
-                    nameof(itemPath));
+                    nameof(itemPath)
+                );
             }
 
             if (segment.PositionNumber < 0)
@@ -207,14 +241,16 @@ public static class NetworkSelectorFactory
                 throw new ArgumentException(
                     $"Segment at position {i} has a negative PositionNumber "
                         + $"({segment.PositionNumber}).",
-                    nameof(itemPath));
+                    nameof(itemPath)
+                );
             }
 
             if (string.IsNullOrWhiteSpace(segment.TypeIdentifier))
             {
                 throw new ArgumentException(
                     $"Segment at position {i} must contain a non-blank TypeIdentifier.",
-                    nameof(itemPath));
+                    nameof(itemPath)
+                );
             }
         }
     }

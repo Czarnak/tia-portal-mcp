@@ -20,7 +20,8 @@ public static class ContentHashRules
         {
             throw new ArgumentException(
                 $"Unknown format '{format}'. Allowed values: {string.Join(", ", SourceFormatNames.Allowed)}.",
-                nameof(format));
+                nameof(format)
+            );
         }
 
         return format + ":" + Algorithm + ":" + Sha256Hex(content);
@@ -54,11 +55,13 @@ public static class ContentHashRules
         }
 
         var parts = hash.Split(':');
-        if (parts.Length != 3
+        if (
+            parts.Length != 3
             || !SourceFormatNames.Allowed.Contains(parts[0])
             || !string.Equals(parts[1], Algorithm, StringComparison.Ordinal)
             || parts[2].Length != HexLength
-            || !parts[2].All(c => c is >= '0' and <= '9' or >= 'a' and <= 'f'))
+            || !parts[2].All(c => c is >= '0' and <= '9' or >= 'a' and <= 'f')
+        )
         {
             return false;
         }

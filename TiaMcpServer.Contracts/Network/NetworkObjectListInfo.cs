@@ -6,7 +6,8 @@ namespace TiaMcpServer.Contracts.Network;
 public sealed class NetworkObjectListInfo
 {
     /// <summary>Network objects in this page.</summary>
-    public List<NetworkObjectSummaryInfo> Items { get; set; } = new List<NetworkObjectSummaryInfo>();
+    public List<NetworkObjectSummaryInfo> Items { get; set; } =
+        new List<NetworkObjectSummaryInfo>();
 
     /// <summary>Total number of matching objects across all pages.</summary>
     public int TotalCount { get; set; }

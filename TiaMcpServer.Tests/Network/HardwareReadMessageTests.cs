@@ -15,9 +15,14 @@ public sealed class HardwareReadMessageTests
         var messages = new List<string>();
 
         NetworkObjectDiscoveryEvidence.AddReadMessage(
-            messages, NetworkObjectDiscoveryEvidence.ReadString(null, TypeIdentifierField));
+            messages,
+            NetworkObjectDiscoveryEvidence.ReadString(null, TypeIdentifierField)
+        );
 
-        Assert.Equal(new[] { "Device item 'X1' type identifier was null; selector not available." }, messages);
+        Assert.Equal(
+            new[] { "Device item 'X1' type identifier was null; selector not available." },
+            messages
+        );
     }
 
     [Fact]
@@ -26,7 +31,9 @@ public sealed class HardwareReadMessageTests
         var messages = new List<string>();
 
         NetworkObjectDiscoveryEvidence.AddReadMessage(
-            messages, NetworkObjectDiscoveryEvidence.ReadString("CPU", TypeIdentifierField));
+            messages,
+            NetworkObjectDiscoveryEvidence.ReadString("CPU", TypeIdentifierField)
+        );
 
         Assert.Empty(messages);
     }
@@ -37,7 +44,10 @@ public sealed class HardwareReadMessageTests
         var messages = new List<string>();
 
         NetworkObjectDiscoveryEvidence.AddReadMessage(
-            messages, NetworkObjectDiscoveryEvidence.ReadString(null, TypeIdentifierField), reportNull: false);
+            messages,
+            NetworkObjectDiscoveryEvidence.ReadString(null, TypeIdentifierField),
+            reportNull: false
+        );
 
         Assert.Empty(messages);
     }
@@ -48,11 +58,20 @@ public sealed class HardwareReadMessageTests
         var messages = new List<string>();
 
         NetworkObjectDiscoveryEvidence.AddReadMessage(
-            messages, NetworkObjectDiscoveryEvidence.ReadString(" ", TypeIdentifierField), reportNull: false);
+            messages,
+            NetworkObjectDiscoveryEvidence.ReadString(" ", TypeIdentifierField),
+            reportNull: false
+        );
         NetworkObjectDiscoveryEvidence.AddReadMessage(
-            messages, NetworkObjectDiscoveryEvidence.ReadString(42, TypeIdentifierField), reportNull: false);
+            messages,
+            NetworkObjectDiscoveryEvidence.ReadString(42, TypeIdentifierField),
+            reportNull: false
+        );
         NetworkObjectDiscoveryEvidence.AddReadMessage(
-            messages, NetworkObjectDiscoveryEvidence.UnreadableString(TypeIdentifierField), reportNull: false);
+            messages,
+            NetworkObjectDiscoveryEvidence.UnreadableString(TypeIdentifierField),
+            reportNull: false
+        );
 
         Assert.Equal(3, messages.Count);
     }
@@ -62,7 +81,8 @@ public sealed class HardwareReadMessageTests
     {
         var materialized = HardwarePageCandidateMaterialization.ForDevice(
             new DeviceInfo { Name = "S1" },
-            new[] { "a", "a", "A", "b", "a" });
+            new[] { "a", "a", "A", "b", "a" }
+        );
 
         Assert.Equal(new[] { "a", "A", "b" }, materialized.Messages);
     }
@@ -72,9 +92,21 @@ public sealed class HardwareReadMessageTests
     {
         var source = ReadWorkerSource("HardwareConfigReader.cs");
 
-        Assert.Contains("result.Messages = result.Messages.Distinct(StringComparer.Ordinal).ToList();", source, StringComparison.Ordinal);
-        Assert.Contains("NetworkObjectDiscoveryEvidence.AddReadMessage(messages, typeIdentifier, reportNull: false);", source, StringComparison.Ordinal);
-        Assert.DoesNotContain("private static void AddReadMessage", source, StringComparison.Ordinal);
+        Assert.Contains(
+            "result.Messages = result.Messages.Distinct(StringComparer.Ordinal).ToList();",
+            source,
+            StringComparison.Ordinal
+        );
+        Assert.Contains(
+            "NetworkObjectDiscoveryEvidence.AddReadMessage(messages, typeIdentifier, reportNull: false);",
+            source,
+            StringComparison.Ordinal
+        );
+        Assert.DoesNotContain(
+            "private static void AddReadMessage",
+            source,
+            StringComparison.Ordinal
+        );
     }
 
     [Theory]
@@ -84,10 +116,18 @@ public sealed class HardwareReadMessageTests
     {
         var source = ReadWorkerSource(file);
 
-        Assert.DoesNotContain("(IEngineeringObject)item,\n                \"Address\"", source, StringComparison.Ordinal);
-        Assert.DoesNotContain("(IEngineeringObject)item, \"Address\"", source, StringComparison.Ordinal);
+        Assert.DoesNotContain(
+            "(IEngineeringObject)item,\n                \"Address\"",
+            source,
+            StringComparison.Ordinal
+        );
+        Assert.DoesNotContain(
+            "(IEngineeringObject)item, \"Address\"",
+            source,
+            StringComparison.Ordinal
+        );
     }
 
-    private static string ReadWorkerSource(string file)
-        => RepositoryFiles.ReadSource("TiaMcpServer.OpennessWorker", "Openness", "Network", file);
+    private static string ReadWorkerSource(string file) =>
+        RepositoryFiles.ReadSource("TiaMcpServer.OpennessWorker", "Openness", "Network", file);
 }

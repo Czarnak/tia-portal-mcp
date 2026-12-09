@@ -1,6 +1,6 @@
-using System.Security.Principal;
 using System.Runtime.ExceptionServices;
 using System.Runtime.Versioning;
+using System.Security.Principal;
 
 namespace TiaMcpServer.Diagnostics;
 
@@ -42,7 +42,8 @@ public sealed class WindowsIdentityService : IWindowsIdentityService
                 GroupExists: false,
                 IsMember: false,
                 GroupSid: null,
-                ErrorMessage: "Not running on Windows.");
+                ErrorMessage: "Not running on Windows."
+            );
         }
 
         try
@@ -58,7 +59,8 @@ public sealed class WindowsIdentityService : IWindowsIdentityService
                     GroupExists: false,
                     IsMember: false,
                     GroupSid: null,
-                    ErrorMessage: null);
+                    ErrorMessage: null
+                );
             }
 
             var sidIdentity = new SecurityIdentifier(groupSid);
@@ -68,7 +70,8 @@ public sealed class WindowsIdentityService : IWindowsIdentityService
                 GroupExists: true,
                 IsMember: isMember,
                 GroupSid: groupSid,
-                ErrorMessage: null);
+                ErrorMessage: null
+            );
         }
         catch (Exception ex)
         {
@@ -77,7 +80,8 @@ public sealed class WindowsIdentityService : IWindowsIdentityService
                 GroupExists: false,
                 IsMember: false,
                 GroupSid: null,
-                ErrorMessage: ex.Message);
+                ErrorMessage: ex.Message
+            );
         }
     }
 
@@ -86,11 +90,14 @@ public sealed class WindowsIdentityService : IWindowsIdentityService
     private static string? TryResolveGroupSid(string groupName) =>
         FirstMappedSid(
             () => TranslateToSid($@"{Environment.MachineName}\{groupName}"),
-            () => TranslateToSid(groupName));
+            () => TranslateToSid(groupName)
+        );
 
     [SupportedOSPlatform("windows")]
     private static string? TranslateToSid(string accountName) =>
-        (new NTAccount(accountName).Translate(typeof(SecurityIdentifier)) as SecurityIdentifier)?.Value;
+        (
+            new NTAccount(accountName).Translate(typeof(SecurityIdentifier)) as SecurityIdentifier
+        )?.Value;
 
     /// <summary>
     /// Returns the first SID a translation yields, or null when every form is unmapped

@@ -60,11 +60,14 @@ public class NetworkHardwareConfigDeterminismTests
                             Name = null,
                             Selectable = false,
                             Selector = null,
-                            SelectorDiagnostics = { "Device name could not be read; selector not available." },
-                        }
-                    }
-                }
-            }
+                            SelectorDiagnostics =
+                            {
+                                "Device name could not be read; selector not available.",
+                            },
+                        },
+                    },
+                },
+            },
         };
 
         var json1 = CanonicalJson.Serialize(config);
@@ -99,7 +102,13 @@ public class NetworkHardwareConfigDeterminismTests
     {
         var itemPath = new List<DeviceItemPathSegmentInfo>
         {
-            new() { Index = 0, Name = "PROFINET interface_1", PositionNumber = 0, TypeIdentifier = "OrderNumber:IF" },
+            new()
+            {
+                Index = 0,
+                Name = "PROFINET interface_1",
+                PositionNumber = 0,
+                TypeIdentifier = "OrderNumber:IF",
+            },
         };
 
         return new HardwareConfigInfo
@@ -126,7 +135,12 @@ public class NetworkHardwareConfigDeterminismTests
                                     Name = "PROFINET interface_1",
                                     Selectable = true,
                                     Selector = NetworkSelectorFactory.NetworkInterface(
-                                        "PLC_1", itemPath, "PROFINET interface_1", "PROFINET", null),
+                                        "PLC_1",
+                                        itemPath,
+                                        "PROFINET interface_1",
+                                        "PROFINET",
+                                        null
+                                    ),
                                     Nodes =
                                     {
                                         new NodeInfo
@@ -136,16 +150,25 @@ public class NetworkHardwareConfigDeterminismTests
                                             NodeType = "Ethernet",
                                             IpAddress = "192.168.0.10",
                                             Selectable = true,
-                                            Selector = NetworkSelectorFactory.QualifiedNode("PLC_1", "node-1",
-                                                new[] { new NetworkInterfacePathSegmentInfo { Name = "PROFINET interface_1" } },
-                                                "PROFINET interface_1"),
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
+                                            Selector = NetworkSelectorFactory.QualifiedNode(
+                                                "PLC_1",
+                                                "node-1",
+                                                new[]
+                                                {
+                                                    new NetworkInterfacePathSegmentInfo
+                                                    {
+                                                        Name = "PROFINET interface_1",
+                                                    },
+                                                },
+                                                "PROFINET interface_1"
+                                            ),
+                                        },
+                                    },
+                                },
+                            },
+                        },
+                    },
+                },
             },
             Subnets =
             {
@@ -164,11 +187,11 @@ public class NetworkHardwareConfigDeterminismTests
                             Number = 100,
                             Selectable = true,
                             Selector = NetworkSelectorFactory.IoSystem("subnet-abc", 100),
-                        }
+                        },
                     },
-                    ConnectedNodeNames = { "PLC_1.X1" }
-                }
-            }
+                    ConnectedNodeNames = { "PLC_1.X1" },
+                },
+            },
         };
     }
 
@@ -183,18 +206,34 @@ public class NetworkHardwareConfigDeterminismTests
     [InlineData("delete_subnet", false)]
     [InlineData("update_subnet", true)]
     [InlineData("delete_subnet", true)]
-    public void ExistingSubnet_MissingOrDuplicateIdentityFailsClosed(string operation, bool duplicate)
+    public void ExistingSubnet_MissingOrDuplicateIdentityFailsClosed(
+        string operation,
+        bool duplicate
+    )
     {
-        var state = new HardwareConfigInfo { Subnets = new() { new() { Name = "One", SubnetId = "S-1" } } };
-        if (duplicate) state.Subnets.Add(new() { Name = "Two", SubnetId = "S-1" });
+        var state = new HardwareConfigInfo
+        {
+            Subnets = new()
+            {
+                new() { Name = "One", SubnetId = "S-1" },
+            },
+        };
+        if (duplicate)
+            state.Subnets.Add(new() { Name = "Two", SubnetId = "S-1" });
         var request = new NetworkOperationRequest
         {
-            OperationId = "one", Operation = operation,
+            OperationId = "one",
+            Operation = operation,
             Target = new() { Kind = "subnet", SubnetId = duplicate ? "S-1" : "missing" },
-            SubnetChanges = operation == "update_subnet" ? new() { Name = "Renamed" } : null
+            SubnetChanges = operation == "update_subnet" ? new() { Name = "Renamed" } : null,
         };
         var resolution = NetworkIdentityResolver.Resolve(request, state);
         Assert.False(resolution.Success);
-        Assert.Equal(duplicate ? WorkerFailureCategories.TargetAmbiguous : WorkerFailureCategories.TargetNotFound, resolution.FailureCategory);
+        Assert.Equal(
+            duplicate
+                ? WorkerFailureCategories.TargetAmbiguous
+                : WorkerFailureCategories.TargetNotFound,
+            resolution.FailureCategory
+        );
     }
 }

@@ -20,7 +20,8 @@ public sealed class PlcTypeAddress
         string? unitName,
         IReadOnlyList<string> folderPath,
         string typeName,
-        bool isDeterministic)
+        bool isDeterministic
+    )
     {
         PlcName = plcName;
         UnitName = unitName;
@@ -57,7 +58,8 @@ public sealed class PlcTypeAddress
                 unitName: null,
                 folderPath: Array.Empty<string>(),
                 typeName: segments[0],
-                isDeterministic: false);
+                isDeterministic: false
+            );
         }
 
         if (segments.Count == 2 && !IsReservedSegment(segments[1]))
@@ -67,7 +69,8 @@ public sealed class PlcTypeAddress
                 unitName: null,
                 folderPath: Array.Empty<string>(),
                 typeName: segments[1],
-                isDeterministic: false);
+                isDeterministic: false
+            );
         }
 
         if (segments.Count >= 3 && IsSegment(segments[1], TypesSegment))
@@ -75,17 +78,20 @@ public sealed class PlcTypeAddress
             return FromTypeSegments(segments[0], unitName: null, segments, startIndex: 2);
         }
 
-        if (segments.Count >= 5 &&
-            IsSegment(segments[1], UnitsSegment) &&
-            IsSegment(segments[3], TypesSegment))
+        if (
+            segments.Count >= 5
+            && IsSegment(segments[1], UnitsSegment)
+            && IsSegment(segments[3], TypesSegment)
+        )
         {
             return FromTypeSegments(segments[0], segments[2], segments, startIndex: 4);
         }
 
         throw new ArgumentException(
             "Type path must be 'TypeName', 'PLC/TypeName', 'PLC/Types/.../TypeName', or "
-            + "'PLC/Units/Unit/Types/.../TypeName'.",
-            nameof(typePath));
+                + "'PLC/Units/Unit/Types/.../TypeName'.",
+            nameof(typePath)
+        );
     }
 
     public string ToDisplayPath()
@@ -118,7 +124,8 @@ public sealed class PlcTypeAddress
         string plcName,
         string? unitName,
         IReadOnlyList<string> segments,
-        int startIndex)
+        int startIndex
+    )
     {
         if (startIndex >= segments.Count)
         {
@@ -136,7 +143,8 @@ public sealed class PlcTypeAddress
             unitName,
             folders.AsReadOnly(),
             segments[segments.Count - 1],
-            isDeterministic: true);
+            isDeterministic: true
+        );
     }
 
     private static List<string> SplitSegments(string typePath)
@@ -147,7 +155,10 @@ public sealed class PlcTypeAddress
             var segment = rawSegment.Trim();
             if (segment.Length == 0)
             {
-                throw new ArgumentException("Type path cannot contain empty segments.", nameof(typePath));
+                throw new ArgumentException(
+                    "Type path cannot contain empty segments.",
+                    nameof(typePath)
+                );
             }
 
             result.Add(segment);
@@ -156,9 +167,9 @@ public sealed class PlcTypeAddress
         return result;
     }
 
-    private static bool IsSegment(string segment, string expected)
-        => string.Equals(segment, expected, StringComparison.OrdinalIgnoreCase);
+    private static bool IsSegment(string segment, string expected) =>
+        string.Equals(segment, expected, StringComparison.OrdinalIgnoreCase);
 
-    private static bool IsReservedSegment(string segment)
-        => IsSegment(segment, TypesSegment) || IsSegment(segment, UnitsSegment);
+    private static bool IsReservedSegment(string segment) =>
+        IsSegment(segment, TypesSegment) || IsSegment(segment, UnitsSegment);
 }

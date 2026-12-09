@@ -1,9 +1,9 @@
-using TiaMcpServer.Contracts.Paths;
 using Siemens.Engineering;
 using Siemens.Engineering.Library;
 using Siemens.Engineering.Library.MasterCopies;
 using Siemens.Engineering.Library.Types;
 using TiaMcpServer.Contracts.Library;
+using TiaMcpServer.Contracts.Paths;
 using TiaMcpServer.Contracts.Worker;
 using TiaMcpServer.OpennessWorker.Openness.Hmi;
 using TiaMcpServer.OpennessWorker.Openness.Infrastructure;
@@ -27,15 +27,27 @@ internal static class LibraryReader
     private const int DefaultLimit = 100;
 
     /// <summary>Library page snapshots; separate from <see cref="HmiSnapshotStore.Shared"/> so neither evicts the other.</summary>
-    public static PageSnapshotStore<LibrarySnapshot> SharedSnapshots { get; } = new(() => DateTime.UtcNow);
+    public static PageSnapshotStore<LibrarySnapshot> SharedSnapshots { get; } =
+        new(() => DateTime.UtcNow);
 
     public static LibraryPageInfo Read(
-        TiaPortal portal, ProjectBase project, string method, LibraryQueryInfo query, PageSnapshotStore<LibrarySnapshot> snapshots)
+        TiaPortal portal,
+        ProjectBase project,
+        string method,
+        LibraryQueryInfo query,
+        PageSnapshotStore<LibrarySnapshot> snapshots
+    )
     {
         var operation = LibraryReadMethods.OperationFor(method);
-        var error = operation is null ? "Unknown library read method." : LibraryReadMethods.Validate(operation, query);
-        if (error is null && operation != ListGlobalLibraries
-            && LibraryReadMethods.ProjectLibraryReads.Contains(method, StringComparer.Ordinal) != (query.Scope == "project"))
+        var error = operation is null
+            ? "Unknown library read method."
+            : LibraryReadMethods.Validate(operation, query);
+        if (
+            error is null
+            && operation != ListGlobalLibraries
+            && LibraryReadMethods.ProjectLibraryReads.Contains(method, StringComparer.Ordinal)
+                != (query.Scope == "project")
+        )
         {
             error = "Method and library scope do not match.";
         }
@@ -45,42 +57,67 @@ internal static class LibraryReader
             throw new WorkerOperationException(WorkerFailureCategories.ValidationError, error);
         }
 
-        var held = query.SnapshotId is null ? null : snapshots.Take(project, query.SnapshotId, method);
+        var held = query.SnapshotId is null
+            ? null
+            : snapshots.Take(project, query.SnapshotId, method);
         if (operation == ListGlobalLibraries)
         {
             // A continuation never rescans, so touch the Portal: a lost attachment fails the item, not every row.
             // Every page re-reads the opened composition, so isOpen and the open-library flags are current.
             var opened = held is null
                 ? portal.GlobalLibraries.ToList()
-                : HmiReadLog.Guard(() => portal.GlobalLibraries.ToList(), "The Portal of the page snapshot", describe: true);
-            return new RowReader(project, query, null, opened).Page(held, portal, method, snapshots, () => portal.GlobalLibraries
-                .GetGlobalLibraryInfos()
-                .Select(x => (Info: x, Path: InfoPath(x)))
-                .OrderBy(x => x.Info.Name, StringComparer.Ordinal)
-                .ThenBy(x => x.Path, StringComparer.OrdinalIgnoreCase)
-                .ThenBy(x => x.Path, StringComparer.Ordinal)
-                .Select(x => (object)x.Info));
+                : HmiReadLog.Guard(
+                    () => portal.GlobalLibraries.ToList(),
+                    "The Portal of the page snapshot",
+                    describe: true
+                );
+            return new RowReader(project, query, null, opened).Page(
+                held,
+                portal,
+                method,
+                snapshots,
+                () =>
+                    portal
+                        .GlobalLibraries.GetGlobalLibraryInfos()
+                        .Select(x => (Info: x, Path: InfoPath(x)))
+                        .OrderBy(x => x.Info.Name, StringComparer.Ordinal)
+                        .ThenBy(x => x.Path, StringComparer.OrdinalIgnoreCase)
+                        .ThenBy(x => x.Path, StringComparer.Ordinal)
+                        .Select(x => (object)x.Info)
+            );
         }
 
         // A continuation pages the library its first page resolved; a closed library fails the item.
         var library = held is null
             ? Resolve(portal, project, query)
-            : HmiReadLog.Guard(() => { var owner = (ILibrary)held.Owner; _ = owner.TypeFolder; return owner; },
-                "The library of the page snapshot", describe: true);
+            : HmiReadLog.Guard(
+                () =>
+                {
+                    var owner = (ILibrary)held.Owner;
+                    _ = owner.TypeFolder;
+                    return owner;
+                },
+                "The library of the page snapshot",
+                describe: true
+            );
         var rows = new RowReader(project, query, library);
-        IEnumerable<object> Scan() => operation switch
-        {
-            "inspect_library" => new object[] { library },
-            "list_children" => ChildRows(library, query),
-            "list_versions" => Type(library, query).Versions.OrderBy(x => x.VersionNumber).ThenBy(x => x.Guid),
-            _ => DependencyRows(library, query, rows),
-        };
+        IEnumerable<object> Scan() =>
+            operation switch
+            {
+                "inspect_library" => new object[] { library },
+                "list_children" => ChildRows(library, query),
+                "list_versions" => Type(library, query)
+                    .Versions.OrderBy(x => x.VersionNumber)
+                    .ThenBy(x => x.Guid),
+                _ => DependencyRows(library, query, rows),
+            };
 
         var page = rows.Page(held, library, method, snapshots, Scan);
         if (operation == "inspect_library" && library is GlobalLibrary global)
         {
             MarkInspectedGlobal(portal, global, page.Items[0]);
-            if (query.IncludeMetadata == true) page.Items[0].Metadata = LibraryMetadataReader.Read(global);
+            if (query.IncludeMetadata == true)
+                page.Items[0].Metadata = LibraryMetadataReader.Read(global);
         }
         return page;
     }
@@ -89,16 +126,26 @@ internal static class LibraryReader
     {
         if (query.Scope == "project")
         {
-            return (project as Siemens.Engineering.Project)?.ProjectLibrary ?? throw new WorkerOperationException(WorkerFailureCategories.UnsupportedCapability,
-                "The bound project has no project library this read can reach; project-library reads need a standalone project.");
+            return (project as Siemens.Engineering.Project)?.ProjectLibrary
+                ?? throw new WorkerOperationException(
+                    WorkerFailureCategories.UnsupportedCapability,
+                    "The bound project has no project library this read can reach; project-library reads need a standalone project."
+                );
         }
 
         var wantedPath = query.LibraryPath is null ? null : CanonicalPath(query.LibraryPath);
-        var opened = portal.GlobalLibraries.Where(x => Matches(x.Name, WindowsPath.FullNameOf(x.Path), query.LibraryName, wantedPath)).Take(2).ToArray();
+        var opened = portal
+            .GlobalLibraries.Where(x =>
+                Matches(x.Name, WindowsPath.FullNameOf(x.Path), query.LibraryName, wantedPath)
+            )
+            .Take(2)
+            .ToArray();
         if (opened.Length == 0 && AvailableButNotOpen(portal, query.LibraryName, wantedPath))
         {
-            throw new WorkerOperationException(WorkerFailureCategories.TargetNotFound,
-                "The global library is available but not open in the bound Portal; open it in TIA Portal first. No library was opened or changed.");
+            throw new WorkerOperationException(
+                WorkerFailureCategories.TargetNotFound,
+                "The global library is available but not open in the bound Portal; open it in TIA Portal first. No library was opened or changed."
+            );
         }
 
         return Exact(opened, "global library already open in the bound Portal");
@@ -109,9 +156,12 @@ internal static class LibraryReader
     {
         try
         {
-            return portal.GlobalLibraries.GetGlobalLibraryInfos().Any(x => Matches(x.Name, InfoPath(x), name, canonicalPath));
+            return portal
+                .GlobalLibraries.GetGlobalLibraryInfos()
+                .Any(x => Matches(x.Name, InfoPath(x), name, canonicalPath));
         }
-        catch (Exception exception) when (OpennessExceptions.IsRecoverablePropertyFailure(exception))
+        catch (Exception exception)
+            when (OpennessExceptions.IsRecoverablePropertyFailure(exception))
         {
             return false;
         }
@@ -121,39 +171,54 @@ internal static class LibraryReader
     /// A global inspect row is open by definition; its libraryType comes from the one available-library info with the
     /// same canonical path (exact name when the library has no usable path). No match or a recoverable failure leaves it null.
     /// </summary>
-    private static void MarkInspectedGlobal(TiaPortal portal, GlobalLibrary library, LibraryEntryInfo entry)
+    private static void MarkInspectedGlobal(
+        TiaPortal portal,
+        GlobalLibrary library,
+        LibraryEntryInfo entry
+    )
     {
         entry.IsOpen = true;
         try
         {
             var name = library.Name;
             var path = FullPath(WindowsPath.FullNameOf(library.Path));
-            var infos = portal.GlobalLibraries.GetGlobalLibraryInfos()
-                .Where(x => path is null ? string.Equals(x.Name, name, StringComparison.Ordinal) : Matches(x.Name, InfoPath(x), null, path))
-                .Take(2).ToArray();
+            var infos = portal
+                .GlobalLibraries.GetGlobalLibraryInfos()
+                .Where(x =>
+                    path is null
+                        ? string.Equals(x.Name, name, StringComparison.Ordinal)
+                        : Matches(x.Name, InfoPath(x), null, path)
+                )
+                .Take(2)
+                .ToArray();
             if (infos.Length != 1)
             {
-                entry.Diagnostics.Add("libraryType unavailable: no single available-library entry matches this open library.");
+                entry.Diagnostics.Add(
+                    "libraryType unavailable: no single available-library entry matches this open library."
+                );
                 return;
             }
 
             var type = infos[0].LibraryType;
             entry.LibraryType = LibraryTypeName(type);
-            if (entry.LibraryType is null) entry.Diagnostics.Add($"libraryType unavailable: unknown native value '{type}'.");
+            if (entry.LibraryType is null)
+                entry.Diagnostics.Add($"libraryType unavailable: unknown native value '{type}'.");
         }
-        catch (Exception exception) when (OpennessExceptions.IsRecoverablePropertyFailure(exception))
+        catch (Exception exception)
+            when (OpennessExceptions.IsRecoverablePropertyFailure(exception))
         {
             entry.Diagnostics.Add("libraryType unavailable: " + exception.GetType().Name);
         }
     }
 
-    private static string? LibraryTypeName(GlobalLibraryType type) => type switch
-    {
-        GlobalLibraryType.System => "system",
-        GlobalLibraryType.Corporate => "corporate",
-        GlobalLibraryType.User => "user",
-        _ => null,
-    };
+    private static string? LibraryTypeName(GlobalLibraryType type) =>
+        type switch
+        {
+            GlobalLibraryType.System => "system",
+            GlobalLibraryType.Corporate => "corporate",
+            GlobalLibraryType.User => "user",
+            _ => null,
+        };
 
     /// <summary>The full path of an available library, or null when TIA Portal reports none it can use (system/corporate libraries may not).</summary>
     internal static string? InfoPath(GlobalLibraryInfo info)
@@ -162,14 +227,21 @@ internal static class LibraryReader
         {
             return FullPath(WindowsPath.FullNameOf(info.Path));
         }
-        catch (Exception exception) when (OpennessExceptions.IsRecoverablePropertyFailure(exception) || IsPathFailure(exception))
+        catch (Exception exception)
+            when (OpennessExceptions.IsRecoverablePropertyFailure(exception)
+                || IsPathFailure(exception)
+            )
         {
             return null;
         }
     }
 
-    private static bool IsPathFailure(Exception exception)
-        => exception is ArgumentException or NotSupportedException or System.IO.PathTooLongException or System.Security.SecurityException;
+    private static bool IsPathFailure(Exception exception) =>
+        exception
+            is ArgumentException
+                or NotSupportedException
+                or System.IO.PathTooLongException
+                or System.Security.SecurityException;
 
     private static string? FullPath(string? path)
     {
@@ -190,18 +262,34 @@ internal static class LibraryReader
         {
             return WindowsPath.GetFullPath(libraryPath);
         }
-        catch (Exception exception) when (exception is ArgumentException or NotSupportedException or System.IO.PathTooLongException)
+        catch (Exception exception)
+            when (exception
+                    is ArgumentException
+                        or NotSupportedException
+                        or System.IO.PathTooLongException
+            )
         {
-            throw new WorkerOperationException(WorkerFailureCategories.ValidationError, "libraryPath is not a valid path.");
+            throw new WorkerOperationException(
+                WorkerFailureCategories.ValidationError,
+                "libraryPath is not a valid path."
+            );
         }
     }
 
-    private static bool Matches(string name, string? path, string? wantedName, string? wantedCanonicalPath)
+    private static bool Matches(
+        string name,
+        string? path,
+        string? wantedName,
+        string? wantedCanonicalPath
+    )
     {
-        if (wantedName is not null && !string.Equals(name, wantedName, StringComparison.Ordinal)) return false;
-        if (wantedCanonicalPath is null) return true;
+        if (wantedName is not null && !string.Equals(name, wantedName, StringComparison.Ordinal))
+            return false;
+        if (wantedCanonicalPath is null)
+            return true;
         var canonical = FullPath(path);
-        return canonical is not null && string.Equals(canonical, wantedCanonicalPath, StringComparison.OrdinalIgnoreCase);
+        return canonical is not null
+            && string.Equals(canonical, wantedCanonicalPath, StringComparison.OrdinalIgnoreCase);
     }
 
     internal static T Exact<T>(IEnumerable<T> matches, string subject)
@@ -210,8 +298,11 @@ internal static class LibraryReader
         if (selected.Length != 1)
         {
             throw new WorkerOperationException(
-                selected.Length == 0 ? WorkerFailureCategories.TargetNotFound : WorkerFailureCategories.TargetAmbiguous,
-                $"Expected exactly one {subject}; found {(selected.Length == 0 ? "none" : "multiple")}. No library was opened or changed.");
+                selected.Length == 0
+                    ? WorkerFailureCategories.TargetNotFound
+                    : WorkerFailureCategories.TargetAmbiguous,
+                $"Expected exactly one {subject}; found {(selected.Length == 0 ? "none" : "multiple")}. No library was opened or changed."
+            );
         }
 
         return selected[0];
@@ -249,21 +340,30 @@ internal static class LibraryReader
         {
             if (++depth > MaxOwnerDepth)
             {
-                throw new WorkerOperationException(WorkerFailureCategories.WorkerOperationFailed,
-                    $"The library type folder nesting exceeds {MaxOwnerDepth} levels.");
+                throw new WorkerOperationException(
+                    WorkerFailureCategories.WorkerOperationFailed,
+                    $"The library type folder nesting exceeds {MaxOwnerDepth} levels."
+                );
             }
 
             current = folder.Parent;
-            if (current is LibraryTypeFolder) path.Add(folder.Name);
+            if (current is LibraryTypeFolder)
+                path.Add(folder.Name);
         }
 
         path.Reverse();
-        return (current as ILibrary ?? throw new WorkerOperationException(WorkerFailureCategories.UnsupportedCapability,
-            "The owning library of the type cannot be established."), path);
+        return (
+            current as ILibrary
+                ?? throw new WorkerOperationException(
+                    WorkerFailureCategories.UnsupportedCapability,
+                    "The owning library of the type cannot be established."
+                ),
+            path
+        );
     }
 
-    private static LibraryType Type(ILibrary library, LibraryQueryInfo query)
-        => LibraryTypeTargets.Type(library, query.TypeName, query.FolderPath, query.TypeGuid);
+    private static LibraryType Type(ILibrary library, LibraryQueryInfo query) =>
+        LibraryTypeTargets.Type(library, query.TypeName, query.FolderPath, query.TypeGuid);
 
     /// <summary>Folders before entries, each by ordinal name.</summary>
     internal static IEnumerable<object> ChildRows(ILibrary library, LibraryQueryInfo query)
@@ -271,19 +371,32 @@ internal static class LibraryReader
         if (query.FolderKind == "types")
         {
             var folder = TypeFolder(library, query.FolderPath);
-            return folder.Folders.OrderBy(x => x.Name, StringComparer.Ordinal).Cast<object>()
+            return folder
+                .Folders.OrderBy(x => x.Name, StringComparer.Ordinal)
+                .Cast<object>()
                 .Concat(folder.Types.OrderBy(x => x.Name, StringComparer.Ordinal));
         }
 
         var copies = CopyFolder(library, query.FolderPath);
-        return copies.Folders.OrderBy(x => x.Name, StringComparer.Ordinal).Cast<object>()
+        return copies
+            .Folders.OrderBy(x => x.Name, StringComparer.Ordinal)
+            .Cast<object>()
             .Concat(copies.MasterCopies.OrderBy(x => x.Name, StringComparer.Ordinal));
     }
 
     /// <summary>By owner library and folder path, then type name, then version number.</summary>
-    private static IEnumerable<object> DependencyRows(ILibrary library, LibraryQueryInfo query, RowReader rows)
+    private static IEnumerable<object> DependencyRows(
+        ILibrary library,
+        LibraryQueryInfo query,
+        RowReader rows
+    )
     {
-        var version = LibraryTypeTargets.Version(Type(library, query), query.VersionNumber, query.VersionGuid, null);
+        var version = LibraryTypeTargets.Version(
+            Type(library, query),
+            query.VersionNumber,
+            query.VersionGuid,
+            null
+        );
         var related = query.Direction == "dependents" ? version.Dependents : version.Dependencies;
         return related
             .Select(x => (Version: x, Owner: rows.OwnerKey(x.TypeObject), Type: x.TypeObject.Name))
@@ -294,20 +407,43 @@ internal static class LibraryReader
     }
 
     /// <summary>Maps rows of one call to entries; caches each owner library's identity so it is read once per call.</summary>
-    private sealed class RowReader(ProjectBase project, LibraryQueryInfo query, ILibrary? resolved, IReadOnlyList<GlobalLibrary>? opened = null)
+    private sealed class RowReader(
+        ProjectBase project,
+        LibraryQueryInfo query,
+        ILibrary? resolved,
+        IReadOnlyList<GlobalLibrary>? opened = null
+    )
     {
         private readonly Dictionary<ILibrary, LibraryIdentityInfo> owners = new();
 
         public LibraryPageInfo Page(
-            LibrarySnapshot? held, object owner, string method, PageSnapshotStore<LibrarySnapshot> snapshots, Func<IEnumerable<object>> scan)
+            LibrarySnapshot? held,
+            object owner,
+            string method,
+            PageSnapshotStore<LibrarySnapshot> snapshots,
+            Func<IEnumerable<object>> scan
+        )
         {
             var offset = query.Offset ?? 0;
             var ordered = held?.Ordered ?? scan().ToList();
-            var (items, total, nextOffset, snapshotId) = SnapshotPager.Page(ordered, offset, query.Limit ?? DefaultLimit, held?.Id,
-                rows => snapshots.Put(project, owner, method, id => new LibrarySnapshot(owner, rows, id)));
+            var (items, total, nextOffset, snapshotId) = SnapshotPager.Page(
+                ordered,
+                offset,
+                query.Limit ?? DefaultLimit,
+                held?.Id,
+                rows =>
+                    snapshots.Put(
+                        project,
+                        owner,
+                        method,
+                        id => new LibrarySnapshot(owner, rows, id)
+                    )
+            );
             return new LibraryPageInfo
             {
-                Items = items.Select(row => held is null || IsLive(row) ? Entry(row) : Deleted(row)).ToList(),
+                Items = items
+                    .Select(row => held is null || IsLive(row) ? Entry(row) : Deleted(row))
+                    .ToList(),
                 Total = total,
                 Offset = offset,
                 NextOffset = nextOffset,
@@ -346,62 +482,103 @@ internal static class LibraryReader
             }
         }
 
-        private LibraryEntryInfo Deleted(object row) => new()
-        {
-            Identity = new LibraryIdentityInfo { Scope = query.Scope ?? "global", Kind = Kind(row), FolderKind = query.FolderKind },
-            NativeType = row.GetType().FullName,
-            Diagnostics = { $"This {Kind(row)} no longer exists; it was deleted after the first page was read." },
-        };
-
-        private static string Kind(object row) => row switch
-        {
-            ILibrary or GlobalLibraryInfo => "library",
-            LibraryTypeFolder or MasterCopyFolder => "folder",
-            LibraryType => "type",
-            LibraryTypeVersion => "version",
-            _ => "masterCopy",
-        };
-
-        private LibraryEntryInfo Entry(object row) => row switch
-        {
-            GlobalLibraryInfo x => InfoEntry(x),
-            ILibrary x => LibraryEntry(x),
-            LibraryTypeFolder x => Folder(x.Name, "types", x),
-            MasterCopyFolder x => Folder(x.Name, "masterCopies", x),
-            LibraryType x => TypeEntry(x),
-            LibraryTypeVersion x => VersionEntry(x),
-            MasterCopy x => new LibraryEntryInfo
+        private LibraryEntryInfo Deleted(object row) =>
+            new()
             {
-                Identity = Child(RootIdentity(), "masterCopies", query.FolderPath ?? new List<string>(), "masterCopy", x.Name),
-                NativeType = x.GetType().FullName,
-            },
-            _ => throw new InvalidOperationException($"Unexpected library row {row.GetType().FullName}."),
-        };
+                Identity = new LibraryIdentityInfo
+                {
+                    Scope = query.Scope ?? "global",
+                    Kind = Kind(row),
+                    FolderKind = query.FolderKind,
+                },
+                NativeType = row.GetType().FullName,
+                Diagnostics =
+                {
+                    $"This {Kind(row)} no longer exists; it was deleted after the first page was read.",
+                },
+            };
 
-        private LibraryEntryInfo Folder(string name, string folderKind, object folder) => new()
-        {
-            Identity = Child(RootIdentity(), folderKind, (query.FolderPath ?? new List<string>()).Concat(new[] { name }), "folder", name),
-            NativeType = folder.GetType().FullName,
-        };
+        private static string Kind(object row) =>
+            row switch
+            {
+                ILibrary or GlobalLibraryInfo => "library",
+                LibraryTypeFolder or MasterCopyFolder => "folder",
+                LibraryType => "type",
+                LibraryTypeVersion => "version",
+                _ => "masterCopy",
+            };
+
+        private LibraryEntryInfo Entry(object row) =>
+            row switch
+            {
+                GlobalLibraryInfo x => InfoEntry(x),
+                ILibrary x => LibraryEntry(x),
+                LibraryTypeFolder x => Folder(x.Name, "types", x),
+                MasterCopyFolder x => Folder(x.Name, "masterCopies", x),
+                LibraryType x => TypeEntry(x),
+                LibraryTypeVersion x => VersionEntry(x),
+                MasterCopy x => new LibraryEntryInfo
+                {
+                    Identity = Child(
+                        RootIdentity(),
+                        "masterCopies",
+                        query.FolderPath ?? new List<string>(),
+                        "masterCopy",
+                        x.Name
+                    ),
+                    NativeType = x.GetType().FullName,
+                },
+                _ => throw new InvalidOperationException(
+                    $"Unexpected library row {row.GetType().FullName}."
+                ),
+            };
+
+        private LibraryEntryInfo Folder(string name, string folderKind, object folder) =>
+            new()
+            {
+                Identity = Child(
+                    RootIdentity(),
+                    folderKind,
+                    (query.FolderPath ?? new List<string>()).Concat(new[] { name }),
+                    "folder",
+                    name
+                ),
+                NativeType = folder.GetType().FullName,
+            };
 
         // Folder and master-copy rows of list_children belong to the library the page resolved.
-        private LibraryIdentityInfo RootIdentity()
-            => Identity(resolved ?? throw new InvalidOperationException("A folder row needs a resolved library."));
+        private LibraryIdentityInfo RootIdentity() =>
+            Identity(
+                resolved
+                    ?? throw new InvalidOperationException("A folder row needs a resolved library.")
+            );
 
         private LibraryEntryInfo LibraryEntry(ILibrary library)
         {
-            var entry = new LibraryEntryInfo { Identity = Identity(library), NativeType = library.GetType().FullName };
+            var entry = new LibraryEntryInfo
+            {
+                Identity = Identity(library),
+                NativeType = library.GetType().FullName,
+            };
             if (library is GlobalLibrary global)
             {
                 entry.IsReadOnly = Optional(() => global.IsReadOnly, "isReadOnly", entry);
-                entry.IsWriteProtected = Optional(() => global.IsWriteProtected, "isWriteProtected", entry);
+                entry.IsWriteProtected = Optional(
+                    () => global.IsWriteProtected,
+                    "isWriteProtected",
+                    entry
+                );
                 entry.IsModified = Optional(() => global.IsModified, "isModified", entry);
             }
             else
             {
                 entry.IsModified = Optional(() => project.IsModified, "isModified", entry);
-                entry.Diagnostics.Add("isModified reflects the bound project's modified flag, not a project-library flag.");
-                entry.Diagnostics.Add("Project-library read-only and write-protection state is not established by this read.");
+                entry.Diagnostics.Add(
+                    "isModified reflects the bound project's modified flag, not a project-library flag."
+                );
+                entry.Diagnostics.Add(
+                    "Project-library read-only and write-protection state is not established by this read."
+                );
             }
 
             return entry;
@@ -416,13 +593,33 @@ internal static class LibraryReader
             var name = info.Name;
             var path = InfoPath(info);
             var candidates = (opened ?? Array.Empty<GlobalLibrary>())
-                .Where(x => path is null ? string.Equals(x.Name, name, StringComparison.Ordinal) : Matches(x.Name, WindowsPath.FullNameOf(x.Path), null, path))
-                .Take(2).ToArray();
+                .Where(x =>
+                    path is null
+                        ? string.Equals(x.Name, name, StringComparison.Ordinal)
+                        : Matches(x.Name, WindowsPath.FullNameOf(x.Path), null, path)
+                )
+                .Take(2)
+                .ToArray();
             var open = candidates.Length == 1 ? candidates[0] : null;
             var entry = open is null ? new LibraryEntryInfo() : LibraryEntry(open);
-            entry.Identity = new LibraryIdentityInfo { Scope = "global", Kind = "library", Name = name, LibraryName = name, LibraryPath = path };
-            if (path is null) entry.Diagnostics.Add("libraryPath unavailable: TIA Portal reports no usable path for this library.");
-            entry.LibraryType = Optional(() => info.LibraryType, "libraryType", entry, LibraryTypeName);
+            entry.Identity = new LibraryIdentityInfo
+            {
+                Scope = "global",
+                Kind = "library",
+                Name = name,
+                LibraryName = name,
+                LibraryPath = path,
+            };
+            if (path is null)
+                entry.Diagnostics.Add(
+                    "libraryPath unavailable: TIA Portal reports no usable path for this library."
+                );
+            entry.LibraryType = Optional(
+                () => info.LibraryType,
+                "libraryType",
+                entry,
+                LibraryTypeName
+            );
             if (open is not null)
             {
                 entry.IsOpen = true;
@@ -431,11 +628,16 @@ internal static class LibraryReader
 
             // The current composition is the authority: a usable path with no opened match is closed, even if a held
             // info still says open. Only an unresolvable match (no path and ambiguous name) falls back to the info.
-            entry.IsOpen = path is not null && candidates.Length == 0 ? false : Optional(() => info.IsOpen, "isOpen", entry);
+            entry.IsOpen =
+                path is not null && candidates.Length == 0
+                    ? false
+                    : Optional(() => info.IsOpen, "isOpen", entry);
             entry.IsReadOnly = Optional(() => info.IsReadOnly, "isReadOnly", entry);
-            entry.Diagnostics.Add(entry.IsOpen == true
-                ? "This library is reported open but could not be matched to exactly one opened library, so its open-library flags were not read. No library was opened."
-                : "This library is available but not open in the bound Portal, so its contents cannot be read until it is opened in TIA Portal. No library was opened.");
+            entry.Diagnostics.Add(
+                entry.IsOpen == true
+                    ? "This library is reported open but could not be matched to exactly one opened library, so its open-library flags were not read. No library was opened."
+                    : "This library is available but not open in the bound Portal, so its contents cannot be read until it is opened in TIA Portal. No library was opened."
+            );
             return entry;
         }
 
@@ -446,7 +648,10 @@ internal static class LibraryReader
             identity.TypeGuid = type.Guid.ToString("D");
             return new LibraryEntryInfo
             {
-                Identity = identity, Namespace = type.Namespace, State = type.Status.ToString(), NativeType = type.GetType().FullName,
+                Identity = identity,
+                Namespace = type.Namespace,
+                State = type.Status.ToString(),
+                NativeType = type.GetType().FullName,
             };
         }
 
@@ -474,19 +679,26 @@ internal static class LibraryReader
             return LibraryIdentities.Copy(identity);
         }
 
-        private static LibraryIdentityInfo Child(LibraryIdentityInfo root, string folderKind, IEnumerable<string> path, string kind, string name)
-            => LibraryIdentities.Child(root, folderKind, path, kind, name);
+        private static LibraryIdentityInfo Child(
+            LibraryIdentityInfo root,
+            string folderKind,
+            IEnumerable<string> path,
+            string kind,
+            string name
+        ) => LibraryIdentities.Child(root, folderKind, path, kind, name);
 
         /// <summary>An unsupported flag is null with a diagnostic, never false; any other failure fails the read.</summary>
         private static bool? Optional(Func<object?> read, string member, LibraryEntryInfo entry)
         {
             try
             {
-                if (read() is bool value) return value;
+                if (read() is bool value)
+                    return value;
                 entry.Diagnostics.Add(member + " unavailable: the native value is not boolean.");
                 return null;
             }
-            catch (Exception exception) when (OpennessExceptions.IsRecoverablePropertyFailure(exception))
+            catch (Exception exception)
+                when (OpennessExceptions.IsRecoverablePropertyFailure(exception))
             {
                 entry.Diagnostics.Add(member + " unavailable: " + exception.GetType().Name);
                 return null;
@@ -494,16 +706,23 @@ internal static class LibraryReader
         }
 
         /// <summary>A native enum mapped to its public name; an unmapped value is null with a diagnostic, like an unreadable flag.</summary>
-        private static string? Optional<T>(Func<T> read, string member, LibraryEntryInfo entry, Func<T, string?> map)
+        private static string? Optional<T>(
+            Func<T> read,
+            string member,
+            LibraryEntryInfo entry,
+            Func<T, string?> map
+        )
         {
             try
             {
                 var value = read();
                 var mapped = map(value);
-                if (mapped is null) entry.Diagnostics.Add($"{member} unavailable: unknown native value '{value}'.");
+                if (mapped is null)
+                    entry.Diagnostics.Add($"{member} unavailable: unknown native value '{value}'.");
                 return mapped;
             }
-            catch (Exception exception) when (OpennessExceptions.IsRecoverablePropertyFailure(exception))
+            catch (Exception exception)
+                when (OpennessExceptions.IsRecoverablePropertyFailure(exception))
             {
                 entry.Diagnostics.Add(member + " unavailable: " + exception.GetType().Name);
                 return null;
@@ -520,20 +739,39 @@ internal static class LibraryIdentities
         var global = library as GlobalLibrary;
         return new LibraryIdentityInfo
         {
-            Scope = global is null ? "project" : "global", Kind = "library",
-            Name = global?.Name ?? project.Name, LibraryName = global?.Name, LibraryPath = WindowsPath.FullNameOf(global?.Path),
+            Scope = global is null ? "project" : "global",
+            Kind = "library",
+            Name = global?.Name ?? project.Name,
+            LibraryName = global?.Name,
+            LibraryPath = WindowsPath.FullNameOf(global?.Path),
         };
     }
 
-    internal static LibraryIdentityInfo Copy(LibraryIdentityInfo x) => new()
-    {
-        Scope = x.Scope, LibraryName = x.LibraryName, LibraryPath = x.LibraryPath, Kind = x.Kind, Name = x.Name,
-    };
-
-    internal static LibraryIdentityInfo Child(LibraryIdentityInfo root, string folderKind, IEnumerable<string> path, string kind, string name)
-        => new()
+    internal static LibraryIdentityInfo Copy(LibraryIdentityInfo x) =>
+        new()
         {
-            Scope = root.Scope, LibraryName = root.LibraryName, LibraryPath = root.LibraryPath,
-            FolderKind = folderKind, FolderPath = path.ToList(), Kind = kind, Name = name,
+            Scope = x.Scope,
+            LibraryName = x.LibraryName,
+            LibraryPath = x.LibraryPath,
+            Kind = x.Kind,
+            Name = x.Name,
+        };
+
+    internal static LibraryIdentityInfo Child(
+        LibraryIdentityInfo root,
+        string folderKind,
+        IEnumerable<string> path,
+        string kind,
+        string name
+    ) =>
+        new()
+        {
+            Scope = root.Scope,
+            LibraryName = root.LibraryName,
+            LibraryPath = root.LibraryPath,
+            FolderKind = folderKind,
+            FolderPath = path.ToList(),
+            Kind = kind,
+            Name = name,
         };
 }

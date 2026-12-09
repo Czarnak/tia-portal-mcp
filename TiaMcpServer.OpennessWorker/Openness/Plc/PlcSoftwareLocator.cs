@@ -23,9 +23,11 @@ public static class PlcSoftwareLocator
         {
             foreach (var software in EnumerateStrict(device.DeviceItems))
             {
-                if (plcName is not null &&
-                    !string.Equals(software.Name, plcName, StringComparison.OrdinalIgnoreCase) &&
-                    !string.Equals(device.Name, plcName, StringComparison.OrdinalIgnoreCase))
+                if (
+                    plcName is not null
+                    && !string.Equals(software.Name, plcName, StringComparison.OrdinalIgnoreCase)
+                    && !string.Equals(device.Name, plcName, StringComparison.OrdinalIgnoreCase)
+                )
                 {
                     continue;
                 }
@@ -34,19 +36,23 @@ public static class PlcSoftwareLocator
                 {
                     throw new WorkerOperationException(
                         WorkerFailureCategories.TargetAmbiguous,
-                        $"Several PLC software instances match{Describe(plcName)}. Specify an unambiguous plcName.");
+                        $"Several PLC software instances match{Describe(plcName)}. Specify an unambiguous plcName."
+                    );
                 }
 
                 match = new DiscoveredPlcSoftware(device.Name, software);
             }
         }
 
-        return match ?? throw new WorkerOperationException(
-            WorkerFailureCategories.TargetNotFound,
-            $"No PLC software{Describe(plcName)} was found in the project.");
+        return match
+            ?? throw new WorkerOperationException(
+                WorkerFailureCategories.TargetNotFound,
+                $"No PLC software{Describe(plcName)} was found in the project."
+            );
     }
 
-    private static string Describe(string? plcName) => plcName is null ? string.Empty : $" named '{plcName}'";
+    private static string Describe(string? plcName) =>
+        plcName is null ? string.Empty : $" named '{plcName}'";
 
     /// <summary>Fails closed with a categorized error when a device item cannot be read.</summary>
     private static IEnumerable<PlcSoftware> EnumerateStrict(DeviceItemComposition items)
@@ -56,12 +62,15 @@ public static class PlcSoftwareLocator
         {
             try
             {
-                if (!enumerator.MoveNext()) yield break;
+                if (!enumerator.MoveNext())
+                    yield break;
             }
             catch (EngineeringException ex)
             {
-                throw new WorkerOperationException(WorkerFailureCategories.WorkerOperationFailed,
-                    $"A device item could not be read while locating PLC software: {ex.Message}");
+                throw new WorkerOperationException(
+                    WorkerFailureCategories.WorkerOperationFailed,
+                    $"A device item could not be read while locating PLC software: {ex.Message}"
+                );
             }
 
             yield return enumerator.Current;
@@ -93,15 +102,18 @@ public static class PlcSoftwareLocator
     public static IEnumerable<DiscoveredPlcSoftware> FindEveryPlc(
         ProjectBase project,
         string? plcName,
-        ICollection<string>? discoveryFailures = null)
+        ICollection<string>? discoveryFailures = null
+    )
     {
         foreach (Device device in ProjectDeviceEnumerator.Enumerate(project))
         {
             foreach (var plcSoftware in FindInDeviceItems(device.DeviceItems, discoveryFailures))
             {
-                if (plcName is not null &&
-                    !string.Equals(plcSoftware.Name, plcName, StringComparison.OrdinalIgnoreCase) &&
-                    !string.Equals(device.Name, plcName, StringComparison.OrdinalIgnoreCase))
+                if (
+                    plcName is not null
+                    && !string.Equals(plcSoftware.Name, plcName, StringComparison.OrdinalIgnoreCase)
+                    && !string.Equals(device.Name, plcName, StringComparison.OrdinalIgnoreCase)
+                )
                 {
                     continue;
                 }
@@ -119,7 +131,8 @@ public static class PlcSoftwareLocator
 
     private static IEnumerable<PlcSoftware> FindInDeviceItems(
         DeviceItemComposition items,
-        ICollection<string>? discoveryFailures)
+        ICollection<string>? discoveryFailures
+    )
     {
         foreach (DeviceItem item in items)
         {
@@ -132,8 +145,12 @@ public static class PlcSoftwareLocator
             }
             catch (EngineeringException ex)
             {
-                Console.Error.WriteLine($"Skipping a device item while locating PLC software: {ex.Message}");
-                discoveryFailures?.Add($"A device item could not be read while locating PLC software: {ex.Message}");
+                Console.Error.WriteLine(
+                    $"Skipping a device item while locating PLC software: {ex.Message}"
+                );
+                discoveryFailures?.Add(
+                    $"A device item could not be read while locating PLC software: {ex.Message}"
+                );
             }
 
             if (plcSoftware is not null)

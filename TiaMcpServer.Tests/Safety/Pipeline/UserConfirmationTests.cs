@@ -9,22 +9,39 @@ public class UserConfirmationTests
 {
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(5);
 
-    private static ElicitResult Result(string action, string? confirmJson = null) => new()
-    {
-        Action = action,
-        Content = confirmJson is null
-            ? null
-            : new Dictionary<string, JsonElement> { ["confirm"] = JsonDocument.Parse(confirmJson).RootElement.Clone() },
-    };
+    private static ElicitResult Result(string action, string? confirmJson = null) =>
+        new()
+        {
+            Action = action,
+            Content = confirmJson is null
+                ? null
+                : new Dictionary<string, JsonElement>
+                {
+                    ["confirm"] = JsonDocument.Parse(confirmJson).RootElement.Clone(),
+                },
+        };
 
-    private static UserConfirmation Build(ElicitResult result, List<ElicitRequestParams>? sent = null, bool supported = true) =>
-        new(supported, (request, _) => { sent?.Add(request); return new ValueTask<ElicitResult>(result); }, Timeout);
+    private static UserConfirmation Build(
+        ElicitResult result,
+        List<ElicitRequestParams>? sent = null,
+        bool supported = true
+    ) =>
+        new(
+            supported,
+            (request, _) =>
+            {
+                sent?.Add(request);
+                return new ValueTask<ElicitResult>(result);
+            },
+            Timeout
+        );
 
     [Fact]
     public async Task AskAsync_returns_unsupported_and_sends_nothing_without_elicitation_capability()
     {
         var sent = new List<ElicitRequestParams>();
-        var outcome = await Build(Result("accept", "true"), sent, supported: false).AskAsync("m", CancellationToken.None);
+        var outcome = await Build(Result("accept", "true"), sent, supported: false)
+            .AskAsync("m", CancellationToken.None);
 
         Assert.Equal(UserConfirmationOutcomes.Unsupported, outcome.Outcome);
         Assert.Empty(sent);
@@ -52,7 +69,11 @@ public class UserConfirmationTests
     [Fact]
     public async Task AskAsync_reports_unconfirmed_accept_with_empty_content()
     {
-        var result = new ElicitResult { Action = "accept", Content = new Dictionary<string, JsonElement>() };
+        var result = new ElicitResult
+        {
+            Action = "accept",
+            Content = new Dictionary<string, JsonElement>(),
+        };
 
         var outcome = await Build(result).AskAsync("m", CancellationToken.None);
 
@@ -90,8 +111,13 @@ public class UserConfirmationTests
     {
         var confirmation = new UserConfirmation(
             true,
-            async (_, ct) => { await Task.Delay(System.Threading.Timeout.Infinite, ct); return new ElicitResult(); },
-            TimeSpan.FromMilliseconds(50));
+            async (_, ct) =>
+            {
+                await Task.Delay(System.Threading.Timeout.Infinite, ct);
+                return new ElicitResult();
+            },
+            TimeSpan.FromMilliseconds(50)
+        );
 
         var outcome = await confirmation.AskAsync("m", CancellationToken.None);
 
@@ -102,7 +128,10 @@ public class UserConfirmationTests
     public async Task AskAsync_reports_failed_on_transport_exception()
     {
         var confirmation = new UserConfirmation(
-            true, (_, _) => throw new InvalidOperationException("boom"), Timeout);
+            true,
+            (_, _) => throw new InvalidOperationException("boom"),
+            Timeout
+        );
 
         var outcome = await confirmation.AskAsync("m", CancellationToken.None);
 
@@ -116,8 +145,13 @@ public class UserConfirmationTests
         using var cts = new CancellationTokenSource();
         var confirmation = new UserConfirmation(
             true,
-            async (_, ct) => { await Task.Delay(System.Threading.Timeout.Infinite, ct); return new ElicitResult(); },
-            Timeout);
+            async (_, ct) =>
+            {
+                await Task.Delay(System.Threading.Timeout.Infinite, ct);
+                return new ElicitResult();
+            },
+            Timeout
+        );
 
         var pending = confirmation.AskAsync("m", cts.Token);
         cts.Cancel();
@@ -130,7 +164,8 @@ public class UserConfirmationTests
     {
         var sent = new List<ElicitRequestParams>();
 
-        await Build(Result("accept", "true"), sent).AskAsync("Overwrite block?", CancellationToken.None);
+        await Build(Result("accept", "true"), sent)
+            .AskAsync("Overwrite block?", CancellationToken.None);
 
         var request = Assert.Single(sent);
         Assert.Equal("Overwrite block?", request.Message);

@@ -6,8 +6,8 @@ namespace TiaMcpServer.Tests.Block;
 
 public class SourceTextEncodingTests
 {
-    private static string FixturePath(string name)
-        => Path.Combine(AppContext.BaseDirectory, "Fixtures", name);
+    private static string FixturePath(string name) =>
+        Path.Combine(AppContext.BaseDirectory, "Fixtures", name);
 
     [Fact]
     public void ForTransport_strips_a_leading_byte_order_mark()

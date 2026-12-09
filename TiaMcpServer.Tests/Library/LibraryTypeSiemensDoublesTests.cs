@@ -18,13 +18,39 @@ public class LibraryTypeSiemensDoublesTests
         var version = type.AddVersion("1.0.0");
         var directory = new DirectoryInfo(Path.GetTempPath());
         var environment = new PlcSoftware().TypeGroup;
-        library.TypeFolder.Types.CreateFromDocumentsAction = (_, _, _, _) => new() { CreatedType = type };
-        type.Versions.CreateFromDocumentsAction = (_, _, _, _) => new() { CreatedVersion = version };
+        library.TypeFolder.Types.CreateFromDocumentsAction = (_, _, _, _) =>
+            new() { CreatedType = type };
+        type.Versions.CreateFromDocumentsAction = (_, _, _, _) =>
+            new() { CreatedVersion = version };
 
-        Assert.Same(type, library.TypeFolder.Types.CreateFromDocuments(directory, "FixtureType", environment, LibraryImportOptions.None).CreatedType);
-        Assert.Same(version, type.Versions.CreateFromDocuments(directory, "FixtureType", CreateOptions.Override, LibraryImportOptions.None).CreatedVersion);
-        Assert.Equal((directory, "FixtureType", (IEngineeringObject)environment, LibraryImportOptions.None), Assert.Single(library.TypeFolder.Types.CreateFromDocumentsCalls));
-        Assert.Equal((directory, "FixtureType", CreateOptions.Override, LibraryImportOptions.None), Assert.Single(type.Versions.CreateFromDocumentsCalls));
+        Assert.Same(
+            type,
+            library
+                .TypeFolder.Types.CreateFromDocuments(
+                    directory,
+                    "FixtureType",
+                    environment,
+                    LibraryImportOptions.None
+                )
+                .CreatedType
+        );
+        Assert.Same(
+            version,
+            type.Versions.CreateFromDocuments(
+                directory,
+                "FixtureType",
+                CreateOptions.Override,
+                LibraryImportOptions.None
+            ).CreatedVersion
+        );
+        Assert.Equal(
+            (directory, "FixtureType", (IEngineeringObject)environment, LibraryImportOptions.None),
+            Assert.Single(library.TypeFolder.Types.CreateFromDocumentsCalls)
+        );
+        Assert.Equal(
+            (directory, "FixtureType", CreateOptions.Override, LibraryImportOptions.None),
+            Assert.Single(type.Versions.CreateFromDocumentsCalls)
+        );
         Assert.Same(type, Assert.Single(library.TypeFolder.Types));
         var failure = new EngineeringException("Synthetic enumeration failure.");
         type.Versions.EnumerationFailure = failure;
@@ -39,7 +65,12 @@ public class LibraryTypeSiemensDoublesTests
         var first = type.AddVersion("1.0.0", true);
         var second = type.AddVersion("2.0.0");
         second.State = LibraryTypeVersionState.InWork;
-        second.Release(CreateOrReleaseDependenciesMode.DoNotAutomaticallyCreateOrReleaseDependencies, new Version(2, 1, 0), null, "Fixture release");
+        second.Release(
+            CreateOrReleaseDependenciesMode.DoNotAutomaticallyCreateOrReleaseDependencies,
+            new Version(2, 1, 0),
+            null,
+            "Fixture release"
+        );
         Assert.Equal(LibraryTypeVersionState.Committed, second.State);
         Assert.Equal(new Version(2, 1, 0), second.VersionNumber);
         Assert.Single(second.ReleaseCalls);
@@ -49,7 +80,11 @@ public class LibraryTypeSiemensDoublesTests
 
         var plc = new PlcSoftware();
         var block = new FB();
-        var link = new LibraryTypeInstanceInfo { LibraryTypeVersion = second, LibraryTypeInstance = block };
+        var link = new LibraryTypeInstanceInfo
+        {
+            LibraryTypeVersion = second,
+            LibraryTypeInstance = block,
+        };
         block.LibraryTypeInstanceInfo = link;
         second.Instances[plc] = new[] { link };
         Assert.Same(link, block.GetService<LibraryTypeInstanceInfo>());
@@ -80,12 +115,13 @@ public class LibraryTypeSiemensDoublesTests
             {
                 transaction.RollbackAction = () => restored++;
                 transaction.CommitAction = () => saved++;
-            }
+            },
         };
         using var access = portal.ExclusiveAccess("Fixture transaction");
         var transaction = access.Transaction(library, "Fixture mutation");
         Assert.Same(library, transaction.Persistence);
-        if (commit) transaction.CommitOnDispose();
+        if (commit)
+            transaction.CommitOnDispose();
         transaction.Dispose();
         transaction.Dispose();
         Assert.Equal(commit, transaction.Committed);
@@ -103,17 +139,42 @@ public class LibraryTypeSiemensDoublesTests
         var plcType = new PlcType();
         plc.BlockGroup.Blocks.CreateFromVersionAction = (_, _) => block;
         plc.TypeGroup.Types.CreateFromVersionAction = (_, _) => plcType;
-        Assert.Same(block, plc.BlockGroup.Blocks.CreateFrom(codeVersion, UpdatePathsMode.ThrowIfPathsConflict));
-        Assert.Same(plcType, plc.TypeGroup.Types.CreateFrom(typeVersion, UpdatePathsMode.KeepExistingPathsInTarget));
-        Assert.Equal((codeVersion, UpdatePathsMode.ThrowIfPathsConflict), Assert.Single(plc.BlockGroup.Blocks.CreateFromVersionCalls));
-        Assert.Equal((typeVersion, UpdatePathsMode.KeepExistingPathsInTarget), Assert.Single(plc.TypeGroup.Types.CreateFromVersionCalls));
+        Assert.Same(
+            block,
+            plc.BlockGroup.Blocks.CreateFrom(codeVersion, UpdatePathsMode.ThrowIfPathsConflict)
+        );
+        Assert.Same(
+            plcType,
+            plc.TypeGroup.Types.CreateFrom(typeVersion, UpdatePathsMode.KeepExistingPathsInTarget)
+        );
+        Assert.Equal(
+            (codeVersion, UpdatePathsMode.ThrowIfPathsConflict),
+            Assert.Single(plc.BlockGroup.Blocks.CreateFromVersionCalls)
+        );
+        Assert.Equal(
+            (typeVersion, UpdatePathsMode.KeepExistingPathsInTarget),
+            Assert.Single(plc.TypeGroup.Types.CreateFromVersionCalls)
+        );
 
         var type = new LibraryType();
         var library = new ProjectLibrary();
         var updated = false;
         type.UpdateLibraryAction = (_, _, _, _) => updated = true;
-        type.UpdateLibrary(library, DeleteUnusedVersionsMode.DoNotDelete, StructureConflictResolutionMode.RetainStructure, ForceUpdateMode.NoDefaultVersionChange);
+        type.UpdateLibrary(
+            library,
+            DeleteUnusedVersionsMode.DoNotDelete,
+            StructureConflictResolutionMode.RetainStructure,
+            ForceUpdateMode.NoDefaultVersionChange
+        );
         Assert.True(updated);
-        Assert.Equal(((ILibrary)library, DeleteUnusedVersionsMode.DoNotDelete, StructureConflictResolutionMode.RetainStructure, ForceUpdateMode.NoDefaultVersionChange), Assert.Single(type.UpdateLibraryCalls));
+        Assert.Equal(
+            (
+                (ILibrary)library,
+                DeleteUnusedVersionsMode.DoNotDelete,
+                StructureConflictResolutionMode.RetainStructure,
+                ForceUpdateMode.NoDefaultVersionChange
+            ),
+            Assert.Single(type.UpdateLibraryCalls)
+        );
     }
 }

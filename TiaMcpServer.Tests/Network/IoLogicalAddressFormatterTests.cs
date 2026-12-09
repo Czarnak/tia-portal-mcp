@@ -27,7 +27,8 @@ public class IoLogicalAddressFormatterTests
         string text,
         string expectedArea,
         int expectedStartBit,
-        uint expectedBitCount)
+        uint expectedBitCount
+    )
     {
         Assert.True(IoLogicalAddressFormatter.TryParse(text, out var address));
         Assert.NotNull(address);
@@ -158,7 +159,10 @@ public class IoLogicalAddressFormatterTests
     [InlineData("", null)]
     [InlineData(null, null)]
     [InlineData("Unrecognized", null)]
-    public void NormalizeArea_MapsOpennessIoTypesToAreaVocabulary(string? opennessIoType, string? expected)
+    public void NormalizeArea_MapsOpennessIoTypesToAreaVocabulary(
+        string? opennessIoType,
+        string? expected
+    )
     {
         Assert.Equal(expected, IoLogicalAddressFormatter.NormalizeArea(opennessIoType));
     }
@@ -180,9 +184,13 @@ public class IoLogicalAddressFormatterTests
         string ioType,
         int startBit,
         uint widthBits,
-        string expected)
+        string expected
+    )
     {
-        Assert.Equal(expected, IoLogicalAddressFormatter.FormatLogicalAddress(ioType, startBit, widthBits));
+        Assert.Equal(
+            expected,
+            IoLogicalAddressFormatter.FormatLogicalAddress(ioType, startBit, widthBits)
+        );
     }
 
     [Theory]
@@ -195,9 +203,13 @@ public class IoLogicalAddressFormatterTests
         string ioType,
         int startBit,
         uint widthBits,
-        string expected)
+        string expected
+    )
     {
-        Assert.Equal(expected, IoLogicalAddressFormatter.FormatLogicalAddress(ioType, startBit, widthBits));
+        Assert.Equal(
+            expected,
+            IoLogicalAddressFormatter.FormatLogicalAddress(ioType, startBit, widthBits)
+        );
     }
 
     [Theory]
@@ -208,7 +220,8 @@ public class IoLogicalAddressFormatterTests
     public void FormatLogicalAddress_RejectsMisalignedByteWordAndDwordStarts(
         string ioType,
         int startBit,
-        uint widthBits)
+        uint widthBits
+    )
     {
         // 33 is not a byte boundary; byte 65 is odd (word) and not divisible by 4 (dword).
         Assert.Null(IoLogicalAddressFormatter.FormatLogicalAddress(ioType, startBit, widthBits));
@@ -218,7 +231,11 @@ public class IoLogicalAddressFormatterTests
     [InlineData("Input", 32, 4u)]
     [InlineData("Input", 32, 64u)]
     [InlineData("Input", 32, 0u)]
-    public void FormatLogicalAddress_RejectsUnsupportedWidths(string ioType, int startBit, uint widthBits)
+    public void FormatLogicalAddress_RejectsUnsupportedWidths(
+        string ioType,
+        int startBit,
+        uint widthBits
+    )
     {
         Assert.Null(IoLogicalAddressFormatter.FormatLogicalAddress(ioType, startBit, widthBits));
     }
@@ -230,7 +247,8 @@ public class IoLogicalAddressFormatterTests
     public void FormatLogicalAddress_RejectsAlignedIntervalsTheParserCannotRepresent(
         string ioType,
         int startBit,
-        uint widthBits)
+        uint widthBits
+    )
     {
         Assert.Null(IoLogicalAddressFormatter.FormatLogicalAddress(ioType, startBit, widthBits));
     }
@@ -252,7 +270,8 @@ public class IoLogicalAddressFormatterTests
     public void FormatLogicalAddress_NeverFormatsFromPartialOrInvalidEvidence(
         string? ioType,
         int? startBit,
-        uint? widthBits)
+        uint? widthBits
+    )
     {
         Assert.Null(IoLogicalAddressFormatter.FormatLogicalAddress(ioType, startBit, widthBits));
     }
@@ -260,16 +279,22 @@ public class IoLogicalAddressFormatterTests
     [Fact]
     public void FormatThenParse_RoundTripsEverySupportedWidth()
     {
-        foreach (var (ioType, startBit, widthBits) in new[]
+        foreach (
+            var (ioType, startBit, widthBits) in new[]
+            {
+                ("Input", 32, 1u),
+                ("Output", 39, 1u),
+                ("Input", 40, 8u),
+                ("Output", 528, 16u),
+                ("Input", 544, 32u),
+            }
+        )
         {
-            ("Input", 32, 1u),
-            ("Output", 39, 1u),
-            ("Input", 40, 8u),
-            ("Output", 528, 16u),
-            ("Input", 544, 32u),
-        })
-        {
-            var formatted = IoLogicalAddressFormatter.FormatLogicalAddress(ioType, startBit, widthBits);
+            var formatted = IoLogicalAddressFormatter.FormatLogicalAddress(
+                ioType,
+                startBit,
+                widthBits
+            );
             Assert.NotNull(formatted);
             Assert.True(IoLogicalAddressFormatter.TryParse(formatted, out var parsed));
             Assert.Equal(startBit, parsed!.Value.Interval.StartBit);

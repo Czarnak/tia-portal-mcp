@@ -19,7 +19,14 @@ public static class TagTableReader
     {
         var tables = new List<TagTableInfo>();
         var readMessages = new List<string>();
-        InventoryGroup(plcSoftware.TagTableGroup, "/", new TableFilter(null, null), readFlags: false, tables, readMessages);
+        InventoryGroup(
+            plcSoftware.TagTableGroup,
+            "/",
+            new TableFilter(null, null),
+            readFlags: false,
+            tables,
+            readMessages
+        );
         CapMessages(readMessages);
         messages.AddRange(readMessages);
         return tables;
@@ -41,25 +48,37 @@ public static class TagTableReader
         ProjectBase project,
         string? plcName,
         string? tableName = null,
-        string? folderPath = null)
+        string? folderPath = null
+    )
     {
         var inventory = new PlcTagInventoryInfo();
         var filter = new TableFilter(tableName, folderPath);
-        foreach (var discovered in PlcSoftwareLocator.FindEveryPlc(project, plcName, inventory.Messages))
+        foreach (
+            var discovered in PlcSoftwareLocator.FindEveryPlc(project, plcName, inventory.Messages)
+        )
         {
             var plc = new PlcTagInventoryPlcInfo
             {
                 PlcName = discovered.Software.Name,
-                DeviceName = discovered.DeviceName
+                DeviceName = discovered.DeviceName,
             };
             try
             {
-                InventoryGroup(discovered.Software.TagTableGroup, "/", filter, readFlags: true, plc.Tables, inventory.Messages);
+                InventoryGroup(
+                    discovered.Software.TagTableGroup,
+                    "/",
+                    filter,
+                    readFlags: true,
+                    plc.Tables,
+                    inventory.Messages
+                );
             }
             catch (EngineeringException ex)
             {
                 // One unreadable PLC is reported; the other PLCs are still read.
-                inventory.Messages.Add($"The tag tables of PLC '{plc.PlcName}' could not be read: {ex.Message}");
+                inventory.Messages.Add(
+                    $"The tag tables of PLC '{plc.PlcName}' could not be read: {ex.Message}"
+                );
             }
 
             inventory.Plcs.Add(plc);
@@ -71,14 +90,20 @@ public static class TagTableReader
             var detail = plcName is not null ? $" named '{plcName}'" : string.Empty;
             throw new WorkerOperationException(
                 WorkerFailureCategories.TargetNotFound,
-                $"No PLC software{detail} was found in the project.");
+                $"No PLC software{detail} was found in the project."
+            );
         }
 
-        if (filter.IsActive && inventory.Messages.Count == 0 && inventory.Plcs.All(p => p.Tables.Count == 0))
+        if (
+            filter.IsActive
+            && inventory.Messages.Count == 0
+            && inventory.Plcs.All(p => p.Tables.Count == 0)
+        )
         {
             throw new WorkerOperationException(
                 WorkerFailureCategories.TargetNotFound,
-                $"No tag table matched {filter.Describe()}.");
+                $"No tag table matched {filter.Describe()}."
+            );
         }
 
         inventory.IsComplete = inventory.Messages.Count == 0;
@@ -103,15 +128,25 @@ public static class TagTableReader
     {
         public bool IsActive => TableName is not null || FolderPath is not null;
 
-        public bool Includes(string folderPath, Func<string> name)
-            => (FolderPath is null || string.Equals(FolderPath, folderPath, StringComparison.OrdinalIgnoreCase))
-                && (TableName is null || string.Equals(TableName, name(), StringComparison.OrdinalIgnoreCase));
+        public bool Includes(string folderPath, Func<string> name) =>
+            (
+                FolderPath is null
+                || string.Equals(FolderPath, folderPath, StringComparison.OrdinalIgnoreCase)
+            )
+            && (
+                TableName is null
+                || string.Equals(TableName, name(), StringComparison.OrdinalIgnoreCase)
+            );
 
-        public string Describe() => string.Join(" and ", new[]
-        {
-            TableName is null ? null : $"tableName '{TableName}'",
-            FolderPath is null ? null : $"folderPath '{FolderPath}'",
-        }.Where(part => part is not null));
+        public string Describe() =>
+            string.Join(
+                " and ",
+                new[]
+                {
+                    TableName is null ? null : $"tableName '{TableName}'",
+                    FolderPath is null ? null : $"folderPath '{FolderPath}'",
+                }.Where(part => part is not null)
+            );
     }
 
     private static void InventoryGroup(
@@ -120,79 +155,144 @@ public static class TagTableReader
         TableFilter filter,
         bool readFlags,
         List<TagTableInfo> tables,
-        List<string> messages)
+        List<string> messages
+    )
     {
         var where = $"tag table group '{folderPath}'";
-        ReadEach(group.TagTables, $"a tag table in {where}", messages, table =>
-        {
-            if (!filter.Includes(folderPath, () => table.Name))
+        ReadEach(
+            group.TagTables,
+            $"a tag table in {where}",
+            messages,
+            table =>
             {
-                return;
+                if (!filter.Includes(folderPath, () => table.Name))
+                {
+                    return;
+                }
+
+                tables.Add(
+                    new TagTableInfo
+                    {
+                        Name = table.Name,
+                        FolderPath = folderPath,
+                        IsDefault = table.IsDefault,
+                        Tags = InventoryTags(table, readFlags, messages),
+                        UserConstants = InventoryConstants(table, messages),
+                    }
+                );
             }
+        );
 
-            tables.Add(new TagTableInfo
+        ReadEach(
+            group.Groups,
+            $"a nested group in {where}",
+            messages,
+            child =>
             {
-                Name = table.Name,
-                FolderPath = folderPath,
-                IsDefault = table.IsDefault,
-                Tags = InventoryTags(table, readFlags, messages),
-                UserConstants = InventoryConstants(table, messages)
-            });
-        });
-
-        ReadEach(group.Groups, $"a nested group in {where}", messages, child =>
-        {
-            var childPath = folderPath == "/" ? $"/{child.Name}" : $"{folderPath}/{child.Name}";
-            InventoryGroup(child, childPath, filter, readFlags, tables, messages);
-        });
+                var childPath = folderPath == "/" ? $"/{child.Name}" : $"{folderPath}/{child.Name}";
+                InventoryGroup(child, childPath, filter, readFlags, tables, messages);
+            }
+        );
     }
 
     // readFlags=false skips three Openness calls per tag for callers that never use the flags.
-    private static List<TagInfo> InventoryTags(PlcTagTable table, bool readFlags, List<string> messages)
+    private static List<TagInfo> InventoryTags(
+        PlcTagTable table,
+        bool readFlags,
+        List<string> messages
+    )
     {
         var tags = new List<TagInfo>();
-        ReadEach(table.Tags, $"a tag in tag table '{table.Name}'", messages, tag =>
-        {
-            var name = tag.Name;
-            var flagContext = $"tag '{name}' in tag table '{table.Name}'";
-            tags.Add(new TagInfo
+        ReadEach(
+            table.Tags,
+            $"a tag in tag table '{table.Name}'",
+            messages,
+            tag =>
             {
-                Name = name,
-                DataType = tag.DataTypeName,
-                LogicalAddress = tag.LogicalAddress,
-                ExternalAccessible = readFlags ? ReadFlag(() => tag.ExternalAccessible, "ExternalAccessible", flagContext, messages) : null,
-                ExternalVisible = readFlags ? ReadFlag(() => tag.ExternalVisible, "ExternalVisible", flagContext, messages) : null,
-                ExternalWritable = readFlags ? ReadFlag(() => tag.ExternalWritable, "ExternalWritable", flagContext, messages) : null
-            });
-        });
+                var name = tag.Name;
+                var flagContext = $"tag '{name}' in tag table '{table.Name}'";
+                tags.Add(
+                    new TagInfo
+                    {
+                        Name = name,
+                        DataType = tag.DataTypeName,
+                        LogicalAddress = tag.LogicalAddress,
+                        ExternalAccessible = readFlags
+                            ? ReadFlag(
+                                () => tag.ExternalAccessible,
+                                "ExternalAccessible",
+                                flagContext,
+                                messages
+                            )
+                            : null,
+                        ExternalVisible = readFlags
+                            ? ReadFlag(
+                                () => tag.ExternalVisible,
+                                "ExternalVisible",
+                                flagContext,
+                                messages
+                            )
+                            : null,
+                        ExternalWritable = readFlags
+                            ? ReadFlag(
+                                () => tag.ExternalWritable,
+                                "ExternalWritable",
+                                flagContext,
+                                messages
+                            )
+                            : null,
+                    }
+                );
+            }
+        );
 
         return tags;
     }
 
-    private static List<UserConstantInfo> InventoryConstants(PlcTagTable table, List<string> messages)
+    private static List<UserConstantInfo> InventoryConstants(
+        PlcTagTable table,
+        List<string> messages
+    )
     {
         var constants = new List<UserConstantInfo>();
-        ReadEach(table.UserConstants, $"a user constant in tag table '{table.Name}'", messages, constant =>
-        {
-            var info = new UserConstantInfo { Name = constant.Name, DataType = constant.DataTypeName, Value = null };
-            try
+        ReadEach(
+            table.UserConstants,
+            $"a user constant in tag table '{table.Name}'",
+            messages,
+            constant =>
             {
-                info.Value = constant.Value?.ToString();
-            }
-            catch (EngineeringException ex)
-            {
-                messages.Add($"The value of user constant '{info.Name}' in tag table '{table.Name}' could not be read: {ex.Message}");
-            }
+                var info = new UserConstantInfo
+                {
+                    Name = constant.Name,
+                    DataType = constant.DataTypeName,
+                    Value = null,
+                };
+                try
+                {
+                    info.Value = constant.Value?.ToString();
+                }
+                catch (EngineeringException ex)
+                {
+                    messages.Add(
+                        $"The value of user constant '{info.Name}' in tag table '{table.Name}' could not be read: {ex.Message}"
+                    );
+                }
 
-            constants.Add(info);
-        });
+                constants.Add(info);
+            }
+        );
 
         return constants;
     }
 
     // "Not supported" means the attribute does not exist for this tag: null without a message.
     // Openness throws EngineeringNotSupportedException; System.NotSupportedException is kept as harmless.
-    private static bool? ReadFlag(Func<bool> read, string flag, string context, List<string> messages)
+    private static bool? ReadFlag(
+        Func<bool> read,
+        string flag,
+        string context,
+        List<string> messages
+    )
     {
         try
         {
@@ -214,7 +314,12 @@ public static class TagTableReader
     }
 
     // Reads every item; an item (or the enumeration itself) that throws is reported, never dropped silently.
-    private static void ReadEach<T>(IEnumerable<T> items, string what, List<string> messages, Action<T> read)
+    private static void ReadEach<T>(
+        IEnumerable<T> items,
+        string what,
+        List<string> messages,
+        Action<T> read
+    )
     {
         try
         {

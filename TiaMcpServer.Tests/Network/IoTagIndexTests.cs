@@ -19,13 +19,15 @@ public class IoTagIndexTests
                 Candidate("Bravo", " %i4.0 ", "Table A", "/b"),
                 Candidate("Alpha", "%I4.0", "Table A", "/b"),
                 Candidate("FolderFirst", "%I4.0", "Table A", "/a"),
-            });
+            }
+        );
 
         var matches = index.FindMatches(Address("I", 32, 1u));
 
         Assert.Equal(
             new[] { "FolderFirst", "Alpha", "Bravo", "Zulu" },
-            matches.Select(candidate => candidate.Name));
+            matches.Select(candidate => candidate.Name)
+        );
     }
 
     [Fact]
@@ -39,7 +41,8 @@ public class IoTagIndexTests
                 Candidate("InputByte", "%IB4"),
                 Candidate("OutputBit", "%Q4.0"),
                 Candidate("NextInputBit", "%I4.1"),
-            });
+            }
+        );
 
         Assert.Equal("InputBit", Assert.Single(index.FindMatches(Address("I", 32, 1u))).Name);
         Assert.Equal("InputByte", Assert.Single(index.FindMatches(Address("I", 32, 8u))).Name);
@@ -71,10 +74,12 @@ public class IoTagIndexTests
     public void FindMatches_RepeatedLookupsDoNotReenumerateCandidates()
     {
         var candidates = new SingleEnumerationCandidateList(
-            Enumerable.Range(0, 1_000)
+            Enumerable
+                .Range(0, 1_000)
                 .Select(index => Candidate($"Tag{index}", $"%I{index}.0"))
                 .Append(Candidate("DuplicateTarget", "%I512.0"))
-                .ToArray());
+                .ToArray()
+        );
         var index = new IoTagIndex("PLC_1", candidates);
 
         var first = index.FindMatches(Address("I", 4_096, 1u));
@@ -82,7 +87,10 @@ public class IoTagIndexTests
         var absent = index.FindMatches(Address("Q", 4_096, 1u));
 
         Assert.Equal(1, candidates.EnumerationCount);
-        Assert.Equal(new[] { "DuplicateTarget", "Tag512" }, first.Select(candidate => candidate.Name));
+        Assert.Equal(
+            new[] { "DuplicateTarget", "Tag512" },
+            first.Select(candidate => candidate.Name)
+        );
         Assert.Same(first, second);
         Assert.Empty(absent);
     }
@@ -100,15 +108,15 @@ public class IoTagIndexTests
         Assert.Equal("Original", Assert.Single(index.FindMatches(Address("I", 32, 1u))).Name);
     }
 
-    private static IoAbsoluteIoAddress Address(string area, int startBit, uint bitCount)
-        => new(area, new IoAbsoluteBitInterval(startBit, bitCount));
+    private static IoAbsoluteIoAddress Address(string area, int startBit, uint bitCount) =>
+        new(area, new IoAbsoluteBitInterval(startBit, bitCount));
 
     private static IoTagCandidate Candidate(
         string name,
         string logicalAddress,
         string tableName = "Tags",
-        string folderPath = "/")
-        => new(name, "Bool", logicalAddress, tableName, folderPath);
+        string folderPath = "/"
+    ) => new(name, "Bool", logicalAddress, tableName, folderPath);
 
     private sealed class SingleEnumerationCandidateList : IReadOnlyList<IoTagCandidate>
     {
@@ -130,12 +138,15 @@ public class IoTagIndexTests
             EnumerationCount++;
             if (EnumerationCount > 1)
             {
-                throw new InvalidOperationException("Candidates were enumerated after index construction.");
+                throw new InvalidOperationException(
+                    "Candidates were enumerated after index construction."
+                );
             }
 
             return _items.GetEnumerator();
         }
 
-        System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
+        System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() =>
+            GetEnumerator();
     }
 }

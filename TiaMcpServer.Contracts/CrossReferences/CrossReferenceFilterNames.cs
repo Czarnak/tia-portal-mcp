@@ -12,7 +12,7 @@ public static class CrossReferenceFilterNames
         AllObjects,
         ObjectsWithReferences,
         ObjectsWithoutReferences,
-        UnusedObjects
+        UnusedObjects,
     };
 
     public static string Default => ObjectsWithReferences;
@@ -37,7 +37,8 @@ public static class CrossReferenceFilterNames
         }
 
         normalized = string.Empty;
-        error = $"Invalid cross-reference filter '{value}'. Allowed values: {string.Join(", ", Allowed)}.";
+        error =
+            $"Invalid cross-reference filter '{value}'. Allowed values: {string.Join(", ", Allowed)}.";
         return false;
     }
 }

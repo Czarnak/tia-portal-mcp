@@ -7,20 +7,31 @@ public sealed class WorkerFailureCategoriesTests
 {
     private static readonly string[] ExpectedRefusals =
     {
-        "validation_error", "target_not_found", "target_ambiguous", "state_changed",
-        "guard_blocked", "binding_conflict", "access_denied"
+        "validation_error",
+        "target_not_found",
+        "target_ambiguous",
+        "state_changed",
+        "guard_blocked",
+        "binding_conflict",
+        "access_denied",
     };
 
     [Fact]
     public void PreconditionRefusals_HasExactlySevenWireValues()
     {
-        Assert.Equal(ExpectedRefusals.OrderBy(x => x), WorkerFailureCategories.PreconditionRefusals.OrderBy(x => x));
+        Assert.Equal(
+            ExpectedRefusals.OrderBy(x => x),
+            WorkerFailureCategories.PreconditionRefusals.OrderBy(x => x)
+        );
     }
 
     [Fact]
     public void PreconditionRefusals_AreAllKnown()
     {
-        Assert.All(WorkerFailureCategories.PreconditionRefusals, c => Assert.True(WorkerFailureCategories.IsKnown(c)));
+        Assert.All(
+            WorkerFailureCategories.PreconditionRefusals,
+            c => Assert.True(WorkerFailureCategories.IsKnown(c))
+        );
     }
 
     [Fact]

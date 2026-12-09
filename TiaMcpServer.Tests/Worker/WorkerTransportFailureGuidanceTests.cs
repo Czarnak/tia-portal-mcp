@@ -28,6 +28,6 @@ public sealed class WorkerTransportFailureGuidanceTests
     [InlineData("unknown_method", false)]
     [InlineData("", false)]
     [InlineData(null, false)]
-    public void SafetyClassificationComesFromOperationPolicy(string? method, bool expectedSafe)
-        => Assert.Equal(expectedSafe, WorkerTransportFailureGuidance.IsSafeRead(method));
+    public void SafetyClassificationComesFromOperationPolicy(string? method, bool expectedSafe) =>
+        Assert.Equal(expectedSafe, WorkerTransportFailureGuidance.IsSafeRead(method));
 }

@@ -21,7 +21,8 @@ internal static class HardwarePageCandidateReader
         bool includeIoDetails,
         bool includeTagMatches,
         int? requestedPageSize,
-        HardwarePageContinuationInfo? continuation)
+        HardwarePageContinuationInfo? continuation
+    )
     {
         if (source == null)
         {
@@ -32,7 +33,8 @@ internal static class HardwarePageCandidateReader
         {
             throw new WorkerOperationException(
                 WorkerFailureCategories.ValidationError,
-                "IncludeTagMatches requires IncludeIoDetails to also be true.");
+                "IncludeTagMatches requires IncludeIoDetails to also be true."
+            );
         }
 
         var pageSize = ResolvePageSize(requestedPageSize, continuation);
@@ -40,7 +42,8 @@ internal static class HardwarePageCandidateReader
             deviceName,
             plcName,
             includeIoDetails,
-            includeTagMatches);
+            includeTagMatches
+        );
 
         // Enumeration deliberately precedes continuation validation. A continuation is valid
         // only against the complete current matching descriptor set, never a selected window.
@@ -53,7 +56,8 @@ internal static class HardwarePageCandidateReader
         {
             throw new WorkerOperationException(
                 WorkerFailureCategories.CursorOutOfRange,
-                "The hardware-page cursor offset is outside the current candidate set.");
+                "The hardware-page cursor offset is outside the current candidate set."
+            );
         }
 
         var deviceCandidates = new List<HardwareDevicePageCandidateInfo>();
@@ -65,27 +69,40 @@ internal static class HardwarePageCandidateReader
             var materialized = source.Materialize(descriptor);
             var offset = startOffset + windowIndex;
 
-            if (descriptor.Kind == HardwarePageDescriptorKind.Device && materialized.Device is not null)
+            if (
+                descriptor.Kind == HardwarePageDescriptorKind.Device
+                && materialized.Device is not null
+            )
             {
-                deviceCandidates.Add(new HardwareDevicePageCandidateInfo(
-                    offset,
-                    materialized.Device,
-                    materialized.Messages));
+                deviceCandidates.Add(
+                    new HardwareDevicePageCandidateInfo(
+                        offset,
+                        materialized.Device,
+                        materialized.Messages
+                    )
+                );
                 continue;
             }
 
-            if (descriptor.Kind == HardwarePageDescriptorKind.Subnet && materialized.Subnet is not null)
+            if (
+                descriptor.Kind == HardwarePageDescriptorKind.Subnet
+                && materialized.Subnet is not null
+            )
             {
-                subnetCandidates.Add(new HardwareSubnetPageCandidateInfo(
-                    offset,
-                    materialized.Subnet,
-                    materialized.Messages));
+                subnetCandidates.Add(
+                    new HardwareSubnetPageCandidateInfo(
+                        offset,
+                        materialized.Subnet,
+                        materialized.Messages
+                    )
+                );
                 continue;
             }
 
             throw new WorkerOperationException(
                 WorkerFailureCategories.ProtocolError,
-                "The internal hardware candidate materializer returned the wrong entity kind.");
+                "The internal hardware candidate materializer returned the wrong entity kind."
+            );
         }
 
         return new HardwarePageCandidateResultInfo(
@@ -97,12 +114,14 @@ internal static class HardwarePageCandidateReader
             descriptors.TotalSubnets,
             inventory.Messages,
             deviceCandidates,
-            subnetCandidates);
+            subnetCandidates
+        );
     }
 
     private static int ResolvePageSize(
         int? requestedPageSize,
-        HardwarePageContinuationInfo? continuation)
+        HardwarePageContinuationInfo? continuation
+    )
     {
         if (requestedPageSize is null)
         {
@@ -113,14 +132,16 @@ internal static class HardwarePageCandidateReader
 
             throw new WorkerOperationException(
                 WorkerFailureCategories.ValidationError,
-                "HardwarePageSize is required for the first hardware page.");
+                "HardwarePageSize is required for the first hardware page."
+            );
         }
 
         if (requestedPageSize < 1 || requestedPageSize > MaximumPageSize)
         {
             throw new WorkerOperationException(
                 WorkerFailureCategories.ValidationError,
-                "HardwarePageSize must be between 1 and 200.");
+                "HardwarePageSize must be between 1 and 200."
+            );
         }
 
         return requestedPageSize.Value;
@@ -129,7 +150,8 @@ internal static class HardwarePageCandidateReader
     private static void ValidateContinuation(
         HardwarePageContinuationInfo? continuation,
         HardwarePageDescriptorSet descriptors,
-        string queryHash)
+        string queryHash
+    )
     {
         if (continuation is null)
         {
@@ -140,15 +162,23 @@ internal static class HardwarePageCandidateReader
         {
             throw new WorkerOperationException(
                 WorkerFailureCategories.CursorFilterMismatch,
-                "The hardware-page cursor does not match the requested filters and detail options.");
+                "The hardware-page cursor does not match the requested filters and detail options."
+            );
         }
 
-        if (continuation.OrderingVersion != descriptors.OrderingVersion
-            || !string.Equals(continuation.SnapshotHash, descriptors.SnapshotHash, StringComparison.Ordinal))
+        if (
+            continuation.OrderingVersion != descriptors.OrderingVersion
+            || !string.Equals(
+                continuation.SnapshotHash,
+                descriptors.SnapshotHash,
+                StringComparison.Ordinal
+            )
+        )
         {
             throw new WorkerOperationException(
                 WorkerFailureCategories.CursorSnapshotMismatch,
-                "The hardware candidate set or ordering changed after the cursor was issued.");
+                "The hardware candidate set or ordering changed after the cursor was issued."
+            );
         }
     }
 }
@@ -156,11 +186,15 @@ internal static class HardwarePageCandidateReader
 internal sealed class HardwarePageCandidateSource
 {
     private readonly Func<HardwarePageCandidateInventory> _enumerate;
-    private readonly Func<HardwarePageDescriptor, HardwarePageCandidateMaterialization> _materialize;
+    private readonly Func<
+        HardwarePageDescriptor,
+        HardwarePageCandidateMaterialization
+    > _materialize;
 
     public HardwarePageCandidateSource(
         Func<HardwarePageCandidateInventory> enumerate,
-        Func<HardwarePageDescriptor, HardwarePageCandidateMaterialization> materialize)
+        Func<HardwarePageDescriptor, HardwarePageCandidateMaterialization> materialize
+    )
     {
         _enumerate = enumerate ?? throw new ArgumentNullException(nameof(enumerate));
         _materialize = materialize ?? throw new ArgumentNullException(nameof(materialize));
@@ -168,15 +202,16 @@ internal sealed class HardwarePageCandidateSource
 
     public HardwarePageCandidateInventory Enumerate() => _enumerate();
 
-    public HardwarePageCandidateMaterialization Materialize(HardwarePageDescriptor descriptor)
-        => _materialize(descriptor ?? throw new ArgumentNullException(nameof(descriptor)));
+    public HardwarePageCandidateMaterialization Materialize(HardwarePageDescriptor descriptor) =>
+        _materialize(descriptor ?? throw new ArgumentNullException(nameof(descriptor)));
 }
 
 internal sealed class HardwarePageCandidateInventory
 {
     public HardwarePageCandidateInventory(
         HardwarePageDescriptorSet descriptors,
-        IReadOnlyList<string> messages)
+        IReadOnlyList<string> messages
+    )
     {
         Descriptors = descriptors ?? throw new ArgumentNullException(nameof(descriptors));
         Messages = messages?.ToArray() ?? throw new ArgumentNullException(nameof(messages));
@@ -192,11 +227,13 @@ internal sealed class HardwarePageCandidateMaterialization
     private HardwarePageCandidateMaterialization(
         DeviceInfo? device,
         SubnetInfo? subnet,
-        IReadOnlyList<string> messages)
+        IReadOnlyList<string> messages
+    )
     {
         Device = device;
         Subnet = subnet;
-        Messages = messages?.Distinct(StringComparer.Ordinal).ToArray()
+        Messages =
+            messages?.Distinct(StringComparer.Ordinal).ToArray()
             ?? throw new ArgumentNullException(nameof(messages));
     }
 
@@ -208,17 +245,11 @@ internal sealed class HardwarePageCandidateMaterialization
 
     public static HardwarePageCandidateMaterialization ForDevice(
         DeviceInfo device,
-        IReadOnlyList<string> messages)
-        => new(
-            device ?? throw new ArgumentNullException(nameof(device)),
-            subnet: null,
-            messages);
+        IReadOnlyList<string> messages
+    ) => new(device ?? throw new ArgumentNullException(nameof(device)), subnet: null, messages);
 
     public static HardwarePageCandidateMaterialization ForSubnet(
         SubnetInfo subnet,
-        IReadOnlyList<string> messages)
-        => new(
-            device: null,
-            subnet ?? throw new ArgumentNullException(nameof(subnet)),
-            messages);
+        IReadOnlyList<string> messages
+    ) => new(device: null, subnet ?? throw new ArgumentNullException(nameof(subnet)), messages);
 }

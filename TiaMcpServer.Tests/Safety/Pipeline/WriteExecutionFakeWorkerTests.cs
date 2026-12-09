@@ -57,10 +57,14 @@ public sealed class WriteExecutionFakeWorkerTests
         Assert.Equal(WritePhases.Blocked, document.GetProperty("phase").GetString());
         Assert.Equal(
             WorkerFailureCategories.AccessDenied,
-            document.GetProperty("error").GetProperty("category").GetString());
+            document.GetProperty("error").GetProperty("category").GetString()
+        );
         Assert.Equal(JsonValueKind.Null, document.GetProperty("batch").ValueKind);
         Assert.Contains(ConnectedSubnet, await SubnetIdsAsync(client));
-        Assert.Equal(WritePhases.Blocked, Assert.Single(ReadAudit(audit)).GetProperty("phase").GetString());
+        Assert.Equal(
+            WritePhases.Blocked,
+            Assert.Single(ReadAudit(audit)).GetProperty("phase").GetString()
+        );
     }
 
     [Fact]
@@ -69,17 +73,26 @@ public sealed class WriteExecutionFakeWorkerTests
         using var audit = new TempAuditDirectory();
         using var client = await CreateBoundClientAsync(McpAccessMode.Full);
 
-        var result = await RunAsync(
-            client, audit, ConnectedSubnet, dryRun: false);
+        var result = await RunAsync(client, audit, ConnectedSubnet, dryRun: false);
 
         var document = CanonicalToolDocument.Read(result);
         Assert.False(result.IsError, Text(result));
         Assert.Equal(WritePhases.Applied, document.GetProperty("phase").GetString());
         Assert.True(document.GetProperty("success").GetBoolean());
-        Assert.True(Assert.Single(document.GetProperty("guards").EnumerateArray()).GetProperty("acknowledged").GetBoolean());
-        var operation = Assert.Single(document.GetProperty("batch").GetProperty("operations").EnumerateArray());
+        Assert.True(
+            Assert
+                .Single(document.GetProperty("guards").EnumerateArray())
+                .GetProperty("acknowledged")
+                .GetBoolean()
+        );
+        var operation = Assert.Single(
+            document.GetProperty("batch").GetProperty("operations").EnumerateArray()
+        );
         Assert.Equal("succeeded", operation.GetProperty("status").GetString());
-        Assert.Equal(ConnectedSubnet, operation.GetProperty("result").GetProperty("subnetId").GetString());
+        Assert.Equal(
+            ConnectedSubnet,
+            operation.GetProperty("result").GetProperty("subnetId").GetString()
+        );
         var verification = document.GetProperty("verification");
         Assert.Equal(2, verification.GetProperty("subnetCountBefore").GetInt32());
         Assert.Equal(1, verification.GetProperty("subnetCountAfter").GetInt32());
@@ -92,7 +105,11 @@ public sealed class WriteExecutionFakeWorkerTests
         Assert.Contains(ConnectedSubnet, item.GetProperty("target").GetString());
         Assert.Equal(
             GuardSatisfactions.Policy,
-            Assert.Single(record.GetProperty("guards").EnumerateArray()).GetProperty("satisfiedBy").GetString());
+            Assert
+                .Single(record.GetProperty("guards").EnumerateArray())
+                .GetProperty("satisfiedBy")
+                .GetString()
+        );
     }
 
     [Fact]
@@ -108,11 +125,14 @@ public sealed class WriteExecutionFakeWorkerTests
         Assert.Equal(WritePhases.Error, document.GetProperty("phase").GetString());
         Assert.Equal(
             WorkerFailureCategories.TargetNotFound,
-            document.GetProperty("error").GetProperty("category").GetString());
+            document.GetProperty("error").GetProperty("category").GetString()
+        );
         Assert.Equal(2, (await SubnetIdsAsync(client)).Count);
     }
 
-    private static async Task<OpennessWorkerClient> CreateBoundClientAsync(McpAccessMode mode = McpAccessMode.ReadWrite)
+    private static async Task<OpennessWorkerClient> CreateBoundClientAsync(
+        McpAccessMode mode = McpAccessMode.ReadWrite
+    )
     {
         var binding = new ProjectSessionBinding(null);
         var client = FakeWorkerClients.Create(mode, binding: binding);
@@ -132,15 +152,19 @@ public sealed class WriteExecutionFakeWorkerTests
         OpennessWorkerClient client,
         TempAuditDirectory audit,
         string subnetId,
-        bool dryRun)
+        bool dryRun
+    )
     {
         var execution = new WriteExecution(
             new OpennessWriteBindingGate(client),
             new JsonlWriteAuditSink(audit.Path),
             SubnetProbeDomain.Catalog,
-            TimeProvider.System);
+            TimeProvider.System
+        );
         var call = new WriteCall<NetworkOperationRequest>(
-            new[] { SubnetProbeDomain.DeleteSubnet("delete", subnetId) }, dryRun);
+            new[] { SubnetProbeDomain.DeleteSubnet("delete", subnetId) },
+            dryRun
+        );
         return execution.RunAsync(new SubnetProbeDomain(client), call);
     }
 
@@ -151,14 +175,14 @@ public sealed class WriteExecutionFakeWorkerTests
         return state.State!.Subnets.Select(subnet => subnet.SubnetId).ToArray();
     }
 
-    private static IReadOnlyList<JsonElement> ReadAudit(TempAuditDirectory audit)
-        => Directory.GetFiles(audit.Path, "writes-*.jsonl")
+    private static IReadOnlyList<JsonElement> ReadAudit(TempAuditDirectory audit) =>
+        Directory
+            .GetFiles(audit.Path, "writes-*.jsonl")
             .SelectMany(File.ReadAllLines)
             .Where(line => line.Length > 0)
             .Select(line => JsonDocument.Parse(line).RootElement.Clone())
             .ToArray();
 
-
-    private static string Text(CallToolResult result)
-        => Assert.IsType<TextContentBlock>(Assert.Single(result.Content)).Text;
+    private static string Text(CallToolResult result) =>
+        Assert.IsType<TextContentBlock>(Assert.Single(result.Content)).Text;
 }

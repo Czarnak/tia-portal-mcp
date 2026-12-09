@@ -1,5 +1,5 @@
-using TiaMcpServer.Contracts.Project;
 using System.Text.Json.Serialization;
+using TiaMcpServer.Contracts.Project;
 
 namespace TiaMcpServer.Contracts.Vci;
 
@@ -61,6 +61,7 @@ public sealed class VciWriteOutcomeInfo
     public int Failed { get; set; }
     public VciSkipCountsInfo Skipped { get; set; } = new();
     public int FormatFallbacks { get; set; }
+
     [JsonIgnore(Condition = JsonIgnoreCondition.Never)]
     public VciLastAttemptedInfo? LastAttempted { get; set; }
     public bool ProjectModified { get; set; }
@@ -74,9 +75,11 @@ public sealed class VciWriteOutcomeInfo
 public sealed class VciLeafFailureInfo
 {
     public List<ProjectTreeSelectorSegment> Path { get; set; } = new();
+
     [JsonIgnore(Condition = JsonIgnoreCondition.Never)]
     public string? Format { get; set; }
     public string Category { get; set; } = string.Empty;
+
     [JsonIgnore(Condition = JsonIgnoreCondition.Never)]
     public string? EngineeringErrorType { get; set; }
     public string Message { get; set; } = string.Empty;

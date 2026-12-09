@@ -16,7 +16,8 @@ public sealed class ProjectTreeDeviceSelectorTests
         var selected = ProjectTreeDeviceSelector.Select(
             devices,
             device => device.Name,
-            DeviceSegment("plc_1"));
+            DeviceSegment("plc_1")
+        );
 
         Assert.Same(expected, selected);
     }
@@ -29,7 +30,9 @@ public sealed class ProjectTreeDeviceSelectorTests
             ProjectTreeDeviceSelector.Select(
                 new[] { new TestDevice("PLC_1", 17) },
                 device => device.Name,
-                DeviceSegment(" PLC_1 ")));
+                DeviceSegment(" PLC_1 ")
+            )
+        );
 
         Assert.Equal(WorkerFailureCategories.TargetNotFound, error.Category);
     }
@@ -42,7 +45,9 @@ public sealed class ProjectTreeDeviceSelectorTests
             ProjectTreeDeviceSelector.Select(
                 new[] { new TestDevice("PLC_1", 17) },
                 device => device.Name,
-                DeviceSegment("PLC_9")));
+                DeviceSegment("PLC_9")
+            )
+        );
 
         Assert.Equal(WorkerFailureCategories.TargetNotFound, error.Category);
     }
@@ -55,7 +60,9 @@ public sealed class ProjectTreeDeviceSelectorTests
             ProjectTreeDeviceSelector.Select(
                 new[] { new TestDevice("PLC_1", 17), new TestDevice("plc_1", 23) },
                 device => device.Name,
-                DeviceSegment("PLC_1")));
+                DeviceSegment("PLC_1")
+            )
+        );
 
         Assert.Equal(WorkerFailureCategories.TargetAmbiguous, error.Category);
     }
@@ -71,14 +78,16 @@ public sealed class ProjectTreeDeviceSelectorTests
                 new ProjectTreeSelectorSegment
                 {
                     NodeType = ProjectTreeNodeTypes.PlcSoftware,
-                    Name = "PLC_1"
-                }));
+                    Name = "PLC_1",
+                }
+            )
+        );
 
         Assert.Equal(WorkerFailureCategories.InvalidSelector, error.Category);
     }
 
-    private static ProjectTreeSelectorSegment DeviceSegment(string name)
-        => new() { NodeType = ProjectTreeNodeTypes.Device, Name = name };
+    private static ProjectTreeSelectorSegment DeviceSegment(string name) =>
+        new() { NodeType = ProjectTreeNodeTypes.Device, Name = name };
 
     private sealed record TestDevice(string Name, int Marker);
 }

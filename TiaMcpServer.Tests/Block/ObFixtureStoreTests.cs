@@ -9,7 +9,8 @@ namespace TiaMcpServer.Tests.Block;
 
 public class ObFixtureStoreTests
 {
-    public static IEnumerable<object[]> Classes() => ObEventClasses.All.Select(cls => new object[] { cls.Name });
+    public static IEnumerable<object[]> Classes() =>
+        ObEventClasses.All.Select(cls => new object[] { cls.Name });
 
     [Theory]
     [MemberData(nameof(Classes))]
@@ -17,9 +18,14 @@ public class ObFixtureStoreTests
     {
         var sections = XElement.Parse(ObFixtureStore.LoadSections(obEventClass));
 
-        var input = sections.Elements().Single(section => (string?)section.Attribute("Name") == "Input");
+        var input = sections
+            .Elements()
+            .Single(section => (string?)section.Attribute("Name") == "Input");
         Assert.NotEmpty(input.Elements());
-        Assert.DoesNotContain(sections.Descendants(), element => element.Name.LocalName == "Comment");
+        Assert.DoesNotContain(
+            sections.Descendants(),
+            element => element.Name.LocalName == "Comment"
+        );
     }
 
     [Theory]
@@ -28,7 +34,9 @@ public class ObFixtureStoreTests
     [InlineData("startup")]
     public void UnknownClassIsValidationError(string obEventClass)
     {
-        var exception = Assert.Throws<WorkerOperationException>(() => ObFixtureStore.LoadSections(obEventClass));
+        var exception = Assert.Throws<WorkerOperationException>(() =>
+            ObFixtureStore.LoadSections(obEventClass)
+        );
 
         Assert.Equal(WorkerFailureCategories.ValidationError, exception.FailureCategory);
     }

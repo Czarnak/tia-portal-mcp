@@ -10,12 +10,21 @@ public sealed class PortalDetachGuardTests
     [InlineData(true, 0, false)]
     [InlineData(false, 1, false)]
     public void LastHeadlessLocalClient_CannotDetachUnprovenPreservation(
-        bool hasUserInterface, int otherClientCount, bool refuses)
+        bool hasUserInterface,
+        int otherClientCount,
+        bool refuses
+    )
     {
-        var method = typeof(PortalDetachGuard).GetMethod("EvaluateProjects",
-            [typeof(bool), typeof(int), typeof(IReadOnlyList<bool?>), typeof(bool)]);
+        var method = typeof(PortalDetachGuard).GetMethod(
+            "EvaluateProjects",
+            [typeof(bool), typeof(int), typeof(IReadOnlyList<bool?>), typeof(bool)]
+        );
         Assert.NotNull(method);
-        Assert.Equal(refuses, method.Invoke(null, [hasUserInterface, otherClientCount, Array.Empty<bool?>(), true]) is not null);
+        Assert.Equal(
+            refuses,
+            method.Invoke(null, [hasUserInterface, otherClientCount, Array.Empty<bool?>(), true])
+                is not null
+        );
     }
 
     [Theory]
@@ -27,7 +36,11 @@ public sealed class PortalDetachGuardTests
     [InlineData("unselected-modified", true, 0, false)]
     [InlineData("unselected-unknown", false, 1, false)]
     public void EvaluateProjects_ProtectsEveryAttachedProjectAndUnreadableCollection(
-        string scenario, bool hasUserInterface, int otherClientCount, bool refuses)
+        string scenario,
+        bool hasUserInterface,
+        int otherClientCount,
+        bool refuses
+    )
     {
         bool?[]? modifiedStates = scenario switch
         {
@@ -36,9 +49,13 @@ public sealed class PortalDetachGuardTests
             "unreadable-collection" => null,
             "empty" => Array.Empty<bool?>(),
             "all-unmodified" => new bool?[] { false, false },
-            _ => throw new InvalidOperationException()
+            _ => throw new InvalidOperationException(),
         };
-        var result = PortalDetachGuard.EvaluateProjects(hasUserInterface, otherClientCount, modifiedStates);
+        var result = PortalDetachGuard.EvaluateProjects(
+            hasUserInterface,
+            otherClientCount,
+            modifiedStates
+        );
         Assert.Equal(refuses, result is not null);
     }
 
@@ -52,9 +69,19 @@ public sealed class PortalDetachGuardTests
     [InlineData(false, 0, true, false, false)]
     [InlineData(false, 0, false, null, false)]
     public void Evaluate_OnlyLastHeadlessClientWithUnsavedOrUnknownProjectRefuses(
-        bool hasUserInterface, int otherClientCount, bool hasProject, bool? modified, bool refuses)
+        bool hasUserInterface,
+        int otherClientCount,
+        bool hasProject,
+        bool? modified,
+        bool refuses
+    )
     {
-        var result = PortalDetachGuard.Evaluate(hasUserInterface, otherClientCount, hasProject, modified);
+        var result = PortalDetachGuard.Evaluate(
+            hasUserInterface,
+            otherClientCount,
+            hasProject,
+            modified
+        );
         Assert.Equal(refuses, result is not null);
     }
 }

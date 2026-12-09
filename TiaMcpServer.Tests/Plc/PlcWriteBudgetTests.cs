@@ -22,16 +22,54 @@ public sealed class PlcWriteBudgetTests
 
     private static PlcWriteEffect ContentEffect(string id)
     {
-        var current = string.Join("\n", Enumerable.Range(0, 60).Select(i => $"{Marker} current {id} line {i} " + new string('a', 200)));
-        var requested = string.Join("\n", Enumerable.Range(0, 60).Select(i => $"{Marker} requested {id} line {i} " + new string('b', 200)));
-        return new PlcWriteEffect("update_block_logic",
-            new PlcTargetIdentity("Block", "PLC_1", "Station_1", null, null, "Main", "PLC_1/Blocks/Main", null),
-            Array.Empty<PlcFieldChange>(), null, null, PlcContentDiff.Build(current, requested), null);
+        var current = string.Join(
+            "\n",
+            Enumerable
+                .Range(0, 60)
+                .Select(i => $"{Marker} current {id} line {i} " + new string('a', 200))
+        );
+        var requested = string.Join(
+            "\n",
+            Enumerable
+                .Range(0, 60)
+                .Select(i => $"{Marker} requested {id} line {i} " + new string('b', 200))
+        );
+        return new PlcWriteEffect(
+            "update_block_logic",
+            new PlcTargetIdentity(
+                "Block",
+                "PLC_1",
+                "Station_1",
+                null,
+                null,
+                "Main",
+                "PLC_1/Blocks/Main",
+                null
+            ),
+            Array.Empty<PlcFieldChange>(),
+            null,
+            null,
+            PlcContentDiff.Build(current, requested),
+            null
+        );
     }
 
-    private static PlcGuardedWriteResponse Preview(params PlcWriteEffect[] effects)
-        => new("plc_write", PlcWriteContractVersion.Current, "preview", true, null, Array.Empty<string>(), Array.Empty<WriteGuardReport>(),
-            effects.Select((e, i) => new PlcWriteEffectPresentation("op" + i, e, null)).ToArray(), null, null, "per-operation", null, null);
+    private static PlcGuardedWriteResponse Preview(params PlcWriteEffect[] effects) =>
+        new(
+            "plc_write",
+            PlcWriteContractVersion.Current,
+            "preview",
+            true,
+            null,
+            Array.Empty<string>(),
+            Array.Empty<WriteGuardReport>(),
+            effects.Select((e, i) => new PlcWriteEffectPresentation("op" + i, e, null)).ToArray(),
+            null,
+            null,
+            "per-operation",
+            null,
+            null
+        );
 
     [Fact]
     public void PreviewReferenceCountsAgainstDocumentBudgetAndOnlyRequiresTheEffect()
@@ -67,7 +105,10 @@ public sealed class PlcWriteBudgetTests
         Assert.NotNull(presented.Effect);
         Assert.Null(presented.Effect!.ContentDiff);
         Assert.Equal("PLC_1/Blocks/Main", presented.Effect.Target.BlockPath);
-        Assert.Equal(StructuredOperationBatchPayloadBudget.ItemLimitReason, presented.Omission!.Reason);
+        Assert.Equal(
+            StructuredOperationBatchPayloadBudget.ItemLimitReason,
+            presented.Omission!.Reason
+        );
         Assert.Equal("plc_read", presented.Omission.RetryTool);
         Assert.False(single.Success);
         Assert.DoesNotContain(Marker, CanonicalJson.Serialize(single));
@@ -75,12 +116,22 @@ public sealed class PlcWriteBudgetTests
         // Document limit: whole diffs go first, largest first, until the document fits.
         var effects = Enumerable.Range(0, 4).Select(i => ContentEffect("d" + i)).ToArray();
         var original = CanonicalJson.Serialize(Preview(effects)).Length;
-        var bounded = PlcWritePayloadBudget.Apply(Preview(effects), maxDocumentChars: original * 3 / 4);
+        var bounded = PlcWritePayloadBudget.Apply(
+            Preview(effects),
+            maxDocumentChars: original * 3 / 4
+        );
         Assert.True(CanonicalJson.Serialize(bounded).Length <= original * 3 / 4);
         Assert.All(bounded.Effects, e => Assert.NotNull(e.Effect));
-        Assert.Contains(bounded.Effects, e => e.Effect!.ContentDiff is null
-            && e.Omission!.Reason == StructuredOperationBatchPayloadBudget.DocumentLimitReason);
-        Assert.Contains(bounded.Effects, e => e.Effect!.ContentDiff is not null && e.Omission is null);
+        Assert.Contains(
+            bounded.Effects,
+            e =>
+                e.Effect!.ContentDiff is null
+                && e.Omission!.Reason == StructuredOperationBatchPayloadBudget.DocumentLimitReason
+        );
+        Assert.Contains(
+            bounded.Effects,
+            e => e.Effect!.ContentDiff is not null && e.Omission is null
+        );
     }
 
     [Fact]
@@ -88,13 +139,43 @@ public sealed class PlcWriteBudgetTests
     {
         var outcome = new BlockImportOutcomeInfo
         {
-            ImportStage = "completed", ImportResultState = "success", TargetMutationCommitted = true, CompileStage = "unavailable",
-            FinalReadStage = "unavailable", TemporarySourceState = "not_applicable", ContentRelation = new string('r', 5_000),
+            ImportStage = "completed",
+            ImportResultState = "success",
+            TargetMutationCommitted = true,
+            CompileStage = "unavailable",
+            FinalReadStage = "unavailable",
+            TemporarySourceState = "not_applicable",
+            ContentRelation = new string('r', 5_000),
         };
-        var failed = new StructuredOperationItem("content", "update_block_logic", OperationBatchStatus.Failed, null,
-            new StructuredOperationFailure(WorkerFailureCategories.WorkerOperationFailed, "Compile failed.", outcome), null, null, Array.Empty<string>());
-        var response = new PlcGuardedWriteResponse("plc_write", PlcWriteContractVersion.Current, "applied", false, null, Array.Empty<string>(), Array.Empty<WriteGuardReport>(),
-            Array.Empty<PlcWriteEffectPresentation>(), StructuredOperationBatch.FromItems(new[] { failed }), new(true, Array.Empty<PlcOperationVerification>(), null), "per-operation", null, null);
+        var failed = new StructuredOperationItem(
+            "content",
+            "update_block_logic",
+            OperationBatchStatus.Failed,
+            null,
+            new StructuredOperationFailure(
+                WorkerFailureCategories.WorkerOperationFailed,
+                "Compile failed.",
+                outcome
+            ),
+            null,
+            null,
+            Array.Empty<string>()
+        );
+        var response = new PlcGuardedWriteResponse(
+            "plc_write",
+            PlcWriteContractVersion.Current,
+            "applied",
+            false,
+            null,
+            Array.Empty<string>(),
+            Array.Empty<WriteGuardReport>(),
+            Array.Empty<PlcWriteEffectPresentation>(),
+            StructuredOperationBatch.FromItems(new[] { failed }),
+            new(true, Array.Empty<PlcOperationVerification>(), null),
+            "per-operation",
+            null,
+            null
+        );
 
         var bounded = PlcWritePayloadBudget.Apply(response, maxDocumentChars: 3_000);
 
@@ -102,21 +183,47 @@ public sealed class PlcWriteBudgetTests
         Assert.Equal("failed", item.Status);
         Assert.Equal(WorkerFailureCategories.WorkerOperationFailed, item.Failure!.Category);
         Assert.Null(item.Failure.BlockImportOutcome);
-        Assert.Equal(StructuredOperationBatchPayloadBudget.DocumentLimitReason, item.Omission!.Reason);
+        Assert.Equal(
+            StructuredOperationBatchPayloadBudget.DocumentLimitReason,
+            item.Omission!.Reason
+        );
         Assert.True(CanonicalJson.Serialize(bounded).Length <= 3_000);
     }
 
-    private static PlcGuardedWriteResponse WithDiagnostics(string phase, bool success, WriteToolError? error, params WriteGuardReport[] guards)
-        => new("plc_write", PlcWriteContractVersion.Current, phase, success, error, Array.Empty<string>(), guards,
-            Array.Empty<PlcWriteEffectPresentation>(), null, null, "per-operation", null, null);
+    private static PlcGuardedWriteResponse WithDiagnostics(
+        string phase,
+        bool success,
+        WriteToolError? error,
+        params WriteGuardReport[] guards
+    ) =>
+        new(
+            "plc_write",
+            PlcWriteContractVersion.Current,
+            phase,
+            success,
+            error,
+            Array.Empty<string>(),
+            guards,
+            Array.Empty<PlcWriteEffectPresentation>(),
+            null,
+            null,
+            "per-operation",
+            null,
+            null
+        );
 
     [Fact]
     public void MultiErrorValidationMessageDeliveredIntactWhenWithinBudget()
     {
-        var message = string.Join("\n", Enumerable.Range(0, 4).Select(i => $"Operation 'op{i}': " + new string('e', 300)));
+        var message = string.Join(
+            "\n",
+            Enumerable.Range(0, 4).Select(i => $"Operation 'op{i}': " + new string('e', 300))
+        );
         Assert.True(message.Length > 512);
 
-        var bounded = PlcWritePayloadBudget.Apply(WithDiagnostics("error", false, new(WorkerFailureCategories.ValidationError, message)));
+        var bounded = PlcWritePayloadBudget.Apply(
+            WithDiagnostics("error", false, new(WorkerFailureCategories.ValidationError, message))
+        );
 
         Assert.Equal(message, bounded.Error!.Message);
         Assert.Null(bounded.Omission);
@@ -125,7 +232,13 @@ public sealed class PlcWriteBudgetTests
     [Fact]
     public void AppliedResponseWithLongGuardMessageKeepsSuccess()
     {
-        var guard = new WriteGuardReport("plc_deletes_group_contents", "info", "op0", new string('g', 2_000), null);
+        var guard = new WriteGuardReport(
+            "plc_deletes_group_contents",
+            "info",
+            "op0",
+            new string('g', 2_000),
+            null
+        );
 
         var bounded = PlcWritePayloadBudget.Apply(WithDiagnostics("applied", true, null, guard));
 
@@ -137,9 +250,18 @@ public sealed class PlcWriteBudgetTests
     [Fact]
     public void OverBudgetDocumentStillCompactsDiagnostics()
     {
-        var guard = new WriteGuardReport("plc_deletes_group_contents", "info", "op0", new string('g', 2_000), null);
+        var guard = new WriteGuardReport(
+            "plc_deletes_group_contents",
+            "info",
+            "op0",
+            new string('g', 2_000),
+            null
+        );
 
-        var bounded = PlcWritePayloadBudget.Apply(WithDiagnostics("applied", true, null, guard), maxDocumentChars: 1_000);
+        var bounded = PlcWritePayloadBudget.Apply(
+            WithDiagnostics("applied", true, null, guard),
+            maxDocumentChars: 1_000
+        );
 
         Assert.DoesNotContain("ggggg", Assert.Single(bounded.Guards).Message);
         Assert.Equal("diagnosticDetailsOmitted", bounded.Omission!.Reason);
@@ -151,7 +273,11 @@ public sealed class PlcWriteBudgetTests
     [InlineData(1_000, 100_000)]
     public void DiagnosticOmissionReportsEffectiveDocumentLimit(int itemLimit, int documentLimit)
     {
-        var response = WithDiagnostics("applied", true, new("worker_operation_failed", new string('x', 6_000))) with
+        var response = WithDiagnostics(
+            "applied",
+            true,
+            new("worker_operation_failed", new string('x', 6_000))
+        ) with
         {
             // PLC enters compaction on oversized values, rather than on diagnostic messages alone.
             Effects = [new("op0", ContentEffect("a"), null)],
@@ -177,11 +303,21 @@ public sealed class PlcWriteBudgetTests
         using var fixture = await PlcGuardedWriteFixture.CreateAsync(audit, "plc-write-roundtrip");
         var before = requests.Methods().Length;
         // U+0001 remains escaped to six characters in every identity copy.
-        var items = Enumerable.Range(0, 50)
-            .Select(i => PlcGuardedWriteFixture.CreateTag(i.ToString("D3") + new string('\u0001', 253), "Tag" + i)).ToArray();
+        var items = Enumerable
+            .Range(0, 50)
+            .Select(i =>
+                PlcGuardedWriteFixture.CreateTag(
+                    i.ToString("D3") + new string('\u0001', 253),
+                    "Tag" + i
+                )
+            )
+            .ToArray();
         Assert.Equal(50, items.Select(item => item.OperationId).Distinct().Count());
         Assert.All(items, item => Assert.Equal(256, item.OperationId.Length));
-        Assert.True(PlcWritePayloadBudget.MeasureProtectedCore(items) > StructuredOperationBatchPayloadBudget.MaxDocumentChars);
+        Assert.True(
+            PlcWritePayloadBudget.MeasureProtectedCore(items)
+                > StructuredOperationBatchPayloadBudget.MaxDocumentChars
+        );
 
         var response = await fixture.RunAsync(false, items);
 
@@ -197,11 +333,21 @@ public sealed class PlcWriteBudgetTests
     [InlineData('\u4e00')]
     public void ProtectedCoreWithLiteralIdentitiesIsAdmitted(char identityCharacter)
     {
-        var items = Enumerable.Range(0, 50)
-            .Select(i => PlcGuardedWriteFixture.CreateTag(i.ToString("D3") + new string(identityCharacter, 253), "Tag" + i)).ToArray();
+        var items = Enumerable
+            .Range(0, 50)
+            .Select(i =>
+                PlcGuardedWriteFixture.CreateTag(
+                    i.ToString("D3") + new string(identityCharacter, 253),
+                    "Tag" + i
+                )
+            )
+            .ToArray();
         Assert.Equal(50, items.Select(item => item.OperationId).Distinct().Count());
         Assert.All(items, item => Assert.Equal(256, item.OperationId.Length));
-        Assert.True(PlcWritePayloadBudget.MeasureProtectedCore(items) <= StructuredOperationBatchPayloadBudget.MaxDocumentChars);
+        Assert.True(
+            PlcWritePayloadBudget.MeasureProtectedCore(items)
+                <= StructuredOperationBatchPayloadBudget.MaxDocumentChars
+        );
         using var client = new OpennessWorkerClient(new ProjectSessionBinding(null));
         Assert.True(new PlcWriteDomain(client).Validate(items, McpAccessMode.ReadWrite).IsValid);
     }
@@ -212,15 +358,32 @@ public sealed class PlcWriteBudgetTests
         using var audit = new TempAuditDirectory();
         using var fixture = await PlcGuardedWriteFixture.CreateAsync(audit, "plc-write-roundtrip");
         const string path = "PLC_2/Main";
-        var content = "<Document>\n<Network>old</Network>\n<!--" + new string('x', 45_000) + "-->\n</Document>\n";
-        var seeded = await fixture.Client.UpdateBlockLogicAsync(path, content, format: "xml",
-            expectedContentHash: await fixture.ReadHashAsync(path, "xml"));
+        var content =
+            "<Document>\n<Network>old</Network>\n<!--"
+            + new string('x', 45_000)
+            + "-->\n</Document>\n";
+        var seeded = await fixture.Client.UpdateBlockLogicAsync(
+            path,
+            content,
+            format: "xml",
+            expectedContentHash: await fixture.ReadHashAsync(path, "xml")
+        );
         Assert.True(seeded.Success, seeded.Error);
         var hash = await fixture.ReadHashAsync(path, "xml");
         var patch = new PlcOperationRequest
         {
-            OperationId = "patch", Operation = "patch_block_logic", BlockPath = path, ExpectedContentHash = hash,
-            Edits = [new PlcTextEdit { OldText = "<Network>old</Network>", NewText = "<Network>new</Network>" }],
+            OperationId = "patch",
+            Operation = "patch_block_logic",
+            BlockPath = path,
+            ExpectedContentHash = hash,
+            Edits =
+            [
+                new PlcTextEdit
+                {
+                    OldText = "<Network>old</Network>",
+                    NewText = "<Network>new</Network>",
+                },
+            ],
         };
         // The DTO retains ordinary explicit-null members; measure reduction against the base.
         Assert.True(CanonicalJson.Serialize(patch).Length < content.Length / 10);
@@ -257,22 +420,43 @@ public sealed class PlcWriteBudgetTests
         using var audit = new TempAuditDirectory();
         using var fixture = await PlcGuardedWriteFixture.CreateAsync(audit, "plc-write-roundtrip");
         const string path = "PLC_2/Main";
-        Assert.Equal(StructuredOperationBatchPayloadBudget.DefaultItemChars, StructuredOperationBatchPayloadBudget.MaxItemChars);
-        var content = "<Document>\n<Network>old</Network>\n<!--" + new string('x', 75_000) + "-->\n</Document>\n";
-        var seeded = await fixture.Client.UpdateBlockLogicAsync(path, content, format: "xml",
-            expectedContentHash: await fixture.ReadHashAsync(path, "xml"));
+        Assert.Equal(
+            StructuredOperationBatchPayloadBudget.DefaultItemChars,
+            StructuredOperationBatchPayloadBudget.MaxItemChars
+        );
+        var content =
+            "<Document>\n<Network>old</Network>\n<!--"
+            + new string('x', 75_000)
+            + "-->\n</Document>\n";
+        var seeded = await fixture.Client.UpdateBlockLogicAsync(
+            path,
+            content,
+            format: "xml",
+            expectedContentHash: await fixture.ReadHashAsync(path, "xml")
+        );
         Assert.True(seeded.Success, seeded.Error);
-        var readRequest = new PlcOperationRequest { OperationId = "large", Operation = "get_block_content", BlockPath = path, Format = "xml" };
+        var readRequest = new PlcOperationRequest
+        {
+            OperationId = "large",
+            Operation = "get_block_content",
+            BlockPath = path,
+            Format = "xml",
+        };
 
         var delivered = await PlcReadTools.PlcRead(fixture.Client, [readRequest]);
 
         var readRoot = CanonicalToolDocument.Read(delivered);
         Assert.False(delivered.IsError == true);
         Assert.False(readRoot.GetProperty("success").GetBoolean());
-        var omitted = Assert.Single(readRoot.GetProperty("batch").GetProperty("operations").EnumerateArray());
+        var omitted = Assert.Single(
+            readRoot.GetProperty("batch").GetProperty("operations").EnumerateArray()
+        );
         Assert.Equal("omitted", omitted.GetProperty("status").GetString());
         Assert.Equal(JsonValueKind.Null, omitted.GetProperty("result").ValueKind);
-        Assert.Equal("plc_read", omitted.GetProperty("omission").GetProperty("retryTool").GetString());
+        Assert.Equal(
+            "plc_read",
+            omitted.GetProperty("omission").GetProperty("retryTool").GetString()
+        );
 
         // Obtain a hash from the complete raw export, before the public delivery budget is applied.
         var complete = await fixture.Client.GetBlockContentAsync(path, format: "xml");
@@ -281,13 +465,24 @@ public sealed class PlcWriteBudgetTests
         Assert.True(complete.Payload.Length > StructuredOperationBatchPayloadBudget.MaxItemChars);
         var projected = PlcPayloadContract.Project(readRequest, complete);
         var completeHash = projected.Result!.Value.GetProperty("contentHash").GetString()!;
-        var replacement = content.Replace("<Network>old</Network>", "<Network>replacement</Network>", StringComparison.Ordinal);
+        var replacement = content.Replace(
+            "<Network>old</Network>",
+            "<Network>replacement</Network>",
+            StringComparison.Ordinal
+        );
 
-        var replaced = await fixture.RunAsync(false, new PlcOperationRequest
-        {
-            OperationId = "replace", Operation = "update_block_logic", BlockPath = path, Format = "xml",
-            Content = replacement, ExpectedContentHash = completeHash,
-        });
+        var replaced = await fixture.RunAsync(
+            false,
+            new PlcOperationRequest
+            {
+                OperationId = "replace",
+                Operation = "update_block_logic",
+                BlockPath = path,
+                Format = "xml",
+                Content = replacement,
+                ExpectedContentHash = completeHash,
+            }
+        );
 
         Assert.True(replaced.Success, CanonicalJson.Serialize(replaced));
         Assert.Empty(replaced.Effects);
@@ -296,12 +491,25 @@ public sealed class PlcWriteBudgetTests
         var replacementHash = Assert.Single(replaced.Verification.Operations).ContentHash!;
         Assert.Equal(await fixture.ReadHashAsync(path, "xml"), replacementHash);
 
-        var patched = await fixture.RunAsync(false, new PlcOperationRequest
-        {
-            OperationId = "patch", Operation = "patch_block_logic", BlockPath = path, Format = "xml",
-            ExpectedContentHash = replacementHash,
-            Edits = [new PlcTextEdit { OldText = "<Network>replacement</Network>", NewText = "<Network>patched</Network>" }],
-        });
+        var patched = await fixture.RunAsync(
+            false,
+            new PlcOperationRequest
+            {
+                OperationId = "patch",
+                Operation = "patch_block_logic",
+                BlockPath = path,
+                Format = "xml",
+                ExpectedContentHash = replacementHash,
+                Edits =
+                [
+                    new PlcTextEdit
+                    {
+                        OldText = "<Network>replacement</Network>",
+                        NewText = "<Network>patched</Network>",
+                    },
+                ],
+            }
+        );
 
         Assert.True(patched.Success, CanonicalJson.Serialize(patched));
         Assert.Empty(patched.Effects);
@@ -309,51 +517,109 @@ public sealed class PlcWriteBudgetTests
         Assert.True(patched.Verification!.Success);
         var patchedHash = Assert.Single(patched.Verification.Operations).ContentHash!;
         Assert.Equal(await fixture.ReadHashAsync(path, "xml"), patchedHash);
-        using (var record = JsonDocument.Parse(NetworkGuardedWriteMcpTests.AuditLines(audit.Path).Last()))
+        using (
+            var record = JsonDocument.Parse(
+                NetworkGuardedWriteMcpTests.AuditLines(audit.Path).Last()
+            )
+        )
         {
-            var resolved = record.RootElement.GetProperty("items")[0].GetProperty("resolvedOperation");
+            var resolved = record
+                .RootElement.GetProperty("items")[0]
+                .GetProperty("resolvedOperation");
             var executionContent = resolved.GetProperty("content").GetString()!;
-            Assert.True(executionContent.Length > StructuredOperationBatchPayloadBudget.MaxItemChars);
+            Assert.True(
+                executionContent.Length > StructuredOperationBatchPayloadBudget.MaxItemChars
+            );
             Assert.Contains("<Network>patched</Network>", executionContent);
             Assert.DoesNotContain("<Network>replacement</Network>", executionContent);
         }
 
-        var stale = await fixture.RunRawAsync(false, new PlcOperationRequest
-        {
-            OperationId = "stale", Operation = "update_block_logic", BlockPath = path, Format = "xml",
-            Content = replacement, ExpectedContentHash = replacementHash,
-        });
+        var stale = await fixture.RunRawAsync(
+            false,
+            new PlcOperationRequest
+            {
+                OperationId = "stale",
+                Operation = "update_block_logic",
+                BlockPath = path,
+                Format = "xml",
+                Content = replacement,
+                ExpectedContentHash = replacementHash,
+            }
+        );
 
         var refused = PlcGuardedWriteFixture.Document(stale);
         Assert.False(stale.IsError == true);
         Assert.Equal("applied", refused.Phase);
         Assert.False(refused.Success);
         Assert.Null(refused.Error);
-        Assert.Equal(WorkerFailureCategories.StateChanged, Assert.Single(refused.Batch!.Operations).Failure!.Category);
+        Assert.Equal(
+            WorkerFailureCategories.StateChanged,
+            Assert.Single(refused.Batch!.Operations).Failure!.Category
+        );
         Assert.Empty(refused.Verification!.Operations);
-        Assert.DoesNotContain(refused.Guards, guard => guard.Id == WriteGuardCatalog.PartialWriteGuardId);
+        Assert.DoesNotContain(
+            refused.Guards,
+            guard => guard.Id == WriteGuardCatalog.PartialWriteGuardId
+        );
         Assert.Equal(patchedHash, await fixture.ReadHashAsync(path, "xml"));
     }
 
-    private static CompileCheckReport SharedReport(int detailChars) => new()
-    {
-        Plcs = [new() { PlcName = "PLC_1", State = "Success", DiagnosticNotes = [Marker + new string('c', detailChars)] }],
-    };
+    private static CompileCheckReport SharedReport(int detailChars) =>
+        new()
+        {
+            Plcs =
+            [
+                new()
+                {
+                    PlcName = "PLC_1",
+                    State = "Success",
+                    DiagnosticNotes = [Marker + new string('c', detailChars)],
+                },
+            ],
+        };
 
-    private static PlcGuardedWriteResponse SharedResponse(CompileCheckReport? report, StructuredOperationFailure? failure = null)
-        => WithDiagnostics("applied", true, null) with
+    private static PlcGuardedWriteResponse SharedResponse(
+        CompileCheckReport? report,
+        StructuredOperationFailure? failure = null
+    ) =>
+        WithDiagnostics("applied", true, null) with
         {
             CompilationMode = "shared-per-plc",
-            SharedCompilations = [new("PLC_1", ["one", "two"], failure is null ? "succeeded" : "unavailable", report, failure, null)],
-            Verification = new(true, [new("one", true, "contentHash", null, "verified-hash", "verified-hash", null)], null),
+            SharedCompilations =
+            [
+                new(
+                    "PLC_1",
+                    ["one", "two"],
+                    failure is null ? "succeeded" : "unavailable",
+                    report,
+                    failure,
+                    null
+                ),
+            ],
+            Verification = new(
+                true,
+                [new("one", true, "contentHash", null, "verified-hash", "verified-hash", null)],
+                null
+            ),
         };
 
     [Fact]
     public void OversizedCompileReport_OmittedBeforeVerificationChecks()
     {
-        var outcome = new BlockImportOutcomeInfo { ContentRelation = "OUTCOME_MARKER" + new string('r', 5_000) };
-        var failed = new StructuredOperationItem("failed", "update_block_logic", OperationBatchStatus.Failed, null,
-            new(WorkerFailureCategories.WorkerOperationFailed, "Mutation failed.", outcome), null, null, []);
+        var outcome = new BlockImportOutcomeInfo
+        {
+            ContentRelation = "OUTCOME_MARKER" + new string('r', 5_000),
+        };
+        var failed = new StructuredOperationItem(
+            "failed",
+            "update_block_logic",
+            OperationBatchStatus.Failed,
+            null,
+            new(WorkerFailureCategories.WorkerOperationFailed, "Mutation failed.", outcome),
+            null,
+            null,
+            []
+        );
         var response = SharedResponse(SharedReport(12_000)) with
         {
             Effects = [new("one", ContentEffect("one"), null)],
@@ -362,7 +628,13 @@ public sealed class PlcWriteBudgetTests
         // Leave room for omission records, while requiring the diff and report to yield.
         var withoutLargeValues = response with
         {
-            Effects = [response.Effects[0] with { Effect = response.Effects[0].Effect! with { ContentDiff = null } }],
+            Effects =
+            [
+                response.Effects[0] with
+                {
+                    Effect = response.Effects[0].Effect! with { ContentDiff = null },
+                },
+            ],
             SharedCompilations = [response.SharedCompilations![0] with { Report = null }],
         };
         var documentLimit = CanonicalJson.Serialize(withoutLargeValues).Length + 1_500;
@@ -371,7 +643,10 @@ public sealed class PlcWriteBudgetTests
 
         var compilation = Assert.Single(bounded.SharedCompilations!);
         Assert.Null(compilation.Report);
-        Assert.Equal(StructuredOperationBatchPayloadBudget.DocumentLimitReason, compilation.Omission!.Reason);
+        Assert.Equal(
+            StructuredOperationBatchPayloadBudget.DocumentLimitReason,
+            compilation.Omission!.Reason
+        );
         Assert.Equal("compile_check", compilation.Omission.RetryTool);
         Assert.Null(Assert.Single(bounded.Effects).Effect!.ContentDiff);
         Assert.NotNull(Assert.Single(bounded.Batch!.Operations).Failure!.BlockImportOutcome);
@@ -395,11 +670,18 @@ public sealed class PlcWriteBudgetTests
         Assert.Null(compilation.Report);
         Assert.Equal("succeeded", compilation.Stage);
         Assert.Equal(new[] { "one", "two" }, compilation.OperationIds);
-        Assert.Equal(StructuredOperationBatchPayloadBudget.ItemLimitReason, compilation.Omission!.Reason);
+        Assert.Equal(
+            StructuredOperationBatchPayloadBudget.ItemLimitReason,
+            compilation.Omission!.Reason
+        );
         Assert.Equal(2_000, compilation.Omission.LimitChars);
         Assert.Equal(reportChars, compilation.Omission.OriginalChars);
         Assert.Equal("compile_check", compilation.Omission.RetryTool);
-        Assert.Contains("selector", compilation.Omission.Guidance, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains(
+            "selector",
+            compilation.Omission.Guidance,
+            StringComparison.OrdinalIgnoreCase
+        );
         Assert.False(bounded.Success);
         Assert.True(bounded.Verification!.Success);
         Assert.Equal("verified-hash", Assert.Single(bounded.Verification.Operations).ContentHash);
@@ -412,14 +694,23 @@ public sealed class PlcWriteBudgetTests
     [InlineData(1_000, 100_000)]
     public void Compact_SummarizesCompileFailureMessages(int itemLimit, int documentLimit)
     {
-        var response = SharedResponse(null, new(WorkerFailureCategories.WorkerOperationFailed, Marker + new string('f', 6_000)));
+        var response = SharedResponse(
+            null,
+            new(WorkerFailureCategories.WorkerOperationFailed, Marker + new string('f', 6_000))
+        );
 
         var bounded = PlcWritePayloadBudget.Apply(response, itemLimit, documentLimit);
 
         var failure = Assert.Single(bounded.SharedCompilations!).Failure!;
         Assert.Equal(WorkerFailureCategories.WorkerOperationFailed, failure.Category);
-        Assert.Equal("Diagnostic details omitted. Inspect current state with plc_read.", failure.Message);
-        Assert.Equal(StructuredOperationBatchPayloadBudget.DiagnosticOmissionReason, bounded.Omission!.Reason);
+        Assert.Equal(
+            "Diagnostic details omitted. Inspect current state with plc_read.",
+            failure.Message
+        );
+        Assert.Equal(
+            StructuredOperationBatchPayloadBudget.DiagnosticOmissionReason,
+            bounded.Omission!.Reason
+        );
         Assert.Equal(documentLimit, bounded.Omission.LimitChars);
         Assert.False(bounded.Success);
         Assert.Equal("verified-hash", Assert.Single(bounded.Verification!.Operations).ContentHash);
@@ -432,43 +723,88 @@ public sealed class PlcWriteBudgetTests
     [InlineData(false, false)]
     [InlineData(true, false)]
     [InlineData(true, true)]
-    public void ProtectedCore_ReservesSharedCompilationEntries(bool escapedSelector, bool malformedPath)
+    public void ProtectedCore_ReservesSharedCompilationEntries(
+        bool escapedSelector,
+        bool malformedPath
+    )
     {
         var selector = escapedSelector ? "PLC_" + new string('\u0001', 100) : "PLC_1";
         var blockPath = selector + (malformedPath ? "/Blocks" : "/Main");
-        var items = Enumerable.Range(0, 2).Select(i => new PlcOperationRequest
-        {
-            OperationId = i + new string('\u0001', 255), Operation = "update_block_logic", Format = "source",
-            BlockPath = blockPath, Content = "source", ExpectedContentHash = "source:sha256:" + new string('a', 64),
-        }).ToArray();
-        var perOperation = items.Select(item => new PlcOperationRequest
-        {
-            OperationId = item.OperationId, Operation = item.Operation, Format = "xml", BlockPath = item.BlockPath,
-            Content = item.Content, ExpectedContentHash = item.ExpectedContentHash,
-        }).ToArray();
+        var items = Enumerable
+            .Range(0, 2)
+            .Select(i => new PlcOperationRequest
+            {
+                OperationId = i + new string('\u0001', 255),
+                Operation = "update_block_logic",
+                Format = "source",
+                BlockPath = blockPath,
+                Content = "source",
+                ExpectedContentHash = "source:sha256:" + new string('a', 64),
+            })
+            .ToArray();
+        var perOperation = items
+            .Select(item => new PlcOperationRequest
+            {
+                OperationId = item.OperationId,
+                Operation = item.Operation,
+                Format = "xml",
+                BlockPath = item.BlockPath,
+                Content = item.Content,
+                ExpectedContentHash = item.ExpectedContentHash,
+            })
+            .ToArray();
         // The call will group into one selector at runtime, but admission reserves one entry per import.
-        var minimumEntry = new PlcSharedCompilation(malformedPath ? blockPath : selector, [items[0].OperationId], "unavailable", null,
-            new(new string('x', 64), "Diagnostic details omitted. Inspect current state with plc_read."),
-            new(StructuredOperationBatchPayloadBudget.DocumentLimitReason, int.MaxValue, int.MaxValue, "compile_check", ""));
+        var minimumEntry = new PlcSharedCompilation(
+            malformedPath ? blockPath : selector,
+            [items[0].OperationId],
+            "unavailable",
+            null,
+            new(
+                new string('x', 64),
+                "Diagnostic details omitted. Inspect current state with plc_read."
+            ),
+            new(
+                StructuredOperationBatchPayloadBudget.DocumentLimitReason,
+                int.MaxValue,
+                int.MaxValue,
+                "compile_check",
+                ""
+            )
+        );
         var minimumReserved = 2 * CanonicalJson.Serialize(minimumEntry).Length;
 
-        var addedReservation = PlcWritePayloadBudget.MeasureProtectedCore(items) - PlcWritePayloadBudget.MeasureProtectedCore(perOperation);
+        var addedReservation =
+            PlcWritePayloadBudget.MeasureProtectedCore(items)
+            - PlcWritePayloadBudget.MeasureProtectedCore(perOperation);
 
-        Assert.True(addedReservation >= minimumReserved, $"Reserved {addedReservation} characters; expected at least {minimumReserved}.");
+        Assert.True(
+            addedReservation >= minimumReserved,
+            $"Reserved {addedReservation} characters; expected at least {minimumReserved}."
+        );
     }
 
     [Fact]
     public void ProtectedCore_LargeSharedSelectorsAreRejectedBeforeWorker()
     {
         var selector = "PLC_" + new string('p', 4_000);
-        var items = Enumerable.Range(0, 50).Select(i => new PlcOperationRequest
-        {
-            OperationId = "op" + i, Operation = "update_block_logic", Format = "source", BlockPath = selector + "/Main",
-            Content = "source", ExpectedContentHash = "source:sha256:" + new string('a', 64),
-        }).ToArray();
+        var items = Enumerable
+            .Range(0, 50)
+            .Select(i => new PlcOperationRequest
+            {
+                OperationId = "op" + i,
+                Operation = "update_block_logic",
+                Format = "source",
+                BlockPath = selector + "/Main",
+                Content = "source",
+                ExpectedContentHash = "source:sha256:" + new string('a', 64),
+            })
+            .ToArray();
         using var client = new OpennessWorkerClient(new ProjectSessionBinding(null));
 
-        Assert.True(PlcWritePayloadBudget.MeasureProtectedCore(items) > StructuredOperationBatchPayloadBudget.MaxDocumentChars);
+        Assert.True(
+            PlcWritePayloadBudget.MeasureProtectedCore(items)
+                > StructuredOperationBatchPayloadBudget.MaxDocumentChars
+        );
         Assert.False(new PlcWriteDomain(client).Validate(items, McpAccessMode.ReadWrite).IsValid);
     }
 
@@ -476,7 +812,9 @@ public sealed class PlcWriteBudgetTests
     [InlineData("PLC_2//Main")]
     [InlineData("PLC_2/Blocks")]
     [InlineData("PLC_2/Groups/Main")]
-    public async Task ProtectedCore_MalformedSourcePaths_KeepCanonicalValidationError(string blockPath)
+    public async Task ProtectedCore_MalformedSourcePaths_KeepCanonicalValidationError(
+        string blockPath
+    )
     {
         using var audit = new TempAuditDirectory();
         using var requests = new FakeWorkerRequestLog(audit.Path);
@@ -484,9 +822,11 @@ public sealed class PlcWriteBudgetTests
         var before = requests.Methods().Length;
         var hash = "source:sha256:" + new string('a', 64);
 
-        var raw = await fixture.RunRawAsync(false,
+        var raw = await fixture.RunRawAsync(
+            false,
             PlcGuardedWriteFixture.UpdateBlock("bad", blockPath, hash, "source"),
-            PlcGuardedWriteFixture.UpdateBlock("valid", "PLC_2/Main", hash, "source"));
+            PlcGuardedWriteFixture.UpdateBlock("valid", "PLC_2/Main", hash, "source")
+        );
 
         var response = PlcGuardedWriteFixture.Document(raw);
         Assert.True(raw.IsError);
@@ -510,43 +850,105 @@ public sealed class PlcWriteBudgetTests
         var document = JsonNode.Parse(CanonicalJson.Serialize(bounded))!.AsObject();
         document.Remove("compilationMode");
         document.Remove("sharedCompilations");
-        Assert.Equal("""{"batch":null,"contractVersion":"3.0","effects":[],"error":null,"guards":[],"omission":null,"phase":"applied","success":true,"tool":"plc_write","verification":null,"warnings":[]}""", document.ToJsonString());
+        Assert.Equal(
+            """{"batch":null,"contractVersion":"3.0","effects":[],"error":null,"guards":[],"omission":null,"phase":"applied","success":true,"tool":"plc_write","verification":null,"warnings":[]}""",
+            document.ToJsonString()
+        );
     }
 
-    private static PlcGuardedWriteResponse ReadBackResponse(int count = 1, bool escaped = false,
-        string? submitted = null, string? observed = null, bool exhausted = false)
+    private static PlcGuardedWriteResponse ReadBackResponse(
+        int count = 1,
+        bool escaped = false,
+        string? submitted = null,
+        string? observed = null,
+        bool exhausted = false
+    )
     {
-        var budget = exhausted ? new PlcContentDiffBudget { RemainingLines = 0, RemainingChars = 0 } : new();
-        var operations = Enumerable.Range(0, count).Select(index =>
-        {
-            var before = submitted ?? string.Join("\n", Enumerable.Range(0, 12)
-                .Select(line => $"submitted {index}:{line} " + new string(escaped ? '\u0001' : 's', 180)));
-            var after = observed ?? string.Join("\n", Enumerable.Range(0, 12)
-                .Select(line => $"observed {index}:{line} " + new string(escaped ? '\u0002' : 'o', 180)));
-            var id = escaped ? index.ToString("D3") + new string('\u0001', 253) : "op" + index;
-            var hash = "source:sha256:" + Convert.ToHexStringLower(
-                System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(after)));
-            return new PlcOperationVerification(id, true, "contentHash", null, hash, hash, null)
+        var budget = exhausted
+            ? new PlcContentDiffBudget { RemainingLines = 0, RemainingChars = 0 }
+            : new();
+        var operations = Enumerable
+            .Range(0, count)
+            .Select(index =>
             {
-                ReadBack = PlcReadBackComparison.Build("source", before, after, budget),
-            };
-        }).ToArray();
-        var batch = StructuredOperationBatch.FromItems(operations.Select(operation => new StructuredOperationItem(
-            operation.OperationId, "update_block_logic", OperationBatchStatus.Succeeded, null, null, null, null, [])).ToArray());
-        return WithDiagnostics("applied", true, null) with { Verification = new(true, operations, null), Batch = batch };
+                var before =
+                    submitted
+                    ?? string.Join(
+                        "\n",
+                        Enumerable
+                            .Range(0, 12)
+                            .Select(line =>
+                                $"submitted {index}:{line} "
+                                + new string(escaped ? '\u0001' : 's', 180)
+                            )
+                    );
+                var after =
+                    observed
+                    ?? string.Join(
+                        "\n",
+                        Enumerable
+                            .Range(0, 12)
+                            .Select(line =>
+                                $"observed {index}:{line} "
+                                + new string(escaped ? '\u0002' : 'o', 180)
+                            )
+                    );
+                var id = escaped ? index.ToString("D3") + new string('\u0001', 253) : "op" + index;
+                var hash =
+                    "source:sha256:"
+                    + Convert.ToHexStringLower(
+                        System.Security.Cryptography.SHA256.HashData(
+                            System.Text.Encoding.UTF8.GetBytes(after)
+                        )
+                    );
+                return new PlcOperationVerification(id, true, "contentHash", null, hash, hash, null)
+                {
+                    ReadBack = PlcReadBackComparison.Build("source", before, after, budget),
+                };
+            })
+            .ToArray();
+        var batch = StructuredOperationBatch.FromItems(
+            operations
+                .Select(operation => new StructuredOperationItem(
+                    operation.OperationId,
+                    "update_block_logic",
+                    OperationBatchStatus.Succeeded,
+                    null,
+                    null,
+                    null,
+                    null,
+                    []
+                ))
+                .ToArray()
+        );
+        return WithDiagnostics("applied", true, null) with
+        {
+            Verification = new(true, operations, null),
+            Batch = batch,
+        };
     }
 
-    private static void AssertReadBackPreservesHashes(PlcGuardedWriteResponse source, PlcGuardedWriteResponse bounded)
+    private static void AssertReadBackPreservesHashes(
+        PlcGuardedWriteResponse source,
+        PlcGuardedWriteResponse bounded
+    )
     {
         Assert.True(source.Success);
         Assert.False(bounded.Success);
         Assert.True(bounded.Verification!.Success);
-        Assert.Equal(source.Verification!.Operations.Select(o => o.ContentHash),
-            bounded.Verification.Operations.Select(o => o.ContentHash));
-        Assert.Equal(source.Verification.Operations.Select(o => o.Actual),
-            bounded.Verification.Operations.Select(o => o.Actual));
+        Assert.Equal(
+            source.Verification!.Operations.Select(o => o.ContentHash),
+            bounded.Verification.Operations.Select(o => o.ContentHash)
+        );
+        Assert.Equal(
+            source.Verification.Operations.Select(o => o.Actual),
+            bounded.Verification.Operations.Select(o => o.Actual)
+        );
         Assert.All(bounded.Verification.Operations, o => Assert.True(o.Success));
-        Assert.All(bounded.Batch!.Operations, o => Assert.Equal(OperationBatchStatus.Succeeded, o.Status));
+        Assert.All(
+            bounded.Batch!.Operations,
+            o => Assert.Equal(OperationBatchStatus.Succeeded, o.Status)
+        );
     }
 
     [Fact]
@@ -564,7 +966,11 @@ public sealed class PlcWriteBudgetTests
         Assert.Empty(comparison.Submitted.Excerpt.Lines);
         Assert.Empty(comparison.Observed.Excerpt.Lines);
         Assert.Null(bounded.Verification.Omission);
-        Assert.InRange(CanonicalJson.Serialize(bounded.Verification.Operations).Length, 0, itemLimit);
+        Assert.InRange(
+            CanonicalJson.Serialize(bounded.Verification.Operations).Length,
+            0,
+            itemLimit
+        );
     }
 
     [Fact]
@@ -572,18 +978,27 @@ public sealed class PlcWriteBudgetTests
     {
         var source = ReadBackResponse(10);
         var itemLimit = CanonicalJson.Serialize(source.Verification!.Operations).Length / 2;
-        Assert.All(source.Verification.Operations, o =>
-            Assert.True(CanonicalJson.Serialize(o.ReadBack).Length < itemLimit));
+        Assert.All(
+            source.Verification.Operations,
+            o => Assert.True(CanonicalJson.Serialize(o.ReadBack).Length < itemLimit)
+        );
         Assert.True(CanonicalJson.Serialize(source.Verification.Operations).Length > itemLimit);
 
         var bounded = PlcWritePayloadBudget.Apply(source, maxItemChars: itemLimit);
 
         AssertReadBackPreservesHashes(source, bounded);
         Assert.Contains(bounded.Verification!.Operations, o => o.ReadBack?.Omission is not null);
-        Assert.Contains(bounded.Verification.Operations, o => o.ReadBack?.Submitted.Excerpt.Lines.Count > 0);
+        Assert.Contains(
+            bounded.Verification.Operations,
+            o => o.ReadBack?.Submitted.Excerpt.Lines.Count > 0
+        );
         Assert.All(bounded.Verification.Operations, o => Assert.NotNull(o.ReadBack));
         Assert.Null(bounded.Verification.Omission);
-        Assert.InRange(CanonicalJson.Serialize(bounded.Verification.Operations).Length, 0, itemLimit);
+        Assert.InRange(
+            CanonicalJson.Serialize(bounded.Verification.Operations).Length,
+            0,
+            itemLimit
+        );
     }
 
     [Theory]
@@ -592,7 +1007,9 @@ public sealed class PlcWriteBudgetTests
     public void ReadBackSummariesYieldBeforeChecks(bool documentLimit)
     {
         var source = ReadBackResponse(10, exhausted: true);
-        var checks = source.Verification!.Operations.Select(o => o with { ReadBack = null }).ToArray();
+        var checks = source
+            .Verification!.Operations.Select(o => o with { ReadBack = null })
+            .ToArray();
         var checkChars = CanonicalJson.Serialize(checks).Length;
         var summaryChars = CanonicalJson.Serialize(source.Verification.Operations).Length;
         var itemLimit = (checkChars + summaryChars) / 2;
@@ -609,7 +1026,11 @@ public sealed class PlcWriteBudgetTests
         if (documentLimit)
             Assert.InRange(CanonicalJson.Serialize(bounded).Length, 0, documentChars);
         else
-            Assert.InRange(CanonicalJson.Serialize(bounded.Verification.Operations).Length, 0, itemLimit);
+            Assert.InRange(
+                CanonicalJson.Serialize(bounded.Verification.Operations).Length,
+                0,
+                itemLimit
+            );
     }
 
     [Fact]
@@ -620,7 +1041,9 @@ public sealed class PlcWriteBudgetTests
         {
             Verification = source.Verification! with
             {
-                Operations = source.Verification.Operations.Select(o => o with { ReadBack = null }).ToArray(),
+                Operations = source
+                    .Verification.Operations.Select(o => o with { ReadBack = null })
+                    .ToArray(),
             },
         };
         var documentLimit = CanonicalJson.Serialize(withoutReadBack).Length + 2_500;
@@ -645,15 +1068,26 @@ public sealed class PlcWriteBudgetTests
 
         AssertReadBackPreservesHashes(source, bounded);
         Assert.Equal(original, CanonicalJson.Serialize(source));
-        Assert.Contains(source.Verification.Operations, o => o.ReadBack!.Submitted.Excerpt.Lines.Count > 0);
-        Assert.Contains(source.Verification.Operations, o => o.ReadBack!.Observed.Excerpt.Lines.Count > 0);
-        Assert.All(source.Verification.Operations, o =>
-        {
-            Assert.Null(o.ReadBack!.Omission);
-        });
+        Assert.Contains(
+            source.Verification.Operations,
+            o => o.ReadBack!.Submitted.Excerpt.Lines.Count > 0
+        );
+        Assert.Contains(
+            source.Verification.Operations,
+            o => o.ReadBack!.Observed.Excerpt.Lines.Count > 0
+        );
+        Assert.All(
+            source.Verification.Operations,
+            o =>
+            {
+                Assert.Null(o.ReadBack!.Omission);
+            }
+        );
         Assert.Null(source.Verification.Omission);
-        Assert.Equal(CanonicalJson.Serialize(bounded),
-            CanonicalJson.Serialize(PlcWritePayloadBudget.Apply(bounded, maxItemChars: itemLimit)));
+        Assert.Equal(
+            CanonicalJson.Serialize(bounded),
+            CanonicalJson.Serialize(PlcWritePayloadBudget.Apply(bounded, maxItemChars: itemLimit))
+        );
     }
 
     [Fact]
@@ -676,9 +1110,18 @@ public sealed class PlcWriteBudgetTests
         Assert.Equal(1, comparison.Submitted.Excerpt.OmittedLineCount);
         Assert.Equal(1, comparison.Observed.Excerpt.OmittedLineCount);
         Assert.Equal(originalComparison.BudgetExhausted, comparison.BudgetExhausted);
-        Assert.Equal(originalComparison.Submitted.Excerpt.BudgetExhausted, comparison.Submitted.Excerpt.BudgetExhausted);
-        Assert.Equal(originalComparison.Observed.Excerpt.BudgetExhausted, comparison.Observed.Excerpt.BudgetExhausted);
-        Assert.Equal(CanonicalJson.Serialize(originalComparison).Length, comparison.Omission!.OriginalChars);
+        Assert.Equal(
+            originalComparison.Submitted.Excerpt.BudgetExhausted,
+            comparison.Submitted.Excerpt.BudgetExhausted
+        );
+        Assert.Equal(
+            originalComparison.Observed.Excerpt.BudgetExhausted,
+            comparison.Observed.Excerpt.BudgetExhausted
+        );
+        Assert.Equal(
+            CanonicalJson.Serialize(originalComparison).Length,
+            comparison.Omission!.OriginalChars
+        );
     }
 
     [Fact]
@@ -687,8 +1130,10 @@ public sealed class PlcWriteBudgetTests
         var source = ReadBackResponse(escaped: true);
         var comparison = Assert.Single(source.Verification!.Operations).ReadBack!;
         Assert.Equal(256, Assert.Single(source.Verification.Operations).OperationId.Length);
-        Assert.True(CanonicalJson.Serialize(comparison).Length >
-            comparison.Submitted.CharacterCount + comparison.Observed.CharacterCount);
+        Assert.True(
+            CanonicalJson.Serialize(comparison).Length
+                > comparison.Submitted.CharacterCount + comparison.Observed.CharacterCount
+        );
         const int itemLimit = 6_000;
         const int documentLimit = 10_000;
 
@@ -696,25 +1141,43 @@ public sealed class PlcWriteBudgetTests
 
         AssertReadBackPreservesHashes(source, bounded);
         Assert.Contains(bounded.Verification!.Operations, o => o.ReadBack?.Omission is not null);
-        Assert.InRange(CanonicalJson.Serialize(bounded.Verification.Operations).Length, 0, itemLimit);
+        Assert.InRange(
+            CanonicalJson.Serialize(bounded.Verification.Operations).Length,
+            0,
+            itemLimit
+        );
         Assert.InRange(CanonicalJson.Serialize(bounded).Length, 0, documentLimit);
 
         // This collection disables parallelization, as do the existing configured-budget tests.
         var oldItemLimit = StructuredOperationBatchPayloadBudget.MaxItemChars;
         var oldDocumentLimit = StructuredOperationBatchPayloadBudget.MaxDocumentChars;
         var large = ReadBackResponse(20, escaped: true);
-        Assert.True(CanonicalJson.Serialize(large.Verification!.Operations).Length >
-            StructuredOperationBatchPayloadBudget.DefaultItemChars);
+        Assert.True(
+            CanonicalJson.Serialize(large.Verification!.Operations).Length
+                > StructuredOperationBatchPayloadBudget.DefaultItemChars
+        );
         try
         {
             StructuredOperationBatchPayloadBudget.Configure(300_000, 500_000);
-            Assert.Equal(CanonicalJson.Serialize(large), CanonicalJson.Serialize(PlcWritePayloadBudget.Apply(large)));
-            var defaultBounded = PlcWritePayloadBudget.Apply(large,
-                StructuredOperationBatchPayloadBudget.DefaultItemChars, StructuredOperationBatchPayloadBudget.DefaultDocumentChars);
+            Assert.Equal(
+                CanonicalJson.Serialize(large),
+                CanonicalJson.Serialize(PlcWritePayloadBudget.Apply(large))
+            );
+            var defaultBounded = PlcWritePayloadBudget.Apply(
+                large,
+                StructuredOperationBatchPayloadBudget.DefaultItemChars,
+                StructuredOperationBatchPayloadBudget.DefaultDocumentChars
+            );
             AssertReadBackPreservesHashes(large, defaultBounded);
-            Assert.Contains(defaultBounded.Verification!.Operations, o => o.ReadBack?.Omission is not null);
-            Assert.InRange(CanonicalJson.Serialize(defaultBounded.Verification.Operations).Length,
-                0, StructuredOperationBatchPayloadBudget.DefaultItemChars);
+            Assert.Contains(
+                defaultBounded.Verification!.Operations,
+                o => o.ReadBack?.Omission is not null
+            );
+            Assert.InRange(
+                CanonicalJson.Serialize(defaultBounded.Verification.Operations).Length,
+                0,
+                StructuredOperationBatchPayloadBudget.DefaultItemChars
+            );
         }
         finally
         {

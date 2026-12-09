@@ -18,9 +18,18 @@ public class NetworkObjectPageCursorCodecTests
         var decoded = codec.Decode(codec.Encode(state));
         Assert.Equal(state.WorkerCursor, decoded.WorkerCursor);
         Assert.Equal(state.HostBinding, decoded.HostBinding);
-        Assert.Equal(state.SessionIdentity.WorkerSessionId, decoded.SessionIdentity.WorkerSessionId);
-        Assert.Equal(state.SessionIdentity.SessionGeneration, decoded.SessionIdentity.SessionGeneration);
-        Assert.Equal(state.SessionIdentity.PortalProcessId, decoded.SessionIdentity.PortalProcessId);
+        Assert.Equal(
+            state.SessionIdentity.WorkerSessionId,
+            decoded.SessionIdentity.WorkerSessionId
+        );
+        Assert.Equal(
+            state.SessionIdentity.SessionGeneration,
+            decoded.SessionIdentity.SessionGeneration
+        );
+        Assert.Equal(
+            state.SessionIdentity.PortalProcessId,
+            decoded.SessionIdentity.PortalProcessId
+        );
         Assert.Equal(state.SessionIdentity.ProjectPath, decoded.SessionIdentity.ProjectPath);
     }
 
@@ -73,11 +82,16 @@ public class NetworkObjectPageCursorCodecTests
             "session" => state with { SessionIdentity = null! },
             _ => state,
         };
-        if (field == "sessionId") state.SessionIdentity.WorkerSessionId = " ";
-        if (field == "generation") state.SessionIdentity.SessionGeneration = -1;
-        if (field == "pid") state.SessionIdentity.PortalProcessId = 0;
-        if (field == "path") state.SessionIdentity.ProjectPath = @"C:\Projects\Other.ap21";
-        if (field == "noncanonicalPath") state.SessionIdentity.ProjectPath = @"C:\Projects\sub\..\Demo.ap21";
+        if (field == "sessionId")
+            state.SessionIdentity.WorkerSessionId = " ";
+        if (field == "generation")
+            state.SessionIdentity.SessionGeneration = -1;
+        if (field == "pid")
+            state.SessionIdentity.PortalProcessId = 0;
+        if (field == "path")
+            state.SessionIdentity.ProjectPath = @"C:\Projects\Other.ap21";
+        if (field == "noncanonicalPath")
+            state.SessionIdentity.ProjectPath = @"C:\Projects\sub\..\Demo.ap21";
         using var protector = new AuthenticatedCursorProtector(Key, "process-a");
         var codec = new NetworkObjectPageCursorCodec(protector);
         AssertInvalid(() => codec.Encode(state));
@@ -88,14 +102,23 @@ public class NetworkObjectPageCursorCodecTests
     {
         var error = Assert.Throws<CursorException>(action);
         Assert.Equal(WorkerFailureCategories.InvalidCursor, error.Category);
-        Assert.Equal("The supplied network object cursor is not valid for this request.", error.Message);
+        Assert.Equal(
+            "The supplied network object cursor is not valid for this request.",
+            error.Message
+        );
     }
 
-    private static NetworkObjectPageCursorState State() => new(1, "worker-internal-token",
-        new ProjectBindingCursorState(true, "binding-a", 1, @"C:\Projects\Demo.ap21"),
-        new WorkerSessionIdentity
-        {
-            WorkerSessionId = "worker-a", SessionGeneration = 1, PortalProcessId = 4242,
-            ProjectPath = @"C:\Projects\Demo.ap21",
-        });
+    private static NetworkObjectPageCursorState State() =>
+        new(
+            1,
+            "worker-internal-token",
+            new ProjectBindingCursorState(true, "binding-a", 1, @"C:\Projects\Demo.ap21"),
+            new WorkerSessionIdentity
+            {
+                WorkerSessionId = "worker-a",
+                SessionGeneration = 1,
+                PortalProcessId = 4242,
+                ProjectPath = @"C:\Projects\Demo.ap21",
+            }
+        );
 }

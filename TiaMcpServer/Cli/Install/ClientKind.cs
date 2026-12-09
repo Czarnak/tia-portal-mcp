@@ -5,5 +5,5 @@ public enum ClientKind
     ClaudeCode,
     Codex,
     OpenCode,
-    MiMoCode
+    MiMoCode,
 }

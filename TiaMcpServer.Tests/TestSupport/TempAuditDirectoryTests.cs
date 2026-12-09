@@ -37,8 +37,12 @@ public sealed class TempAuditDirectoryTests
             locked!.Dispose();
         });
         Directory.CreateDirectory(directory.Path);
-        locked = new FileStream(Path.Combine(directory.Path, "requests.log"),
-            FileMode.Create, FileAccess.Write, FileShare.None);
+        locked = new FileStream(
+            Path.Combine(directory.Path, "requests.log"),
+            FileMode.Create,
+            FileAccess.Write,
+            FileShare.None
+        );
 
         try
         {
@@ -58,8 +62,14 @@ public sealed class TempAuditDirectoryTests
     {
         using var directory = new TempAuditDirectory();
         Directory.CreateDirectory(directory.Path);
-        using (var locked = new FileStream(Path.Combine(directory.Path, "requests.log"),
-                   FileMode.Create, FileAccess.Write, FileShare.None))
+        using (
+            var locked = new FileStream(
+                Path.Combine(directory.Path, "requests.log"),
+                FileMode.Create,
+                FileAccess.Write,
+                FileShare.None
+            )
+        )
         {
             Assert.Throws<IOException>(directory.Dispose);
             Assert.True(Directory.Exists(directory.Path));

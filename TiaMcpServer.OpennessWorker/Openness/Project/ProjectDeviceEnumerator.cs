@@ -40,7 +40,9 @@ internal static class ProjectDeviceEnumerator
         var ungroupedIndex = 0;
         foreach (Device device in EnumerateUngroupedDevices(project))
         {
-            devices.Add(new LocatedProjectDevice(device, $"ungroupedDevices/{ungroupedIndex}", sourceOrder));
+            devices.Add(
+                new LocatedProjectDevice(device, $"ungroupedDevices/{ungroupedIndex}", sourceOrder)
+            );
             ungroupedIndex++;
             sourceOrder++;
         }
@@ -55,14 +57,18 @@ internal static class ProjectDeviceEnumerator
         var ungrouped = ReadRequiredProperty(project, "UngroupedDevicesGroup");
         if (ReadRequiredProperty(ungrouped, "Devices") is not IEnumerable ungroupedDevices)
         {
-            throw new InvalidOperationException("Cannot complete device discovery: ungrouped Devices is not enumerable.");
+            throw new InvalidOperationException(
+                "Cannot complete device discovery: ungrouped Devices is not enumerable."
+            );
         }
 
         foreach (object item in ungroupedDevices)
         {
             if (item is not Device device)
             {
-                throw new InvalidOperationException("Cannot complete device discovery: an ungrouped entry is not a device.");
+                throw new InvalidOperationException(
+                    "Cannot complete device discovery: an ungrouped entry is not a device."
+                );
             }
 
             yield return device;
@@ -71,12 +77,17 @@ internal static class ProjectDeviceEnumerator
 
     private static object ReadRequiredProperty(object instance, string propertyName)
     {
-        var property = instance.GetType().GetProperty(propertyName)
-            ?? throw new InvalidOperationException($"Cannot complete device discovery: {propertyName} is unavailable.");
+        var property =
+            instance.GetType().GetProperty(propertyName)
+            ?? throw new InvalidOperationException(
+                $"Cannot complete device discovery: {propertyName} is unavailable."
+            );
         try
         {
             return property.GetValue(instance)
-                ?? throw new InvalidOperationException($"Cannot complete device discovery: {propertyName} is null.");
+                ?? throw new InvalidOperationException(
+                    $"Cannot complete device discovery: {propertyName} is null."
+                );
         }
         catch (TargetInvocationException exception) when (exception.InnerException is not null)
         {
@@ -90,15 +101,19 @@ internal static class ProjectDeviceEnumerator
         DeviceUserGroup group,
         string groupLocator,
         ICollection<LocatedProjectDevice> devices,
-        ref int sourceOrder)
+        ref int sourceOrder
+    )
     {
         var deviceIndex = 0;
         foreach (Device device in group.Devices)
         {
-            devices.Add(new LocatedProjectDevice(
-                device,
-                $"{groupLocator}/devices/{deviceIndex}",
-                sourceOrder));
+            devices.Add(
+                new LocatedProjectDevice(
+                    device,
+                    $"{groupLocator}/devices/{deviceIndex}",
+                    sourceOrder
+                )
+            );
             deviceIndex++;
             sourceOrder++;
         }
@@ -106,7 +121,12 @@ internal static class ProjectDeviceEnumerator
         var childGroupIndex = 0;
         foreach (DeviceUserGroup childGroup in group.Groups)
         {
-            Enumerate(childGroup, $"{groupLocator}/groups/{childGroupIndex}", devices, ref sourceOrder);
+            Enumerate(
+                childGroup,
+                $"{groupLocator}/groups/{childGroupIndex}",
+                devices,
+                ref sourceOrder
+            );
             childGroupIndex++;
         }
     }

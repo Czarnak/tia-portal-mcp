@@ -31,10 +31,13 @@ public sealed class ProjectTreeV3ContractTests
                         0,
                         "PLC_1",
                         ProjectTreeNodeTypes.Device,
-                        new Dictionary<string, string>())
-                }),
+                        new Dictionary<string, string>()
+                    ),
+                }
+            ),
             Failure: null,
-            Warnings: Array.Empty<string>());
+            Warnings: Array.Empty<string>()
+        );
 
         using var document = JsonDocument.Parse(CanonicalJson.Serialize(response));
         var root = document.RootElement;
@@ -42,23 +45,50 @@ public sealed class ProjectTreeV3ContractTests
         Assert.Equal("3.0", root.GetProperty("contractVersion").GetString());
         Assert.Equal("succeeded", root.GetProperty("status").GetString());
         Assert.Equal(JsonValueKind.Null, root.GetProperty("failure").ValueKind);
-        AssertExactPropertyNames(root, "contractVersion", "status", "result", "failure", "warnings");
+        AssertExactPropertyNames(
+            root,
+            "contractVersion",
+            "status",
+            "result",
+            "failure",
+            "warnings"
+        );
         Assert.Empty(root.GetProperty("warnings").EnumerateArray());
 
         var result = root.GetProperty("result");
         AssertExactPropertyNames(result, "snapshot", "query", "pagination", "nodes");
         var snapshot = result.GetProperty("snapshot");
-        AssertExactPropertyNames(snapshot, "snapshotId", "createdAt", "idleExpiresAt", "totalNodes");
+        AssertExactPropertyNames(
+            snapshot,
+            "snapshotId",
+            "createdAt",
+            "idleExpiresAt",
+            "totalNodes"
+        );
         var query = result.GetProperty("query");
         AssertExactPropertyNames(query, "projectPath", "startSelector", "depth");
         Assert.Equal(JsonValueKind.Null, query.GetProperty("startSelector").ValueKind);
         Assert.Equal(JsonValueKind.Null, query.GetProperty("depth").ValueKind);
         var pagination = result.GetProperty("pagination");
-        AssertExactPropertyNames(pagination, "offset", "requestedPageSize", "returnedCount", "nextCursor");
+        AssertExactPropertyNames(
+            pagination,
+            "offset",
+            "requestedPageSize",
+            "returnedCount",
+            "nextCursor"
+        );
         Assert.Equal(JsonValueKind.Null, pagination.GetProperty("nextCursor").ValueKind);
 
         var node = Assert.Single(result.GetProperty("nodes").EnumerateArray());
-        AssertExactPropertyNames(node, "nodeId", "parentNodeId", "sequence", "name", "nodeType", "details");
+        AssertExactPropertyNames(
+            node,
+            "nodeId",
+            "parentNodeId",
+            "sequence",
+            "name",
+            "nodeType",
+            "details"
+        );
         Assert.Equal(JsonValueKind.Null, node.GetProperty("parentNodeId").ValueKind);
         Assert.Empty(node.GetProperty("details").EnumerateObject());
     }
@@ -70,16 +100,30 @@ public sealed class ProjectTreeV3ContractTests
             ProjectTreeContract.Version,
             ProjectTreeStatuses.Failed,
             Result: null,
-            new BrowseProjectTreeFailure(WorkerFailureCategories.InvalidSelector, "The selector is invalid."),
-            Warnings: Array.Empty<string>());
+            new BrowseProjectTreeFailure(
+                WorkerFailureCategories.InvalidSelector,
+                "The selector is invalid."
+            ),
+            Warnings: Array.Empty<string>()
+        );
 
         using var document = JsonDocument.Parse(CanonicalJson.Serialize(response));
 
-        AssertExactPropertyNames(document.RootElement, "contractVersion", "status", "result", "failure", "warnings");
+        AssertExactPropertyNames(
+            document.RootElement,
+            "contractVersion",
+            "status",
+            "result",
+            "failure",
+            "warnings"
+        );
         Assert.Equal(JsonValueKind.Null, document.RootElement.GetProperty("result").ValueKind);
         var failure = document.RootElement.GetProperty("failure");
         AssertExactPropertyNames(failure, "category", "message");
-        Assert.Equal(WorkerFailureCategories.InvalidSelector, failure.GetProperty("category").GetString());
+        Assert.Equal(
+            WorkerFailureCategories.InvalidSelector,
+            failure.GetProperty("category").GetString()
+        );
     }
 
     [Theory]
@@ -88,17 +132,27 @@ public sealed class ProjectTreeV3ContractTests
     [InlineData("plcName")]
     public void SelectorSegment_RejectsUnknownMembers(string unknownProperty)
     {
-        var json = $"{{\"nodeType\":\"Device\",\"name\":\"PLC_1\",\"{unknownProperty}\":\"legacy\"}}";
+        var json =
+            $"{{\"nodeType\":\"Device\",\"name\":\"PLC_1\",\"{unknownProperty}\":\"legacy\"}}";
 
-        var options = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
+        var options = new JsonSerializerOptions
+        {
+            PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        };
 
-        Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<ProjectTreeSelectorSegment>(json, options));
+        Assert.Throws<JsonException>(() =>
+            JsonSerializer.Deserialize<ProjectTreeSelectorSegment>(json, options)
+        );
     }
 
     [Fact]
     public void SelectorSegment_SerializesWithExactlyNodeTypeAndName()
     {
-        var segment = new ProjectTreeSelectorSegment { NodeType = ProjectTreeNodeTypes.Device, Name = "PLC_1" };
+        var segment = new ProjectTreeSelectorSegment
+        {
+            NodeType = ProjectTreeNodeTypes.Device,
+            Name = "PLC_1",
+        };
 
         using var document = JsonDocument.Parse(CanonicalJson.Serialize(segment));
 
@@ -112,15 +166,17 @@ public sealed class ProjectTreeV3ContractTests
         {
             StartSelector = new List<ProjectTreeSelectorSegment>
             {
-                new() { NodeType = ProjectTreeNodeTypes.Device, Name = "PLC_1" }
-            }
+                new() { NodeType = ProjectTreeNodeTypes.Device, Name = "PLC_1" },
+            },
         };
 
         using var document = JsonDocument.Parse(CanonicalJson.Serialize(request));
 
         Assert.Null(typeof(WorkerRequest).GetProperty("StartPath"));
         Assert.False(document.RootElement.TryGetProperty("startPath", out _));
-        var selector = Assert.Single(document.RootElement.GetProperty("startSelector").EnumerateArray());
+        var selector = Assert.Single(
+            document.RootElement.GetProperty("startSelector").EnumerateArray()
+        );
         AssertExactPropertyNames(selector, "nodeType", "name");
         Assert.Equal(ProjectTreeNodeTypes.Device, selector.GetProperty("nodeType").GetString());
         Assert.Equal("PLC_1", selector.GetProperty("name").GetString());
@@ -161,17 +217,19 @@ public sealed class ProjectTreeV3ContractTests
             "TagTableFolder",
             "TagTable",
             "TypeFolder",
-            "Type"
+            "Type",
         };
 
         Assert.Equal(
             expected.OrderBy(value => value, StringComparer.Ordinal),
-            ProjectTreeNodeTypes.All.OrderBy(value => value, StringComparer.Ordinal));
+            ProjectTreeNodeTypes.All.OrderBy(value => value, StringComparer.Ordinal)
+        );
     }
 
     private static void AssertExactPropertyNames(JsonElement element, params string[] expected)
     {
-        var actual = element.EnumerateObject()
+        var actual = element
+            .EnumerateObject()
             .Select(property => property.Name)
             .OrderBy(name => name, StringComparer.Ordinal);
 

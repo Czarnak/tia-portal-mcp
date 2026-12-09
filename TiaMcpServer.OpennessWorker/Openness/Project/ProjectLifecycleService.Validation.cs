@@ -1,5 +1,5 @@
-using TiaMcpServer.Contracts.Paths;
 using Siemens.Engineering;
+using TiaMcpServer.Contracts.Paths;
 using TiaMcpServer.Contracts.Worker;
 using TiaMcpServer.OpennessWorker.Worker;
 
@@ -11,17 +11,26 @@ public static partial class ProjectLifecycleService
     {
         if (string.IsNullOrWhiteSpace(path))
         {
-            throw new WorkerOperationException(WorkerFailureCategories.ValidationError, $"{fieldName} is required.");
+            throw new WorkerOperationException(
+                WorkerFailureCategories.ValidationError,
+                $"{fieldName} is required."
+            );
         }
 
         if (!WindowsPath.IsPathRooted(path))
         {
-            throw new WorkerOperationException(WorkerFailureCategories.ValidationError, $"{fieldName} must be an absolute path.");
+            throw new WorkerOperationException(
+                WorkerFailureCategories.ValidationError,
+                $"{fieldName} must be an absolute path."
+            );
         }
 
         if (!File.Exists(path))
         {
-            throw new WorkerOperationException(WorkerFailureCategories.ValidationError, "TIA Portal project file was not found.");
+            throw new WorkerOperationException(
+                WorkerFailureCategories.ValidationError,
+                "TIA Portal project file was not found."
+            );
         }
     }
 
@@ -29,17 +38,26 @@ public static partial class ProjectLifecycleService
     {
         if (string.IsNullOrWhiteSpace(path))
         {
-            throw new WorkerOperationException(WorkerFailureCategories.ValidationError, $"{fieldName} is required.");
+            throw new WorkerOperationException(
+                WorkerFailureCategories.ValidationError,
+                $"{fieldName} is required."
+            );
         }
 
         if (!WindowsPath.IsPathRooted(path))
         {
-            throw new WorkerOperationException(WorkerFailureCategories.ValidationError, $"{fieldName} must be an absolute path.");
+            throw new WorkerOperationException(
+                WorkerFailureCategories.ValidationError,
+                $"{fieldName} must be an absolute path."
+            );
         }
 
         if (mustExist && !Directory.Exists(path))
         {
-            throw new WorkerOperationException(WorkerFailureCategories.ValidationError, $"{fieldName} '{path}' was not found.");
+            throw new WorkerOperationException(
+                WorkerFailureCategories.ValidationError,
+                $"{fieldName} '{path}' was not found."
+            );
         }
     }
 
@@ -47,7 +65,10 @@ public static partial class ProjectLifecycleService
     {
         if (string.IsNullOrWhiteSpace(value))
         {
-            throw new WorkerOperationException(WorkerFailureCategories.ValidationError, $"{fieldName} is required.");
+            throw new WorkerOperationException(
+                WorkerFailureCategories.ValidationError,
+                $"{fieldName} is required."
+            );
         }
     }
 
@@ -55,7 +76,10 @@ public static partial class ProjectLifecycleService
     {
         if (!Directory.Exists(path))
         {
-            throw new WorkerOperationException(WorkerFailureCategories.ValidationError, $"{fieldName} '{path}' was not found.");
+            throw new WorkerOperationException(
+                WorkerFailureCategories.ValidationError,
+                $"{fieldName} '{path}' was not found."
+            );
         }
     }
 
@@ -63,7 +87,10 @@ public static partial class ProjectLifecycleService
     {
         if (!Enum.TryParse<ProjectArchivationMode>(archiveMode, ignoreCase: true, out var mode))
         {
-            throw new WorkerOperationException(WorkerFailureCategories.ValidationError, $"Invalid archive mode '{archiveMode}'.");
+            throw new WorkerOperationException(
+                WorkerFailureCategories.ValidationError,
+                $"Invalid archive mode '{archiveMode}'."
+            );
         }
 
         return mode;

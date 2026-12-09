@@ -17,8 +17,9 @@ public sealed class NetworkSubnetRenameTests
         var (portal, project, subnet) = Fixture();
         subnet.IgnoreNameWrites = true;
 
-        var exception = Assert.Throws<WorkerOperationException>(() => SubnetLifecycleService.Update(
-            portal, project, "3547-1", requestedName, 126, null));
+        var exception = Assert.Throws<WorkerOperationException>(() =>
+            SubnetLifecycleService.Update(portal, project, "3547-1", requestedName, 126, null)
+        );
 
         Assert.Equal(WorkerFailureCategories.PostconditionFailed, exception.FailureCategory);
         Assert.Contains(requestedName, exception.Message, StringComparison.Ordinal);
@@ -37,7 +38,14 @@ public sealed class NetworkSubnetRenameTests
     {
         var (portal, project, subnet) = Fixture();
 
-        var result = SubnetLifecycleService.Update(portal, project, "3547-1", requestedName, null, null);
+        var result = SubnetLifecycleService.Update(
+            portal,
+            project,
+            "3547-1",
+            requestedName,
+            null,
+            null
+        );
 
         Assert.Equal("3547-1", result.SubnetId);
         Assert.Equal(requestedName, result.Name);
@@ -63,8 +71,9 @@ public sealed class NetworkSubnetRenameTests
         var (portal, project, subnet) = Fixture();
         subnet.NameFailure = new EngineeringException("Name is unreadable.");
 
-        var exception = Assert.Throws<WorkerOperationException>(() => SubnetLifecycleService.Update(
-            portal, project, "3547-1", "PN/IE_3", null, null));
+        var exception = Assert.Throws<WorkerOperationException>(() =>
+            SubnetLifecycleService.Update(portal, project, "3547-1", "PN/IE_3", null, null)
+        );
 
         Assert.Equal(WorkerFailureCategories.PostconditionFailed, exception.FailureCategory);
         Assert.False(Assert.Single(portal.Transactions).CommitRequested);

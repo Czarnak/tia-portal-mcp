@@ -31,9 +31,15 @@ public sealed class LibraryReadClientTests
         using var directory = new TempAuditDirectory();
         Directory.CreateDirectory(directory.Path);
         using var log = new FakeWorkerRequestLog(directory.Path);
-        using var client = FakeWorkerClients.Create(McpAccessMode.ReadOnly, new ProjectSessionBinding(null));
+        using var client = FakeWorkerClients.Create(
+            McpAccessMode.ReadOnly,
+            new ProjectSessionBinding(null)
+        );
 
-        var result = await client.ReadLibraryAsync(method, method == GlobalInspect ? Global() : Project());
+        var result = await client.ReadLibraryAsync(
+            method,
+            method == GlobalInspect ? Global() : Project()
+        );
 
         Assert.False(result.Success);
         Assert.Equal(WorkerFailureCategories.BindingConflict, result.FailureCategory);
@@ -49,8 +55,14 @@ public sealed class LibraryReadClientTests
         using var directory = new TempAuditDirectory();
         Directory.CreateDirectory(directory.Path);
         using var log = new FakeWorkerRequestLog(directory.Path);
-        using var client = FakeWorkerClients.Create(McpAccessMode.ReadOnly, new ProjectSessionBinding(source));
-        Assert.Equal(ProjectBindingSnapshot.ConfiguredUnverifiedState, client.BindingSnapshot.State);
+        using var client = FakeWorkerClients.Create(
+            McpAccessMode.ReadOnly,
+            new ProjectSessionBinding(source)
+        );
+        Assert.Equal(
+            ProjectBindingSnapshot.ConfiguredUnverifiedState,
+            client.BindingSnapshot.State
+        );
 
         var result = await client.ReadLibraryAsync(GlobalInspect, Global());
 
@@ -66,7 +78,10 @@ public sealed class LibraryReadClientTests
         using var directory = new TempAuditDirectory();
         Directory.CreateDirectory(directory.Path);
         using var log = new FakeWorkerRequestLog(directory.Path);
-        using var client = await FakeWorkerClients.CreateBoundAsync(Scenario, McpAccessMode.ReadOnly);
+        using var client = await FakeWorkerClients.CreateBoundAsync(
+            Scenario,
+            McpAccessMode.ReadOnly
+        );
 
         var result = await client.ReadLibraryAsync(GlobalInspect, Global());
 
@@ -76,7 +91,14 @@ public sealed class LibraryReadClientTests
         Assert.Equal(GlobalInspect, log.Methods()[^1]);
         Assert.Equal(client.BindingSnapshot.ProjectPath, result.SessionIdentity!.ProjectPath);
         using var payload = JsonDocument.Parse(result.Payload!);
-        Assert.Equal("global", payload.RootElement.GetProperty("items")[0].GetProperty("identity").GetProperty("scope").GetString());
+        Assert.Equal(
+            "global",
+            payload
+                .RootElement.GetProperty("items")[0]
+                .GetProperty("identity")
+                .GetProperty("scope")
+                .GetString()
+        );
     }
 
     [Fact]
@@ -85,10 +107,19 @@ public sealed class LibraryReadClientTests
         using var directory = new TempAuditDirectory();
         Directory.CreateDirectory(directory.Path);
         using var log = new FakeWorkerRequestLog(directory.Path);
-        using var client = await FakeWorkerClients.CreateBoundAsync(LocalSession, McpAccessMode.ReadOnly);
-        Assert.Equal(ProjectContainerKinds.LocalSession, client.BindingSnapshot.Context!.ContainerKind);
+        using var client = await FakeWorkerClients.CreateBoundAsync(
+            LocalSession,
+            McpAccessMode.ReadOnly
+        );
+        Assert.Equal(
+            ProjectContainerKinds.LocalSession,
+            client.BindingSnapshot.Context!.ContainerKind
+        );
 
-        var result = await client.ReadLibraryAsync("library_list_global_libraries", new LibraryQueryInfo { Offset = 0, Limit = 100 });
+        var result = await client.ReadLibraryAsync(
+            "library_list_global_libraries",
+            new LibraryQueryInfo { Offset = 0, Limit = 100 }
+        );
 
         Assert.True(result.Success, result.Error);
         Assert.Equal("library_list_global_libraries", log.Methods()[^1]);
@@ -100,7 +131,10 @@ public sealed class LibraryReadClientTests
         using var directory = new TempAuditDirectory();
         Directory.CreateDirectory(directory.Path);
         using var log = new FakeWorkerRequestLog(directory.Path);
-        using var client = await FakeWorkerClients.CreateBoundAsync(LocalSession, McpAccessMode.ReadOnly);
+        using var client = await FakeWorkerClients.CreateBoundAsync(
+            LocalSession,
+            McpAccessMode.ReadOnly
+        );
 
         var result = await client.ReadLibraryAsync(ProjectInspect, Project());
 

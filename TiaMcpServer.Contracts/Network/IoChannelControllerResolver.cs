@@ -41,15 +41,16 @@ public readonly struct IoChannelControllerResult
 
     public string? DiagnosticMessage { get; }
 
-    public bool IsTargetMatch(string? targetPlcDeviceName)
-        => Status == IoChannelControllerStatus.Resolved
-           && targetPlcDeviceName is not null
-           && string.Equals(ControllerName, targetPlcDeviceName, StringComparison.Ordinal);
+    public bool IsTargetMatch(string? targetPlcDeviceName) =>
+        Status == IoChannelControllerStatus.Resolved
+        && targetPlcDeviceName is not null
+        && string.Equals(ControllerName, targetPlcDeviceName, StringComparison.Ordinal);
 
     public IoChannelControllerResult(
         IoChannelControllerStatus status,
         string? controllerName,
-        string? diagnosticMessage)
+        string? diagnosticMessage
+    )
     {
         Status = status;
         ControllerName = controllerName;
@@ -68,19 +69,19 @@ public static class IoChannelControllerResolver
         int? channelAddressBits,
         uint? channelWidthBits,
         IReadOnlyList<IoAddressRecord>? addresses,
-        string itemDescription)
+        string itemDescription
+    )
     {
         var channelArea = IoLogicalAddressFormatter.NormalizeArea(channelIoType);
-        if (channelArea is null
+        if (
+            channelArea is null
             || channelAddressBits is null
             || channelWidthBits is null
             || channelAddressBits < 0
-            || channelWidthBits == 0)
+            || channelWidthBits == 0
+        )
         {
-            return new IoChannelControllerResult(
-                IoChannelControllerStatus.NoInterval,
-                null,
-                null);
+            return new IoChannelControllerResult(IoChannelControllerStatus.NoInterval, null, null);
         }
 
         var channelStartBit = (long)channelAddressBits.Value;
@@ -89,10 +90,7 @@ public static class IoChannelControllerResolver
 
         if (channelEndBit < channelStartBit)
         {
-            return new IoChannelControllerResult(
-                IoChannelControllerStatus.NoInterval,
-                null,
-                null);
+            return new IoChannelControllerResult(IoChannelControllerStatus.NoInterval, null, null);
         }
 
         var relevantAddresses = new List<IoAddressRecord>();
@@ -106,12 +104,20 @@ public static class IoChannelControllerResolver
                 }
 
                 var addressArea = IoLogicalAddressFormatter.NormalizeArea(address.IoType);
-                if (addressArea is null || !string.Equals(addressArea, channelArea, StringComparison.Ordinal))
+                if (
+                    addressArea is null
+                    || !string.Equals(addressArea, channelArea, StringComparison.Ordinal)
+                )
                 {
                     continue;
                 }
 
-                if (address.StartAddress is null || address.Length is null || address.StartAddress < 0 || address.Length <= 0)
+                if (
+                    address.StartAddress is null
+                    || address.Length is null
+                    || address.StartAddress < 0
+                    || address.Length <= 0
+                )
                 {
                     continue;
                 }
@@ -131,7 +137,8 @@ public static class IoChannelControllerResolver
             return new IoChannelControllerResult(
                 IoChannelControllerStatus.NoContainingAddress,
                 null,
-                $"No controller association was found for a channel of device item '{itemDescription}'; no tag matches are reported for it.");
+                $"No controller association was found for a channel of device item '{itemDescription}'; no tag matches are reported for it."
+            );
         }
 
         if (relevantAddresses.Count > 1)
@@ -139,7 +146,8 @@ public static class IoChannelControllerResolver
             return new IoChannelControllerResult(
                 IoChannelControllerStatus.MultipleContainingAddresses,
                 null,
-                $"A channel of device item '{itemDescription}' is contained by more than one address; no tag matches are reported because address ownership is ambiguous.");
+                $"A channel of device item '{itemDescription}' is contained by more than one address; no tag matches are reported because address ownership is ambiguous."
+            );
         }
 
         var relevant = relevantAddresses[0];
@@ -148,7 +156,8 @@ public static class IoChannelControllerResolver
             return new IoChannelControllerResult(
                 IoChannelControllerStatus.UnreadableController,
                 null,
-                $"Controller association was unreadable for a channel of device item '{itemDescription}'; no tag matches are reported for it.");
+                $"Controller association was unreadable for a channel of device item '{itemDescription}'; no tag matches are reported for it."
+            );
         }
 
         var controllerNames = relevant.ControllerNames ?? Array.Empty<string>();
@@ -157,7 +166,8 @@ public static class IoChannelControllerResolver
             return new IoChannelControllerResult(
                 IoChannelControllerStatus.NoController,
                 null,
-                $"No controller association was found for a channel of device item '{itemDescription}'; no tag matches are reported for it.");
+                $"No controller association was found for a channel of device item '{itemDescription}'; no tag matches are reported for it."
+            );
         }
 
         if (controllerNames.Count > 1)
@@ -165,12 +175,14 @@ public static class IoChannelControllerResolver
             return new IoChannelControllerResult(
                 IoChannelControllerStatus.MultipleControllers,
                 null,
-                $"A channel of device item '{itemDescription}' is owned by more than one controller; no tag matches are reported for it.");
+                $"A channel of device item '{itemDescription}' is owned by more than one controller; no tag matches are reported for it."
+            );
         }
 
         return new IoChannelControllerResult(
             IoChannelControllerStatus.Resolved,
             controllerNames[0],
-            null);
+            null
+        );
     }
 }

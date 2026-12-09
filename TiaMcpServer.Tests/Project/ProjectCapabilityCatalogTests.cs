@@ -7,15 +7,37 @@ namespace TiaMcpServer.Tests.Project;
 public sealed class ProjectCapabilityCatalogTests
 {
     [Theory]
-    [InlineData(ProjectContainerKinds.StandaloneProject, true, ProjectCapabilityApplicabilities.ProjectContent)]
-    [InlineData(ProjectContainerKinds.LocalSession, true, ProjectCapabilityApplicabilities.ProjectContent)]
-    [InlineData(ProjectContainerKinds.ServerProject, false, ProjectCapabilityApplicabilities.NotYetDelivered)]
-    public void PatchBlockLogicIsProjectContent(string container, bool supported, string applicability)
+    [InlineData(
+        ProjectContainerKinds.StandaloneProject,
+        true,
+        ProjectCapabilityApplicabilities.ProjectContent
+    )]
+    [InlineData(
+        ProjectContainerKinds.LocalSession,
+        true,
+        ProjectCapabilityApplicabilities.ProjectContent
+    )]
+    [InlineData(
+        ProjectContainerKinds.ServerProject,
+        false,
+        ProjectCapabilityApplicabilities.NotYetDelivered
+    )]
+    public void PatchBlockLogicIsProjectContent(
+        string container,
+        bool supported,
+        string applicability
+    )
     {
         Assert.Equal(supported, ProjectCapabilityCatalog.Supports(container, "patch_block_logic"));
-        var description = Assert.Single(ProjectCapabilityCatalog.Describe(container), item => item.Operation == "patch_block_logic");
+        var description = Assert.Single(
+            ProjectCapabilityCatalog.Describe(container),
+            item => item.Operation == "patch_block_logic"
+        );
         Assert.Equal(applicability, description.Applicability);
-        Assert.Equal("patch_block_logic", ProjectCapabilityCatalog.OperationFor("patch_block_logic"));
+        Assert.Equal(
+            "patch_block_logic",
+            ProjectCapabilityCatalog.OperationFor("patch_block_logic")
+        );
     }
 
     [Theory]
@@ -43,10 +65,13 @@ public sealed class ProjectCapabilityCatalogTests
     [InlineData("create_project", false)]
     [InlineData("select_portal_project", false)]
     [InlineData("list_local_sessions", false)]
-    public void RequiresBoundProject_GatesContentMethodsOnly(string method, bool expected)
-        => Assert.Equal(expected, ProjectCapabilityCatalog.RequiresBoundProject(method));
+    public void RequiresBoundProject_GatesContentMethodsOnly(string method, bool expected) =>
+        Assert.Equal(expected, ProjectCapabilityCatalog.RequiresBoundProject(method));
 
     [Fact]
-    public void RequiresBoundProject_GatesEveryVciRead()
-        => Assert.All(VciMethods.Read, method => Assert.True(ProjectCapabilityCatalog.RequiresBoundProject(method), method));
+    public void RequiresBoundProject_GatesEveryVciRead() =>
+        Assert.All(
+            VciMethods.Read,
+            method => Assert.True(ProjectCapabilityCatalog.RequiresBoundProject(method), method)
+        );
 }

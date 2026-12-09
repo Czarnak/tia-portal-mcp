@@ -1,6 +1,6 @@
-using TiaMcpServer.Worker;
 using TiaMcpServer.Contracts.Safety;
 using TiaMcpServer.Contracts.Worker;
+using TiaMcpServer.Worker;
 
 namespace TiaMcpServer.Safety;
 
@@ -33,7 +33,8 @@ public sealed class OperationAccessPolicy
 
         return WorkerCallResult.Fail(
             WorkerFailureCategories.AccessDenied,
-            $"Operation '{operation}' is disabled because this MCP server is running in {ModeLabel()} mode.");
+            $"Operation '{operation}' is disabled because this MCP server is running in {ModeLabel()} mode."
+        );
     }
 
     private string ModeLabel() => McpAccessModeNames.ToName(Mode);

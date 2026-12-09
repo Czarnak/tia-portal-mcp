@@ -16,25 +16,31 @@ public class PlcReadToolsTests
 {
     private const string Scenario = "plc-read-roundtrip";
 
-    private static PlcOperationRequest Block(string id, string path = "PLC_1/Main") => new()
-    {
-        OperationId = id,
-        Operation = "get_block_content",
-        BlockPath = path,
-    };
-
+    private static PlcOperationRequest Block(string id, string path = "PLC_1/Main") =>
+        new()
+        {
+            OperationId = id,
+            Operation = "get_block_content",
+            BlockPath = path,
+        };
 
     [Fact]
     public async Task FailedItemDoesNotStopLaterItems()
     {
-        using var client = await FakeWorkerClients.CreateBoundAsync(Scenario, McpAccessMode.ReadOnly);
+        using var client = await FakeWorkerClients.CreateBoundAsync(
+            Scenario,
+            McpAccessMode.ReadOnly
+        );
 
-        var result = await PlcReadTools.PlcRead(client, new[]
-        {
-            Block("missing", "PLC_1/Missing"),
-            Block("ok"),
-            new PlcOperationRequest { OperationId = "tags", Operation = "list_tag_tables" },
-        });
+        var result = await PlcReadTools.PlcRead(
+            client,
+            new[]
+            {
+                Block("missing", "PLC_1/Missing"),
+                Block("ok"),
+                new PlcOperationRequest { OperationId = "tags", Operation = "list_tag_tables" },
+            }
+        );
 
         Assert.False(result.IsError);
         var root = CanonicalToolDocument.Read(result);
@@ -45,25 +51,45 @@ public class PlcReadToolsTests
         var items = root.GetProperty("batch").GetProperty("operations");
         Assert.Equal("failed", items[0].GetProperty("status").GetString());
         Assert.Equal("succeeded", items[1].GetProperty("status").GetString());
-        Assert.Equal("PLC_1_Device", items[2].GetProperty("result").GetProperty("plcs")[0].GetProperty("deviceName").GetString());
+        Assert.Equal(
+            "PLC_1_Device",
+            items[2]
+                .GetProperty("result")
+                .GetProperty("plcs")[0]
+                .GetProperty("deviceName")
+                .GetString()
+        );
     }
 
     [Fact]
     public async Task ListTagTablesForwardsTableNameAndFolderPath()
     {
-        using var client = await FakeWorkerClients.CreateBoundAsync(Scenario, McpAccessMode.ReadOnly);
+        using var client = await FakeWorkerClients.CreateBoundAsync(
+            Scenario,
+            McpAccessMode.ReadOnly
+        );
 
-        var result = await PlcReadTools.PlcRead(client, new[]
-        {
-            new PlcOperationRequest
+        var result = await PlcReadTools.PlcRead(
+            client,
+            new[]
             {
-                OperationId = "tags", Operation = "list_tag_tables",
-                TableName = "Motors", FolderPath = "/Line",
-            },
-        });
+                new PlcOperationRequest
+                {
+                    OperationId = "tags",
+                    Operation = "list_tag_tables",
+                    TableName = "Motors",
+                    FolderPath = "/Line",
+                },
+            }
+        );
 
-        var table = CanonicalToolDocument.Read(result).GetProperty("batch").GetProperty("operations")[0]
-            .GetProperty("result").GetProperty("plcs")[0].GetProperty("tables")[0];
+        var table = CanonicalToolDocument
+            .Read(result)
+            .GetProperty("batch")
+            .GetProperty("operations")[0]
+            .GetProperty("result")
+            .GetProperty("plcs")[0]
+            .GetProperty("tables")[0];
         Assert.Equal("Motors", table.GetProperty("name").GetString());
         Assert.Equal("/Line", table.GetProperty("folderPath").GetString());
     }
@@ -71,28 +97,40 @@ public class PlcReadToolsTests
     [Fact]
     public async Task ValidationFailureIsErrorEnvelope()
     {
-        using var client = await FakeWorkerClients.CreateBoundAsync(Scenario, McpAccessMode.ReadOnly);
+        using var client = await FakeWorkerClients.CreateBoundAsync(
+            Scenario,
+            McpAccessMode.ReadOnly
+        );
 
         var result = await PlcReadTools.PlcRead(client, new[] { Block("a"), Block("a") });
 
         Assert.True(result.IsError);
         var root = CanonicalToolDocument.Read(result);
         Assert.False(root.GetProperty("success").GetBoolean());
-        Assert.Equal("validation_error", root.GetProperty("error").GetProperty("category").GetString());
+        Assert.Equal(
+            "validation_error",
+            root.GetProperty("error").GetProperty("category").GetString()
+        );
         Assert.Equal(JsonValueKind.Null, root.GetProperty("batch").ValueKind);
     }
 
     [Fact]
     public async Task TextEqualsStructuredContent()
     {
-        using var client = await FakeWorkerClients.CreateBoundAsync(Scenario, McpAccessMode.ReadOnly);
+        using var client = await FakeWorkerClients.CreateBoundAsync(
+            Scenario,
+            McpAccessMode.ReadOnly
+        );
 
         var result = await PlcReadTools.PlcRead(client, new[] { Block("ok") });
 
         var text = Assert.IsType<TextContentBlock>(Assert.Single(result.Content)).Text;
         Assert.Equal(text, CanonicalToolDocument.Read(result).GetRawText());
         using var doc = JsonDocument.Parse(text);
-        var content = doc.RootElement.GetProperty("batch").GetProperty("operations")[0].GetProperty("result");
+        var content = doc
+            .RootElement.GetProperty("batch")
+            .GetProperty("operations")[0]
+            .GetProperty("result");
         Assert.Equal(JsonValueKind.Object, content.ValueKind);
     }
 }

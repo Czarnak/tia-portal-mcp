@@ -1,6 +1,6 @@
-using TiaMcpServer.Worker;
 using TiaMcpServer.Contracts.Network;
 using TiaMcpServer.Contracts.Worker;
+using TiaMcpServer.Worker;
 
 namespace TiaMcpServer.Network;
 
@@ -9,26 +9,36 @@ public static class NetworkWorkerInvoker
 {
     public static Task<WorkerCallResult> InvokeReadAsync(
         OpennessWorkerClient client,
-        NetworkOperationRequest operation)         => operation.Operation switch
+        NetworkOperationRequest operation
+    ) =>
+        operation.Operation switch
         {
             "read_hardware_config" => client.ReadHardwareConfigAsync(
                 deviceName: operation.DeviceName,
                 plcName: operation.PlcName,
                 includeIoDetails: operation.IncludeIoDetails ?? false,
-                includeTagMatches: operation.IncludeTagMatches ?? false),
+                includeTagMatches: operation.IncludeTagMatches ?? false
+            ),
             "search_equipment_catalog" => client.SearchEquipmentCatalogAsync(
-                operation.Query!, maxResults: operation.MaxResults),
+                operation.Query!,
+                maxResults: operation.MaxResults
+            ),
             "list_network_objects" => client.ListNetworkObjectsAsync(
                 operation.ObjectKinds!,
                 operation.DeviceName,
                 operation.PageSize,
-                operation.Cursor),
+                operation.Cursor
+            ),
             "inspect_network_object" => client.InspectNetworkObjectAsync(
                 MapSelector(operation.Target!),
-                operation.AttributeNames),
-            _ => Task.FromResult(WorkerCallResult.Fail(
-                WorkerFailureCategories.ValidationError,
-                $"Unsupported network read operation '{operation.Operation}'.")),
+                operation.AttributeNames
+            ),
+            _ => Task.FromResult(
+                WorkerCallResult.Fail(
+                    WorkerFailureCategories.ValidationError,
+                    $"Unsupported network read operation '{operation.Operation}'."
+                )
+            ),
         };
 
     /// <summary>
@@ -41,25 +51,34 @@ public static class NetworkWorkerInvoker
         {
             Kind = target.Kind,
             DeviceName = target.DeviceName,
-            InterfacePath = target.InterfacePath?.Select(segment => new NetworkInterfacePathSegmentInfo
-            {
-                Name = segment.Name,
-                PositionNumber = segment.PositionNumber ?? throw new InvalidOperationException(
-                    "Validated network interface owner segment is missing positionNumber."),
-                TypeIdentifier = segment.TypeIdentifier,
-            }).ToList(),
+            InterfacePath = target
+                .InterfacePath?.Select(segment => new NetworkInterfacePathSegmentInfo
+                {
+                    Name = segment.Name,
+                    PositionNumber =
+                        segment.PositionNumber
+                        ?? throw new InvalidOperationException(
+                            "Validated network interface owner segment is missing positionNumber."
+                        ),
+                    TypeIdentifier = segment.TypeIdentifier,
+                })
+                .ToList(),
             ItemPath = target.ItemPath is null
                 ? null
-                : target.ItemPath
-                    .Select(segment => new DeviceItemPathSegmentInfo
+                : target
+                    .ItemPath.Select(segment => new DeviceItemPathSegmentInfo
                     {
-                        Index = segment.Index
+                        Index =
+                            segment.Index
                             ?? throw new InvalidOperationException(
-                                "Validated network selector path segment is missing index."),
+                                "Validated network selector path segment is missing index."
+                            ),
                         Name = segment.Name,
-                        PositionNumber = segment.PositionNumber
+                        PositionNumber =
+                            segment.PositionNumber
                             ?? throw new InvalidOperationException(
-                                "Validated network selector path segment is missing positionNumber."),
+                                "Validated network selector path segment is missing positionNumber."
+                            ),
                         TypeIdentifier = segment.TypeIdentifier,
                     })
                     .ToList(),
@@ -80,14 +99,16 @@ public static class NetworkWorkerInvoker
 
     public static Task<WorkerCallResult> InvokeWriteAsync(
         OpennessWorkerClient client,
-        NetworkOperationRequest operation)
+        NetworkOperationRequest operation
+    )
     {
         return operation.Operation switch
         {
             "add_network_device" => client.AddNetworkDeviceAsync(
                 operation.TypeIdentifier!,
                 operation.DeviceName!,
-                operation.DeviceItemName ?? operation.DeviceName!),
+                operation.DeviceItemName ?? operation.DeviceName!
+            ),
             "configure_network_device" => client.ConfigureNetworkDeviceAsync(
                 MapSelector(operation.Target!),
                 operation.Changes!.IpAddress,
@@ -96,22 +117,27 @@ public static class NetworkWorkerInvoker
                 operation.Changes!.PnDeviceNameAutoGeneration,
                 operation.Changes!.Subnet?.SubnetId,
                 operation.Changes!.IoSystem?.SubnetId,
-                operation.Changes!.IoSystem?.Number),
+                operation.Changes!.IoSystem?.Number
+            ),
             "create_subnet" => client.CreateSubnetAsync(
                 operation.Subnet!.Name!,
                 operation.Subnet!.NetworkType!,
                 operation.Subnet!.HighestAddress,
-                operation.Subnet!.TransmissionSpeed),
+                operation.Subnet!.TransmissionSpeed
+            ),
             "update_subnet" => client.UpdateSubnetAsync(
                 operation.Target!.SubnetId!,
                 operation.SubnetChanges?.Name,
                 operation.SubnetChanges?.HighestAddress,
-                operation.SubnetChanges?.TransmissionSpeed),
-            "delete_subnet" => client.DeleteSubnetAsync(
-                operation.Target!.SubnetId!),
-            _ => Task.FromResult(WorkerCallResult.Fail(
-                WorkerFailureCategories.ValidationError,
-                $"Unsupported network write operation '{operation.Operation}'.")),
+                operation.SubnetChanges?.TransmissionSpeed
+            ),
+            "delete_subnet" => client.DeleteSubnetAsync(operation.Target!.SubnetId!),
+            _ => Task.FromResult(
+                WorkerCallResult.Fail(
+                    WorkerFailureCategories.ValidationError,
+                    $"Unsupported network write operation '{operation.Operation}'."
+                )
+            ),
         };
     }
 }

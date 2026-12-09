@@ -12,7 +12,9 @@ public sealed class PlcTextEdit
     private string _newText = string.Empty;
 
     [JsonRequired]
-    [Description("Nonblank text matching exactly once in the original block document. CRLF and LF compare equally; all edits use the original base and their spans must not overlap.")]
+    [Description(
+        "Nonblank text matching exactly once in the original block document. CRLF and LF compare equally; all edits use the original base and their spans must not overlap."
+    )]
     public string OldText
     {
         get => _oldText;
@@ -20,7 +22,9 @@ public sealed class PlcTextEdit
     }
 
     [JsonRequired]
-    [Description("Replacement text; an empty string deletes the matched span. Replacement line endings follow the matched span, then the base document, then CRLF.")]
+    [Description(
+        "Replacement text; an empty string deletes the matched span. Replacement line endings follow the matched span, then the base document, then CRLF."
+    )]
     public string NewText
     {
         get => _newText;

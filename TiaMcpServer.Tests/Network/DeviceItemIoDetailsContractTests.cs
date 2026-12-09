@@ -25,10 +25,16 @@ public class DeviceItemIoDetailsContractTests
 {
     private static readonly JsonSerializerOptions WebOptions = new(JsonSerializerDefaults.Web);
 
-    private static StructuredOperationItem Project(string payload, bool includeIoDetails = true)
-        => NetworkPayloadContract.Project(
-            new NetworkOperationRequest { OperationId = "op-1", Operation = "read_hardware_config", IncludeIoDetails = includeIoDetails },
-            WorkerCallResult.Ok(payload));
+    private static StructuredOperationItem Project(string payload, bool includeIoDetails = true) =>
+        NetworkPayloadContract.Project(
+            new NetworkOperationRequest
+            {
+                OperationId = "op-1",
+                Operation = "read_hardware_config",
+                IncludeIoDetails = includeIoDetails,
+            },
+            WorkerCallResult.Ok(payload)
+        );
 
     [Fact]
     public void IoDetails_IsNullByDefaultOnADeviceItem()
@@ -222,7 +228,12 @@ public class DeviceItemIoDetailsContractTests
             {
                 Addresses =
                 {
-                    new IoAddressInfo { IoType = "Input", StartAddress = 4, Length = 2 },
+                    new IoAddressInfo
+                    {
+                        IoType = "Input",
+                        StartAddress = 4,
+                        Length = 2,
+                    },
                 },
                 Channels =
                 {
@@ -318,11 +329,21 @@ public class DeviceItemIoDetailsContractTests
     }
 
     [Theory]
-    [InlineData("""{"name":123,"dataType":"Bool","logicalAddress":"%I4.0","tableName":"T","folderPath":"/"}""")]
-    [InlineData("""{"name":"StartButton","dataType":123,"logicalAddress":"%I4.0","tableName":"T","folderPath":"/"}""")]
-    [InlineData("""{"name":"StartButton","dataType":"Bool","logicalAddress":123,"tableName":"T","folderPath":"/"}""")]
-    [InlineData("""{"name":"StartButton","dataType":"Bool","logicalAddress":"%I4.0","tableName":123,"folderPath":"/"}""")]
-    [InlineData("""{"name":"StartButton","dataType":"Bool","logicalAddress":"%I4.0","tableName":"T","folderPath":123}""")]
+    [InlineData(
+        """{"name":123,"dataType":"Bool","logicalAddress":"%I4.0","tableName":"T","folderPath":"/"}"""
+    )]
+    [InlineData(
+        """{"name":"StartButton","dataType":123,"logicalAddress":"%I4.0","tableName":"T","folderPath":"/"}"""
+    )]
+    [InlineData(
+        """{"name":"StartButton","dataType":"Bool","logicalAddress":123,"tableName":"T","folderPath":"/"}"""
+    )]
+    [InlineData(
+        """{"name":"StartButton","dataType":"Bool","logicalAddress":"%I4.0","tableName":123,"folderPath":"/"}"""
+    )]
+    [InlineData(
+        """{"name":"StartButton","dataType":"Bool","logicalAddress":"%I4.0","tableName":"T","folderPath":123}"""
+    )]
     public void Project_RejectsNonStringMemberInsideATagMatch(string tagMatchJson)
     {
         var payload = $$"""
@@ -384,9 +405,15 @@ public class DeviceItemIoDetailsContractTests
         """;
 
     /// <summary>A device item with every declared member; <c>ioDetails</c> is omitted when null.</summary>
-    private static string CompleteDeviceItem(string name, string? ioDetailsJson, string childItemsJson = "")
+    private static string CompleteDeviceItem(
+        string name,
+        string? ioDetailsJson,
+        string childItemsJson = ""
+    )
     {
-        var ioDetailsMember = ioDetailsJson is null ? string.Empty : $"\"ioDetails\": {ioDetailsJson},";
+        var ioDetailsMember = ioDetailsJson is null
+            ? string.Empty
+            : $"\"ioDetails\": {ioDetailsJson},";
         return $$"""
             {
               "name": "{{name}}",
@@ -405,21 +432,32 @@ public class DeviceItemIoDetailsContractTests
     }
 
     /// <summary>A hardware config whose one device holds <paramref name="itemJson"/>.</summary>
-    private static string CompleteHardwareConfig(string itemJson) => $$"""
-        {
-          "devices": [ { "name": "PLC_1", "typeIdentifier": null, "items": [{{itemJson}}] } ],
-          "subnets": [],
-          "messages": []
-        }
-        """;
+    private static string CompleteHardwareConfig(string itemJson) =>
+        $$"""
+            {
+              "devices": [ { "name": "PLC_1", "typeIdentifier": null, "items": [{{itemJson}}] } ],
+              "subnets": [],
+              "messages": []
+            }
+            """;
 
     /// <summary>The outer item has I/O details; the item nested under it does not.</summary>
     private static readonly string NestedItemWithoutIoDetails = CompleteHardwareConfig(
-        CompleteDeviceItem("CPU", CompleteIoDetails, CompleteDeviceItem("DI 8x24VDC", ioDetailsJson: null)));
+        CompleteDeviceItem(
+            "CPU",
+            CompleteIoDetails,
+            CompleteDeviceItem("DI 8x24VDC", ioDetailsJson: null)
+        )
+    );
 
     /// <summary>The outer item has no I/O details; the item nested under it does.</summary>
     private static readonly string NestedItemWithIoDetails = CompleteHardwareConfig(
-        CompleteDeviceItem("CPU", ioDetailsJson: null, CompleteDeviceItem("DI 8x24VDC", CompleteIoDetails)));
+        CompleteDeviceItem(
+            "CPU",
+            ioDetailsJson: null,
+            CompleteDeviceItem("DI 8x24VDC", CompleteIoDetails)
+        )
+    );
 
     [Theory]
     [InlineData(true)]
@@ -428,7 +466,8 @@ public class DeviceItemIoDetailsContractTests
     {
         var ioDetails = includeIoDetails ? CompleteIoDetails : null;
         var payload = CompleteHardwareConfig(
-            CompleteDeviceItem("CPU", ioDetails, CompleteDeviceItem("DI 8x24VDC", ioDetails)));
+            CompleteDeviceItem("CPU", ioDetails, CompleteDeviceItem("DI 8x24VDC", ioDetails))
+        );
 
         var item = Project(payload, includeIoDetails);
 
@@ -470,7 +509,8 @@ public class DeviceItemIoDetailsContractTests
         var withNullElement = valid.Replace(
             "\"controllerNames\": [\"PLC_1\"]",
             "\"controllerNames\": [\"PLC_1\", null]",
-            StringComparison.Ordinal);
+            StringComparison.Ordinal
+        );
         Assert.NotEqual(valid, withNullElement);
 
         Assert.Equal(OperationBatchStatus.Succeeded, Project(valid, includeIoDetails: true).Status);

@@ -25,20 +25,24 @@ internal static class BlockSourceValidator
             : $"SW.Blocks.{blockType}";
         if (!document.Descendants(expectedBlockElement).Any())
         {
-            throw ValidationFailure($"Generated source does not contain a {expectedBlockElement} block.");
+            throw ValidationFailure(
+                $"Generated source does not contain a {expectedBlockElement} block."
+            );
         }
 
         if (ContainsRawStructuredTextNode(document))
         {
             throw ValidationFailure(
                 "Generated source places raw text inside a StructuredText element, which the "
-                + "Simatic ML schema forbids.");
+                    + "Simatic ML schema forbids."
+            );
         }
 
         if (language is "SCL" or "STL" && !HasCompileUnitFor(document, language))
         {
             throw ValidationFailure(
-                $"Generated {blockType} {language} source must contain a compile unit.");
+                $"Generated {blockType} {language} source must contain a compile unit."
+            );
         }
     }
 
@@ -50,7 +54,8 @@ internal static class BlockSourceValidator
             {
                 throw ValidationFailure(
                     $"Block type '{blockType}' uses language 'DB'; '{language}' is not supported. "
-                    + "Omit the language parameter for data blocks.");
+                        + "Omit the language parameter for data blocks."
+                );
             }
 
             return;
@@ -74,21 +79,27 @@ internal static class BlockSourceValidator
 
     private static bool HasCompileUnitFor(XDocument document, string language)
     {
-        return document.Descendants("SW.Blocks.CompileUnit")
+        return document
+            .Descendants("SW.Blocks.CompileUnit")
             .Select(compileUnit => compileUnit.Element("AttributeList"))
             .Where(attributeList => attributeList is not null)
-            .Any(attributeList => string.Equals(
-                attributeList!.Element("ProgrammingLanguage")?.Value,
-                language,
-                StringComparison.Ordinal));
+            .Any(attributeList =>
+                string.Equals(
+                    attributeList!.Element("ProgrammingLanguage")?.Value,
+                    language,
+                    StringComparison.Ordinal
+                )
+            );
     }
 
     private static bool ContainsRawStructuredTextNode(XDocument document)
     {
-        return document.Descendants()
+        return document
+            .Descendants()
             .Where(element => element.Name.LocalName == "StructuredText")
-            .Any(element => element.Nodes().OfType<XText>().Any(
-                text => !string.IsNullOrWhiteSpace(text.Value)));
+            .Any(element =>
+                element.Nodes().OfType<XText>().Any(text => !string.IsNullOrWhiteSpace(text.Value))
+            );
     }
 
     private static WorkerOperationException ValidationFailure(string message)

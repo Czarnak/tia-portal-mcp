@@ -25,7 +25,9 @@ internal sealed class BlockSourceArtifactTracker
     {
         EnsureApplicable();
         if (!_createStarted || _createReturned)
-            throw new InvalidOperationException("Temporary source creation return marker is out of order.");
+            throw new InvalidOperationException(
+                "Temporary source creation return marker is out of order."
+            );
         _createReturned = true;
     }
 
@@ -33,7 +35,9 @@ internal sealed class BlockSourceArtifactTracker
     {
         EnsureApplicable();
         if (!_createReturned || _deleteAttempted)
-            throw new InvalidOperationException("Temporary source deletion marker is out of order.");
+            throw new InvalidOperationException(
+                "Temporary source deletion marker is out of order."
+            );
         _deleteAttempted = true;
         _removed = removed;
     }
@@ -52,6 +56,8 @@ internal sealed class BlockSourceArtifactTracker
     private void EnsureApplicable()
     {
         if (!_sourceApplicable)
-            throw new InvalidOperationException("Temporary source lifecycle is not applicable to XML import.");
+            throw new InvalidOperationException(
+                "Temporary source lifecycle is not applicable to XML import."
+            );
     }
 }

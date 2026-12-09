@@ -17,13 +17,20 @@ public static class HmiOperationCatalog
 
     private const string WorkerMethodPrefix = "hmi_";
 
-    private sealed record Spec(IReadOnlyList<string> Required, IReadOnlyList<string> Optional, bool IsPaged);
+    private sealed record Spec(
+        IReadOnlyList<string> Required,
+        IReadOnlyList<string> Optional,
+        bool IsPaged
+    );
 
-    private static Spec Op(string[] required, string[] optional, bool paged = false) => new(required, optional, paged);
+    private static Spec Op(string[] required, string[] optional, bool paged = false) =>
+        new(required, optional, paged);
 
     private static readonly string[] NoFields = Array.Empty<string>();
 
-    private static readonly IReadOnlyDictionary<string, Spec> Specs = new Dictionary<string, Spec>(StringComparer.Ordinal)
+    private static readonly IReadOnlyDictionary<string, Spec> Specs = new Dictionary<string, Spec>(
+        StringComparer.Ordinal
+    )
     {
         ["list_hmi_devices"] = Op(NoFields, NoFields),
         ["list_tag_tables"] = Op(NoFields, new[] { "hmiName", "groupPath" }),
@@ -35,7 +42,11 @@ public static class HmiOperationCatalog
         ["get_alarm"] = Op(new[] { "alarmName", "alarmKind" }, new[] { "hmiName", "language" }),
         ["list_alarm_classes"] = Op(NoFields, new[] { "hmiName" }),
         ["list_logs"] = Op(NoFields, new[] { "hmiName" }),
-        ["list_logging_tags"] = Op(NoFields, new[] { "hmiName", "dataLogName", "tagName" }, paged: true),
+        ["list_logging_tags"] = Op(
+            NoFields,
+            new[] { "hmiName", "dataLogName", "tagName" },
+            paged: true
+        ),
         ["list_screens"] = Op(NoFields, new[] { "hmiName", "groupPath", "language" }),
         ["list_screen_items"] = Op(new[] { "screenName" }, new[] { "hmiName" }, paged: true),
         ["list_faceplate_instances"] = Op(NoFields, new[] { "hmiName", "screenName" }, paged: true),
@@ -49,20 +60,37 @@ public static class HmiOperationCatalog
 
     private static readonly string[] PagingFields = { "offset", "limit", "cursor" };
 
-    private static readonly IReadOnlySet<string> AlarmKinds = new HashSet<string>(StringComparer.Ordinal)
+    private static readonly IReadOnlySet<string> AlarmKinds = new HashSet<string>(
+        StringComparer.Ordinal
+    )
     {
-        "discrete", "analog",
+        "discrete",
+        "analog",
     };
 
-    private static readonly IReadOnlySet<string> Categories = new HashSet<string>(StringComparer.Ordinal)
+    private static readonly IReadOnlySet<string> Categories = new HashSet<string>(
+        StringComparer.Ordinal
+    )
     {
-        "tags", "alarms", "screens", "connections", "logs", "alarmClasses", "all",
-        "memberTags", "loggingTags", "screenItems",
+        "tags",
+        "alarms",
+        "screens",
+        "connections",
+        "logs",
+        "alarmClasses",
+        "all",
+        "memberTags",
+        "loggingTags",
+        "screenItems",
     };
 
-    private static readonly IReadOnlySet<string> NameRequiredCategories = new HashSet<string>(StringComparer.Ordinal)
+    private static readonly IReadOnlySet<string> NameRequiredCategories = new HashSet<string>(
+        StringComparer.Ordinal
+    )
     {
-        "memberTags", "loggingTags", "screenItems",
+        "memberTags",
+        "loggingTags",
+        "screenItems",
     };
 
     private static readonly (string Name, Func<HmiOperationRequest, bool> IsSet)[] OperationFields =
@@ -83,7 +111,10 @@ public static class HmiOperationCatalog
         ("name", op => op.Name is not null),
     };
 
-    private static readonly (string Name, Func<HmiOperationRequest, string?> Get)[] RequiredStringFields =
+    private static readonly (
+        string Name,
+        Func<HmiOperationRequest, string?> Get
+    )[] RequiredStringFields =
     {
         ("tagName", op => op.TagName),
         ("alarmName", op => op.AlarmName),
@@ -92,7 +123,10 @@ public static class HmiOperationCatalog
         ("category", op => op.Category),
     };
 
-    private static readonly (string Name, Func<HmiOperationRequest, string?> Get)[] NonblankStringFields =
+    private static readonly (
+        string Name,
+        Func<HmiOperationRequest, string?> Get
+    )[] NonblankStringFields =
     {
         ("hmiName", op => op.HmiName),
         ("tableName", op => op.TableName),
@@ -105,10 +139,11 @@ public static class HmiOperationCatalog
 
     public static IReadOnlyList<string> OperationNames { get; } = Specs.Keys.ToArray();
 
-    public static bool IsOperation(string? operation) => operation is not null && Specs.ContainsKey(operation);
+    public static bool IsOperation(string? operation) =>
+        operation is not null && Specs.ContainsKey(operation);
 
-    public static bool IsPaged(string? operation)
-        => operation is not null && Specs.TryGetValue(operation, out var spec) && spec.IsPaged;
+    public static bool IsPaged(string? operation) =>
+        operation is not null && Specs.TryGetValue(operation, out var spec) && spec.IsPaged;
 
     /// <summary>The worker method for a public operation; the single place the mapping lives.</summary>
     public static string WorkerMethod(string operation) => WorkerMethodPrefix + operation;
@@ -157,12 +192,16 @@ public static class HmiOperationCatalog
 
         return errors.Count == 0
             ? OperationValidation.Valid
-            : OperationValidation.Invalid(WorkerFailureCategories.ValidationError, string.Join("\n", errors));
+            : OperationValidation.Invalid(
+                WorkerFailureCategories.ValidationError,
+                string.Join("\n", errors)
+            );
     }
 
     public static IReadOnlyList<string> ValidateAccessMode(
         IReadOnlyList<HmiOperationRequest> operations,
-        McpAccessMode mode)
+        McpAccessMode mode
+    )
     {
         var errors = new List<string>();
         foreach (var operation in operations)
@@ -175,7 +214,8 @@ public static class HmiOperationCatalog
             if (!OperationPolicyCatalog.IsAllowed(mode, WorkerMethod(operation.Operation)))
             {
                 errors.Add(
-                    $"Operation '{operation.Operation}' (operationId '{operation.OperationId}') is not permitted in {McpAccessModeNames.ToName(mode)} mode.");
+                    $"Operation '{operation.Operation}' (operationId '{operation.OperationId}') is not permitted in {McpAccessModeNames.ToName(mode)} mode."
+                );
             }
         }
 
@@ -194,23 +234,31 @@ public static class HmiOperationCatalog
         {
             errors.Add(
                 $"Unknown operation '{operation.Operation}' for operationId '{operation.OperationId}'. "
-                + $"Valid operations: {string.Join(", ", OperationNames)}.");
+                    + $"Valid operations: {string.Join(", ", OperationNames)}."
+            );
             return;
         }
 
         var prefix = $"Operation '{operation.Operation}' (operationId '{operation.OperationId}')";
-        var optional = spec.IsPaged ? spec.Optional.Concat(PagingFields).ToArray() : spec.Optional.ToArray();
+        var optional = spec.IsPaged
+            ? spec.Optional.Concat(PagingFields).ToArray()
+            : spec.Optional.ToArray();
         foreach (var (name, isSet) in OperationFields)
         {
             if (isSet(operation) && !spec.Required.Contains(name) && !optional.Contains(name))
             {
                 var valid = optional.Length > 0 ? string.Join(", ", optional) : "(none)";
-                errors.Add($"{prefix}: '{name}' is not valid for {operation.Operation}. Valid optional fields: {valid}.");
+                errors.Add(
+                    $"{prefix}: '{name}' is not valid for {operation.Operation}. Valid optional fields: {valid}."
+                );
             }
         }
 
         var missing = RequiredStringFields
-            .Where(field => spec.Required.Contains(field.Name) && string.IsNullOrWhiteSpace(field.Get(operation)))
+            .Where(field =>
+                spec.Required.Contains(field.Name)
+                && string.IsNullOrWhiteSpace(field.Get(operation))
+            )
             .Select(field => field.Name)
             .ToArray();
         if (missing.Length > 0)
@@ -230,7 +278,11 @@ public static class HmiOperationCatalog
         ValidateValues(operation, prefix, errors);
     }
 
-    private static void ValidateValues(HmiOperationRequest operation, string prefix, List<string> errors)
+    private static void ValidateValues(
+        HmiOperationRequest operation,
+        string prefix,
+        List<string> errors
+    )
     {
         if (operation.Limit is { } limit && (limit < 1 || limit > MaxLimit))
         {
@@ -244,7 +296,9 @@ public static class HmiOperationCatalog
 
         if (operation.Cursor is not null && operation.Offset is not null)
         {
-            errors.Add($"{prefix}: 'cursor' is not valid with 'offset'; the cursor carries the position.");
+            errors.Add(
+                $"{prefix}: 'cursor' is not valid with 'offset'; the cursor carries the position."
+            );
         }
 
         if (operation.Language is not null && !IsValidCulture(operation.Language))
@@ -266,14 +320,23 @@ public static class HmiOperationCatalog
             errors.Add($"{prefix}: 'name' is not valid with category all.");
         }
 
-        if (operation.Category is { } named && NameRequiredCategories.Contains(named) && string.IsNullOrWhiteSpace(operation.Name))
+        if (
+            operation.Category is { } named
+            && NameRequiredCategories.Contains(named)
+            && string.IsNullOrWhiteSpace(operation.Name)
+        )
         {
             errors.Add($"{prefix}: 'name' is required for category {named}.");
         }
 
-        if (operation.GroupPath is not null && operation.GroupPath.Split('/').Any(string.IsNullOrWhiteSpace))
+        if (
+            operation.GroupPath is not null
+            && operation.GroupPath.Split('/').Any(string.IsNullOrWhiteSpace)
+        )
         {
-            errors.Add($"{prefix}: 'groupPath' must be '/'-separated group names with no empty segment.");
+            errors.Add(
+                $"{prefix}: 'groupPath' must be '/'-separated group names with no empty segment."
+            );
         }
     }
 

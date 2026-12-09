@@ -6,31 +6,32 @@ namespace TiaMcpServer.OpennessWorker.Openness.Block;
 
 internal static class BlockSourceGenerator
 {
-  private const string EngineeringVersion = "V21";
+    private const string EngineeringVersion = "V21";
 
-  public static string Generate(
-      string blockName,
-      string blockType,
-      string language,
-      string? obEventClass,
-      int? obNumber)
-  {
-    BlockSourceValidator.ValidateTypeLanguage(blockType, language);
-
-    var escapedBlockName = SecurityElement.Escape(blockName) ?? string.Empty;
-    return blockType switch
+    public static string Generate(
+        string blockName,
+        string blockType,
+        string language,
+        string? obEventClass,
+        int? obNumber
+    )
     {
-      "FB" => GenerateFbXml(escapedBlockName, language),
-      "FC" => GenerateFcXml(escapedBlockName, language),
-      "OB" => GenerateObXml(escapedBlockName, language, obEventClass, obNumber),
-      "GLOBALDB" or "DB" => GenerateGlobalDbXml(escapedBlockName),
-      _ => throw ValidationFailure($"Unsupported block type for XML generation: {blockType}")
-    };
-  }
+        BlockSourceValidator.ValidateTypeLanguage(blockType, language);
 
-  private static string GenerateFbXml(string blockName, string language)
-  {
-    return $@"<?xml version=""1.0"" encoding=""utf-8""?>
+        var escapedBlockName = SecurityElement.Escape(blockName) ?? string.Empty;
+        return blockType switch
+        {
+            "FB" => GenerateFbXml(escapedBlockName, language),
+            "FC" => GenerateFcXml(escapedBlockName, language),
+            "OB" => GenerateObXml(escapedBlockName, language, obEventClass, obNumber),
+            "GLOBALDB" or "DB" => GenerateGlobalDbXml(escapedBlockName),
+            _ => throw ValidationFailure($"Unsupported block type for XML generation: {blockType}"),
+        };
+    }
+
+    private static string GenerateFbXml(string blockName, string language)
+    {
+        return $@"<?xml version=""1.0"" encoding=""utf-8""?>
 <Document>
   <Engineering version=""{EngineeringVersion}"" />
   <SW.Blocks.FB ID=""0"">
@@ -51,11 +52,11 @@ internal static class BlockSourceGenerator
     </ObjectList>
   </SW.Blocks.FB>
 </Document>";
-  }
+    }
 
-  private static string GenerateFcXml(string blockName, string language)
-  {
-    return $@"<?xml version=""1.0"" encoding=""utf-8""?>
+    private static string GenerateFcXml(string blockName, string language)
+    {
+        return $@"<?xml version=""1.0"" encoding=""utf-8""?>
 <Document>
   <Engineering version=""{EngineeringVersion}"" />
   <SW.Blocks.FC ID=""0"">
@@ -76,18 +77,23 @@ internal static class BlockSourceGenerator
     </ObjectList>
   </SW.Blocks.FC>
 </Document>";
-  }
-
-  private static string GenerateObXml(string blockName, string language, string? obEventClass, int? obNumber)
-  {
-    if (obEventClass is null || obNumber is null)
-    {
-      throw ValidationFailure("An OB requires an OB event class and a number.");
     }
 
-    // LoadSections rejects an unknown class; the class names need no XML escaping.
-    var sections = ObFixtureStore.LoadSections(obEventClass);
-    return $@"<?xml version=""1.0"" encoding=""utf-8""?>
+    private static string GenerateObXml(
+        string blockName,
+        string language,
+        string? obEventClass,
+        int? obNumber
+    )
+    {
+        if (obEventClass is null || obNumber is null)
+        {
+            throw ValidationFailure("An OB requires an OB event class and a number.");
+        }
+
+        // LoadSections rejects an unknown class; the class names need no XML escaping.
+        var sections = ObFixtureStore.LoadSections(obEventClass);
+        return $@"<?xml version=""1.0"" encoding=""utf-8""?>
 <Document>
   <Engineering version=""{EngineeringVersion}"" />
   <SW.Blocks.OB ID=""0"">
@@ -106,12 +112,12 @@ internal static class BlockSourceGenerator
     </ObjectList>
   </SW.Blocks.OB>
 </Document>";
-  }
+    }
 
-  private static string GenerateGlobalDbXml(string blockName)
-  {
-    // Portal supplies the layout; software-unit DBs reject a writable MemoryLayout.
-    return $@"<?xml version=""1.0"" encoding=""utf-8""?>
+    private static string GenerateGlobalDbXml(string blockName)
+    {
+        // Portal supplies the layout; software-unit DBs reject a writable MemoryLayout.
+        return $@"<?xml version=""1.0"" encoding=""utf-8""?>
 <Document>
   <Engineering version=""{EngineeringVersion}"" />
   <SW.Blocks.GlobalDB ID=""0"">
@@ -128,41 +134,41 @@ internal static class BlockSourceGenerator
     </ObjectList>
   </SW.Blocks.GlobalDB>
 </Document>";
-  }
-
-  /// <summary>STL blocks carry no SetENOAutomatically attribute (issue #75).</summary>
-  private static string GenerateSetEno(string language)
-  {
-    return language == "STL"
-        ? string.Empty
-        : @"
-      <SetENOAutomatically>false</SetENOAutomatically>";
-  }
-
-  /// <summary>
-  /// Emits a compile unit for languages that require one. The NetworkSource is empty and
-  /// self-closing: real V21 exports contain that exact shape (five occur in a single LAD FB
-  /// export), and it avoids hand-authoring a StructuredText token stream, which is what made
-  /// the previous SCL template schema-invalid.
-  /// </summary>
-  private static string GenerateCompileUnit(string language, int compileUnitId)
-  {
-    if (language is not ("SCL" or "STL"))
-    {
-      return string.Empty;
     }
 
-    return $@"
+    /// <summary>STL blocks carry no SetENOAutomatically attribute (issue #75).</summary>
+    private static string GenerateSetEno(string language)
+    {
+        return language == "STL"
+            ? string.Empty
+            : @"
+      <SetENOAutomatically>false</SetENOAutomatically>";
+    }
+
+    /// <summary>
+    /// Emits a compile unit for languages that require one. The NetworkSource is empty and
+    /// self-closing: real V21 exports contain that exact shape (five occur in a single LAD FB
+    /// export), and it avoids hand-authoring a StructuredText token stream, which is what made
+    /// the previous SCL template schema-invalid.
+    /// </summary>
+    private static string GenerateCompileUnit(string language, int compileUnitId)
+    {
+        if (language is not ("SCL" or "STL"))
+        {
+            return string.Empty;
+        }
+
+        return $@"
       <SW.Blocks.CompileUnit ID=""{compileUnitId}"" CompositionName=""CompileUnits"">
         <AttributeList>
           <NetworkSource />
           <ProgrammingLanguage>{language}</ProgrammingLanguage>
         </AttributeList>
       </SW.Blocks.CompileUnit>";
-  }
+    }
 
-  private static WorkerOperationException ValidationFailure(string message)
-  {
-    return new WorkerOperationException(WorkerFailureCategories.ValidationError, message);
-  }
+    private static WorkerOperationException ValidationFailure(string message)
+    {
+        return new WorkerOperationException(WorkerFailureCategories.ValidationError, message);
+    }
 }

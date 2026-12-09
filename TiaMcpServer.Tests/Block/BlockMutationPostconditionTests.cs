@@ -25,8 +25,10 @@ public class BlockMutationPostconditionTests
                 return new BlockPostconditionEvidence(
                     compileSucceeded: true,
                     reExportSucceeded: true,
-                    diagnosticMessage: "Created block resolved and compiled.");
-            });
+                    diagnosticMessage: "Created block resolved and compiled."
+                );
+            }
+        );
 
         Assert.Equal("created", result);
         Assert.Equal(1, importCalls);
@@ -39,7 +41,8 @@ public class BlockMutationPostconditionTests
         var evidence = new BlockPostconditionEvidence(
             compileSucceeded: true,
             reExportSucceeded: true,
-            diagnosticMessage: "Created block resolved and compiled.");
+            diagnosticMessage: "Created block resolved and compiled."
+        );
 
         BlockPostconditionVerifier.Verify(evidence, "create");
 
@@ -66,8 +69,11 @@ public class BlockMutationPostconditionTests
                     return new BlockPostconditionEvidence(
                         compileSucceeded: false,
                         reExportSucceeded: true,
-                        diagnosticMessage: "Compilation reported errors after block creation.");
-                }));
+                        diagnosticMessage: "Compilation reported errors after block creation."
+                    );
+                }
+            )
+        );
 
         Assert.Equal(WorkerFailureCategories.PostconditionFailed, exception.FailureCategory);
         Assert.Equal(1, importCalls);
@@ -80,15 +86,25 @@ public class BlockMutationPostconditionTests
         var exception = Assert.Throws<WorkerOperationException>(() =>
             BlockCreationCoordinator.Execute(
                 () => "created",
-                () => new BlockPostconditionEvidence(
-                    compileSucceeded: false,
-                    reExportSucceeded: true,
-                    diagnosticMessage: "Compilation reported errors after block creation.")));
+                () =>
+                    new BlockPostconditionEvidence(
+                        compileSucceeded: false,
+                        reExportSucceeded: true,
+                        diagnosticMessage: "Compilation reported errors after block creation."
+                    )
+            )
+        );
 
         Assert.StartsWith("Block create postcondition failed:", exception.Message);
         Assert.Equal(WorkerFailureCategories.PostconditionFailed, exception.FailureCategory);
-        Assert.Contains(exception.Warnings, warning =>
-            warning.Contains("project state may have changed", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains(
+            exception.Warnings,
+            warning =>
+                warning.Contains(
+                    "project state may have changed",
+                    StringComparison.OrdinalIgnoreCase
+                )
+        );
     }
 
     [Fact]
@@ -110,12 +126,21 @@ public class BlockMutationPostconditionTests
                     return new BlockPostconditionEvidence(
                         compileSucceeded: false,
                         reExportSucceeded: false,
-                        diagnosticMessage: "Created block could not be resolved.");
-                }));
+                        diagnosticMessage: "Created block could not be resolved."
+                    );
+                }
+            )
+        );
 
         Assert.Equal(WorkerFailureCategories.PostconditionFailed, exception.FailureCategory);
-        Assert.Contains(exception.Warnings, warning =>
-            warning.Contains("project state may have changed", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains(
+            exception.Warnings,
+            warning =>
+                warning.Contains(
+                    "project state may have changed",
+                    StringComparison.OrdinalIgnoreCase
+                )
+        );
         Assert.Equal(1, importCalls);
         Assert.Equal(1, verificationCalls);
     }

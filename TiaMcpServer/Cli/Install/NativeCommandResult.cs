@@ -1,6 +1,3 @@
 namespace TiaMcpServer.Cli.Install;
 
-internal sealed record NativeCommandResult(
-    int ExitCode,
-    string Stdout,
-    string Stderr);
+internal sealed record NativeCommandResult(int ExitCode, string Stdout, string Stderr);

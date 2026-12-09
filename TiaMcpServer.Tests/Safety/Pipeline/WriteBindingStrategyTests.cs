@@ -19,14 +19,27 @@ public sealed class WriteBindingStrategyTests
     {
         _domain = new FakeWriteDomain(_gate);
         _audit = new RecordingAuditSink(_gate);
-        _execution = new WriteExecution(_gate, _audit, FakeWriteDomain.Catalog, TimeProvider.System);
+        _execution = new WriteExecution(
+            _gate,
+            _audit,
+            FakeWriteDomain.Catalog,
+            TimeProvider.System
+        );
     }
 
     [Fact]
     public async Task ExplicitPreparation_PinsUnboundSnapshot_WithoutPretendingItIsVerified()
     {
-        _gate.CurrentBinding = FakeWriteBindingGate.Snapshot(ProjectBindingSnapshot.UnboundState, "unbound", 0, null);
-        _gate.GateResult = WorkerCallResult.Fail(WorkerFailureCategories.BindingConflict, "No project.");
+        _gate.CurrentBinding = FakeWriteBindingGate.Snapshot(
+            ProjectBindingSnapshot.UnboundState,
+            "unbound",
+            0,
+            null
+        );
+        _gate.GateResult = WorkerCallResult.Fail(
+            WorkerFailureCategories.BindingConflict,
+            "No project."
+        );
         var strategy = new PreparedStrategy(_gate.CurrentBinding);
 
         var result = await _execution.RunAsync(_domain, Call(), bindingStrategy: strategy);
@@ -44,9 +57,17 @@ public sealed class WriteBindingStrategyTests
     {
         var prepared = _gate.CurrentBinding;
         _gate.CurrentBinding = FakeWriteBindingGate.Snapshot(
-            prepared.State, prepared.BindingId, prepared.Revision + 1, prepared.ProjectPath);
+            prepared.State,
+            prepared.BindingId,
+            prepared.Revision + 1,
+            prepared.ProjectPath
+        );
 
-        var result = await _execution.RunAsync(_domain, Call(), bindingStrategy: new PreparedStrategy(prepared));
+        var result = await _execution.RunAsync(
+            _domain,
+            Call(),
+            bindingStrategy: new PreparedStrategy(prepared)
+        );
 
         Assert.True(result.IsError);
         Assert.Equal(0, _domain.MutationCount);
@@ -60,7 +81,10 @@ public sealed class WriteBindingStrategyTests
     {
         var strategy = new PreparedStrategy(_gate.CurrentBinding)
         {
-            Error = new WriteToolError(WorkerFailureCategories.AccessDenied, "Lifecycle requires full access.")
+            Error = new WriteToolError(
+                WorkerFailureCategories.AccessDenied,
+                "Lifecycle requires full access."
+            ),
         };
 
         var result = await _execution.RunAsync(_domain, Call(), bindingStrategy: strategy);
@@ -69,14 +93,23 @@ public sealed class WriteBindingStrategyTests
         Assert.Equal(0, _gate.GateCalls);
         Assert.Equal(0, _gate.LeaseCalls);
         Assert.DoesNotContain("plan", _domain.Calls);
-        Assert.Equal("access_denied", JsonDocument.Parse(_audit.Records[0].ResponseText)
-            .RootElement.GetProperty("error").GetProperty("category").GetString());
+        Assert.Equal(
+            "access_denied",
+            JsonDocument
+                .Parse(_audit.Records[0].ResponseText)
+                .RootElement.GetProperty("error")
+                .GetProperty("category")
+                .GetString()
+        );
     }
 
     [Fact]
     public async Task AccessValidation_StopsBeforeLifecyclePreparation()
     {
-        _domain.Validation = WriteValidation.Invalid(WorkerFailureCategories.AccessDenied, "Full access required.");
+        _domain.Validation = WriteValidation.Invalid(
+            WorkerFailureCategories.AccessDenied,
+            "Full access required."
+        );
         var strategy = new PreparedStrategy(_gate.CurrentBinding);
 
         var result = await _execution.RunAsync(_domain, Call(), bindingStrategy: strategy);
@@ -89,8 +122,16 @@ public sealed class WriteBindingStrategyTests
     [Fact]
     public async Task DefaultPreparation_StillRejectsAnUnboundOrdinaryWrite()
     {
-        _gate.CurrentBinding = FakeWriteBindingGate.Snapshot(ProjectBindingSnapshot.UnboundState, "unbound", 0, null);
-        _gate.GateResult = WorkerCallResult.Fail(WorkerFailureCategories.BindingConflict, "No project.");
+        _gate.CurrentBinding = FakeWriteBindingGate.Snapshot(
+            ProjectBindingSnapshot.UnboundState,
+            "unbound",
+            0,
+            null
+        );
+        _gate.GateResult = WorkerCallResult.Fail(
+            WorkerFailureCategories.BindingConflict,
+            "No project."
+        );
 
         var result = await _execution.RunAsync(_domain, Call());
 
@@ -102,17 +143,23 @@ public sealed class WriteBindingStrategyTests
 
     private static WriteCall<FakeWriteItem> Call() => new(new[] { new FakeWriteItem("a") }, false);
 
-    private sealed class PreparedStrategy(ProjectBindingSnapshot binding) : IWriteBindingStrategy<FakeWriteItem>
+    private sealed class PreparedStrategy(ProjectBindingSnapshot binding)
+        : IWriteBindingStrategy<FakeWriteItem>
     {
         public int Calls { get; private set; }
         public WriteToolError? Error { get; init; }
 
-        public Task<WriteBindingPreparation> PrepareAsync(WriteCall<FakeWriteItem> call, CancellationToken cancellationToken = default)
+        public Task<WriteBindingPreparation> PrepareAsync(
+            WriteCall<FakeWriteItem> call,
+            CancellationToken cancellationToken = default
+        )
         {
             Calls++;
-            return Task.FromResult(Error is null
-                ? WriteBindingPreparation.Prepared(binding)
-                : WriteBindingPreparation.Rejected(Error));
+            return Task.FromResult(
+                Error is null
+                    ? WriteBindingPreparation.Prepared(binding)
+                    : WriteBindingPreparation.Rejected(Error)
+            );
         }
     }
 }

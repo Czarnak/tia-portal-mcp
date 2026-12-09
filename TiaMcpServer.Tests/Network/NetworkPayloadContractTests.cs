@@ -26,14 +26,25 @@ public partial class NetworkPayloadContractTests
     [InlineData("{\"scope\":\"project\",\"failures\":[]}")]
     [InlineData("{\"scope\":\"project\",\"complete\":true}")]
     [InlineData("{\"scope\":\"Project\",\"complete\":true,\"failures\":[]}")]
-    [InlineData("{\"scope\":\"project\",\"complete\":false,\"failures\":[{\"message\":\"payload-leak-canary\"}]}")]
-    [InlineData("{\"scope\":\"project\",\"complete\":false,\"failures\":[{\"stage\":\"nodeEnumeration\"}]}")]
-    [InlineData("{\"scope\":\"project\",\"complete\":false,\"failures\":[{\"stage\":\"unknown\",\"message\":\"payload-leak-canary\"}]}")]
-    [InlineData("{\"scope\":\"project\",\"complete\":false,\"failures\":[{\"stage\":\"nodeEnumeration\",\"message\":\" \"}]}")]
+    [InlineData(
+        "{\"scope\":\"project\",\"complete\":false,\"failures\":[{\"message\":\"payload-leak-canary\"}]}"
+    )]
+    [InlineData(
+        "{\"scope\":\"project\",\"complete\":false,\"failures\":[{\"stage\":\"nodeEnumeration\"}]}"
+    )]
+    [InlineData(
+        "{\"scope\":\"project\",\"complete\":false,\"failures\":[{\"stage\":\"unknown\",\"message\":\"payload-leak-canary\"}]}"
+    )]
+    [InlineData(
+        "{\"scope\":\"project\",\"complete\":false,\"failures\":[{\"stage\":\"nodeEnumeration\",\"message\":\" \"}]}"
+    )]
     [InlineData("{\"scope\":\"project\",\"complete\":true,\"failures\":[],\"unknown\":true}")]
     public void DiscoveryEvidence_RequiresAllMembersAndKnownStages(string evidence)
     {
-        var malformedPayload = Project("read_hardware_config", $$"""{"devices":[],"subnets":[],"messages":[],"discoveryEvidence":{{evidence}}}""");
+        var malformedPayload = Project(
+            "read_hardware_config",
+            $$"""{"devices":[],"subnets":[],"messages":[],"discoveryEvidence":{{evidence}}}"""
+        );
         Assert.Equal(OperationBatchStatus.Failed, malformedPayload.Status);
         Assert.Equal("protocol_error", malformedPayload.Failure!.Category);
         Assert.Null(malformedPayload.Result);
@@ -41,13 +52,28 @@ public partial class NetworkPayloadContractTests
     }
 
     [Theory]
-    [InlineData("project", true, "[{\"stage\":\"nodeEnumeration\",\"message\":\"payload-leak-canary\"}]")]
+    [InlineData(
+        "project",
+        true,
+        "[{\"stage\":\"nodeEnumeration\",\"message\":\"payload-leak-canary\"}]"
+    )]
     [InlineData("project", false, "[]")]
-    [InlineData("project", false, "[{\"stage\":\"deviceSelection\",\"message\":\"payload-leak-canary\"}]")]
-    public void DiscoveryEvidence_RejectsContradictions(string scope, bool complete, string failures)
+    [InlineData(
+        "project",
+        false,
+        "[{\"stage\":\"deviceSelection\",\"message\":\"payload-leak-canary\"}]"
+    )]
+    public void DiscoveryEvidence_RejectsContradictions(
+        string scope,
+        bool complete,
+        string failures
+    )
     {
-        var json = """{"devices":[],"subnets":[],"messages":[],"discoveryEvidence":{"scope":"SCOPE","complete":COMPLETE,"failures":FAILURES}}"""
-            .Replace("SCOPE", scope).Replace("COMPLETE", complete ? "true" : "false").Replace("FAILURES", failures);
+        var json =
+            """{"devices":[],"subnets":[],"messages":[],"discoveryEvidence":{"scope":"SCOPE","complete":COMPLETE,"failures":FAILURES}}"""
+                .Replace("SCOPE", scope)
+                .Replace("COMPLETE", complete ? "true" : "false")
+                .Replace("FAILURES", failures);
         var malformedPayload = Project("read_hardware_config", json);
         Assert.Equal(OperationBatchStatus.Failed, malformedPayload.Status);
         Assert.Equal("protocol_error", malformedPayload.Failure!.Category);
@@ -71,11 +97,19 @@ public partial class NetworkPayloadContractTests
     public void DiscoveryEvidence_AcceptsKnownStages(string stage)
     {
         var scope = stage == "deviceSelection" ? "device" : "project";
-        var json = """{"devices":[],"subnets":[],"messages":[],"discoveryEvidence":{"scope":"SCOPE","complete":false,"failures":[{"stage":"STAGE","message":"Traversal failed."}]}}"""
-            .Replace("SCOPE", scope).Replace("STAGE", stage);
+        var json =
+            """{"devices":[],"subnets":[],"messages":[],"discoveryEvidence":{"scope":"SCOPE","complete":false,"failures":[{"stage":"STAGE","message":"Traversal failed."}]}}"""
+                .Replace("SCOPE", scope)
+                .Replace("STAGE", stage);
         var item = Project("read_hardware_config", json);
         Assert.Equal(OperationBatchStatus.Succeeded, item.Status);
-        Assert.Equal(stage, item.Result!.Value.GetProperty("discoveryEvidence").GetProperty("failures")[0].GetProperty("stage").GetString());
+        Assert.Equal(
+            stage,
+            item.Result!.Value.GetProperty("discoveryEvidence")
+                .GetProperty("failures")[0]
+                .GetProperty("stage")
+                .GetString()
+        );
     }
 
     [Fact]
@@ -84,7 +118,9 @@ public partial class NetworkPayloadContractTests
         var item = Project("read_hardware_config", """{"devices":[],"subnets":[],"messages":[]}""");
         Assert.Equal(OperationBatchStatus.Succeeded, item.Status);
         Assert.False(item.Result!.Value.TryGetProperty("discoveryEvidence", out _));
-        var identity = CanonicalJson.ToElement(new NetworkNodeIdentityInfo { DeviceName = "PLC_1", NodeId = "E1" });
+        var identity = CanonicalJson.ToElement(
+            new NetworkNodeIdentityInfo { DeviceName = "PLC_1", NodeId = "E1" }
+        );
         Assert.False(identity.TryGetProperty("interfacePath", out _));
         Assert.False(identity.TryGetProperty("interfaceName", out _));
     }
@@ -101,46 +137,63 @@ public partial class NetworkPayloadContractTests
         Assert.Null(missingMap.Result);
     }
 
-    private static StructuredOperationItem Project(string operation, string payload)
-        => NetworkPayloadContract.Project(
-            new NetworkOperationRequest { OperationId = "op-1", Operation = operation,
-                Target = operation == "configure_network_device" ? new() { DeviceName = "PLC_1", NodeId = "node-1" }
-                    : operation is "update_subnet" or "delete_subnet" ? new() { SubnetId = "subnet-1" } : null },
-            WorkerCallResult.Ok(payload));
+    private static StructuredOperationItem Project(string operation, string payload) =>
+        NetworkPayloadContract.Project(
+            new NetworkOperationRequest
+            {
+                OperationId = "op-1",
+                Operation = operation,
+                Target =
+                    operation == "configure_network_device"
+                        ? new() { DeviceName = "PLC_1", NodeId = "node-1" }
+                    : operation is "update_subnet" or "delete_subnet"
+                        ? new() { SubnetId = "subnet-1" }
+                    : null,
+            },
+            WorkerCallResult.Ok(payload)
+        );
 
     [Theory]
     [InlineData(
         "read_hardware_config",
         """{"devices":[],"subnets":[],"messages":[]}""",
-        JsonValueKind.Object)]
+        JsonValueKind.Object
+    )]
     [InlineData(
         "search_equipment_catalog",
         """[{"typeName":"CPU 1510","articleNumber":null,"version":null,"typeIdentifier":"OrderNumber:6ES7 510-1DJ01-0AB0/V2.0","typeIdentifierNormalized":null,"catalogPath":null,"description":null}]""",
-        JsonValueKind.Array)]
+        JsonValueKind.Array
+    )]
     [InlineData(
         "add_network_device",
         """{"deviceName":"PLC_1","rootItemName":"PLC_1","typeIdentifier":"OrderNumber:X","warnings":[]}""",
-        JsonValueKind.Object)]
+        JsonValueKind.Object
+    )]
     [InlineData(
         "configure_network_device",
         """{"deviceName":"PLC_1","appliedSettings":{},"messages":[]}""",
-        JsonValueKind.Object)]
+        JsonValueKind.Object
+    )]
     [InlineData(
         "create_subnet",
         """{"subnetId":"subnet-1","name":"Ethernet"}""",
-        JsonValueKind.Object)]
+        JsonValueKind.Object
+    )]
     [InlineData(
         "update_subnet",
         """{"subnetId":"subnet-1","name":"Ethernet"}""",
-        JsonValueKind.Object)]
+        JsonValueKind.Object
+    )]
     [InlineData(
         "delete_subnet",
         """{"subnetId":"subnet-1","name":"Ethernet"}""",
-        JsonValueKind.Object)]
+        JsonValueKind.Object
+    )]
     public void Project_DecodesEveryDeclaredOperationIntoItsResultType(
         string operation,
         string payload,
-        JsonValueKind expectedKind)
+        JsonValueKind expectedKind
+    )
     {
         var item = Project(operation, payload);
 
@@ -162,8 +215,7 @@ public partial class NetworkPayloadContractTests
         Assert.Equal(OperationBatchStatus.Succeeded, item.Status);
         Assert.Null(item.Failure);
 
-        var node = item.Result!.Value
-            .GetProperty("devices")[0]
+        var node = item.Result!.Value.GetProperty("devices")[0]
             .GetProperty("items")[0]
             .GetProperty("networkInterfaces")[0]
             .GetProperty("nodes")[0];
@@ -171,13 +223,16 @@ public partial class NetworkPayloadContractTests
 
         Assert.Equal("0", node.GetProperty("nodeId").GetString());
         Assert.Equal("Ethernet", node.GetProperty("nodeType").GetString());
-        var connection = item.Result.Value
-            .GetProperty("devices")[0]
+        var connection = item
+            .Result.Value.GetProperty("devices")[0]
             .GetProperty("items")[0]
             .GetProperty("communicationConnections")[0];
         Assert.Equal("S7Connection", connection.GetProperty("connectionType").GetString());
         Assert.Equal("16#1001", connection.GetProperty("localConnectionId").GetString());
-        Assert.Equal(0, connection.GetProperty("selector").GetProperty("connectionIndex").GetInt32());
+        Assert.Equal(
+            0,
+            connection.GetProperty("selector").GetProperty("connectionIndex").GetInt32()
+        );
         Assert.Equal("subnet-1", subnet.GetProperty("subnetId").GetString());
         Assert.Equal("Ethernet", subnet.GetProperty("networkType").GetString());
         Assert.Equal(100, subnet.GetProperty("ioSystems")[0].GetProperty("number").GetInt32());
@@ -326,15 +381,18 @@ public partial class NetworkPayloadContractTests
     [InlineData(
         "list_network_objects",
         """{"items":[],"totalCount":0,"returnedCount":0,"nextCursor":null}""",
-        JsonValueKind.Object)]
+        JsonValueKind.Object
+    )]
     [InlineData(
         "inspect_network_object",
         """{"target":{"kind":"node","deviceName":"PLC_1","itemPath":null,"interfaceName":null,"interfaceType":null,"interfaceOperatingMode":null,"nodeId":"node-1","nodeIndex":null,"subnetId":null,"number":null,"ioSystemIndex":null,"ioSystemName":null,"connectionIndex":null,"connectionType":null,"localConnectionName":null,"localConnectionId":null},"evidence":{"name":null,"typeIdentifier":null,"positionNumber":null,"address":null,"deviceItemPath":[],"interfaceName":null,"interfaceType":null,"interfaceOperatingMode":null,"nodeName":"X1","nodeType":"Ethernet","subnetName":null,"networkType":null,"ioSystemName":null,"ioControllerName":null,"connectionIsValid":null,"localEndpointName":null,"partnerEndpointName":null,"localSubnetName":null,"partnerSubnetName":null},"attributes":[],"messages":[]}""",
-        JsonValueKind.Object)]
+        JsonValueKind.Object
+    )]
     public void Project_DecodesPhase3OperationsIntoTheirResultTypes(
         string operation,
         string payload,
-        JsonValueKind expectedKind)
+        JsonValueKind expectedKind
+    )
     {
         var item = Project(operation, payload);
 
@@ -408,9 +466,21 @@ public partial class NetworkPayloadContractTests
         var item = Project("inspect_network_object", payload);
 
         Assert.Equal(OperationBatchStatus.Succeeded, item.Status);
-        Assert.Equal("S7Connection", item.Result!.Value.GetProperty("target").GetProperty("connectionType").GetString());
-        Assert.Equal("X1", item.Result.Value.GetProperty("evidence").GetProperty("localEndpointName").GetString());
-        Assert.Equal("16#1001", item.Result.Value.GetProperty("attributes")[0].GetProperty("value").GetProperty("value").GetString());
+        Assert.Equal(
+            "S7Connection",
+            item.Result!.Value.GetProperty("target").GetProperty("connectionType").GetString()
+        );
+        Assert.Equal(
+            "X1",
+            item.Result.Value.GetProperty("evidence").GetProperty("localEndpointName").GetString()
+        );
+        Assert.Equal(
+            "16#1001",
+            item.Result.Value.GetProperty("attributes")[0]
+                .GetProperty("value")
+                .GetProperty("value")
+                .GetString()
+        );
     }
 
     [Fact]
@@ -518,16 +588,30 @@ public partial class NetworkPayloadContractTests
 
         Assert.Equal(OperationBatchStatus.Succeeded, item.Status);
         Assert.NotNull(item.Result);
-        Assert.Equal("node", item.Result!.Value.GetProperty("target").GetProperty("kind").GetString());
-        Assert.Equal("X1", item.Result.Value.GetProperty("evidence").GetProperty("nodeName").GetString());
-        Assert.True(item.Result.Value.GetProperty("evidence").GetProperty("connectionIsValid").GetBoolean());
+        Assert.Equal(
+            "node",
+            item.Result!.Value.GetProperty("target").GetProperty("kind").GetString()
+        );
+        Assert.Equal(
+            "X1",
+            item.Result.Value.GetProperty("evidence").GetProperty("nodeName").GetString()
+        );
+        Assert.True(
+            item.Result.Value.GetProperty("evidence").GetProperty("connectionIsValid").GetBoolean()
+        );
         var attrs = item.Result.Value.GetProperty("attributes");
         Assert.Equal(9, attrs.GetArrayLength());
         Assert.Equal("nullAttribute", attrs[0].GetProperty("name").GetString());
         Assert.Equal("null", attrs[0].GetProperty("value").GetProperty("kind").GetString());
-        Assert.Equal(JsonValueKind.Null, attrs[0].GetProperty("value").GetProperty("value").ValueKind);
+        Assert.Equal(
+            JsonValueKind.Null,
+            attrs[0].GetProperty("value").GetProperty("value").ValueKind
+        );
         // value is now a typed object {kind, value}; navigate into it to get the raw value.
-        Assert.Equal("192.168.0.10", attrs[1].GetProperty("value").GetProperty("value").GetString());
+        Assert.Equal(
+            "192.168.0.10",
+            attrs[1].GetProperty("value").GetProperty("value").GetString()
+        );
     }
 
     [Fact]
@@ -551,182 +635,340 @@ public partial class NetworkPayloadContractTests
         var attributes = item.Result!.Value.GetProperty("attributes");
         Assert.Equal("readFailed", attributes[0].GetProperty("availability").GetString());
         Assert.Equal("Later", attributes[1].GetProperty("name").GetString());
-        Assert.Equal("still present", attributes[1].GetProperty("value").GetProperty("value").GetString());
+        Assert.Equal(
+            "still present",
+            attributes[1].GetProperty("value").GetProperty("value").GetString()
+        );
     }
 
-    public static TheoryData<string, string> Phase3InvalidSuccessfulPayloads() => new()
-    {
-        // list_network_objects: null items collection.
-        { "list_network_objects", $$$"""{"items":null,"messages":["{{{LeakToken}}}"]}""" },
-
-        // list_network_objects: unknown kind in items[].
-        { "list_network_objects", $$$"""{"items":[{"kind":"{{{LeakToken}}}","displayName":"x","selector":null}],"messages":[]}""" },
-
-        // list_network_objects: negative totalCount.
-        { "list_network_objects", $$$"""{"items":[],"totalCount":-1,"messages":["{{{LeakToken}}}"]}""" },
-
-        // list_network_objects: negative returnedCount.
-        { "list_network_objects", $$$"""{"items":[],"totalCount":0,"returnedCount":-1,"messages":["{{{LeakToken}}}"]}""" },
-
-        // list_network_objects: returnedCount does not match the returned items.
-        { "list_network_objects", $$$"""{"items":[{"kind":"node","displayName":"X1","selector":null}],"totalCount":1,"returnedCount":0,"messages":["{{{LeakToken}}}"]}""" },
-
-        // list_network_objects: returnedCount exceeds totalCount.
-        { "list_network_objects", $$$"""{"items":[],"totalCount":1,"returnedCount":2,"messages":["{{{LeakToken}}}"]}""" },
-
-        // list_network_objects: items.Count > totalCount.
-        { "list_network_objects", $$$"""{"items":[{"kind":"node","displayName":"X1","selector":null}],"totalCount":0,"messages":["{{{LeakToken}}}"]}""" },
-
-        // list_network_objects: selector.kind disagrees with summary kind.
-        { "list_network_objects", $$$"""{"items":[{"kind":"node","displayName":"X1","selector":{"kind":"{{{LeakToken}}}","deviceName":"PLC","nodeId":"n1"}}],"messages":[]}""" },
-
-        // list_network_objects: selectability must agree exactly with selector presence.
-        { "list_network_objects", $$$"""{"items":[{"kind":"node","displayName":"X1","selectable":true,"selector":null,"selectorDiagnostics":["{{{LeakToken}}}"]}],"totalCount":1,"returnedCount":1,"messages":[]}""" },
-        { "list_network_objects", $$$"""{"items":[{"kind":"node","displayName":"{{{LeakToken}}}","selectable":false,"selector":{"kind":"node","deviceName":"PLC","nodeId":"n1"},"selectorDiagnostics":[]}],"totalCount":1,"returnedCount":1,"messages":[]}""" },
-        { "list_network_objects", $$$"""{"items":[{"kind":"node","displayName":"{{{LeakToken}}}","selector":{"kind":"node","deviceName":"PLC","nodeId":"n1"},"selectorDiagnostics":[]}],"totalCount":1,"returnedCount":1,"messages":[]}""" },
-
-        // list_network_objects: an unselectable summary requires a nonblank diagnostic.
-        { "list_network_objects", $$$"""{"items":[{"kind":"node","displayName":"X1","selectable":false,"selector":null}],"totalCount":1,"returnedCount":1,"messages":["{{{LeakToken}}}"]}""" },
-        { "list_network_objects", $$$"""{"items":[{"kind":"node","displayName":"X1","selectable":false,"selector":null,"selectorDiagnostics":[]}],"totalCount":1,"returnedCount":1,"messages":["{{{LeakToken}}}"]}""" },
-        { "list_network_objects", $$$"""{"items":[{"kind":"node","displayName":"X1","selectable":false,"selector":null,"selectorDiagnostics":[" "]}],"totalCount":1,"returnedCount":1,"messages":["{{{LeakToken}}}"]}""" },
-
-        // list_network_objects: summary kind is required and nonblank.
-        { "list_network_objects", $$$"""{"items":[{"displayName":"{{{LeakToken}}}","selector":null}],"messages":[]}""" },
-        { "list_network_objects", $$$"""{"items":[{"kind":" ","displayName":"x","selector":null}],"messages":["{{{LeakToken}}}"]}""" },
-
-        // list_network_objects: a present selector requires its own nonblank kind.
-        { "list_network_objects", $$$"""{"items":[{"kind":"node","displayName":"x","selector":{"deviceName":"PLC","nodeId":"n1"}}],"messages":["{{{LeakToken}}}"]}""" },
-        { "list_network_objects", $$$"""{"items":[{"kind":"node","displayName":"x","selector":{"kind":null,"deviceName":"PLC","nodeId":"n1"}}],"messages":["{{{LeakToken}}}"]}""" },
-
-        // list_network_objects: device item paths require every evidence member.
-        { "list_network_objects", $$$"""{"items":[{"kind":"deviceItem","displayName":"x","selector":{"kind":"deviceItem","deviceName":"PLC","itemPath":[{"name":"x","positionNumber":1,"typeIdentifier":"T"}]}}],"messages":["{{{LeakToken}}}"]}""" },
-        { "list_network_objects", $$$"""{"items":[{"kind":"deviceItem","displayName":"x","selector":{"kind":"deviceItem","deviceName":"PLC","itemPath":[{"index":0,"name":"","positionNumber":1,"typeIdentifier":"T"}]}}],"messages":["{{{LeakToken}}}"]}""" },
-        { "list_network_objects", $$$"""{"items":[{"kind":"deviceItem","displayName":"x","selector":{"kind":"deviceItem","deviceName":"PLC","itemPath":[{"index":0,"name":"x","positionNumber":null,"typeIdentifier":"T"}]}}],"messages":["{{{LeakToken}}}"]}""" },
-        { "list_network_objects", $$$"""{"items":[{"kind":"deviceItem","displayName":"x","selector":{"kind":"deviceItem","deviceName":"PLC","itemPath":[{"index":0,"name":"x","positionNumber":1,"typeIdentifier":""}]}}],"messages":["{{{LeakToken}}}"]}""" },
-
-        // list_network_objects: exact per-kind selector shape is required.
-        { "list_network_objects", $$$"""{"items":[{"kind":"networkInterface","displayName":"x","selector":{"kind":"networkInterface","deviceName":"PLC"}}],"messages":["{{{LeakToken}}}"]}""" },
-        { "list_network_objects", $$$"""{"items":[{"kind":"node","displayName":"x","selector":{"kind":"node","deviceName":"PLC","nodeId":"n1","subnetId":"{{{LeakToken}}}"}}],"messages":[]}""" },
-        { "list_network_objects", $$$"""{"items":[{"kind":"node","displayName":"x","selector":{"kind":"node","deviceName":"PLC","nodeId":"n1","interfaceName":" "}}],"messages":["{{{LeakToken}}}"]}""" },
-
-        // list_network_objects: each root member is required, even one (nextCursor) that a CLR
-        // default would otherwise tolerate as absent.
-        { "list_network_objects", $$$"""{"totalCount":0,"returnedCount":0,"nextCursor":null,"displayName":"{{{LeakToken}}}"}""" },
-        { "list_network_objects", $$$"""{"items":[],"returnedCount":0,"nextCursor":null,"displayName":"{{{LeakToken}}}"}""" },
-        { "list_network_objects", $$$"""{"items":[],"totalCount":0,"nextCursor":null,"displayName":"{{{LeakToken}}}"}""" },
-        { "list_network_objects", $$$"""{"items":[],"totalCount":0,"returnedCount":0,"displayName":"{{{LeakToken}}}"}""" },
-
-        // list_network_objects: items[].selector and items[].evidence are required root members of
-        // an item, distinct from an explicit null (selector). The worker-payload reader rejects a
-        // member that is absent, so neither reads as a CLR default.
-        { "list_network_objects", $$$"""{"items":[{"kind":"node","selectable":true,"displayName":"{{{LeakToken}}}"}],"totalCount":1,"returnedCount":1,"nextCursor":null}""" },
-        { "list_network_objects", $$$"""{"items":[{"kind":"node","selectable":true,"selector":null,"diagnostics":[],"displayName":"{{{LeakToken}}}"}],"totalCount":1,"returnedCount":1,"nextCursor":null}""" },
-
-        // list_network_objects: items[].selector alone is missing from an otherwise complete,
-        // unselectable item. Absence reads as null, which agrees with selectable=false, so only the
-        // required-member rule can reject it.
-        { "list_network_objects", $$$"""{"items":[{"kind":"node","selectable":false,"evidence":{{{CompleteEvidence}}},"diagnostics":["{{{LeakToken}}}"]}],"totalCount":1,"returnedCount":1,"nextCursor":null}""" },
-
-        // list_network_objects: items[].kind, items[].selectable, and items[].diagnostics are each
-        // required members of an item, so the worker-payload reader rejects an item missing any of
-        // them (a required bool like selectable is caught only by the missing-member rule, never by
-        // a nullability check, since absence is indistinguishable from CLR-default false). These
-        // rows also carry an empty evidence object, which the reader rejects on its own; the
-        // single-member removal from a complete item is pinned in the rules file.
-        { "list_network_objects", $$$"""{"items":[{"selectable":true,"selector":{"kind":"node","deviceName":"{{{LeakToken}}}","nodeId":"n1"},"evidence":{},"diagnostics":[]}],"totalCount":1,"returnedCount":1,"nextCursor":null}""" },
-        { "list_network_objects", $$$"""{"items":[{"kind":"node","selector":{"kind":"node","deviceName":"{{{LeakToken}}}","nodeId":"n1"},"evidence":{},"diagnostics":[]}],"totalCount":1,"returnedCount":1,"nextCursor":null}""" },
-        { "list_network_objects", $$$"""{"items":[{"kind":"node","selectable":true,"selector":{"kind":"node","deviceName":"{{{LeakToken}}}","nodeId":"n1"},"evidence":{}}],"totalCount":1,"returnedCount":1,"nextCursor":null}""" },
-
-        // list_network_objects: itemPath[] segment members (index, name, positionNumber,
-        // typeIdentifier) are each required; the worker-payload reader rejects a segment missing
-        // any of them.
-        { "list_network_objects", $$$"""{"items":[{"kind":"deviceItem","selectable":true,"selector":{"kind":"deviceItem","deviceName":"PLC","itemPath":[{"index":0,"positionNumber":1,"typeIdentifier":"T","displayName":"{{{LeakToken}}}"}]},"evidence":{},"diagnostics":[]}],"totalCount":1,"returnedCount":1,"nextCursor":null}""" },
-        { "list_network_objects", $$$"""{"items":[{"kind":"deviceItem","selectable":true,"selector":{"kind":"deviceItem","deviceName":"PLC","itemPath":[{"index":0,"name":"if1","typeIdentifier":"T","displayName":"{{{LeakToken}}}"}]},"evidence":{},"diagnostics":[]}],"totalCount":1,"returnedCount":1,"nextCursor":null}""" },
-        { "list_network_objects", $$$"""{"items":[{"kind":"deviceItem","selectable":true,"selector":{"kind":"deviceItem","deviceName":"PLC","itemPath":[{"index":0,"name":"if1","positionNumber":1,"displayName":"{{{LeakToken}}}"}]},"evidence":{},"diagnostics":[]}],"totalCount":1,"returnedCount":1,"nextCursor":null}""" },
-
-        // inspect_network_object: target.itemPath[] segment members (index, name, positionNumber,
-        // typeIdentifier) are each required; the worker-payload reader rejects a segment missing
-        // any of them.
-        { "inspect_network_object", $$$"""{"target":{"itemPath":[{"name":"if1","positionNumber":1,"typeIdentifier":"T","displayName":"{{{LeakToken}}}"}]},"evidence":{"deviceItemPath":[]},"attributes":[],"messages":[]}""" },
-        { "inspect_network_object", $$$"""{"target":{"itemPath":[{"index":0,"positionNumber":1,"typeIdentifier":"T","displayName":"{{{LeakToken}}}"}]},"evidence":{"deviceItemPath":[]},"attributes":[],"messages":[]}""" },
-        { "inspect_network_object", $$$"""{"target":{"itemPath":[{"index":0,"name":"if1","typeIdentifier":"T","displayName":"{{{LeakToken}}}"}]},"evidence":{"deviceItemPath":[]},"attributes":[],"messages":[]}""" },
-        { "inspect_network_object", $$$"""{"target":{"itemPath":[{"index":0,"name":"if1","positionNumber":1,"displayName":"{{{LeakToken}}}"}]},"evidence":{"deviceItemPath":[]},"attributes":[],"messages":[]}""" },
-
-        // inspect_network_object: the alternate public shape is not retained as an alias.
-        { "inspect_network_object", $$$"""{"kind":"node","displayName":"{{{LeakToken}}}","evidence":{"kind":"node","selector":{"kind":"node","deviceName":"PLC_1","nodeId":"node-1"},"messages":[]},"attributes":[],"messages":[]}""" },
-
-        // inspect_network_object: unknown target kind.
-        { "inspect_network_object", $$$"""{"target":{"kind":"{{{LeakToken}}}"},"evidence":{"deviceItemPath":[]},"attributes":[],"messages":[]}""" },
-
-        // inspect_network_object: target is missing a field required by its selector kind.
-        { "inspect_network_object", $$$"""{"target":{"kind":"node","deviceName":"{{{LeakToken}}}"},"evidence":{"deviceItemPath":[]},"attributes":[],"messages":[]}""" },
-
-        // inspect_network_object: target carries a selector field forbidden for its kind.
-        { "inspect_network_object", $$$"""{"target":{"kind":"node","deviceName":"PLC_1","nodeId":"node-1","subnetId":"{{{LeakToken}}}"},"evidence":{"deviceItemPath":[]},"attributes":[],"messages":[]}""" },
-
-        // inspect_network_object: blank still means a forbidden field was supplied.
-        { "inspect_network_object", $$$"""{"target":{"kind":"node","deviceName":"PLC_1","nodeId":"node-1","subnetId":" "},"evidence":{"name":"{{{LeakToken}}}","deviceItemPath":[]},"attributes":[],"messages":[]}""" },
-
-        // inspect_network_object: explicit null defeats the typed evidence collection default.
-        { "inspect_network_object", $$$"""{"target":{"kind":"node","deviceName":"PLC_1","nodeId":"node-1"},"evidence":{"name":"{{{LeakToken}}}","deviceItemPath":null},"attributes":[],"messages":[]}""" },
-
-        // inspect_network_object: a typed evidence boolean cannot be string-shaped.
-        { "inspect_network_object", $$$"""{"target":{"kind":"node","deviceName":"PLC_1","nodeId":"node-1"},"evidence":{"deviceItemPath":[],"connectionIsValid":"{{{LeakToken}}}"},"attributes":[],"messages":[]}""" },
-
-        // inspect_network_object: typed evidence paths cannot contain null entries.
-        { "inspect_network_object", $$$"""{"target":{"kind":"node","deviceName":"PLC_1","nodeId":"node-1"},"evidence":{"name":"{{{LeakToken}}}","deviceItemPath":[null]},"attributes":[],"messages":[]}""" },
-
-        // inspect_network_object: value discriminator and primitive shape disagree.
-        { "inspect_network_object", $$$"""{"target":{"kind":"node","deviceName":"PLC_1","nodeId":"node-1"},"evidence":{"deviceItemPath":[]},"attributes":[{"name":"flag","source":"modeled","access":"readOnly","supportedTypes":["boolean"],"availability":"available","value":{"kind":"boolean","value":"{{{LeakToken}}}"}}],"messages":[]}""" },
-
-        // inspect_network_object: the null discriminator requires an exact JSON null value.
-        { "inspect_network_object", $$$"""{"target":{"kind":"node","deviceName":"PLC_1","nodeId":"node-1"},"evidence":{"deviceItemPath":[]},"attributes":[{"name":"nullable","source":"modeled","access":"readOnly","supportedTypes":[],"availability":"available","value":{"kind":"null","value":"{{{LeakToken}}}"}}],"messages":[]}""" },
-
-        // inspect_network_object: JSON null is valid only with the null discriminator.
-        { "inspect_network_object", $$$"""{"target":{"kind":"node","deviceName":"PLC_1","nodeId":"node-1"},"evidence":{"deviceItemPath":[]},"attributes":[{"name":"nullable","source":"modeled","access":"readOnly","supportedTypes":[],"availability":"available","value":{"kind":"string","value":null,"typeName":"{{{LeakToken}}}"}}],"messages":[]}""" },
-
-        // inspect_network_object: available values may not use the old bare-null shape.
-        { "inspect_network_object", $$$"""{"target":{"kind":"node","deviceName":"PLC_1","nodeId":"node-1"},"evidence":{"deviceItemPath":[]},"attributes":[{"name":"nullable","source":"modeled","access":"readOnly","supportedTypes":[],"availability":"available","value":null}],"messages":["{{{LeakToken}}}"]}""" },
-
-        // inspect_network_object: the typed null object must include its value member explicitly.
-        { "inspect_network_object", $$$"""{"target":{"kind":"node","deviceName":"PLC_1","nodeId":"node-1"},"evidence":{"deviceItemPath":[]},"attributes":[{"name":"nullable","source":"modeled","access":"readOnly","supportedTypes":[],"availability":"available","value":{"kind":"null","typeName":"{{{LeakToken}}}"}}],"messages":[]}""" },
-
-        // inspect_network_object: enum payload must have the exact typed enum shape.
-        { "inspect_network_object", """{"target":{"kind":"node","deviceName":"PLC_1","nodeId":"node-1"},"evidence":{"deviceItemPath":[]},"attributes":[{"name":"mode","source":"modeled","access":"readOnly","supportedTypes":["enum"],"availability":"available","value":{"kind":"enum","value":{"typeName":"Mode","symbol":"payload-leak-canary","numericValue":"1"}}}],"messages":[]}""" },
-
-        // inspect_network_object: unknown attributes require their exact fail-closed tuple.
-        { "inspect_network_object", $$$"""{"target":{"kind":"node","deviceName":"PLC_1","nodeId":"node-1"},"evidence":{"deviceItemPath":[]},"attributes":[{"name":"{{{LeakToken}}}","source":null,"access":"unknown","supportedTypes":[],"availability":"unknownAttribute"}],"messages":[]}""" },
-
-        // inspect_network_object: duplicate attribute name.
-        { "inspect_network_object", $$$"""{"target":{"kind":"node","deviceName":"PLC_1","nodeId":"node-1"},"evidence":{"deviceItemPath":[]},"attributes":[{"name":"IpAddress","source":"modeled","access":"readOnly","supportedTypes":["string"],"availability":"available","value":{"kind":"string","value":"1.2.3.4"}},{"name":"IpAddress","source":"modeled","access":"readOnly","supportedTypes":["string"],"availability":"available","value":{"kind":"string","value":"{{{LeakToken}}}"}}],"messages":[]}""" },
-
-        // inspect_network_object: null attributes collection.
-        { "inspect_network_object", $$$"""{"target":{"kind":"node","deviceName":"PLC_1","nodeId":"node-1"},"evidence":{"name":"{{{LeakToken}}}","deviceItemPath":[]},"attributes":null,"messages":[]}""" },
-
-        // inspect_network_object: attributes[].value is a required member of the attribute, so the
-        // worker-payload reader rejects an attribute without it, distinct from an explicit null
-        // value (already covered above).
-        { "inspect_network_object", $$$"""{"target":{"kind":"node","deviceName":"PLC_1","nodeId":"node-1"},"evidence":{"deviceItemPath":[]},"attributes":[{"name":"{{{LeakToken}}}","source":"modeled","access":"readOnly","supportedTypes":[],"availability":"available"}],"messages":[]}""" },
-
-        // inspect_network_object: a present value object requires its own 'kind' and 'value' members.
-        { "inspect_network_object", $$$"""{"target":{"kind":"node","deviceName":"PLC_1","nodeId":"node-1"},"evidence":{"deviceItemPath":[]},"attributes":[{"name":"{{{LeakToken}}}","source":"modeled","access":"readOnly","supportedTypes":[],"availability":"available","value":{"value":"x"}}],"messages":[]}""" },
-        { "inspect_network_object", $$$"""{"target":{"kind":"node","deviceName":"PLC_1","nodeId":"node-1"},"evidence":{"deviceItemPath":[]},"attributes":[{"name":"{{{LeakToken}}}","source":"modeled","access":"readOnly","supportedTypes":[],"availability":"available","value":{"kind":"string"}}],"messages":[]}""" },
-
-        // inspect_network_object: an enum value requires typeName, symbol, and numericValue.
-        { "inspect_network_object", $$$$"""{"target":{"kind":"node","deviceName":"PLC_1","nodeId":"node-1"},"evidence":{"deviceItemPath":[]},"attributes":[{"name":"mode","source":"modeled","access":"readOnly","supportedTypes":["enum"],"availability":"available","value":{"kind":"enum","value":{"symbol":"{{{{LeakToken}}}}","numericValue":1}}}],"messages":[]}""" },
-        { "inspect_network_object", $$$$"""{"target":{"kind":"node","deviceName":"PLC_1","nodeId":"node-1"},"evidence":{"deviceItemPath":[]},"attributes":[{"name":"mode","source":"modeled","access":"readOnly","supportedTypes":["enum"],"availability":"available","value":{"kind":"enum","value":{"typeName":"{{{{LeakToken}}}}","numericValue":1}}}],"messages":[]}""" },
-        { "inspect_network_object", $$$$"""{"target":{"kind":"node","deviceName":"PLC_1","nodeId":"node-1"},"evidence":{"deviceItemPath":[]},"attributes":[{"name":"mode","source":"modeled","access":"readOnly","supportedTypes":["enum"],"availability":"available","value":{"kind":"enum","value":{"typeName":"Mode","symbol":"{{{{LeakToken}}}}"}}}],"messages":[]}""" },
-
-        // Wrong root kind for list_network_objects (array instead of object).
-        { "list_network_objects", $$$"""["{{{LeakToken}}}"]""" },
-
-        // Wrong root kind for inspect_network_object (array instead of object).
-        { "inspect_network_object", $$$"""["{{{LeakToken}}}"]""" },
-    };
+    public static TheoryData<string, string> Phase3InvalidSuccessfulPayloads() =>
+        new()
+        {
+            // list_network_objects: null items collection.
+            { "list_network_objects", $$$"""{"items":null,"messages":["{{{LeakToken}}}"]}""" },
+            // list_network_objects: unknown kind in items[].
+            {
+                "list_network_objects",
+                $$$"""{"items":[{"kind":"{{{LeakToken}}}","displayName":"x","selector":null}],"messages":[]}"""
+            },
+            // list_network_objects: negative totalCount.
+            {
+                "list_network_objects",
+                $$$"""{"items":[],"totalCount":-1,"messages":["{{{LeakToken}}}"]}"""
+            },
+            // list_network_objects: negative returnedCount.
+            {
+                "list_network_objects",
+                $$$"""{"items":[],"totalCount":0,"returnedCount":-1,"messages":["{{{LeakToken}}}"]}"""
+            },
+            // list_network_objects: returnedCount does not match the returned items.
+            {
+                "list_network_objects",
+                $$$"""{"items":[{"kind":"node","displayName":"X1","selector":null}],"totalCount":1,"returnedCount":0,"messages":["{{{LeakToken}}}"]}"""
+            },
+            // list_network_objects: returnedCount exceeds totalCount.
+            {
+                "list_network_objects",
+                $$$"""{"items":[],"totalCount":1,"returnedCount":2,"messages":["{{{LeakToken}}}"]}"""
+            },
+            // list_network_objects: items.Count > totalCount.
+            {
+                "list_network_objects",
+                $$$"""{"items":[{"kind":"node","displayName":"X1","selector":null}],"totalCount":0,"messages":["{{{LeakToken}}}"]}"""
+            },
+            // list_network_objects: selector.kind disagrees with summary kind.
+            {
+                "list_network_objects",
+                $$$"""{"items":[{"kind":"node","displayName":"X1","selector":{"kind":"{{{LeakToken}}}","deviceName":"PLC","nodeId":"n1"}}],"messages":[]}"""
+            },
+            // list_network_objects: selectability must agree exactly with selector presence.
+            {
+                "list_network_objects",
+                $$$"""{"items":[{"kind":"node","displayName":"X1","selectable":true,"selector":null,"selectorDiagnostics":["{{{LeakToken}}}"]}],"totalCount":1,"returnedCount":1,"messages":[]}"""
+            },
+            {
+                "list_network_objects",
+                $$$"""{"items":[{"kind":"node","displayName":"{{{LeakToken}}}","selectable":false,"selector":{"kind":"node","deviceName":"PLC","nodeId":"n1"},"selectorDiagnostics":[]}],"totalCount":1,"returnedCount":1,"messages":[]}"""
+            },
+            {
+                "list_network_objects",
+                $$$"""{"items":[{"kind":"node","displayName":"{{{LeakToken}}}","selector":{"kind":"node","deviceName":"PLC","nodeId":"n1"},"selectorDiagnostics":[]}],"totalCount":1,"returnedCount":1,"messages":[]}"""
+            },
+            // list_network_objects: an unselectable summary requires a nonblank diagnostic.
+            {
+                "list_network_objects",
+                $$$"""{"items":[{"kind":"node","displayName":"X1","selectable":false,"selector":null}],"totalCount":1,"returnedCount":1,"messages":["{{{LeakToken}}}"]}"""
+            },
+            {
+                "list_network_objects",
+                $$$"""{"items":[{"kind":"node","displayName":"X1","selectable":false,"selector":null,"selectorDiagnostics":[]}],"totalCount":1,"returnedCount":1,"messages":["{{{LeakToken}}}"]}"""
+            },
+            {
+                "list_network_objects",
+                $$$"""{"items":[{"kind":"node","displayName":"X1","selectable":false,"selector":null,"selectorDiagnostics":[" "]}],"totalCount":1,"returnedCount":1,"messages":["{{{LeakToken}}}"]}"""
+            },
+            // list_network_objects: summary kind is required and nonblank.
+            {
+                "list_network_objects",
+                $$$"""{"items":[{"displayName":"{{{LeakToken}}}","selector":null}],"messages":[]}"""
+            },
+            {
+                "list_network_objects",
+                $$$"""{"items":[{"kind":" ","displayName":"x","selector":null}],"messages":["{{{LeakToken}}}"]}"""
+            },
+            // list_network_objects: a present selector requires its own nonblank kind.
+            {
+                "list_network_objects",
+                $$$"""{"items":[{"kind":"node","displayName":"x","selector":{"deviceName":"PLC","nodeId":"n1"}}],"messages":["{{{LeakToken}}}"]}"""
+            },
+            {
+                "list_network_objects",
+                $$$"""{"items":[{"kind":"node","displayName":"x","selector":{"kind":null,"deviceName":"PLC","nodeId":"n1"}}],"messages":["{{{LeakToken}}}"]}"""
+            },
+            // list_network_objects: device item paths require every evidence member.
+            {
+                "list_network_objects",
+                $$$"""{"items":[{"kind":"deviceItem","displayName":"x","selector":{"kind":"deviceItem","deviceName":"PLC","itemPath":[{"name":"x","positionNumber":1,"typeIdentifier":"T"}]}}],"messages":["{{{LeakToken}}}"]}"""
+            },
+            {
+                "list_network_objects",
+                $$$"""{"items":[{"kind":"deviceItem","displayName":"x","selector":{"kind":"deviceItem","deviceName":"PLC","itemPath":[{"index":0,"name":"","positionNumber":1,"typeIdentifier":"T"}]}}],"messages":["{{{LeakToken}}}"]}"""
+            },
+            {
+                "list_network_objects",
+                $$$"""{"items":[{"kind":"deviceItem","displayName":"x","selector":{"kind":"deviceItem","deviceName":"PLC","itemPath":[{"index":0,"name":"x","positionNumber":null,"typeIdentifier":"T"}]}}],"messages":["{{{LeakToken}}}"]}"""
+            },
+            {
+                "list_network_objects",
+                $$$"""{"items":[{"kind":"deviceItem","displayName":"x","selector":{"kind":"deviceItem","deviceName":"PLC","itemPath":[{"index":0,"name":"x","positionNumber":1,"typeIdentifier":""}]}}],"messages":["{{{LeakToken}}}"]}"""
+            },
+            // list_network_objects: exact per-kind selector shape is required.
+            {
+                "list_network_objects",
+                $$$"""{"items":[{"kind":"networkInterface","displayName":"x","selector":{"kind":"networkInterface","deviceName":"PLC"}}],"messages":["{{{LeakToken}}}"]}"""
+            },
+            {
+                "list_network_objects",
+                $$$"""{"items":[{"kind":"node","displayName":"x","selector":{"kind":"node","deviceName":"PLC","nodeId":"n1","subnetId":"{{{LeakToken}}}"}}],"messages":[]}"""
+            },
+            {
+                "list_network_objects",
+                $$$"""{"items":[{"kind":"node","displayName":"x","selector":{"kind":"node","deviceName":"PLC","nodeId":"n1","interfaceName":" "}}],"messages":["{{{LeakToken}}}"]}"""
+            },
+            // list_network_objects: each root member is required, even one (nextCursor) that a CLR
+            // default would otherwise tolerate as absent.
+            {
+                "list_network_objects",
+                $$$"""{"totalCount":0,"returnedCount":0,"nextCursor":null,"displayName":"{{{LeakToken}}}"}"""
+            },
+            {
+                "list_network_objects",
+                $$$"""{"items":[],"returnedCount":0,"nextCursor":null,"displayName":"{{{LeakToken}}}"}"""
+            },
+            {
+                "list_network_objects",
+                $$$"""{"items":[],"totalCount":0,"nextCursor":null,"displayName":"{{{LeakToken}}}"}"""
+            },
+            {
+                "list_network_objects",
+                $$$"""{"items":[],"totalCount":0,"returnedCount":0,"displayName":"{{{LeakToken}}}"}"""
+            },
+            // list_network_objects: items[].selector and items[].evidence are required root members of
+            // an item, distinct from an explicit null (selector). The worker-payload reader rejects a
+            // member that is absent, so neither reads as a CLR default.
+            {
+                "list_network_objects",
+                $$$"""{"items":[{"kind":"node","selectable":true,"displayName":"{{{LeakToken}}}"}],"totalCount":1,"returnedCount":1,"nextCursor":null}"""
+            },
+            {
+                "list_network_objects",
+                $$$"""{"items":[{"kind":"node","selectable":true,"selector":null,"diagnostics":[],"displayName":"{{{LeakToken}}}"}],"totalCount":1,"returnedCount":1,"nextCursor":null}"""
+            },
+            // list_network_objects: items[].selector alone is missing from an otherwise complete,
+            // unselectable item. Absence reads as null, which agrees with selectable=false, so only the
+            // required-member rule can reject it.
+            {
+                "list_network_objects",
+                $$$"""{"items":[{"kind":"node","selectable":false,"evidence":{{{CompleteEvidence}}},"diagnostics":["{{{LeakToken}}}"]}],"totalCount":1,"returnedCount":1,"nextCursor":null}"""
+            },
+            // list_network_objects: items[].kind, items[].selectable, and items[].diagnostics are each
+            // required members of an item, so the worker-payload reader rejects an item missing any of
+            // them (a required bool like selectable is caught only by the missing-member rule, never by
+            // a nullability check, since absence is indistinguishable from CLR-default false). These
+            // rows also carry an empty evidence object, which the reader rejects on its own; the
+            // single-member removal from a complete item is pinned in the rules file.
+            {
+                "list_network_objects",
+                $$$"""{"items":[{"selectable":true,"selector":{"kind":"node","deviceName":"{{{LeakToken}}}","nodeId":"n1"},"evidence":{},"diagnostics":[]}],"totalCount":1,"returnedCount":1,"nextCursor":null}"""
+            },
+            {
+                "list_network_objects",
+                $$$"""{"items":[{"kind":"node","selector":{"kind":"node","deviceName":"{{{LeakToken}}}","nodeId":"n1"},"evidence":{},"diagnostics":[]}],"totalCount":1,"returnedCount":1,"nextCursor":null}"""
+            },
+            {
+                "list_network_objects",
+                $$$"""{"items":[{"kind":"node","selectable":true,"selector":{"kind":"node","deviceName":"{{{LeakToken}}}","nodeId":"n1"},"evidence":{}}],"totalCount":1,"returnedCount":1,"nextCursor":null}"""
+            },
+            // list_network_objects: itemPath[] segment members (index, name, positionNumber,
+            // typeIdentifier) are each required; the worker-payload reader rejects a segment missing
+            // any of them.
+            {
+                "list_network_objects",
+                $$$"""{"items":[{"kind":"deviceItem","selectable":true,"selector":{"kind":"deviceItem","deviceName":"PLC","itemPath":[{"index":0,"positionNumber":1,"typeIdentifier":"T","displayName":"{{{LeakToken}}}"}]},"evidence":{},"diagnostics":[]}],"totalCount":1,"returnedCount":1,"nextCursor":null}"""
+            },
+            {
+                "list_network_objects",
+                $$$"""{"items":[{"kind":"deviceItem","selectable":true,"selector":{"kind":"deviceItem","deviceName":"PLC","itemPath":[{"index":0,"name":"if1","typeIdentifier":"T","displayName":"{{{LeakToken}}}"}]},"evidence":{},"diagnostics":[]}],"totalCount":1,"returnedCount":1,"nextCursor":null}"""
+            },
+            {
+                "list_network_objects",
+                $$$"""{"items":[{"kind":"deviceItem","selectable":true,"selector":{"kind":"deviceItem","deviceName":"PLC","itemPath":[{"index":0,"name":"if1","positionNumber":1,"displayName":"{{{LeakToken}}}"}]},"evidence":{},"diagnostics":[]}],"totalCount":1,"returnedCount":1,"nextCursor":null}"""
+            },
+            // inspect_network_object: target.itemPath[] segment members (index, name, positionNumber,
+            // typeIdentifier) are each required; the worker-payload reader rejects a segment missing
+            // any of them.
+            {
+                "inspect_network_object",
+                $$$"""{"target":{"itemPath":[{"name":"if1","positionNumber":1,"typeIdentifier":"T","displayName":"{{{LeakToken}}}"}]},"evidence":{"deviceItemPath":[]},"attributes":[],"messages":[]}"""
+            },
+            {
+                "inspect_network_object",
+                $$$"""{"target":{"itemPath":[{"index":0,"positionNumber":1,"typeIdentifier":"T","displayName":"{{{LeakToken}}}"}]},"evidence":{"deviceItemPath":[]},"attributes":[],"messages":[]}"""
+            },
+            {
+                "inspect_network_object",
+                $$$"""{"target":{"itemPath":[{"index":0,"name":"if1","typeIdentifier":"T","displayName":"{{{LeakToken}}}"}]},"evidence":{"deviceItemPath":[]},"attributes":[],"messages":[]}"""
+            },
+            {
+                "inspect_network_object",
+                $$$"""{"target":{"itemPath":[{"index":0,"name":"if1","positionNumber":1,"displayName":"{{{LeakToken}}}"}]},"evidence":{"deviceItemPath":[]},"attributes":[],"messages":[]}"""
+            },
+            // inspect_network_object: the alternate public shape is not retained as an alias.
+            {
+                "inspect_network_object",
+                $$$"""{"kind":"node","displayName":"{{{LeakToken}}}","evidence":{"kind":"node","selector":{"kind":"node","deviceName":"PLC_1","nodeId":"node-1"},"messages":[]},"attributes":[],"messages":[]}"""
+            },
+            // inspect_network_object: unknown target kind.
+            {
+                "inspect_network_object",
+                $$$"""{"target":{"kind":"{{{LeakToken}}}"},"evidence":{"deviceItemPath":[]},"attributes":[],"messages":[]}"""
+            },
+            // inspect_network_object: target is missing a field required by its selector kind.
+            {
+                "inspect_network_object",
+                $$$"""{"target":{"kind":"node","deviceName":"{{{LeakToken}}}"},"evidence":{"deviceItemPath":[]},"attributes":[],"messages":[]}"""
+            },
+            // inspect_network_object: target carries a selector field forbidden for its kind.
+            {
+                "inspect_network_object",
+                $$$"""{"target":{"kind":"node","deviceName":"PLC_1","nodeId":"node-1","subnetId":"{{{LeakToken}}}"},"evidence":{"deviceItemPath":[]},"attributes":[],"messages":[]}"""
+            },
+            // inspect_network_object: blank still means a forbidden field was supplied.
+            {
+                "inspect_network_object",
+                $$$"""{"target":{"kind":"node","deviceName":"PLC_1","nodeId":"node-1","subnetId":" "},"evidence":{"name":"{{{LeakToken}}}","deviceItemPath":[]},"attributes":[],"messages":[]}"""
+            },
+            // inspect_network_object: explicit null defeats the typed evidence collection default.
+            {
+                "inspect_network_object",
+                $$$"""{"target":{"kind":"node","deviceName":"PLC_1","nodeId":"node-1"},"evidence":{"name":"{{{LeakToken}}}","deviceItemPath":null},"attributes":[],"messages":[]}"""
+            },
+            // inspect_network_object: a typed evidence boolean cannot be string-shaped.
+            {
+                "inspect_network_object",
+                $$$"""{"target":{"kind":"node","deviceName":"PLC_1","nodeId":"node-1"},"evidence":{"deviceItemPath":[],"connectionIsValid":"{{{LeakToken}}}"},"attributes":[],"messages":[]}"""
+            },
+            // inspect_network_object: typed evidence paths cannot contain null entries.
+            {
+                "inspect_network_object",
+                $$$"""{"target":{"kind":"node","deviceName":"PLC_1","nodeId":"node-1"},"evidence":{"name":"{{{LeakToken}}}","deviceItemPath":[null]},"attributes":[],"messages":[]}"""
+            },
+            // inspect_network_object: value discriminator and primitive shape disagree.
+            {
+                "inspect_network_object",
+                $$$"""{"target":{"kind":"node","deviceName":"PLC_1","nodeId":"node-1"},"evidence":{"deviceItemPath":[]},"attributes":[{"name":"flag","source":"modeled","access":"readOnly","supportedTypes":["boolean"],"availability":"available","value":{"kind":"boolean","value":"{{{LeakToken}}}"}}],"messages":[]}"""
+            },
+            // inspect_network_object: the null discriminator requires an exact JSON null value.
+            {
+                "inspect_network_object",
+                $$$"""{"target":{"kind":"node","deviceName":"PLC_1","nodeId":"node-1"},"evidence":{"deviceItemPath":[]},"attributes":[{"name":"nullable","source":"modeled","access":"readOnly","supportedTypes":[],"availability":"available","value":{"kind":"null","value":"{{{LeakToken}}}"}}],"messages":[]}"""
+            },
+            // inspect_network_object: JSON null is valid only with the null discriminator.
+            {
+                "inspect_network_object",
+                $$$"""{"target":{"kind":"node","deviceName":"PLC_1","nodeId":"node-1"},"evidence":{"deviceItemPath":[]},"attributes":[{"name":"nullable","source":"modeled","access":"readOnly","supportedTypes":[],"availability":"available","value":{"kind":"string","value":null,"typeName":"{{{LeakToken}}}"}}],"messages":[]}"""
+            },
+            // inspect_network_object: available values may not use the old bare-null shape.
+            {
+                "inspect_network_object",
+                $$$"""{"target":{"kind":"node","deviceName":"PLC_1","nodeId":"node-1"},"evidence":{"deviceItemPath":[]},"attributes":[{"name":"nullable","source":"modeled","access":"readOnly","supportedTypes":[],"availability":"available","value":null}],"messages":["{{{LeakToken}}}"]}"""
+            },
+            // inspect_network_object: the typed null object must include its value member explicitly.
+            {
+                "inspect_network_object",
+                $$$"""{"target":{"kind":"node","deviceName":"PLC_1","nodeId":"node-1"},"evidence":{"deviceItemPath":[]},"attributes":[{"name":"nullable","source":"modeled","access":"readOnly","supportedTypes":[],"availability":"available","value":{"kind":"null","typeName":"{{{LeakToken}}}"}}],"messages":[]}"""
+            },
+            // inspect_network_object: enum payload must have the exact typed enum shape.
+            {
+                "inspect_network_object",
+                """{"target":{"kind":"node","deviceName":"PLC_1","nodeId":"node-1"},"evidence":{"deviceItemPath":[]},"attributes":[{"name":"mode","source":"modeled","access":"readOnly","supportedTypes":["enum"],"availability":"available","value":{"kind":"enum","value":{"typeName":"Mode","symbol":"payload-leak-canary","numericValue":"1"}}}],"messages":[]}"""
+            },
+            // inspect_network_object: unknown attributes require their exact fail-closed tuple.
+            {
+                "inspect_network_object",
+                $$$"""{"target":{"kind":"node","deviceName":"PLC_1","nodeId":"node-1"},"evidence":{"deviceItemPath":[]},"attributes":[{"name":"{{{LeakToken}}}","source":null,"access":"unknown","supportedTypes":[],"availability":"unknownAttribute"}],"messages":[]}"""
+            },
+            // inspect_network_object: duplicate attribute name.
+            {
+                "inspect_network_object",
+                $$$"""{"target":{"kind":"node","deviceName":"PLC_1","nodeId":"node-1"},"evidence":{"deviceItemPath":[]},"attributes":[{"name":"IpAddress","source":"modeled","access":"readOnly","supportedTypes":["string"],"availability":"available","value":{"kind":"string","value":"1.2.3.4"}},{"name":"IpAddress","source":"modeled","access":"readOnly","supportedTypes":["string"],"availability":"available","value":{"kind":"string","value":"{{{LeakToken}}}"}}],"messages":[]}"""
+            },
+            // inspect_network_object: null attributes collection.
+            {
+                "inspect_network_object",
+                $$$"""{"target":{"kind":"node","deviceName":"PLC_1","nodeId":"node-1"},"evidence":{"name":"{{{LeakToken}}}","deviceItemPath":[]},"attributes":null,"messages":[]}"""
+            },
+            // inspect_network_object: attributes[].value is a required member of the attribute, so the
+            // worker-payload reader rejects an attribute without it, distinct from an explicit null
+            // value (already covered above).
+            {
+                "inspect_network_object",
+                $$$"""{"target":{"kind":"node","deviceName":"PLC_1","nodeId":"node-1"},"evidence":{"deviceItemPath":[]},"attributes":[{"name":"{{{LeakToken}}}","source":"modeled","access":"readOnly","supportedTypes":[],"availability":"available"}],"messages":[]}"""
+            },
+            // inspect_network_object: a present value object requires its own 'kind' and 'value' members.
+            {
+                "inspect_network_object",
+                $$$"""{"target":{"kind":"node","deviceName":"PLC_1","nodeId":"node-1"},"evidence":{"deviceItemPath":[]},"attributes":[{"name":"{{{LeakToken}}}","source":"modeled","access":"readOnly","supportedTypes":[],"availability":"available","value":{"value":"x"}}],"messages":[]}"""
+            },
+            {
+                "inspect_network_object",
+                $$$"""{"target":{"kind":"node","deviceName":"PLC_1","nodeId":"node-1"},"evidence":{"deviceItemPath":[]},"attributes":[{"name":"{{{LeakToken}}}","source":"modeled","access":"readOnly","supportedTypes":[],"availability":"available","value":{"kind":"string"}}],"messages":[]}"""
+            },
+            // inspect_network_object: an enum value requires typeName, symbol, and numericValue.
+            {
+                "inspect_network_object",
+                $$$$"""{"target":{"kind":"node","deviceName":"PLC_1","nodeId":"node-1"},"evidence":{"deviceItemPath":[]},"attributes":[{"name":"mode","source":"modeled","access":"readOnly","supportedTypes":["enum"],"availability":"available","value":{"kind":"enum","value":{"symbol":"{{{{LeakToken}}}}","numericValue":1}}}],"messages":[]}"""
+            },
+            {
+                "inspect_network_object",
+                $$$$"""{"target":{"kind":"node","deviceName":"PLC_1","nodeId":"node-1"},"evidence":{"deviceItemPath":[]},"attributes":[{"name":"mode","source":"modeled","access":"readOnly","supportedTypes":["enum"],"availability":"available","value":{"kind":"enum","value":{"typeName":"{{{{LeakToken}}}}","numericValue":1}}}],"messages":[]}"""
+            },
+            {
+                "inspect_network_object",
+                $$$$"""{"target":{"kind":"node","deviceName":"PLC_1","nodeId":"node-1"},"evidence":{"deviceItemPath":[]},"attributes":[{"name":"mode","source":"modeled","access":"readOnly","supportedTypes":["enum"],"availability":"available","value":{"kind":"enum","value":{"typeName":"Mode","symbol":"{{{{LeakToken}}}}"}}}],"messages":[]}"""
+            },
+            // Wrong root kind for list_network_objects (array instead of object).
+            { "list_network_objects", $$$"""["{{{LeakToken}}}"]""" },
+            // Wrong root kind for inspect_network_object (array instead of object).
+            { "inspect_network_object", $$$"""["{{{LeakToken}}}"]""" },
+        };
 
     [Theory]
     [MemberData(nameof(Phase3InvalidSuccessfulPayloads))]
-    public void Project_RejectsPhase3InvalidPayloadsWithoutLeakingThem(string operation, string payload)
+    public void Project_RejectsPhase3InvalidPayloadsWithoutLeakingThem(
+        string operation,
+        string payload
+    )
     {
         var item = Project(operation, payload);
 
@@ -761,9 +1003,14 @@ public partial class NetworkPayloadContractTests
         var diagnostics = new List<string>();
 
         var item = NetworkPayloadContract.Project(
-            new NetworkOperationRequest { OperationId = "op-1", Operation = "list_network_objects" },
+            new NetworkOperationRequest
+            {
+                OperationId = "op-1",
+                Operation = "list_network_objects",
+            },
             WorkerCallResult.Ok(payload),
-            diagnostics.Add);
+            diagnostics.Add
+        );
 
         var diagnostic = Assert.Single(diagnostics);
         Assert.Contains("operation=list_network_objects", diagnostic, StringComparison.Ordinal);
@@ -774,92 +1021,144 @@ public partial class NetworkPayloadContractTests
         Assert.DoesNotContain(LeakToken, item.Failure?.Message, StringComparison.Ordinal);
     }
 
-    public static TheoryData<string, string> InvalidSuccessfulPayloads() => new()
-    {
-        // Wrong casing on an identity member: the strict registry treats it as unmapped rather
-        // than tolerating it, so a selector can never bind an identity the worker mis-spelled.
-        { "read_hardware_config", $$"""{"devices":[],"subnets":[{"name":"PN/IE_1","subnetID":"{{LeakToken}}","ioSystems":[],"connectedNodeNames":[]}],"messages":[]}""" },
-
-        // Wrong member type for an identity: a numeric node id is not the declared string.
-        { "read_hardware_config", $$"""{"devices":[{"name":"{{LeakToken}}","items":[{"networkInterfaces":[{"name":"PROFINET interface_1","nodes":[{"name":"X1","nodeId":0}]}],"items":[]}]}],"subnets":[],"messages":[]}""" },
-
-        // Wrong member type for the IO-system number: a stringified number is not an integer.
-        { "read_hardware_config", $$"""{"devices":[],"subnets":[{"name":"{{LeakToken}}","ioSystems":[{"name":"IO system_1","number":"100","connectedDeviceNames":[]}],"connectedNodeNames":[]}],"messages":[]}""" },
-
-        // Unmapped member.
-        { "read_hardware_config", $$"""{"devices":[],"subnets":[],"messages":[],"x":"{{LeakToken}}"}""" },
-
-        // Explicit null in a declared non-null collection: representable in JSON, not through CLR
-        // initialization; the worker-payload reader rejects it through the nullable annotations.
-        { "read_hardware_config", $$"""{"devices":null,"subnets":[],"messages":["{{LeakToken}}"]}""" },
-
-        // Wrong root kind: an array where an object is declared.
-        { "read_hardware_config", $$"""["{{LeakToken}}"]""" },
-
-        // Wrong root kind: an object where an array is declared.
-        { "search_equipment_catalog", $$"""{"typeName":"{{LeakToken}}"}""" },
-
-        // Null entry inside the declared array.
-        { "search_equipment_catalog", $$"""[null,{"typeName":"{{LeakToken}}","typeIdentifier":"i"}]""" },
-
-        // Wrong member type.
-        { "search_equipment_catalog", $$"""[{"typeName":7,"typeIdentifier":"{{LeakToken}}"}]""" },
-
-        // Explicit null for a declared non-nullable string.
-        { "add_network_device", $$"""{"deviceName":null,"rootItemName":"{{LeakToken}}","typeIdentifier":"t","warnings":[]}""" },
-
-        // Duplicate member.
-        { "add_network_device", $$"""{"deviceName":"a","deviceName":"{{LeakToken}}","rootItemName":"r","typeIdentifier":"t","warnings":[]}""" },
-
-        // Explicit null dictionary.
-        { "configure_network_device", $$"""{"deviceName":"{{LeakToken}}","appliedSettings":null,"messages":[]}""" },
-
-        // Not JSON at all.
-        { "configure_network_device", LeakToken },
-
-        // No declared result contract for this operation.
-        { "read_something_undeclared", $$"""{"value":"{{LeakToken}}"}""" },
-
-        // Null entry nested inside devices[].items[]: not checked by the top-level devices[]/
-        // subnets[] null guard, so a resolver walking this tree must never see it as a real item.
-        { "read_hardware_config", $$"""{"devices":[{"name":"{{LeakToken}}","items":[null]}],"subnets":[],"messages":[]}""" },
-
-        // Null entry nested inside devices[].items[].networkInterfaces[].
-        { "read_hardware_config", $$"""{"devices":[{"name":"{{LeakToken}}","items":[{"networkInterfaces":[null],"items":[]}]}],"subnets":[],"messages":[]}""" },
-
-        // Null entry nested inside devices[].items[].networkInterfaces[].nodes[] — the exact shape
-        // NetworkIdentityResolver walks to match a configure_network_device target.
-        { "read_hardware_config", $$"""{"devices":[{"name":"{{LeakToken}}","items":[{"networkInterfaces":[{"name":"if1","nodes":[null]}],"items":[]}]}],"subnets":[],"messages":[]}""" },
-
-        // Null entry nested inside devices[].items[].items[] (a nested device item, not a leaf).
-        { "read_hardware_config", $$"""{"devices":[{"name":"{{LeakToken}}","items":[{"networkInterfaces":[],"items":[null]}]}],"subnets":[],"messages":[]}""" },
-
-        // Null entry nested inside subnets[].ioSystems[].
-        { "read_hardware_config", $$"""{"devices":[],"subnets":[{"name":"{{LeakToken}}","ioSystems":[null],"connectedNodeNames":[]}],"messages":[]}""" },
-
-        // Selector coherence is fail-closed for the hardware identity index.
-        { "read_hardware_config", $$"""{"devices":[{"name":"{{LeakToken}}","items":[{"selectable":true,"selector":null,"selectorDiagnostics":[],"communicationConnections":[],"networkInterfaces":[],"items":[]}]}],"subnets":[],"messages":[]}""" },
-        { "read_hardware_config", $$"""{"devices":[{"name":"{{LeakToken}}","items":[{"selectable":false,"selector":{"kind":"deviceItem","deviceName":"PLC_1","itemPath":[{"index":0,"name":"CPU","positionNumber":1,"typeIdentifier":"OrderNumber:CPU"}]},"selectorDiagnostics":["unavailable"],"communicationConnections":[],"networkInterfaces":[],"items":[]}]}],"subnets":[],"messages":[]}""" },
-
-        // A selectable hardware item must carry a complete, kind-correct selector.
-        { "read_hardware_config", $$"""{"devices":[{"name":"{{LeakToken}}","items":[{"selectable":true,"selector":{"kind":"deviceItem","deviceName":"PLC_1","itemPath":[{"index":0,"name":"","positionNumber":1,"typeIdentifier":"OrderNumber:CPU"}]},"selectorDiagnostics":[],"communicationConnections":[],"networkInterfaces":[],"items":[]}]}],"subnets":[],"messages":[]}""" },
-        { "read_hardware_config", $$"""{"devices":[{"name":"{{LeakToken}}","items":[{"selectable":true,"selector":{"kind":"node","deviceName":"PLC_1","nodeId":"n1"},"selectorDiagnostics":[],"communicationConnections":[],"networkInterfaces":[],"items":[]}]}],"subnets":[],"messages":[]}""" },
-        // Required value-type path evidence must be present in the hardware payload. The
-        // worker-payload reader must not silently invent zero for an absent index or
-        // positionNumber.
-        { "read_hardware_config", $$"""{"devices":[{"name":"{{LeakToken}}","items":[{"selectable":true,"selector":{"kind":"deviceItem","deviceName":"PLC_1","itemPath":[{"name":"CPU","positionNumber":1,"typeIdentifier":"OrderNumber:CPU"}]},"selectorDiagnostics":[],"communicationConnections":[],"networkInterfaces":[],"items":[]}]}],"subnets":[],"messages":[]}""" },
-        { "read_hardware_config", $$"""{"devices":[{"name":"{{LeakToken}}","items":[{"selectable":true,"selector":{"kind":"deviceItem","deviceName":"PLC_1","itemPath":[{"index":0,"name":"CPU","typeIdentifier":"OrderNumber:CPU"}]},"selectorDiagnostics":[],"communicationConnections":[],"networkInterfaces":[],"items":[]}]}],"subnets":[],"messages":[]}""" },
-
-        // The itemPath[] name and typeIdentifier members are likewise required on a hardware-config
-        // nested selector; the worker-payload reader rejects their absence (index and
-        // positionNumber are covered just above).
-        { "read_hardware_config", $$"""{"devices":[{"name":"{{LeakToken}}","items":[{"selectable":true,"selector":{"kind":"deviceItem","deviceName":"PLC_1","itemPath":[{"index":0,"positionNumber":1,"typeIdentifier":"OrderNumber:CPU"}]},"selectorDiagnostics":[],"communicationConnections":[],"networkInterfaces":[],"items":[]}]}],"subnets":[],"messages":[]}""" },
-        { "read_hardware_config", $$"""{"devices":[{"name":"{{LeakToken}}","items":[{"selectable":true,"selector":{"kind":"deviceItem","deviceName":"PLC_1","itemPath":[{"index":0,"name":"CPU","positionNumber":1}]},"selectorDiagnostics":[],"communicationConnections":[],"networkInterfaces":[],"items":[]}]}],"subnets":[],"messages":[]}""" },
-    };
+    public static TheoryData<string, string> InvalidSuccessfulPayloads() =>
+        new()
+        {
+            // Wrong casing on an identity member: the strict registry treats it as unmapped rather
+            // than tolerating it, so a selector can never bind an identity the worker mis-spelled.
+            {
+                "read_hardware_config",
+                $$"""{"devices":[],"subnets":[{"name":"PN/IE_1","subnetID":"{{LeakToken}}","ioSystems":[],"connectedNodeNames":[]}],"messages":[]}"""
+            },
+            // Wrong member type for an identity: a numeric node id is not the declared string.
+            {
+                "read_hardware_config",
+                $$"""{"devices":[{"name":"{{LeakToken}}","items":[{"networkInterfaces":[{"name":"PROFINET interface_1","nodes":[{"name":"X1","nodeId":0}]}],"items":[]}]}],"subnets":[],"messages":[]}"""
+            },
+            // Wrong member type for the IO-system number: a stringified number is not an integer.
+            {
+                "read_hardware_config",
+                $$"""{"devices":[],"subnets":[{"name":"{{LeakToken}}","ioSystems":[{"name":"IO system_1","number":"100","connectedDeviceNames":[]}],"connectedNodeNames":[]}],"messages":[]}"""
+            },
+            // Unmapped member.
+            {
+                "read_hardware_config",
+                $$"""{"devices":[],"subnets":[],"messages":[],"x":"{{LeakToken}}"}"""
+            },
+            // Explicit null in a declared non-null collection: representable in JSON, not through CLR
+            // initialization; the worker-payload reader rejects it through the nullable annotations.
+            {
+                "read_hardware_config",
+                $$"""{"devices":null,"subnets":[],"messages":["{{LeakToken}}"]}"""
+            },
+            // Wrong root kind: an array where an object is declared.
+            { "read_hardware_config", $$"""["{{LeakToken}}"]""" },
+            // Wrong root kind: an object where an array is declared.
+            { "search_equipment_catalog", $$"""{"typeName":"{{LeakToken}}"}""" },
+            // Null entry inside the declared array.
+            {
+                "search_equipment_catalog",
+                $$"""[null,{"typeName":"{{LeakToken}}","typeIdentifier":"i"}]"""
+            },
+            // Wrong member type.
+            {
+                "search_equipment_catalog",
+                $$"""[{"typeName":7,"typeIdentifier":"{{LeakToken}}"}]"""
+            },
+            // Explicit null for a declared non-nullable string.
+            {
+                "add_network_device",
+                $$"""{"deviceName":null,"rootItemName":"{{LeakToken}}","typeIdentifier":"t","warnings":[]}"""
+            },
+            // Duplicate member.
+            {
+                "add_network_device",
+                $$"""{"deviceName":"a","deviceName":"{{LeakToken}}","rootItemName":"r","typeIdentifier":"t","warnings":[]}"""
+            },
+            // Explicit null dictionary.
+            {
+                "configure_network_device",
+                $$"""{"deviceName":"{{LeakToken}}","appliedSettings":null,"messages":[]}"""
+            },
+            // Not JSON at all.
+            { "configure_network_device", LeakToken },
+            // No declared result contract for this operation.
+            { "read_something_undeclared", $$"""{"value":"{{LeakToken}}"}""" },
+            // Null entry nested inside devices[].items[]: not checked by the top-level devices[]/
+            // subnets[] null guard, so a resolver walking this tree must never see it as a real item.
+            {
+                "read_hardware_config",
+                $$"""{"devices":[{"name":"{{LeakToken}}","items":[null]}],"subnets":[],"messages":[]}"""
+            },
+            // Null entry nested inside devices[].items[].networkInterfaces[].
+            {
+                "read_hardware_config",
+                $$"""{"devices":[{"name":"{{LeakToken}}","items":[{"networkInterfaces":[null],"items":[]}]}],"subnets":[],"messages":[]}"""
+            },
+            // Null entry nested inside devices[].items[].networkInterfaces[].nodes[] — the exact shape
+            // NetworkIdentityResolver walks to match a configure_network_device target.
+            {
+                "read_hardware_config",
+                $$"""{"devices":[{"name":"{{LeakToken}}","items":[{"networkInterfaces":[{"name":"if1","nodes":[null]}],"items":[]}]}],"subnets":[],"messages":[]}"""
+            },
+            // Null entry nested inside devices[].items[].items[] (a nested device item, not a leaf).
+            {
+                "read_hardware_config",
+                $$"""{"devices":[{"name":"{{LeakToken}}","items":[{"networkInterfaces":[],"items":[null]}]}],"subnets":[],"messages":[]}"""
+            },
+            // Null entry nested inside subnets[].ioSystems[].
+            {
+                "read_hardware_config",
+                $$"""{"devices":[],"subnets":[{"name":"{{LeakToken}}","ioSystems":[null],"connectedNodeNames":[]}],"messages":[]}"""
+            },
+            // Selector coherence is fail-closed for the hardware identity index.
+            {
+                "read_hardware_config",
+                $$"""{"devices":[{"name":"{{LeakToken}}","items":[{"selectable":true,"selector":null,"selectorDiagnostics":[],"communicationConnections":[],"networkInterfaces":[],"items":[]}]}],"subnets":[],"messages":[]}"""
+            },
+            {
+                "read_hardware_config",
+                $$"""{"devices":[{"name":"{{LeakToken}}","items":[{"selectable":false,"selector":{"kind":"deviceItem","deviceName":"PLC_1","itemPath":[{"index":0,"name":"CPU","positionNumber":1,"typeIdentifier":"OrderNumber:CPU"}]},"selectorDiagnostics":["unavailable"],"communicationConnections":[],"networkInterfaces":[],"items":[]}]}],"subnets":[],"messages":[]}"""
+            },
+            // A selectable hardware item must carry a complete, kind-correct selector.
+            {
+                "read_hardware_config",
+                $$"""{"devices":[{"name":"{{LeakToken}}","items":[{"selectable":true,"selector":{"kind":"deviceItem","deviceName":"PLC_1","itemPath":[{"index":0,"name":"","positionNumber":1,"typeIdentifier":"OrderNumber:CPU"}]},"selectorDiagnostics":[],"communicationConnections":[],"networkInterfaces":[],"items":[]}]}],"subnets":[],"messages":[]}"""
+            },
+            {
+                "read_hardware_config",
+                $$"""{"devices":[{"name":"{{LeakToken}}","items":[{"selectable":true,"selector":{"kind":"node","deviceName":"PLC_1","nodeId":"n1"},"selectorDiagnostics":[],"communicationConnections":[],"networkInterfaces":[],"items":[]}]}],"subnets":[],"messages":[]}"""
+            },
+            // Required value-type path evidence must be present in the hardware payload. The
+            // worker-payload reader must not silently invent zero for an absent index or
+            // positionNumber.
+            {
+                "read_hardware_config",
+                $$"""{"devices":[{"name":"{{LeakToken}}","items":[{"selectable":true,"selector":{"kind":"deviceItem","deviceName":"PLC_1","itemPath":[{"name":"CPU","positionNumber":1,"typeIdentifier":"OrderNumber:CPU"}]},"selectorDiagnostics":[],"communicationConnections":[],"networkInterfaces":[],"items":[]}]}],"subnets":[],"messages":[]}"""
+            },
+            {
+                "read_hardware_config",
+                $$"""{"devices":[{"name":"{{LeakToken}}","items":[{"selectable":true,"selector":{"kind":"deviceItem","deviceName":"PLC_1","itemPath":[{"index":0,"name":"CPU","typeIdentifier":"OrderNumber:CPU"}]},"selectorDiagnostics":[],"communicationConnections":[],"networkInterfaces":[],"items":[]}]}],"subnets":[],"messages":[]}"""
+            },
+            // The itemPath[] name and typeIdentifier members are likewise required on a hardware-config
+            // nested selector; the worker-payload reader rejects their absence (index and
+            // positionNumber are covered just above).
+            {
+                "read_hardware_config",
+                $$"""{"devices":[{"name":"{{LeakToken}}","items":[{"selectable":true,"selector":{"kind":"deviceItem","deviceName":"PLC_1","itemPath":[{"index":0,"positionNumber":1,"typeIdentifier":"OrderNumber:CPU"}]},"selectorDiagnostics":[],"communicationConnections":[],"networkInterfaces":[],"items":[]}]}],"subnets":[],"messages":[]}"""
+            },
+            {
+                "read_hardware_config",
+                $$"""{"devices":[{"name":"{{LeakToken}}","items":[{"selectable":true,"selector":{"kind":"deviceItem","deviceName":"PLC_1","itemPath":[{"index":0,"name":"CPU","positionNumber":1}]},"selectorDiagnostics":[],"communicationConnections":[],"networkInterfaces":[],"items":[]}]}],"subnets":[],"messages":[]}"""
+            },
+        };
 
     [Theory]
     [MemberData(nameof(InvalidSuccessfulPayloads))]
-    public void Project_RejectsInvalidSuccessfulPayloadsWithoutLeakingThem(string operation, string payload)
+    public void Project_RejectsInvalidSuccessfulPayloadsWithoutLeakingThem(
+        string operation,
+        string payload
+    )
     {
         var item = Project(operation, payload);
 
@@ -875,8 +1174,13 @@ public partial class NetworkPayloadContractTests
     public void Project_KeepsWorkerWarningsOnRejectedPayloads()
     {
         var item = NetworkPayloadContract.Project(
-            new NetworkOperationRequest { OperationId = "op-1", Operation = "read_hardware_config" },
-            WorkerCallResult.Ok("""{"unexpected":true}""", new[] { "degraded read" }));
+            new NetworkOperationRequest
+            {
+                OperationId = "op-1",
+                Operation = "read_hardware_config",
+            },
+            WorkerCallResult.Ok("""{"unexpected":true}""", new[] { "degraded read" })
+        );
 
         Assert.Equal(OperationBatchStatus.Failed, item.Status);
         Assert.Equal(new[] { "degraded read" }, item.Warnings);
@@ -886,8 +1190,13 @@ public partial class NetworkPayloadContractTests
     public void Project_KeepsWorkerFailureCategoryInsteadOfReclassifyingIt()
     {
         var item = NetworkPayloadContract.Project(
-            new NetworkOperationRequest { OperationId = "op-1", Operation = "read_hardware_config" },
-            WorkerCallResult.Fail(WorkerFailureCategories.WorkerTimeout, "no response"));
+            new NetworkOperationRequest
+            {
+                OperationId = "op-1",
+                Operation = "read_hardware_config",
+            },
+            WorkerCallResult.Fail(WorkerFailureCategories.WorkerTimeout, "no response")
+        );
 
         Assert.Equal(OperationBatchStatus.Failed, item.Status);
         Assert.Equal(WorkerFailureCategories.WorkerTimeout, item.Failure!.Category);
@@ -1048,12 +1357,16 @@ public partial class NetworkPayloadContractTests
         var device = item.Result!.Value.GetProperty("devices")[0];
         var deviceItem = device.GetProperty("items")[0];
         Assert.True(deviceItem.GetProperty("selectable").GetBoolean());
-        Assert.Equal("deviceItem", deviceItem.GetProperty("selector").GetProperty("kind").GetString());
+        Assert.Equal(
+            "deviceItem",
+            deviceItem.GetProperty("selector").GetProperty("kind").GetString()
+        );
         var connection = deviceItem.GetProperty("communicationConnections")[0];
         Assert.Equal("HmiConnection", connection.GetProperty("connectionType").GetString());
         Assert.Equal(
             JsonValueKind.Null,
-            connection.GetProperty("selector").GetProperty("localConnectionId").ValueKind);
+            connection.GetProperty("selector").GetProperty("localConnectionId").ValueKind
+        );
 
         var subnet = item.Result.Value.GetProperty("subnets")[0];
         Assert.True(subnet.GetProperty("selectable").GetBoolean());
@@ -1103,9 +1416,11 @@ public partial class NetworkPayloadContractTests
     // the one mutation, so these isolate what the typed validators and the reader enforce.
     // ---------------------------------------------------------------------------------------
 
-    private const string CompleteEvidence = """{"name":null,"typeIdentifier":null,"positionNumber":null,"address":null,"deviceItemPath":[],"interfaceName":null,"interfaceType":null,"interfaceOperatingMode":null,"nodeName":"X1","nodeType":"Ethernet","subnetName":null,"networkType":null,"ioSystemName":null,"ioControllerName":null,"connectionIsValid":null,"localEndpointName":null,"partnerEndpointName":null,"localSubnetName":null,"partnerSubnetName":null}""";
+    private const string CompleteEvidence =
+        """{"name":null,"typeIdentifier":null,"positionNumber":null,"address":null,"deviceItemPath":[],"interfaceName":null,"interfaceType":null,"interfaceOperatingMode":null,"nodeName":"X1","nodeType":"Ethernet","subnetName":null,"networkType":null,"ioSystemName":null,"ioControllerName":null,"connectionIsValid":null,"localEndpointName":null,"partnerEndpointName":null,"localSubnetName":null,"partnerSubnetName":null}""";
 
-    private const string CompleteNodeSelector = """{"kind":"node","deviceName":"PLC_1","itemPath":null,"interfaceName":null,"interfaceType":null,"interfaceOperatingMode":null,"nodeId":"node-1","nodeIndex":null,"subnetId":null,"number":null,"ioSystemIndex":null,"ioSystemName":null,"connectionIndex":null,"connectionType":null,"localConnectionName":null,"localConnectionId":null}""";
+    private const string CompleteNodeSelector =
+        """{"kind":"node","deviceName":"PLC_1","itemPath":null,"interfaceName":null,"interfaceType":null,"interfaceOperatingMode":null,"nodeId":"node-1","nodeIndex":null,"subnetId":null,"number":null,"ioSystemIndex":null,"ioSystemName":null,"connectionIndex":null,"connectionType":null,"localConnectionName":null,"localConnectionId":null}""";
 
     /// <summary>Read with <c>includeIoDetails: true</c>, so the device item carries its I/O map.</summary>
     private const string CompleteHardwareConfig = """
@@ -1208,13 +1523,17 @@ public partial class NetworkPayloadContractTests
         }
         """;
 
-    private const string CompleteCatalog = """[{"typeName":"CPU 1510","articleNumber":null,"version":null,"typeIdentifier":"OrderNumber:X","typeIdentifierNormalized":null,"catalogPath":null,"description":null}]""";
+    private const string CompleteCatalog =
+        """[{"typeName":"CPU 1510","articleNumber":null,"version":null,"typeIdentifier":"OrderNumber:X","typeIdentifierNormalized":null,"catalogPath":null,"description":null}]""";
 
-    private const string CompleteAddDeviceResult = """{"deviceName":"PLC_1","rootItemName":"PLC_1","typeIdentifier":"OrderNumber:X","warnings":[]}""";
+    private const string CompleteAddDeviceResult =
+        """{"deviceName":"PLC_1","rootItemName":"PLC_1","typeIdentifier":"OrderNumber:X","warnings":[]}""";
 
-    private const string CompleteConfigureResult = """{"deviceName":"PLC_1","appliedSettings":{},"messages":[]}""";
+    private const string CompleteConfigureResult =
+        """{"deviceName":"PLC_1","appliedSettings":{},"messages":[]}""";
 
-    private static readonly string CompleteObjectList = $$"""{"items":[{"kind":"node","selectable":false,"selector":null,"evidence":{{CompleteEvidence}},"diagnostics":["unavailable"]}],"totalCount":1,"returnedCount":1,"nextCursor":null}""";
+    private static readonly string CompleteObjectList =
+        $$"""{"items":[{"kind":"node","selectable":false,"selector":null,"evidence":{{CompleteEvidence}},"diagnostics":["unavailable"]}],"totalCount":1,"returnedCount":1,"nextCursor":null}""";
 
     /// <summary>Attributes: [0] available string, [1] available enum, [2] unknown attribute.</summary>
     private static readonly string CompleteInspection = $$$"""
@@ -1230,27 +1549,32 @@ public partial class NetworkPayloadContractTests
         }
         """;
 
-    private static string CompleteFixture(string operation) => operation switch
-    {
-        "read_hardware_config" => CompleteHardwareConfig,
-        "search_equipment_catalog" => CompleteCatalog,
-        "add_network_device" => CompleteAddDeviceResult,
-        "configure_network_device" => CompleteConfigureResult,
-        "list_network_objects" => CompleteObjectList,
-        "inspect_network_object" => CompleteInspection,
-        _ => throw new ArgumentOutOfRangeException(nameof(operation), operation, null),
-    };
+    private static string CompleteFixture(string operation) =>
+        operation switch
+        {
+            "read_hardware_config" => CompleteHardwareConfig,
+            "search_equipment_catalog" => CompleteCatalog,
+            "add_network_device" => CompleteAddDeviceResult,
+            "configure_network_device" => CompleteConfigureResult,
+            "list_network_objects" => CompleteObjectList,
+            "inspect_network_object" => CompleteInspection,
+            _ => throw new ArgumentOutOfRangeException(nameof(operation), operation, null),
+        };
 
-    private static StructuredOperationItem ProjectComplete(string operation, string payload)
-        => NetworkPayloadContract.Project(
+    private static StructuredOperationItem ProjectComplete(string operation, string payload) =>
+        NetworkPayloadContract.Project(
             new NetworkOperationRequest
             {
                 OperationId = "op-1",
                 Operation = operation,
-                Target = operation == "configure_network_device" ? new() { DeviceName = "PLC_1", NodeId = "node-1" } : null,
+                Target =
+                    operation == "configure_network_device"
+                        ? new() { DeviceName = "PLC_1", NodeId = "node-1" }
+                        : null,
                 IncludeIoDetails = operation == "read_hardware_config" ? true : null,
             },
-            WorkerCallResult.Ok(payload));
+            WorkerCallResult.Ok(payload)
+        );
 
     /// <summary>
     /// Returns <paramref name="json"/> with the member at <paramref name="path"/> (for example
@@ -1260,7 +1584,10 @@ public partial class NetworkPayloadContractTests
     private static string WithNullAt(string json, string path)
     {
         var root = JsonNode.Parse(json)!;
-        var steps = Regex.Matches(path, @"\[\d+\]|[^.\[\]]+").Select(match => match.Value).ToArray();
+        var steps = Regex
+            .Matches(path, @"\[\d+\]|[^.\[\]]+")
+            .Select(match => match.Value)
+            .ToArray();
         var parent = root;
         foreach (var step in steps[..^1])
         {
@@ -1271,7 +1598,10 @@ public partial class NetworkPayloadContractTests
 
         var last = steps[^1];
         var container = parent.AsObject();
-        Assert.True(container.ContainsKey(last), $"'{path}' is not a member of the complete fixture.");
+        Assert.True(
+            container.ContainsKey(last),
+            $"'{path}' is not a member of the complete fixture."
+        );
         container[last] = null;
         return root.ToJsonString();
     }
@@ -1293,7 +1623,10 @@ public partial class NetworkPayloadContractTests
     [Fact]
     public void Project_RejectsAnAvailableAttributeWithANullValue_WhenEveryMemberIsPresent()
     {
-        var item = ProjectComplete("inspect_network_object", WithNullAt(CompleteInspection, "attributes[0].value"));
+        var item = ProjectComplete(
+            "inspect_network_object",
+            WithNullAt(CompleteInspection, "attributes[0].value")
+        );
 
         Assert.Equal(OperationBatchStatus.Failed, item.Status);
         Assert.Equal(WorkerFailureCategories.ProtocolError, item.Failure!.Category);
@@ -1303,66 +1636,103 @@ public partial class NetworkPayloadContractTests
     /// Every member the contract declares non-nullable, on the real Contracts types. An explicit
     /// null in any of them is rejected by the worker-payload reader's nullable annotations.
     /// </summary>
-    public static TheoryData<string, string> DeclaredNonNullableMembers() => new()
-    {
-        { "read_hardware_config", "devices" },
-        { "read_hardware_config", "subnets" },
-        { "read_hardware_config", "messages" },
-        { "read_hardware_config", "devices[0].items" },
-        { "read_hardware_config", "devices[0].items[0].selectorDiagnostics" },
-        { "read_hardware_config", "devices[0].items[0].communicationConnections" },
-        { "read_hardware_config", "devices[0].items[0].networkInterfaces" },
-        { "read_hardware_config", "devices[0].items[0].items" },
-        { "read_hardware_config", "devices[0].items[0].communicationConnections[0].connectionType" },
-        { "read_hardware_config", "devices[0].items[0].communicationConnections[0].localConnectionName" },
-        { "read_hardware_config", "devices[0].items[0].communicationConnections[0].selectorDiagnostics" },
-        { "read_hardware_config", "devices[0].items[0].networkInterfaces[0].selectorDiagnostics" },
-        { "read_hardware_config", "devices[0].items[0].networkInterfaces[0].nodes" },
-        { "read_hardware_config", "devices[0].items[0].networkInterfaces[0].nodes[0].selectorDiagnostics" },
-        { "read_hardware_config", "devices[0].items[0].ioDetails.addresses" },
-        { "read_hardware_config", "devices[0].items[0].ioDetails.channels" },
-        { "read_hardware_config", "devices[0].items[0].ioDetails.addresses[0].controllerNames" },
-        { "read_hardware_config", "devices[0].items[0].ioDetails.channels[0].tagMatches" },
-        { "read_hardware_config", "devices[0].items[0].ioDetails.channels[0].tagMatches[0].name" },
-        { "read_hardware_config", "devices[0].items[0].ioDetails.channels[0].tagMatches[0].dataType" },
-        { "read_hardware_config", "devices[0].items[0].ioDetails.channels[0].tagMatches[0].logicalAddress" },
-        { "read_hardware_config", "devices[0].items[0].ioDetails.channels[0].tagMatches[0].tableName" },
-        { "read_hardware_config", "devices[0].items[0].ioDetails.channels[0].tagMatches[0].folderPath" },
-        { "read_hardware_config", "subnets[0].name" },
-        { "read_hardware_config", "subnets[0].selectorDiagnostics" },
-        { "read_hardware_config", "subnets[0].ioSystems" },
-        { "read_hardware_config", "subnets[0].connectedNodeNames" },
-        { "read_hardware_config", "subnets[0].ioSystems[0].selectorDiagnostics" },
-        { "read_hardware_config", "subnets[0].ioSystems[0].connectedDeviceNames" },
-        { "search_equipment_catalog", "[0].typeName" },
-        { "search_equipment_catalog", "[0].typeIdentifier" },
-        { "add_network_device", "deviceName" },
-        { "add_network_device", "rootItemName" },
-        { "add_network_device", "typeIdentifier" },
-        { "add_network_device", "warnings" },
-        { "configure_network_device", "deviceName" },
-        { "configure_network_device", "appliedSettings" },
-        { "configure_network_device", "messages" },
-        { "list_network_objects", "items" },
-        { "list_network_objects", "items[0].evidence" },
-        { "list_network_objects", "items[0].evidence.deviceItemPath" },
-        { "list_network_objects", "items[0].diagnostics" },
-        { "inspect_network_object", "target" },
-        { "inspect_network_object", "evidence" },
-        { "inspect_network_object", "evidence.deviceItemPath" },
-        { "inspect_network_object", "attributes" },
-        { "inspect_network_object", "messages" },
-        { "inspect_network_object", "attributes[0].name" },
-        { "inspect_network_object", "attributes[0].supportedTypes" },
-        { "inspect_network_object", "attributes[1].value.value.typeName" },
-        { "inspect_network_object", "attributes[1].value.value.symbol" },
-        { "inspect_network_object", "attributes[2].diagnostic.category" },
-        { "inspect_network_object", "attributes[2].diagnostic.message" },
-    };
+    public static TheoryData<string, string> DeclaredNonNullableMembers() =>
+        new()
+        {
+            { "read_hardware_config", "devices" },
+            { "read_hardware_config", "subnets" },
+            { "read_hardware_config", "messages" },
+            { "read_hardware_config", "devices[0].items" },
+            { "read_hardware_config", "devices[0].items[0].selectorDiagnostics" },
+            { "read_hardware_config", "devices[0].items[0].communicationConnections" },
+            { "read_hardware_config", "devices[0].items[0].networkInterfaces" },
+            { "read_hardware_config", "devices[0].items[0].items" },
+            {
+                "read_hardware_config",
+                "devices[0].items[0].communicationConnections[0].connectionType"
+            },
+            {
+                "read_hardware_config",
+                "devices[0].items[0].communicationConnections[0].localConnectionName"
+            },
+            {
+                "read_hardware_config",
+                "devices[0].items[0].communicationConnections[0].selectorDiagnostics"
+            },
+            {
+                "read_hardware_config",
+                "devices[0].items[0].networkInterfaces[0].selectorDiagnostics"
+            },
+            { "read_hardware_config", "devices[0].items[0].networkInterfaces[0].nodes" },
+            {
+                "read_hardware_config",
+                "devices[0].items[0].networkInterfaces[0].nodes[0].selectorDiagnostics"
+            },
+            { "read_hardware_config", "devices[0].items[0].ioDetails.addresses" },
+            { "read_hardware_config", "devices[0].items[0].ioDetails.channels" },
+            {
+                "read_hardware_config",
+                "devices[0].items[0].ioDetails.addresses[0].controllerNames"
+            },
+            { "read_hardware_config", "devices[0].items[0].ioDetails.channels[0].tagMatches" },
+            {
+                "read_hardware_config",
+                "devices[0].items[0].ioDetails.channels[0].tagMatches[0].name"
+            },
+            {
+                "read_hardware_config",
+                "devices[0].items[0].ioDetails.channels[0].tagMatches[0].dataType"
+            },
+            {
+                "read_hardware_config",
+                "devices[0].items[0].ioDetails.channels[0].tagMatches[0].logicalAddress"
+            },
+            {
+                "read_hardware_config",
+                "devices[0].items[0].ioDetails.channels[0].tagMatches[0].tableName"
+            },
+            {
+                "read_hardware_config",
+                "devices[0].items[0].ioDetails.channels[0].tagMatches[0].folderPath"
+            },
+            { "read_hardware_config", "subnets[0].name" },
+            { "read_hardware_config", "subnets[0].selectorDiagnostics" },
+            { "read_hardware_config", "subnets[0].ioSystems" },
+            { "read_hardware_config", "subnets[0].connectedNodeNames" },
+            { "read_hardware_config", "subnets[0].ioSystems[0].selectorDiagnostics" },
+            { "read_hardware_config", "subnets[0].ioSystems[0].connectedDeviceNames" },
+            { "search_equipment_catalog", "[0].typeName" },
+            { "search_equipment_catalog", "[0].typeIdentifier" },
+            { "add_network_device", "deviceName" },
+            { "add_network_device", "rootItemName" },
+            { "add_network_device", "typeIdentifier" },
+            { "add_network_device", "warnings" },
+            { "configure_network_device", "deviceName" },
+            { "configure_network_device", "appliedSettings" },
+            { "configure_network_device", "messages" },
+            { "list_network_objects", "items" },
+            { "list_network_objects", "items[0].evidence" },
+            { "list_network_objects", "items[0].evidence.deviceItemPath" },
+            { "list_network_objects", "items[0].diagnostics" },
+            { "inspect_network_object", "target" },
+            { "inspect_network_object", "evidence" },
+            { "inspect_network_object", "evidence.deviceItemPath" },
+            { "inspect_network_object", "attributes" },
+            { "inspect_network_object", "messages" },
+            { "inspect_network_object", "attributes[0].name" },
+            { "inspect_network_object", "attributes[0].supportedTypes" },
+            { "inspect_network_object", "attributes[1].value.value.typeName" },
+            { "inspect_network_object", "attributes[1].value.value.symbol" },
+            { "inspect_network_object", "attributes[2].diagnostic.category" },
+            { "inspect_network_object", "attributes[2].diagnostic.message" },
+        };
 
     [Theory]
     [MemberData(nameof(DeclaredNonNullableMembers))]
-    public void Project_RejectsAnExplicitNullInADeclaredNonNullableMember(string operation, string memberPath)
+    public void Project_RejectsAnExplicitNullInADeclaredNonNullableMember(
+        string operation,
+        string memberPath
+    )
     {
         var item = ProjectComplete(operation, WithNullAt(CompleteFixture(operation), memberPath));
 

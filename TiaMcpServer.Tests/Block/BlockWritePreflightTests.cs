@@ -12,8 +12,9 @@ public class BlockWritePreflightTests
     {
         const string malformedBundle = "--- FILE:  ---\n<Document />";
 
-        var exception = Assert.Throws<WorkerOperationException>(
-            () => BlockWritePreflight.PrepareUpdate("PLC/Blocks/", "fallback.xml", malformedBundle));
+        var exception = Assert.Throws<WorkerOperationException>(() =>
+            BlockWritePreflight.PrepareUpdate("PLC/Blocks/", "fallback.xml", malformedBundle)
+        );
 
         Assert.Equal(WorkerFailureCategories.ValidationError, exception.FailureCategory);
         Assert.Contains("Block path", exception.Message);
@@ -24,10 +25,7 @@ public class BlockWritePreflightTests
     {
         const string bundle = "--- FILE: Main.xml ---\n<Document />";
 
-        var result = BlockWritePreflight.PrepareUpdate(
-            "PLC/Blocks/Main",
-            "fallback.xml",
-            bundle);
+        var result = BlockWritePreflight.PrepareUpdate("PLC/Blocks/Main", "fallback.xml", bundle);
 
         Assert.Equal("PLC", result.Address.PlcName);
         Assert.Equal("Main", result.Address.BlockName);
@@ -39,13 +37,12 @@ public class BlockWritePreflightTests
     [InlineData("DB", "UNKNOWN")]
     public void PrepareCreate_RejectsUnsupportedNormalizedPairAsValidationError(
         string blockType,
-        string language)
+        string language
+    )
     {
-        var exception = Assert.Throws<WorkerOperationException>(
-            () => BlockWritePreflight.PrepareCreate(
-                "PLC/Blocks/NewBlock",
-                blockType,
-                language));
+        var exception = Assert.Throws<WorkerOperationException>(() =>
+            BlockWritePreflight.PrepareCreate("PLC/Blocks/NewBlock", blockType, language)
+        );
 
         Assert.Equal(WorkerFailureCategories.ValidationError, exception.FailureCategory);
     }
@@ -53,10 +50,7 @@ public class BlockWritePreflightTests
     [Fact]
     public void PrepareCreate_NormalizesPairBeforeReturningAddress()
     {
-        var result = BlockWritePreflight.PrepareCreate(
-            "PLC/Blocks/NewBlock",
-            "fc",
-            "scl");
+        var result = BlockWritePreflight.PrepareCreate("PLC/Blocks/NewBlock", "fc", "scl");
 
         Assert.Equal("FC", result.BlockType);
         Assert.Equal("SCL", result.Language);
@@ -67,7 +61,11 @@ public class BlockWritePreflightTests
     [Fact]
     public void GlobalDb_defaults_to_the_DB_language_when_none_is_supplied()
     {
-        var preflight = BlockWritePreflight.PrepareCreate("PLC_1/Blocks/MyDb", "GlobalDB", language: null);
+        var preflight = BlockWritePreflight.PrepareCreate(
+            "PLC_1/Blocks/MyDb",
+            "GlobalDB",
+            language: null
+        );
 
         Assert.Equal("GLOBALDB", preflight.BlockType);
         Assert.Equal("DB", preflight.Language);
@@ -76,7 +74,11 @@ public class BlockWritePreflightTests
     [Fact]
     public void GlobalDb_accepts_an_explicit_DB_language()
     {
-        var preflight = BlockWritePreflight.PrepareCreate("PLC_1/Blocks/MyDb", "GlobalDB", language: "DB");
+        var preflight = BlockWritePreflight.PrepareCreate(
+            "PLC_1/Blocks/MyDb",
+            "GlobalDB",
+            language: "DB"
+        );
 
         Assert.Equal("DB", preflight.Language);
     }
@@ -84,8 +86,9 @@ public class BlockWritePreflightTests
     [Fact]
     public void GlobalDb_rejects_a_ladder_language()
     {
-        var exception = Assert.Throws<WorkerOperationException>(
-            () => BlockWritePreflight.PrepareCreate("PLC_1/Blocks/MyDb", "GlobalDB", language: "LAD"));
+        var exception = Assert.Throws<WorkerOperationException>(() =>
+            BlockWritePreflight.PrepareCreate("PLC_1/Blocks/MyDb", "GlobalDB", language: "LAD")
+        );
 
         Assert.Contains("GLOBALDB", exception.Message);
     }

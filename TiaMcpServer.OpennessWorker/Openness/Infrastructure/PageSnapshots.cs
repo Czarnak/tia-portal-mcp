@@ -31,8 +31,15 @@ public sealed class PageSnapshotStore<TSnapshot>
     {
         lock (gate)
         {
-            foreach (var id in entries.Where(e => object.Equals(e.Value.Project, project)
-                && object.Equals(e.Value.Owner, owner)).Select(e => e.Key).ToList())
+            foreach (
+                var id in entries
+                    .Where(e =>
+                        object.Equals(e.Value.Project, project)
+                        && object.Equals(e.Value.Owner, owner)
+                    )
+                    .Select(e => e.Key)
+                    .ToList()
+            )
             {
                 entries.Remove(id);
             }
@@ -40,7 +47,12 @@ public sealed class PageSnapshotStore<TSnapshot>
     }
 
     /// <summary>Holds the snapshot <paramref name="create"/> builds from the new id, and returns that id.</summary>
-    public string Put(object project, object owner, string operation, Func<string, TSnapshot> create)
+    public string Put(
+        object project,
+        object owner,
+        string operation,
+        Func<string, TSnapshot> create
+    )
     {
         var id = Guid.NewGuid().ToString("N");
         lock (gate)
@@ -68,7 +80,8 @@ public sealed class PageSnapshotStore<TSnapshot>
             {
                 throw new WorkerOperationException(
                     WorkerFailureCategories.SnapshotUnavailable,
-                    $"The page snapshot has expired, was evicted or was lost with a worker restart. {Restart}");
+                    $"The page snapshot has expired, was evicted or was lost with a worker restart. {Restart}"
+                );
             }
 
             if (!object.Equals(entry.Project, project))
@@ -89,14 +102,19 @@ public sealed class PageSnapshotStore<TSnapshot>
 
     private void RemoveExpired(DateTime now)
     {
-        foreach (var id in entries.Where(e => now - e.Value.LastUsed >= idle).Select(e => e.Key).ToList())
+        foreach (
+            var id in entries.Where(e => now - e.Value.LastUsed >= idle).Select(e => e.Key).ToList()
+        )
         {
             entries.Remove(id);
         }
     }
 
-    private static WorkerOperationException Mismatch(string what)
-        => new(WorkerFailureCategories.CursorSnapshotMismatch, $"The cursor belongs to {what}. {Restart}");
+    private static WorkerOperationException Mismatch(string what) =>
+        new(
+            WorkerFailureCategories.CursorSnapshotMismatch,
+            $"The cursor belongs to {what}. {Restart}"
+        );
 
     private sealed class Entry(object project, object owner, string operation, TSnapshot snapshot)
     {
@@ -121,7 +139,12 @@ public static class SnapshotPager
     /// so <c>SnapshotId</c> is set exactly when <c>NextOffset</c> is.
     /// </summary>
     public static (IReadOnlyList<T> Items, int Total, int? NextOffset, string? SnapshotId) Page<T>(
-        IReadOnlyList<T> ordered, int offset, int limit, string? heldId, Func<IReadOnlyList<object>, string> hold)
+        IReadOnlyList<T> ordered,
+        int offset,
+        int limit,
+        string? heldId,
+        Func<IReadOnlyList<object>, string> hold
+    )
     {
         var items = ordered.Skip(offset).Take(limit).ToList();
         var end = (long)offset + limit; // long: offset is not bounded above, so int addition could wrap negative

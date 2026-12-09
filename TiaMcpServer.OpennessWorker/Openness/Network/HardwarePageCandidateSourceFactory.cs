@@ -7,6 +7,7 @@ using TiaMcpServer.OpennessWorker.Worker;
 using static TiaMcpServer.OpennessWorker.Openness.Network.NetworkOpennessRead;
 
 namespace TiaMcpServer.OpennessWorker.Openness.Network;
+
 /// <summary>
 /// Builds the Siemens-backed source used by the pure hardware-page candidate coordinator.
 /// Descriptor traversal stays complete and lightweight; deep public materialization remains
@@ -19,14 +20,21 @@ internal static class HardwarePageCandidateSourceFactory
         string? deviceName,
         string? plcName,
         bool includeIoDetails,
-        bool includeTagMatches)
+        bool includeTagMatches
+    )
     {
         var devicesByLocator = new Dictionary<
             string,
-            (Device Device, NetworkObjectDiscoveryEvidenceValue<string> NameEvidence, bool NameNamespaceVerified)>(StringComparer.Ordinal);
+            (
+                Device Device,
+                NetworkObjectDiscoveryEvidenceValue<string> NameEvidence,
+                bool NameNamespaceVerified
+            )
+        >(StringComparer.Ordinal);
         var subnetsByLocator = new Dictionary<
             string,
-            (Subnet Subnet, NetworkObjectDiscoveryEvidenceValue<string> SubnetId)>(StringComparer.Ordinal);
+            (Subnet Subnet, NetworkObjectDiscoveryEvidenceValue<string> SubnetId)
+        >(StringComparer.Ordinal);
         IoTagIndex? tagIndex = null;
         var enumerated = false;
 
@@ -37,14 +45,19 @@ internal static class HardwarePageCandidateSourceFactory
                 {
                     throw new WorkerOperationException(
                         WorkerFailureCategories.ProtocolError,
-                        "The internal hardware candidate source was enumerated more than once.");
+                        "The internal hardware candidate source was enumerated more than once."
+                    );
                 }
 
                 enumerated = true;
                 var pageMessages = new List<string>();
                 if (includeTagMatches)
                 {
-                    tagIndex = HardwareConfigReader.ResolvePageTagIndex(project, plcName, pageMessages);
+                    tagIndex = HardwareConfigReader.ResolvePageTagIndex(
+                        project,
+                        plcName,
+                        pageMessages
+                    );
                 }
 
                 var descriptors = new List<HardwarePageDescriptor>();
@@ -55,18 +68,26 @@ internal static class HardwarePageCandidateSourceFactory
                     {
                         var nameEvidence = ReadTypedIdentityString(
                             () => locatedDevice.Device.Name,
-                            "Device name");
+                            "Device name"
+                        );
                         return (LocatedDevice: locatedDevice, NameEvidence: nameEvidence);
                     })
                     .ToList();
 
                 // Keep the complete lightweight name set before filtering/windowing. It proves
                 // only device-name uniqueness, never ordinary hardware traversal completeness.
-                var allDeviceNames = deviceCandidates.Select(candidate => candidate.NameEvidence.IsUsable
-                    ? candidate.NameEvidence.Value : null).ToList();
+                var allDeviceNames = deviceCandidates
+                    .Select(candidate =>
+                        candidate.NameEvidence.IsUsable ? candidate.NameEvidence.Value : null
+                    )
+                    .ToList();
 
                 var selectedDevices = FilterByDeviceName(
-                    deviceCandidates, deviceName, candidate => candidate.NameEvidence, out var failureMessage);
+                    deviceCandidates,
+                    deviceName,
+                    candidate => candidate.NameEvidence,
+                    out var failureMessage
+                );
                 if (failureMessage is not null)
                 {
                     pageMessages.Add(failureMessage);
@@ -77,15 +98,25 @@ internal static class HardwarePageCandidateSourceFactory
                     var publicIdentity = candidate.NameEvidence.IsUsable
                         ? candidate.NameEvidence.Value
                         : string.Empty;
-                    descriptors.Add(new HardwarePageDescriptor(
-                        HardwarePageDescriptorKind.Device,
-                        publicIdentity,
-                        candidate.LocatedDevice.StructuralLocator,
-                        candidate.LocatedDevice.SourceOrder));
+                    descriptors.Add(
+                        new HardwarePageDescriptor(
+                            HardwarePageDescriptorKind.Device,
+                            publicIdentity,
+                            candidate.LocatedDevice.StructuralLocator,
+                            candidate.LocatedDevice.SourceOrder
+                        )
+                    );
                     devicesByLocator.Add(
                         candidate.LocatedDevice.StructuralLocator,
-                        (candidate.LocatedDevice.Device, candidate.NameEvidence,
-                            NetworkNodeReadSelectorBuilder.DeviceNameIsUnique(allDeviceNames, publicIdentity)));
+                        (
+                            candidate.LocatedDevice.Device,
+                            candidate.NameEvidence,
+                            NetworkNodeReadSelectorBuilder.DeviceNameIsUnique(
+                                allDeviceNames,
+                                publicIdentity
+                            )
+                        )
+                    );
                 }
 
                 var subnetIndex = 0;
@@ -95,19 +126,24 @@ internal static class HardwarePageCandidateSourceFactory
                     var subnetId = ReadExactStringIdentityAttribute(
                         (IEngineeringObject)subnet,
                         "SubnetId",
-                        "Subnet identity");
-                    descriptors.Add(new HardwarePageDescriptor(
-                        HardwarePageDescriptorKind.Subnet,
-                        subnetId.IsUsable ? subnetId.Value : string.Empty,
-                        structuralLocator,
-                        subnetIndex));
+                        "Subnet identity"
+                    );
+                    descriptors.Add(
+                        new HardwarePageDescriptor(
+                            HardwarePageDescriptorKind.Subnet,
+                            subnetId.IsUsable ? subnetId.Value : string.Empty,
+                            structuralLocator,
+                            subnetIndex
+                        )
+                    );
                     subnetsByLocator.Add(structuralLocator, (subnet, subnetId));
                     subnetIndex++;
                 }
 
                 return new HardwarePageCandidateInventory(
                     new HardwarePageDescriptorSet(descriptors),
-                    pageMessages);
+                    pageMessages
+                );
             },
             materialize: descriptor =>
             {
@@ -115,29 +151,40 @@ internal static class HardwarePageCandidateSourceFactory
                 {
                     throw new WorkerOperationException(
                         WorkerFailureCategories.ProtocolError,
-                        "The internal hardware candidate source was materialized before enumeration.");
+                        "The internal hardware candidate source was materialized before enumeration."
+                    );
                 }
 
-                if (descriptor.Kind == HardwarePageDescriptorKind.Device
-                    && devicesByLocator.TryGetValue(descriptor.StructuralLocator, out var device))
+                if (
+                    descriptor.Kind == HardwarePageDescriptorKind.Device
+                    && devicesByLocator.TryGetValue(descriptor.StructuralLocator, out var device)
+                )
                 {
                     return HardwareConfigReader.ReadDevicePageCandidate(
                         device.Device,
                         device.NameEvidence,
                         includeIoDetails,
                         tagIndex,
-                        device.NameNamespaceVerified);
+                        device.NameNamespaceVerified
+                    );
                 }
 
-                if (descriptor.Kind == HardwarePageDescriptorKind.Subnet
-                    && subnetsByLocator.TryGetValue(descriptor.StructuralLocator, out var subnet))
+                if (
+                    descriptor.Kind == HardwarePageDescriptorKind.Subnet
+                    && subnetsByLocator.TryGetValue(descriptor.StructuralLocator, out var subnet)
+                )
                 {
-                    return HardwareConfigReader.ReadSubnetPageCandidate(subnet.Subnet, subnet.SubnetId);
+                    return HardwareConfigReader.ReadSubnetPageCandidate(
+                        subnet.Subnet,
+                        subnet.SubnetId
+                    );
                 }
 
                 throw new WorkerOperationException(
                     WorkerFailureCategories.ProtocolError,
-                    "A selected hardware descriptor could not be resolved by its internal locator.");
-            });
+                    "A selected hardware descriptor could not be resolved by its internal locator."
+                );
+            }
+        );
     }
 }

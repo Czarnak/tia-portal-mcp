@@ -1,5 +1,5 @@
-using TiaMcpServer.Contracts.Paths;
 using TiaMcpServer.Contracts.Block;
+using TiaMcpServer.Contracts.Paths;
 using TiaMcpServer.Contracts.Worker;
 using TiaMcpServer.OpennessWorker.Worker;
 
@@ -22,7 +22,8 @@ internal static class BlockImportRouting
 {
     public static BlockImportRoute SelectRoute(ParsedBlockImportBundle bundle)
     {
-        if (bundle is null) throw new ArgumentNullException(nameof(bundle));
+        if (bundle is null)
+            throw new ArgumentNullException(nameof(bundle));
         return FindSimaticMlDocument(bundle) is null
             ? BlockImportRoute.SimaticSd
             : BlockImportRoute.SimaticMl;
@@ -33,13 +34,15 @@ internal static class BlockImportRouting
         return FindSimaticMlDocument(bundle)
             ?? throw ValidationFailure(
                 "This bundle contains no Simatic ML (.xml) document. The block could not be "
-                + "exported as Simatic ML, which usually means it is inconsistent — compile it "
-                + "in TIA Portal and read it again before writing.");
+                    + "exported as Simatic ML, which usually means it is inconsistent — compile it "
+                    + "in TIA Portal and read it again before writing."
+            );
     }
 
     public static string SimaticSdBaseName(ParsedBlockImportBundle bundle)
     {
-        if (bundle is null) throw new ArgumentNullException(nameof(bundle));
+        if (bundle is null)
+            throw new ArgumentNullException(nameof(bundle));
 
         // ImportFromDocuments resolves the document set by file name WITHOUT extension.
         return WindowsPath.GetFileNameWithoutExtension(bundle.PrimaryDocumentName);
@@ -52,10 +55,13 @@ internal static class BlockImportRouting
     public static void EnsureOnlyAuthoritativeDocumentChanged(
         ParsedBlockImportBundle submitted,
         ParsedBlockImportBundle current,
-        string authoritativeName)
+        string authoritativeName
+    )
     {
-        if (submitted is null) throw new ArgumentNullException(nameof(submitted));
-        if (current is null) throw new ArgumentNullException(nameof(current));
+        if (submitted is null)
+            throw new ArgumentNullException(nameof(submitted));
+        if (current is null)
+            throw new ArgumentNullException(nameof(current));
 
         var currentByName = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (var document in current.Documents)
@@ -65,18 +71,27 @@ internal static class BlockImportRouting
 
         foreach (var document in submitted.Documents)
         {
-            if (string.Equals(document.LogicalName, authoritativeName, StringComparison.OrdinalIgnoreCase))
+            if (
+                string.Equals(
+                    document.LogicalName,
+                    authoritativeName,
+                    StringComparison.OrdinalIgnoreCase
+                )
+            )
             {
                 continue;
             }
 
-            if (!currentByName.TryGetValue(document.LogicalName, out var currentContent)
-                || !string.Equals(currentContent, document.Content, StringComparison.Ordinal))
+            if (
+                !currentByName.TryGetValue(document.LogicalName, out var currentContent)
+                || !string.Equals(currentContent, document.Content, StringComparison.Ordinal)
+            )
             {
                 throw ValidationFailure(
                     $"'{document.LogicalName}' was modified, but only '{authoritativeName}' is "
-                    + "applied by update_block_logic. Re-read the block, edit "
-                    + $"'{authoritativeName}', and submit again.");
+                        + "applied by update_block_logic. Re-read the block, edit "
+                        + $"'{authoritativeName}', and submit again."
+                );
             }
         }
     }
@@ -88,16 +103,18 @@ internal static class BlockImportRouting
     public static void EnsureOnlyAuthoritativeDocumentChanged(
         ParsedBlockImportBundle submitted,
         string currentExport,
-        string authoritativeName)
+        string authoritativeName
+    )
     {
         EnsureOnlyAuthoritativeDocumentChanged(
             submitted,
             BlockImportBundleParser.Parse(authoritativeName, currentExport),
-            authoritativeName);
+            authoritativeName
+        );
     }
 
-    private static BlockImportDocument? FindSimaticMlDocument(ParsedBlockImportBundle bundle)
-        => BlockBundleText.FindSimaticMlDocument(bundle);
+    private static BlockImportDocument? FindSimaticMlDocument(ParsedBlockImportBundle bundle) =>
+        BlockBundleText.FindSimaticMlDocument(bundle);
 
     private static WorkerOperationException ValidationFailure(string message)
     {

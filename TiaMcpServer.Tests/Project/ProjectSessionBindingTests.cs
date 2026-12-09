@@ -14,25 +14,31 @@ public class ProjectSessionBindingTests
         Assert.False(binding.TryGetVerified(null, out _, out var error));
 
         Assert.Contains("bind_project", error);
-        Assert.True(error!.IndexOf("bind_project", StringComparison.Ordinal)
-            < error.IndexOf("open_project", StringComparison.Ordinal));
+        Assert.True(
+            error!.IndexOf("bind_project", StringComparison.Ordinal)
+                < error.IndexOf("open_project", StringComparison.Ordinal)
+        );
         Assert.Contains("read-write/full", error);
 
         var configured = new ProjectSessionBinding(@"C:\Projects\A.ap21");
-        Assert.False(configured.TryResolveWithSnapshot(@"C:\Projects\B.ap21", out _, out _, out var conflict));
+        Assert.False(
+            configured.TryResolveWithSnapshot(@"C:\Projects\B.ap21", out _, out _, out var conflict)
+        );
         Assert.Contains("bind_project with forceRebind=true", conflict);
-        Assert.True(conflict!.IndexOf("bind_project", StringComparison.Ordinal)
-            < conflict.IndexOf("open_project", StringComparison.Ordinal));
+        Assert.True(
+            conflict!.IndexOf("bind_project", StringComparison.Ordinal)
+                < conflict.IndexOf("open_project", StringComparison.Ordinal)
+        );
         Assert.Contains("read-write/full", conflict);
     }
 
-    private static WorkerSessionIdentity SelectionIdentity(string path = @"C:\Projects\P.ap21")
-        => new()
+    private static WorkerSessionIdentity SelectionIdentity(string path = @"C:\Projects\P.ap21") =>
+        new()
         {
             WorkerSessionId = "selection-worker",
             SessionGeneration = 9,
             PortalProcessId = 4242,
-            ProjectPath = path
+            ProjectPath = path,
         };
 
     [Theory]
@@ -40,18 +46,27 @@ public class ProjectSessionBindingTests
     [InlineData(ProjectBindingSnapshot.ConfiguredUnverifiedState)]
     [InlineData(ProjectBindingSnapshot.InvalidatedState)]
     [InlineData(ProjectBindingSnapshot.VerifiedState)]
-    public void TryAdoptVerified_FromUnboundConfiguredInvalidatedAndOtherVerified_Verifies(string state)
+    public void TryAdoptVerified_FromUnboundConfiguredInvalidatedAndOtherVerified_Verifies(
+        string state
+    )
     {
         var binding = new ProjectSessionBinding(
-            state == ProjectBindingSnapshot.UnboundState ? null : @"C:\Projects\C.ap21");
-        if (state is ProjectBindingSnapshot.VerifiedState or ProjectBindingSnapshot.InvalidatedState)
-            Assert.True(binding.BindVerified(SelectionIdentity(@"C:\Projects\C.ap21"), true, out _));
+            state == ProjectBindingSnapshot.UnboundState ? null : @"C:\Projects\C.ap21"
+        );
+        if (
+            state is ProjectBindingSnapshot.VerifiedState or ProjectBindingSnapshot.InvalidatedState
+        )
+            Assert.True(
+                binding.BindVerified(SelectionIdentity(@"C:\Projects\C.ap21"), true, out _)
+            );
         if (state == ProjectBindingSnapshot.InvalidatedState)
             binding.Invalidate("worker restarted");
         var before = binding.CaptureSnapshot();
         Assert.Equal(state, before.State);
 
-        Assert.True(binding.TryAdoptVerified(before, SelectionIdentity("C:/Projects/P.ap21"), out var error));
+        Assert.True(
+            binding.TryAdoptVerified(before, SelectionIdentity("C:/Projects/P.ap21"), out var error)
+        );
 
         Assert.Null(error);
         var after = binding.CaptureSnapshot();
@@ -74,7 +89,9 @@ public class ProjectSessionBindingTests
         var before = binding.CaptureSnapshot();
 
         // An identical concurrent response is accepted even when its expected revision is stale.
-        Assert.True(binding.TryAdoptVerified(stale, SelectionIdentity("C:/Projects/P.ap21"), out var error));
+        Assert.True(
+            binding.TryAdoptVerified(stale, SelectionIdentity("C:/Projects/P.ap21"), out var error)
+        );
 
         Assert.Null(error);
         Assert.True(before.SameBinding(binding.CaptureSnapshot()));
@@ -124,7 +141,12 @@ public class ProjectSessionBindingTests
     [InlineData("selection-worker", 9, -1, @"C:\Projects\P.ap21")]
     [InlineData("selection-worker", 9, 4242, null)]
     [InlineData("selection-worker", 9, 4242, "   ")]
-    public void TryAdoptVerified_IncompleteIdentity_Fails(string? worker, long generation, int? process, string? path)
+    public void TryAdoptVerified_IncompleteIdentity_Fails(
+        string? worker,
+        long generation,
+        int? process,
+        string? path
+    )
     {
         var binding = new ProjectSessionBinding(@"C:\Projects\C.ap21");
         var before = binding.CaptureSnapshot();
@@ -133,7 +155,7 @@ public class ProjectSessionBindingTests
             WorkerSessionId = worker!,
             SessionGeneration = generation,
             PortalProcessId = process,
-            ProjectPath = path
+            ProjectPath = path,
         };
 
         Assert.False(binding.TryAdoptVerified(before, identity, out var error));
@@ -161,7 +183,14 @@ public class ProjectSessionBindingTests
 
         var before = binding.CaptureSnapshot();
 
-        Assert.False(binding.TryResolveWithSnapshot("C:\\Projects\\Line.ap21", out var snapshot, out var effectivePath, out var error));
+        Assert.False(
+            binding.TryResolveWithSnapshot(
+                "C:\\Projects\\Line.ap21",
+                out var snapshot,
+                out var effectivePath,
+                out var error
+            )
+        );
 
         Assert.Null(effectivePath);
         Assert.Equal(ProjectSessionBinding.BindFirstMessage, error);
@@ -180,11 +209,14 @@ public class ProjectSessionBindingTests
         var binding = new ProjectSessionBinding(null);
         binding.Bind("C:\\Projects\\Line.ap21", forceRebind: false, out _);
 
-        Assert.True(binding.TryResolveWithSnapshot(
-            "C:\\Projects\\Other\\..\\Line.ap21",
-            out _,
-            out var effectivePath,
-            out var error));
+        Assert.True(
+            binding.TryResolveWithSnapshot(
+                "C:\\Projects\\Other\\..\\Line.ap21",
+                out _,
+                out var effectivePath,
+                out var error
+            )
+        );
 
         Assert.Equal("C:\\Projects\\Line.ap21", effectivePath);
         Assert.Null(error);
@@ -196,11 +228,14 @@ public class ProjectSessionBindingTests
         var binding = new ProjectSessionBinding(null);
         binding.Bind("C:\\Projects\\Line.ap21", forceRebind: false, out _);
 
-        Assert.True(binding.TryResolveWithSnapshot(
-            "C:/Projects/Line.ap21",
-            out _,
-            out var effectivePath,
-            out var error));
+        Assert.True(
+            binding.TryResolveWithSnapshot(
+                "C:/Projects/Line.ap21",
+                out _,
+                out var effectivePath,
+                out var error
+            )
+        );
 
         Assert.Equal("C:\\Projects\\Line.ap21", effectivePath);
         Assert.Null(error);
@@ -212,7 +247,14 @@ public class ProjectSessionBindingTests
         var binding = new ProjectSessionBinding(null);
         binding.Bind("C:\\Projects\\Line.ap21", forceRebind: false, out _);
 
-        Assert.True(binding.TryResolveWithSnapshot("C:\\Projects\\Line.ap21", out _, out var effectivePath, out var error));
+        Assert.True(
+            binding.TryResolveWithSnapshot(
+                "C:\\Projects\\Line.ap21",
+                out _,
+                out var effectivePath,
+                out var error
+            )
+        );
 
         Assert.Equal("C:\\Projects\\Line.ap21", effectivePath);
         Assert.Null(error);
@@ -224,7 +266,14 @@ public class ProjectSessionBindingTests
         var binding = new ProjectSessionBinding(null);
         binding.Bind("C:\\Projects\\Line.ap21", forceRebind: false, out _);
 
-        Assert.False(binding.TryResolveWithSnapshot("C:\\Projects\\Other.ap21", out _, out var effectivePath, out var error));
+        Assert.False(
+            binding.TryResolveWithSnapshot(
+                "C:\\Projects\\Other.ap21",
+                out _,
+                out var effectivePath,
+                out var error
+            )
+        );
 
         Assert.Null(effectivePath);
         Assert.Contains("already bound", error);
@@ -235,7 +284,9 @@ public class ProjectSessionBindingTests
     {
         var binding = new ProjectSessionBinding("C:\\Projects\\Startup.ap21");
 
-        Assert.True(binding.TryResolveWithSnapshot(null, out _, out var effectivePath, out var error));
+        Assert.True(
+            binding.TryResolveWithSnapshot(null, out _, out var effectivePath, out var error)
+        );
 
         Assert.Equal("C:\\Projects\\Startup.ap21", effectivePath);
         Assert.Null(error);
@@ -303,8 +354,10 @@ public class ProjectSessionBindingTests
     {
         var binding = new ProjectSessionBinding(@"C:\Projects\A.ap21");
         var expected = binding.CaptureSnapshot();
-        if (invalidate) binding.Invalidate("Concurrent context loss");
-        else Assert.True(binding.Bind(expected.ProjectPath!, true, out _));
+        if (invalidate)
+            binding.Invalidate("Concurrent context loss");
+        else
+            Assert.True(binding.Bind(expected.ProjectPath!, true, out _));
         var concurrent = binding.CaptureSnapshot();
 
         Assert.False(binding.TryClear(expected, out var cleared));
@@ -359,7 +412,12 @@ public class ProjectSessionBindingTests
     {
         var binding = new ProjectSessionBinding(@"C:\Projects\a.ap21");
 
-        var resolved = binding.TryResolveWithSnapshot(@"C:\Projects\b.ap21", out _, out _, out var error);
+        var resolved = binding.TryResolveWithSnapshot(
+            @"C:\Projects\b.ap21",
+            out _,
+            out _,
+            out var error
+        );
 
         Assert.False(resolved);
         Assert.Contains("forceRebind", error);
@@ -382,7 +440,9 @@ public class ProjectSessionBindingTests
     {
         var binding = new ProjectSessionBinding("C:\\Projects\\Line.ap21");
 
-        Assert.False(binding.CanBind("C:\\Projects\\Other.ap21", forceRebind: false, out var error));
+        Assert.False(
+            binding.CanBind("C:\\Projects\\Other.ap21", forceRebind: false, out var error)
+        );
 
         Assert.Contains("already bound", error);
         Assert.Equal("C:\\Projects\\Line.ap21", binding.CaptureSnapshot().ProjectPath);
@@ -415,7 +475,9 @@ public class ProjectSessionBindingTests
         var binding = new ProjectSessionBinding(null);
         var before = binding.CaptureSnapshot();
 
-        Assert.True(binding.TryResolveWithSnapshot(null, out var snapshot, out var effective, out var error));
+        Assert.True(
+            binding.TryResolveWithSnapshot(null, out var snapshot, out var effective, out var error)
+        );
 
         Assert.Null(effective);
         Assert.Null(error);
@@ -430,8 +492,22 @@ public class ProjectSessionBindingTests
         var binding = new ProjectSessionBinding(null);
         var before = binding.CaptureSnapshot();
 
-        Assert.False(binding.TryResolveWithSnapshot("C:\\a.ap21", out var first, out var firstEffective, out var firstError));
-        Assert.False(binding.TryResolveWithSnapshot("C:\\b.ap21", out var second, out var effective, out var error));
+        Assert.False(
+            binding.TryResolveWithSnapshot(
+                "C:\\a.ap21",
+                out var first,
+                out var firstEffective,
+                out var firstError
+            )
+        );
+        Assert.False(
+            binding.TryResolveWithSnapshot(
+                "C:\\b.ap21",
+                out var second,
+                out var effective,
+                out var error
+            )
+        );
 
         Assert.Null(firstEffective);
         Assert.Null(effective);
@@ -481,19 +557,25 @@ public class ProjectSessionBindingTests
     {
         var binding = new ProjectSessionBinding("C:\\Projects\\Line.ap21");
 
-        Assert.Equal(ProjectBindingSnapshot.ConfiguredUnverifiedState, binding.CaptureSnapshot().State);
+        Assert.Equal(
+            ProjectBindingSnapshot.ConfiguredUnverifiedState,
+            binding.CaptureSnapshot().State
+        );
         Assert.False(binding.TryGetVerified(null, out _, out var beforeError));
         Assert.Contains("worker-verified", beforeError);
 
-        Assert.True(binding.TryPromoteConfigured(
-            new WorkerSessionIdentity
-            {
-                WorkerSessionId = "worker-a",
-                SessionGeneration = 7,
-                PortalProcessId = 4242,
-                ProjectPath = "C:/Projects/Line.ap21"
-            },
-            out var promoteError));
+        Assert.True(
+            binding.TryPromoteConfigured(
+                new WorkerSessionIdentity
+                {
+                    WorkerSessionId = "worker-a",
+                    SessionGeneration = 7,
+                    PortalProcessId = 4242,
+                    ProjectPath = "C:/Projects/Line.ap21",
+                },
+                out var promoteError
+            )
+        );
 
         Assert.Null(promoteError);
         Assert.True(binding.TryGetVerified(null, out var verified, out var verifiedError));
@@ -509,33 +591,50 @@ public class ProjectSessionBindingTests
     public void InvalidatedIdentityFailsClosedEvenForTheSameProjectPath()
     {
         var binding = new ProjectSessionBinding(null);
-        Assert.True(binding.BindVerified(
-            new WorkerSessionIdentity
-            {
-                WorkerSessionId = "worker-a",
-                SessionGeneration = 1,
-                PortalProcessId = 4242,
-                ProjectPath = "C:\\Projects\\Line.ap21"
-            },
-            forceRebind: false,
-            out _));
+        Assert.True(
+            binding.BindVerified(
+                new WorkerSessionIdentity
+                {
+                    WorkerSessionId = "worker-a",
+                    SessionGeneration = 1,
+                    PortalProcessId = 4242,
+                    ProjectPath = "C:\\Projects\\Line.ap21",
+                },
+                forceRebind: false,
+                out _
+            )
+        );
 
-        Assert.False(binding.MatchesVerifiedIdentity(
-            new WorkerSessionIdentity
-            {
-                WorkerSessionId = "worker-b",
-                SessionGeneration = 1,
-                PortalProcessId = 4242,
-                ProjectPath = "C:\\Projects\\Line.ap21"
-            },
-            out var mismatch));
-        Assert.Contains("worker session identity changed", mismatch, StringComparison.OrdinalIgnoreCase);
+        Assert.False(
+            binding.MatchesVerifiedIdentity(
+                new WorkerSessionIdentity
+                {
+                    WorkerSessionId = "worker-b",
+                    SessionGeneration = 1,
+                    PortalProcessId = 4242,
+                    ProjectPath = "C:\\Projects\\Line.ap21",
+                },
+                out var mismatch
+            )
+        );
+        Assert.Contains(
+            "worker session identity changed",
+            mismatch,
+            StringComparison.OrdinalIgnoreCase
+        );
 
         binding.Invalidate(mismatch!);
 
         Assert.Equal(ProjectBindingSnapshot.InvalidatedState, binding.CaptureSnapshot().State);
         Assert.False(binding.TryGetVerified("C:\\Projects\\Line.ap21", out _, out var writeError));
-        Assert.False(binding.TryResolveWithSnapshot("C:\\Projects\\Line.ap21", out _, out _, out var routeError));
+        Assert.False(
+            binding.TryResolveWithSnapshot(
+                "C:\\Projects\\Line.ap21",
+                out _,
+                out _,
+                out var routeError
+            )
+        );
         Assert.Contains("invalidated", writeError);
         Assert.Contains("invalidated", routeError);
     }
@@ -544,16 +643,19 @@ public class ProjectSessionBindingTests
     public void ReassertingSamePathDoesNotDiscardVerifiedWorkerIdentity()
     {
         var binding = new ProjectSessionBinding(null);
-        Assert.True(binding.BindVerified(
-            new WorkerSessionIdentity
-            {
-                WorkerSessionId = "worker-a",
-                SessionGeneration = 3,
-                PortalProcessId = 4242,
-                ProjectPath = "C:\\Projects\\Line.ap21"
-            },
-            forceRebind: false,
-            out _));
+        Assert.True(
+            binding.BindVerified(
+                new WorkerSessionIdentity
+                {
+                    WorkerSessionId = "worker-a",
+                    SessionGeneration = 3,
+                    PortalProcessId = 4242,
+                    ProjectPath = "C:\\Projects\\Line.ap21",
+                },
+                forceRebind: false,
+                out _
+            )
+        );
         var before = binding.CaptureSnapshot();
 
         Assert.True(binding.Bind("C:/Projects/Line.ap21", forceRebind: false, out var error));
@@ -570,22 +672,22 @@ public class ProjectSessionBindingTests
     public void ForceReassertingSamePathCreatesFreshConfiguredUnverifiedRevision()
     {
         var binding = new ProjectSessionBinding(null);
-        Assert.True(binding.BindVerified(
-            new WorkerSessionIdentity
-            {
-                WorkerSessionId = "worker-a",
-                SessionGeneration = 3,
-                PortalProcessId = 4242,
-                ProjectPath = @"C:\Projects\Line.ap21"
-            },
-            forceRebind: false,
-            out _));
+        Assert.True(
+            binding.BindVerified(
+                new WorkerSessionIdentity
+                {
+                    WorkerSessionId = "worker-a",
+                    SessionGeneration = 3,
+                    PortalProcessId = 4242,
+                    ProjectPath = @"C:\Projects\Line.ap21",
+                },
+                forceRebind: false,
+                out _
+            )
+        );
         var before = binding.CaptureSnapshot();
 
-        Assert.True(binding.Bind(
-            "C:/Projects/Line.ap21",
-            forceRebind: true,
-            out var error));
+        Assert.True(binding.Bind("C:/Projects/Line.ap21", forceRebind: true, out var error));
 
         Assert.Null(error);
         var after = binding.CaptureSnapshot();
@@ -597,10 +699,7 @@ public class ProjectSessionBindingTests
         Assert.Null(after.WorkerSessionId);
         Assert.Null(after.SessionGeneration);
         Assert.Null(after.PortalProcessId);
-        Assert.False(binding.TryGetVerified(
-            @"C:\Projects\Line.ap21",
-            out _,
-            out _));
+        Assert.False(binding.TryGetVerified(@"C:\Projects\Line.ap21", out _, out _));
     }
 
     [Fact]
@@ -612,7 +711,7 @@ public class ProjectSessionBindingTests
             WorkerSessionId = "worker-a",
             SessionGeneration = 7,
             PortalProcessId = 4242,
-            ProjectPath = "C:/Projects/Line.ap21"
+            ProjectPath = "C:/Projects/Line.ap21",
         };
 
         Assert.True(binding.TryPromoteConfigured(identity, out var firstError));
@@ -631,28 +730,34 @@ public class ProjectSessionBindingTests
     public void TryInvalidate_WithAStaleSnapshot_DoesNotInvalidateANewerRebind()
     {
         var binding = new ProjectSessionBinding(null);
-        Assert.True(binding.BindVerified(
-            new WorkerSessionIdentity
-            {
-                WorkerSessionId = "worker-a",
-                SessionGeneration = 1,
-                PortalProcessId = 4242,
-                ProjectPath = "C:\\Projects\\A.ap21"
-            },
-            forceRebind: false,
-            out _));
+        Assert.True(
+            binding.BindVerified(
+                new WorkerSessionIdentity
+                {
+                    WorkerSessionId = "worker-a",
+                    SessionGeneration = 1,
+                    PortalProcessId = 4242,
+                    ProjectPath = "C:\\Projects\\A.ap21",
+                },
+                forceRebind: false,
+                out _
+            )
+        );
         var stale = binding.CaptureSnapshot();
 
-        Assert.True(binding.BindVerified(
-            new WorkerSessionIdentity
-            {
-                WorkerSessionId = "worker-b",
-                SessionGeneration = 1,
-                PortalProcessId = 4343,
-                ProjectPath = "C:\\Projects\\B.ap21"
-            },
-            forceRebind: true,
-            out _));
+        Assert.True(
+            binding.BindVerified(
+                new WorkerSessionIdentity
+                {
+                    WorkerSessionId = "worker-b",
+                    SessionGeneration = 1,
+                    PortalProcessId = 4343,
+                    ProjectPath = "C:\\Projects\\B.ap21",
+                },
+                forceRebind: true,
+                out _
+            )
+        );
         var rebound = binding.CaptureSnapshot();
 
         Assert.False(binding.TryInvalidate(stale, "late response from project A"));

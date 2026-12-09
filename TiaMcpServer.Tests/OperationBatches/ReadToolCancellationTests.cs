@@ -38,24 +38,34 @@ public class ReadToolCancellationTests
         using var audit = new TempAuditDirectory();
         Directory.CreateDirectory(audit.Path);
         using var log = new FakeWorkerRequestLog(audit.Path);
-        using var client = await FakeWorkerClients.CreateBoundAsync(PlcScenario, McpAccessMode.ReadOnly);
+        using var client = await FakeWorkerClients.CreateBoundAsync(
+            PlcScenario,
+            McpAccessMode.ReadOnly
+        );
         var operations = new[]
         {
             new PlcOperationRequest
             {
-                OperationId = "b", Operation = "get_block_content", BlockPath = "PLC_1/Main",
+                OperationId = "b",
+                Operation = "get_block_content",
+                BlockPath = "PLC_1/Main",
             },
         };
 
         var sanity = await PlcReadTools.PlcRead(client, operations);
-        var status = Assert.IsType<JsonElement>(sanity.StructuredContent)
-            .GetProperty("batch").GetProperty("operations")[0].GetProperty("status").GetString();
+        var status = Assert
+            .IsType<JsonElement>(sanity.StructuredContent)
+            .GetProperty("batch")
+            .GetProperty("operations")[0]
+            .GetProperty("status")
+            .GetString();
         Assert.Equal("succeeded", status);
         var before = log.Methods().Length;
         Assert.True(before > 0);
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-            PlcReadTools.PlcRead(client, operations, Cancelled()));
+            PlcReadTools.PlcRead(client, operations, Cancelled())
+        );
 
         Assert.Equal(before, log.Methods().Length);
     }
@@ -66,7 +76,10 @@ public class ReadToolCancellationTests
         using var audit = new TempAuditDirectory();
         Directory.CreateDirectory(audit.Path);
         using var log = new FakeWorkerRequestLog(audit.Path);
-        using var client = await FakeWorkerClients.CreateBoundAsync(PlcScenario, McpAccessMode.ReadOnly);
+        using var client = await FakeWorkerClients.CreateBoundAsync(
+            PlcScenario,
+            McpAccessMode.ReadOnly
+        );
         using var protector = AuthenticatedCursorProtector.CreateProcessScoped();
         var executor = NetworkReadTestFactory.Create(client, protector);
         var before = log.Methods().Length;
@@ -75,8 +88,18 @@ public class ReadToolCancellationTests
             NetworkReadTools.NetworkRead(
                 client,
                 executor,
-                new[] { new NetworkOperationRequest { OperationId = "n", Operation = "search_equipment_catalog", Query = "CPU" } },
-                Cancelled()));
+                new[]
+                {
+                    new NetworkOperationRequest
+                    {
+                        OperationId = "n",
+                        Operation = "search_equipment_catalog",
+                        Query = "CPU",
+                    },
+                },
+                Cancelled()
+            )
+        );
 
         Assert.Equal(before, log.Methods().Length);
     }
@@ -87,7 +110,10 @@ public class ReadToolCancellationTests
         using var audit = new TempAuditDirectory();
         Directory.CreateDirectory(audit.Path);
         using var log = new FakeWorkerRequestLog(audit.Path);
-        using var client = await FakeWorkerClients.CreateBoundAsync(PlcScenario, McpAccessMode.ReadOnly);
+        using var client = await FakeWorkerClients.CreateBoundAsync(
+            PlcScenario,
+            McpAccessMode.ReadOnly
+        );
         var before = log.Methods().Length;
         var codec = new HmiPageCursorCodec(AuthenticatedCursorProtector.CreateProcessScoped());
 
@@ -95,8 +121,13 @@ public class ReadToolCancellationTests
             HmiReadTools.HmiRead(
                 client,
                 codec,
-                new[] { new HmiOperationRequest { OperationId = "h", Operation = "list_hmi_devices" } },
-                Cancelled()));
+                new[]
+                {
+                    new HmiOperationRequest { OperationId = "h", Operation = "list_hmi_devices" },
+                },
+                Cancelled()
+            )
+        );
 
         Assert.Equal(before, log.Methods().Length);
     }
@@ -107,14 +138,22 @@ public class ReadToolCancellationTests
         using var audit = new TempAuditDirectory();
         Directory.CreateDirectory(audit.Path);
         using var log = new FakeWorkerRequestLog(audit.Path);
-        using var client = await FakeWorkerClients.CreateBoundAsync(PlcScenario, McpAccessMode.ReadOnly);
+        using var client = await FakeWorkerClients.CreateBoundAsync(
+            PlcScenario,
+            McpAccessMode.ReadOnly
+        );
         var before = log.Methods().Length;
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
             VciReadTools.VciRead(
                 client,
-                new[] { new VciOperationRequest { OperationId = "v", Operation = "list_workspaces" } },
-                Cancelled()));
+                new[]
+                {
+                    new VciOperationRequest { OperationId = "v", Operation = "list_workspaces" },
+                },
+                Cancelled()
+            )
+        );
 
         Assert.Equal(before, log.Methods().Length);
     }

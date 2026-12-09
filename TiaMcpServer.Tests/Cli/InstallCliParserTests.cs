@@ -108,7 +108,9 @@ public class InstallCliParserTests
     [Fact]
     public void Parse_TiaProject_SetsValue()
     {
-        var result = InstallCliParser.Parse(new[] { "codex", "--tia-project", @"C:\Projects\Line.ap21" });
+        var result = InstallCliParser.Parse(
+            new[] { "codex", "--tia-project", @"C:\Projects\Line.ap21" }
+        );
 
         Assert.True(result.Valid);
         Assert.Equal(@"C:\Projects\Line.ap21", result.TiaProject);
@@ -117,7 +119,9 @@ public class InstallCliParserTests
     [Fact]
     public void Parse_ServerPath_SetsValue()
     {
-        var result = InstallCliParser.Parse(new[] { "codex", "--server-path", @"C:\tools\tia-mcp.exe" });
+        var result = InstallCliParser.Parse(
+            new[] { "codex", "--server-path", @"C:\tools\tia-mcp.exe" }
+        );
 
         Assert.True(result.Valid);
         Assert.Equal(@"C:\tools\tia-mcp.exe", result.ServerPath);
@@ -219,7 +223,10 @@ public class InstallCliParserTests
         var result = InstallCliParser.Parse(args);
 
         Assert.False(result.Valid);
-        Assert.Contains("--tia-project must be an absolute .ap21 or .amc21 engineering path.", result.ParseError);
+        Assert.Contains(
+            "--tia-project must be an absolute .ap21 or .amc21 engineering path.",
+            result.ParseError
+        );
     }
 
     [Fact]
@@ -243,16 +250,22 @@ public class InstallCliParserTests
     [Fact]
     public void Parse_AllOptionsCombined_Succeeds()
     {
-        var result = InstallCliParser.Parse(new[]
-        {
-            "codex",
-            "--name", "my-tia",
-            "--access-mode", "read-write",
-            "--tia-project", @"C:\Projects\Line.ap21",
-            "--server-path", @"C:\tools\tia-mcp.exe",
-            "--dry-run",
-            "--json"
-        });
+        var result = InstallCliParser.Parse(
+            new[]
+            {
+                "codex",
+                "--name",
+                "my-tia",
+                "--access-mode",
+                "read-write",
+                "--tia-project",
+                @"C:\Projects\Line.ap21",
+                "--server-path",
+                @"C:\tools\tia-mcp.exe",
+                "--dry-run",
+                "--json",
+            }
+        );
 
         Assert.True(result.Valid);
         Assert.Equal(ClientKind.Codex, result.Client);

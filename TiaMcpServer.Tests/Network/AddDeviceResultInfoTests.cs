@@ -31,7 +31,7 @@ public class AddDeviceResultInfoTests
             DeviceName = "ET200SP_1",
             RootItemName = "IM_155_6_PN_ST",
             TypeIdentifier = "OrderNumber:6ES7 155-6AU01-0BN0/V4.2",
-            Warnings = { "Name was adjusted to be unique.", "Device requires hardware compile." }
+            Warnings = { "Name was adjusted to be unique.", "Device requires hardware compile." },
         };
 
         var roundTripped = RoundTrip(result);
@@ -39,7 +39,10 @@ public class AddDeviceResultInfoTests
         Assert.Equal("ET200SP_1", roundTripped.DeviceName);
         Assert.Equal("IM_155_6_PN_ST", roundTripped.RootItemName);
         Assert.Equal("OrderNumber:6ES7 155-6AU01-0BN0/V4.2", roundTripped.TypeIdentifier);
-        Assert.Equal(new[] { "Name was adjusted to be unique.", "Device requires hardware compile." }, roundTripped.Warnings);
+        Assert.Equal(
+            new[] { "Name was adjusted to be unique.", "Device requires hardware compile." },
+            roundTripped.Warnings
+        );
     }
 
     private static AddDeviceResultInfo RoundTrip(AddDeviceResultInfo result)

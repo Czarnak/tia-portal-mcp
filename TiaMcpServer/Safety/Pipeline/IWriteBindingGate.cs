@@ -1,7 +1,7 @@
-using TiaMcpServer.Worker;
 using TiaMcpServer.Contracts.Project;
 using TiaMcpServer.Contracts.Safety;
 using TiaMcpServer.Contracts.Worker;
+using TiaMcpServer.Worker;
 
 namespace TiaMcpServer.Safety.Pipeline;
 
@@ -30,7 +30,10 @@ public interface IWriteBindingGate
     /// observed before entry; implementations must never abandon a running mutation.
     /// </summary>
     Task<WriteLeaseResult<T>> RunUnderLeaseAsync<T>(
-        ProjectBindingSnapshot binding, Func<Task<T>> operation, CancellationToken cancellationToken = default)
+        ProjectBindingSnapshot binding,
+        Func<Task<T>> operation,
+        CancellationToken cancellationToken = default
+    )
         where T : class;
 }
 
@@ -51,13 +54,14 @@ public sealed class OpennessWriteBindingGate : IWriteBindingGate
 
     public ProjectBindingSnapshot CurrentBinding => _workerClient.BindingSnapshot;
 
-    public Task<WorkerCallResult> RequireVerifiedWriteBindingAsync()
-        => _workerClient.RequireVerifiedBindingAsync();
+    public Task<WorkerCallResult> RequireVerifiedWriteBindingAsync() =>
+        _workerClient.RequireVerifiedBindingAsync();
 
     public async Task<WriteLeaseResult<T>> RunUnderLeaseAsync<T>(
         ProjectBindingSnapshot binding,
         Func<Task<T>> operation,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
         where T : class
     {
         var execution = await _workerClient
@@ -65,8 +69,12 @@ public sealed class OpennessWriteBindingGate : IWriteBindingGate
             .ConfigureAwait(false);
         return execution.Success
             ? WriteLeaseResult<T>.Ok(execution.Value!)
-            : WriteLeaseResult<T>.Fail(new WriteToolError(
-                WorkerFailureCategories.BindingConflict,
-                execution.Failure?.Error ?? "The project binding changed before the write could run."));
+            : WriteLeaseResult<T>.Fail(
+                new WriteToolError(
+                    WorkerFailureCategories.BindingConflict,
+                    execution.Failure?.Error
+                        ?? "The project binding changed before the write could run."
+                )
+            );
     }
 }

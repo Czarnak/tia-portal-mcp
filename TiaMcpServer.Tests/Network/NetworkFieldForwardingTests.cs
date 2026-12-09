@@ -25,12 +25,19 @@ public class NetworkFieldForwardingTests
         var data = new TheoryData<string>();
         foreach (var spec in NetworkOperationCatalog.All)
         {
-            var isFlat = spec.RequiredFields.Concat(spec.OptionalFields).All(field =>
-            {
-                var property = typeof(NetworkOperationRequest).GetProperty(ToPropertyName(field));
-                var type = property is null ? null : Nullable.GetUnderlyingType(property.PropertyType) ?? property.PropertyType;
-                return type == typeof(string) || type == typeof(int);
-            });
+            var isFlat = spec
+                .RequiredFields.Concat(spec.OptionalFields)
+                .All(field =>
+                {
+                    var property = typeof(NetworkOperationRequest).GetProperty(
+                        ToPropertyName(field)
+                    );
+                    var type = property is null
+                        ? null
+                        : Nullable.GetUnderlyingType(property.PropertyType)
+                            ?? property.PropertyType;
+                    return type == typeof(string) || type == typeof(int);
+                });
 
             if (isFlat)
             {
@@ -43,7 +50,9 @@ public class NetworkFieldForwardingTests
 
     [Theory]
     [MemberData(nameof(FlatFieldOperations))]
-    public async Task EveryDeclaredField_IsForwardedExactlyOnceWithItsSentinelValue(string operationName)
+    public async Task EveryDeclaredField_IsForwardedExactlyOnceWithItsSentinelValue(
+        string operationName
+    )
     {
         Assert.True(NetworkOperationCatalog.TryGetSpec(operationName, out var spec));
         var operation = new NetworkOperationRequest
@@ -54,23 +63,28 @@ public class NetworkFieldForwardingTests
         var expected = new Dictionary<string, object>(StringComparer.Ordinal);
         foreach (var fieldName in spec!.RequiredFields.Concat(spec.OptionalFields))
         {
-            var property = typeof(NetworkOperationRequest).GetProperty(ToPropertyName(fieldName))
-                ?? throw new InvalidOperationException($"Missing request property for '{fieldName}'.");
+            var property =
+                typeof(NetworkOperationRequest).GetProperty(ToPropertyName(fieldName))
+                ?? throw new InvalidOperationException(
+                    $"Missing request property for '{fieldName}'."
+                );
             var sentinel = SentinelFor(property, fieldName);
             property.SetValue(operation, sentinel);
             expected[fieldName] = sentinel;
         }
 
         using var client = await FakeWorkerClients.CreateBoundAsync("echo");
-        var result = spec.Category == NetworkOperationCategory.Read
-            ? await NetworkWorkerInvoker.InvokeReadAsync(client, operation)
-            : await NetworkWorkerInvoker.InvokeWriteAsync(client, operation);
+        var result =
+            spec.Category == NetworkOperationCategory.Read
+                ? await NetworkWorkerInvoker.InvokeReadAsync(client, operation)
+                : await NetworkWorkerInvoker.InvokeWriteAsync(client, operation);
 
         Assert.True(result.Success, result.Error);
         using var document = JsonDocument.Parse(result.Payload);
         foreach (var (fieldName, sentinel) in expected)
         {
-            var properties = document.RootElement.EnumerateObject()
+            var properties = document
+                .RootElement.EnumerateObject()
                 .Where(property => property.NameEquals(fieldName))
                 .ToArray();
             var property = Assert.Single(properties);
@@ -84,14 +98,36 @@ public class NetworkFieldForwardingTests
     public async Task ConfigureEachE1_ForwardsItsEntireSelector(int position, string owner)
     {
         using var client = await FakeWorkerClients.CreateBoundAsync("echo");
-        var operation = new NetworkOperationRequest { OperationId = "qualified", Operation = "configure_network_device",
-            Target = new() { Kind = "node", DeviceName = "S7-1500/ET200MP station_1", NodeId = "E1", NodeIndex = 0,
-                InterfaceName = owner, InterfacePath = new[] { new NetworkInterfacePathSegment { Name = "PLC_DP", PositionNumber = 1 },
-                    new NetworkInterfacePathSegment { Name = owner, PositionNumber = position, TypeIdentifier = "optional-type" } } },
-            Changes = new() { IpAddress = "192.168.12.99" } };
+        var operation = new NetworkOperationRequest
+        {
+            OperationId = "qualified",
+            Operation = "configure_network_device",
+            Target = new()
+            {
+                Kind = "node",
+                DeviceName = "S7-1500/ET200MP station_1",
+                NodeId = "E1",
+                NodeIndex = 0,
+                InterfaceName = owner,
+                InterfacePath = new[]
+                {
+                    new NetworkInterfacePathSegment { Name = "PLC_DP", PositionNumber = 1 },
+                    new NetworkInterfacePathSegment
+                    {
+                        Name = owner,
+                        PositionNumber = position,
+                        TypeIdentifier = "optional-type",
+                    },
+                },
+            },
+            Changes = new() { IpAddress = "192.168.12.99" },
+        };
         var result = await NetworkWorkerInvoker.InvokeWriteAsync(client, operation);
         Assert.True(result.Success, result.Error);
-        var request = JsonSerializer.Deserialize<WorkerRequest>(result.Payload, WorkerJson.Envelope)!;
+        var request = JsonSerializer.Deserialize<WorkerRequest>(
+            result.Payload,
+            WorkerJson.Envelope
+        )!;
         Assert.NotNull(request.NetworkObjectTarget);
         Assert.Equal(position, request.NetworkObjectTarget!.InterfacePath![1].PositionNumber);
         Assert.Equal("optional-type", request.NetworkObjectTarget.InterfacePath[1].TypeIdentifier);
@@ -190,7 +226,10 @@ public class NetworkFieldForwardingTests
     [InlineData("SubnetNetworkType", typeof(string))]
     [InlineData("SubnetHighestAddress", typeof(int?))]
     [InlineData("SubnetTransmissionSpeed", typeof(string))]
-    public void WorkerRequest_CarriesTheExpectedSubnetFieldTypes(string propertyName, Type expectedType)
+    public void WorkerRequest_CarriesTheExpectedSubnetFieldTypes(
+        string propertyName,
+        Type expectedType
+    )
     {
         var property = typeof(WorkerRequest).GetProperty(propertyName);
         Assert.NotNull(property);
@@ -223,7 +262,8 @@ public class NetworkFieldForwardingTests
         var root = document.RootElement;
 
         // Kinds must arrive as the prefixed array name, NOT the host-side 'objectKinds'.
-        var kinds = root.GetProperty("networkObjectKinds").EnumerateArray()
+        var kinds = root.GetProperty("networkObjectKinds")
+            .EnumerateArray()
             .Select(e => e.GetString())
             .ToArray();
         Assert.Equal(new[] { NetworkObjectKinds.Node, NetworkObjectKinds.Subnet }, kinds);
@@ -293,7 +333,8 @@ public class NetworkFieldForwardingTests
         Assert.Equal("PLC_1", target.GetProperty("deviceName").GetString());
         Assert.Equal("node-7", target.GetProperty("nodeId").GetString());
 
-        var attrNames = root.GetProperty("networkAttributeNames").EnumerateArray()
+        var attrNames = root.GetProperty("networkAttributeNames")
+            .EnumerateArray()
             .Select(e => e.GetString())
             .ToArray();
         Assert.Equal(new[] { "IpAddress", "SubnetMask" }, attrNames);
@@ -340,14 +381,15 @@ public class NetworkFieldForwardingTests
         Assert.Equal(3, target.GetProperty("itemPath")[0].GetProperty("positionNumber").GetInt32());
         Assert.Equal(
             "OrderNumber:TEST",
-            target.GetProperty("itemPath")[0].GetProperty("typeIdentifier").GetString());
+            target.GetProperty("itemPath")[0].GetProperty("typeIdentifier").GetString()
+        );
     }
 
-    private static string ToPropertyName(string fieldName)
-        => char.ToUpperInvariant(fieldName[0]) + fieldName.Substring(1);
+    private static string ToPropertyName(string fieldName) =>
+        char.ToUpperInvariant(fieldName[0]) + fieldName.Substring(1);
 
-    private static object SentinelFor(PropertyInfo property, string fieldName)
-        => (Nullable.GetUnderlyingType(property.PropertyType) ?? property.PropertyType) == typeof(int)
+    private static object SentinelFor(PropertyInfo property, string fieldName) =>
+        (Nullable.GetUnderlyingType(property.PropertyType) ?? property.PropertyType) == typeof(int)
             ? 4242
             : $"__sentinel_{fieldName}__";
 

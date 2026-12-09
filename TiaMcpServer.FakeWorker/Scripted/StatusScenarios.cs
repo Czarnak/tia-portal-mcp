@@ -34,7 +34,7 @@ internal static class StatusScenarios
                 {
                     ["success"] = false,
                     ["failureCategory"] = "protocol_error",
-                    ["error"] = "Unexpected scripted request."
+                    ["error"] = "Unexpected scripted request.",
                 }.ToJsonString();
             }
 
@@ -110,29 +110,38 @@ internal static class StatusScenarios
             {
                 case "probe_project_status_for_lifecycle":
                     context.Append("mutations.log", "probe:" + revision);
-                    response = Envelope(StatusPayload("probe_project_status_for_lifecycle", projectPath, revision), projectPath);
+                    response = Envelope(
+                        StatusPayload("probe_project_status_for_lifecycle", projectPath, revision),
+                        projectPath
+                    );
                     break;
                 case "save_project":
                     revision++;
                     context.Append("mutations.log", "save:" + revision);
-                    response = Envelope(new JsonObject
-                    {
-                        ["success"] = true,
-                        ["operation"] = "save_project",
-                        ["projectPath"] = projectPath,
-                        ["project"] = Status(projectPath, isModified: false)
-                    }, projectPath);
+                    response = Envelope(
+                        new JsonObject
+                        {
+                            ["success"] = true,
+                            ["operation"] = "save_project",
+                            ["projectPath"] = projectPath,
+                            ["project"] = Status(projectPath, isModified: false),
+                        },
+                        projectPath
+                    );
                     break;
                 case "get_basic_project_status":
                     context.Append("mutations.log", "verify:" + revision);
-                    response = Envelope(StatusPayload("get_project_status", projectPath, revision), projectPath);
+                    response = Envelope(
+                        StatusPayload("get_project_status", projectPath, revision),
+                        projectPath
+                    );
                     break;
                 default:
                     response = new JsonObject
                     {
                         ["success"] = false,
                         ["failureCategory"] = "worker_operation_failed",
-                        ["error"] = "unexpected method " + method
+                        ["error"] = "unexpected method " + method,
                     };
                     break;
             }
@@ -143,40 +152,43 @@ internal static class StatusScenarios
         return 0;
     }
 
-    private static JsonObject Envelope(JsonObject payload, string projectPath) => new()
-    {
-        ["success"] = true,
-        ["payload"] = payload.ToJsonString(),
-        ["resolvedProjectPath"] = projectPath,
-        ["sessionIdentity"] = new JsonObject
+    private static JsonObject Envelope(JsonObject payload, string projectPath) =>
+        new()
         {
-            ["workerSessionId"] = "stateful-test-worker",
-            ["sessionGeneration"] = 1,
-            ["portalProcessId"] = 4242,
-            ["projectPath"] = projectPath
-        }
-    };
+            ["success"] = true,
+            ["payload"] = payload.ToJsonString(),
+            ["resolvedProjectPath"] = projectPath,
+            ["sessionIdentity"] = new JsonObject
+            {
+                ["workerSessionId"] = "stateful-test-worker",
+                ["sessionGeneration"] = 1,
+                ["portalProcessId"] = 4242,
+                ["projectPath"] = projectPath,
+            },
+        };
 
-    private static JsonObject StatusPayload(string operation, string projectPath, int revision) => new()
-    {
-        ["success"] = true,
-        ["operation"] = operation,
-        ["projectPath"] = projectPath,
-        ["project"] = Status(projectPath, isModified: revision == 0)
-    };
+    private static JsonObject StatusPayload(string operation, string projectPath, int revision) =>
+        new()
+        {
+            ["success"] = true,
+            ["operation"] = operation,
+            ["projectPath"] = projectPath,
+            ["project"] = Status(projectPath, isModified: revision == 0),
+        };
 
-    private static JsonObject Status(string projectPath, bool isModified) => new()
-    {
-        ["isOpen"] = true,
-        ["name"] = "Line",
-        ["path"] = projectPath,
-        ["version"] = null,
-        ["author"] = null,
-        ["isModified"] = isModified,
-        ["creationTime"] = null,
-        ["lastModified"] = null,
-        ["lastModifiedBy"] = null,
-        ["size"] = null,
-        ["metadata"] = null
-    };
+    private static JsonObject Status(string projectPath, bool isModified) =>
+        new()
+        {
+            ["isOpen"] = true,
+            ["name"] = "Line",
+            ["path"] = projectPath,
+            ["version"] = null,
+            ["author"] = null,
+            ["isModified"] = isModified,
+            ["creationTime"] = null,
+            ["lastModified"] = null,
+            ["lastModifiedBy"] = null,
+            ["size"] = null,
+            ["metadata"] = null,
+        };
 }

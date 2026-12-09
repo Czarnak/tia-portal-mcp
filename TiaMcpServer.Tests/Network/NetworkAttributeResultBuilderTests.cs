@@ -16,8 +16,13 @@ public sealed class NetworkAttributeResultBuilderTests
             },
             new[]
             {
-                Dynamic("zeta", () => 1, supportedTypes: new[] { "System.Int32", "System.Decimal" }),
-            });
+                Dynamic(
+                    "zeta",
+                    () => 1,
+                    supportedTypes: new[] { "System.Int32", "System.Decimal" }
+                ),
+            }
+        );
 
         Assert.Collection(
             attributes,
@@ -26,8 +31,12 @@ public sealed class NetworkAttributeResultBuilderTests
             {
                 Assert.Equal("zeta", zeta.Name);
                 Assert.Equal("modeledAndDynamic", zeta.Source);
-                Assert.Equal(new[] { "System.Decimal", "System.Int32", "System.String" }, zeta.SupportedTypes);
-            });
+                Assert.Equal(
+                    new[] { "System.Decimal", "System.Int32", "System.String" },
+                    zeta.SupportedTypes
+                );
+            }
+        );
     }
 
     [Fact]
@@ -36,7 +45,8 @@ public sealed class NetworkAttributeResultBuilderTests
         var attributes = NetworkAttributeResultBuilder.Build(
             new[] { Modeled("known", () => 1) },
             Array.Empty<NetworkAttributeObservation>(),
-            new[] { "missing", "known" });
+            new[] { "missing", "known" }
+        );
 
         Assert.Collection(
             attributes,
@@ -51,15 +61,19 @@ public sealed class NetworkAttributeResultBuilderTests
                 Assert.Equal("unknown_attribute", missing.Diagnostic!.Category);
                 Assert.Contains("missing", missing.Diagnostic.Message, StringComparison.Ordinal);
             },
-            known => Assert.Equal("known", known.Name));
+            known => Assert.Equal("known", known.Name)
+        );
     }
 
     [Fact]
     public void Build_ModeledAndDynamicValuesDisagree_RetainsModeledValueAndAddsDiagnostic()
     {
-        var attribute = Assert.Single(NetworkAttributeResultBuilder.Build(
-            new[] { Modeled("name", () => "modeled") },
-            new[] { Dynamic("name", () => "dynamic") }));
+        var attribute = Assert.Single(
+            NetworkAttributeResultBuilder.Build(
+                new[] { Modeled("name", () => "modeled") },
+                new[] { Dynamic("name", () => "dynamic") }
+            )
+        );
 
         Assert.Equal("modeledAndDynamic", attribute.Source);
         Assert.Equal("modeled", attribute.Value!.Value);
@@ -72,9 +86,16 @@ public sealed class NetworkAttributeResultBuilderTests
     [InlineData(false)]
     public void Build_NullFromEitherSurface_EmitsExactAvailableNullValue(bool modeled)
     {
-        var attribute = Assert.Single(NetworkAttributeResultBuilder.Build(
-            modeled ? new[] { Modeled("nullable", () => null) } : Array.Empty<NetworkAttributeObservation>(),
-            modeled ? Array.Empty<NetworkAttributeObservation>() : new[] { Dynamic("nullable", () => null) }));
+        var attribute = Assert.Single(
+            NetworkAttributeResultBuilder.Build(
+                modeled
+                    ? new[] { Modeled("nullable", () => null) }
+                    : Array.Empty<NetworkAttributeObservation>(),
+                modeled
+                    ? Array.Empty<NetworkAttributeObservation>()
+                    : new[] { Dynamic("nullable", () => null) }
+            )
+        );
 
         Assert.Equal("available", attribute.Availability);
         Assert.Equal(modeled ? "modeled" : "dynamic", attribute.Source);
@@ -86,9 +107,12 @@ public sealed class NetworkAttributeResultBuilderTests
     [Fact]
     public void Build_ModeledAndDynamicNullsAgreeWithoutDiagnostic()
     {
-        var attribute = Assert.Single(NetworkAttributeResultBuilder.Build(
-            new[] { Modeled("nullable", () => null) },
-            new[] { Dynamic("nullable", () => null) }));
+        var attribute = Assert.Single(
+            NetworkAttributeResultBuilder.Build(
+                new[] { Modeled("nullable", () => null) },
+                new[] { Dynamic("nullable", () => null) }
+            )
+        );
 
         Assert.Equal("modeledAndDynamic", attribute.Source);
         Assert.Equal("null", attribute.Value!.Kind);
@@ -99,9 +123,12 @@ public sealed class NetworkAttributeResultBuilderTests
     [Fact]
     public void Build_ModeledNullWinsOverDynamicValueAndReportsDisagreement()
     {
-        var attribute = Assert.Single(NetworkAttributeResultBuilder.Build(
-            new[] { Modeled("nullable", () => null) },
-            new[] { Dynamic("nullable", () => "dynamic") }));
+        var attribute = Assert.Single(
+            NetworkAttributeResultBuilder.Build(
+                new[] { Modeled("nullable", () => null) },
+                new[] { Dynamic("nullable", () => "dynamic") }
+            )
+        );
 
         Assert.Equal("null", attribute.Value!.Kind);
         Assert.Null(attribute.Value.Value);
@@ -113,11 +140,18 @@ public sealed class NetworkAttributeResultBuilderTests
     [InlineData(true, false, "readOnly")]
     [InlineData(false, true, "writeOnly")]
     [InlineData(true, true, "readWrite")]
-    public void Build_AccessMetadata_MapsEveryKnownAccessMode(bool canRead, bool canWrite, string expectedAccess)
+    public void Build_AccessMetadata_MapsEveryKnownAccessMode(
+        bool canRead,
+        bool canWrite,
+        string expectedAccess
+    )
     {
-        var attribute = Assert.Single(NetworkAttributeResultBuilder.Build(
-            new[] { Modeled("name", () => null, canRead, canWrite) },
-            Array.Empty<NetworkAttributeObservation>()));
+        var attribute = Assert.Single(
+            NetworkAttributeResultBuilder.Build(
+                new[] { Modeled("name", () => null, canRead, canWrite) },
+                Array.Empty<NetworkAttributeObservation>()
+            )
+        );
 
         Assert.Equal(expectedAccess, attribute.Access);
     }
@@ -125,9 +159,12 @@ public sealed class NetworkAttributeResultBuilderTests
     [Fact]
     public void Build_ModeledAndDynamicAccess_CombineReadAndWriteCapabilities()
     {
-        var attribute = Assert.Single(NetworkAttributeResultBuilder.Build(
-            new[] { Modeled("name", () => null, canRead: true, canWrite: false) },
-            new[] { Dynamic("name", () => null, canRead: false, canWrite: true) }));
+        var attribute = Assert.Single(
+            NetworkAttributeResultBuilder.Build(
+                new[] { Modeled("name", () => null, canRead: true, canWrite: false) },
+                new[] { Dynamic("name", () => null, canRead: false, canWrite: true) }
+            )
+        );
 
         Assert.Equal("readWrite", attribute.Access);
     }
@@ -138,9 +175,15 @@ public sealed class NetworkAttributeResultBuilderTests
     [InlineData("unreadable")]
     public void Build_NonReadableObservation_PreservesDeclaredAvailability(string availability)
     {
-        var attribute = Assert.Single(NetworkAttributeResultBuilder.Build(
-            new[] { new NetworkAttributeObservation { Name = "name", Availability = availability } },
-            Array.Empty<NetworkAttributeObservation>()));
+        var attribute = Assert.Single(
+            NetworkAttributeResultBuilder.Build(
+                new[]
+                {
+                    new NetworkAttributeObservation { Name = "name", Availability = availability },
+                },
+                Array.Empty<NetworkAttributeObservation>()
+            )
+        );
 
         Assert.Equal(availability, attribute.Availability);
         Assert.Null(attribute.Value);
@@ -155,7 +198,8 @@ public sealed class NetworkAttributeResultBuilderTests
                 Modeled("first", () => throw new InvalidOperationException("broken")),
                 Modeled("second", () => 7),
             },
-            Array.Empty<NetworkAttributeObservation>());
+            Array.Empty<NetworkAttributeObservation>()
+        );
 
         Assert.Collection(
             attributes,
@@ -168,15 +212,19 @@ public sealed class NetworkAttributeResultBuilderTests
             {
                 Assert.Equal("available", second.Availability);
                 Assert.Equal(7L, second.Value!.Value);
-            });
+            }
+        );
     }
 
     [Fact]
     public void Build_UnrepresentableValue_ReportsClrTypeWithoutCallingToString()
     {
-        var attribute = Assert.Single(NetworkAttributeResultBuilder.Build(
-            new[] { Modeled("name", () => ulong.MaxValue) },
-            Array.Empty<NetworkAttributeObservation>()));
+        var attribute = Assert.Single(
+            NetworkAttributeResultBuilder.Build(
+                new[] { Modeled("name", () => ulong.MaxValue) },
+                Array.Empty<NetworkAttributeObservation>()
+            )
+        );
 
         Assert.Equal("unrepresentable", attribute.Availability);
         Assert.Null(attribute.Value);
@@ -188,8 +236,9 @@ public sealed class NetworkAttributeResultBuilderTests
         Func<object?> readValue,
         bool? canRead = true,
         bool? canWrite = false,
-        IReadOnlyList<string>? supportedTypes = null)
-        => new()
+        IReadOnlyList<string>? supportedTypes = null
+    ) =>
+        new()
         {
             Name = name,
             ReadValue = readValue,
@@ -203,8 +252,9 @@ public sealed class NetworkAttributeResultBuilderTests
         Func<object?> readValue,
         bool? canRead = true,
         bool? canWrite = false,
-        IReadOnlyList<string>? supportedTypes = null)
-        => new()
+        IReadOnlyList<string>? supportedTypes = null
+    ) =>
+        new()
         {
             Name = name,
             ReadValue = readValue,

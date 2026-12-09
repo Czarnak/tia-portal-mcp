@@ -1,7 +1,7 @@
+using TiaMcpServer.Contracts.CrossReferences;
 using TiaMcpServer.Json;
 using TiaMcpServer.OperationBatches;
 using TiaMcpServer.Tools;
-using TiaMcpServer.Contracts.CrossReferences;
 
 namespace TiaMcpServer.CrossReferences;
 
@@ -23,14 +23,22 @@ internal static class CrossReferenceBudget
     internal static CrossReferenceReport Apply(
         CrossReferenceReport report,
         int? maxValueChars = null,
-        int? maxDocumentChars = null)
-        => ApplyCore(report,
+        int? maxDocumentChars = null
+    ) =>
+        ApplyCore(
+            report,
             maxValueChars ?? StructuredOperationBatchPayloadBudget.MaxItemChars,
-            maxDocumentChars ?? StructuredOperationBatchPayloadBudget.MaxDocumentChars);
+            maxDocumentChars ?? StructuredOperationBatchPayloadBudget.MaxDocumentChars
+        );
 
-    private static CrossReferenceReport ApplyCore(CrossReferenceReport report, int maxValueChars, int maxDocumentChars)
+    private static CrossReferenceReport ApplyCore(
+        CrossReferenceReport report,
+        int maxValueChars,
+        int maxDocumentChars
+    )
     {
-        bool Fits(CrossReferenceReport candidate) => FitsBudget(candidate, maxValueChars, maxDocumentChars);
+        bool Fits(CrossReferenceReport candidate) =>
+            FitsBudget(candidate, maxValueChars, maxDocumentChars);
 
         if (Fits(report))
             return report;
@@ -45,18 +53,24 @@ internal static class CrossReferenceBudget
 
     private static CrossReferenceReport TrimFirstSource(
         CrossReferenceReport report,
-        Func<CrossReferenceReport, bool> fits)
+        Func<CrossReferenceReport, bool> fits
+    )
     {
         var source = report.Sources[0];
-        CrossReferenceReport With(CrossReferenceSourceInfo trimmed) => Trimmed(report, source, trimmed);
+        CrossReferenceReport With(CrossReferenceSourceInfo trimmed) =>
+            Trimmed(report, source, trimmed);
 
-        var children = LargestFitting(source.Children.Count,
-            count => fits(With(Copy(source, source.Children.Take(count), source.References))));
+        var children = LargestFitting(
+            source.Children.Count,
+            count => fits(With(Copy(source, source.Children.Take(count), source.References)))
+        );
         if (children >= 0)
             return With(Copy(source, source.Children.Take(children), source.References));
 
-        var references = LargestFitting(source.References.Count,
-            count => fits(With(Copy(source, [], source.References.Take(count)))));
+        var references = LargestFitting(
+            source.References.Count,
+            count => fits(With(Copy(source, [], source.References.Take(count))))
+        );
         if (references != 0 || source.References.Count == 0)
         {
             // -1: even the bare source does not fit; it is still the one source kept.
@@ -64,8 +78,10 @@ internal static class CrossReferenceBudget
         }
 
         var first = source.References[0];
-        var locations = LargestFitting(first.Locations.Count,
-            count => fits(With(Copy(source, [], [Copy(first, first.Locations.Take(count))]))));
+        var locations = LargestFitting(
+            first.Locations.Count,
+            count => fits(With(Copy(source, [], [Copy(first, first.Locations.Take(count))])))
+        );
         return locations >= 0
             ? With(Copy(source, [], [Copy(first, first.Locations.Take(locations))]))
             : With(Copy(source, [], []));
@@ -82,55 +98,84 @@ internal static class CrossReferenceBudget
         while (low < high)
         {
             var mid = (low + high + 1) / 2;
-            if (fits(mid)) low = mid;
-            else high = mid - 1;
+            if (fits(mid))
+                low = mid;
+            else
+                high = mid - 1;
         }
 
         return low;
     }
 
-    private static bool FitsBudget(CrossReferenceReport report, int maxValueChars, int maxDocumentChars)
-        => CanonicalJson.Serialize(report).Length <= maxValueChars
-            && CanonicalJson.Serialize(new ReadCrossReferencesResponse(
-                StructuredStandaloneResult.Version, true, null, Array.Empty<string>(),
-                new StandaloneToolOutcome<CrossReferenceReport>(OperationBatchStatus.Succeeded, report, null, null))).Length
-                <= maxDocumentChars - DocumentReserveChars;
+    private static bool FitsBudget(
+        CrossReferenceReport report,
+        int maxValueChars,
+        int maxDocumentChars
+    ) =>
+        CanonicalJson.Serialize(report).Length <= maxValueChars
+        && CanonicalJson
+            .Serialize(
+                new ReadCrossReferencesResponse(
+                    StructuredStandaloneResult.Version,
+                    true,
+                    null,
+                    Array.Empty<string>(),
+                    new StandaloneToolOutcome<CrossReferenceReport>(
+                        OperationBatchStatus.Succeeded,
+                        report,
+                        null,
+                        null
+                    )
+                )
+            )
+            .Length
+            <= maxDocumentChars - DocumentReserveChars;
 
-    private static CrossReferenceReport Keep(CrossReferenceReport report, int count)
-        => Bounded(report, report.Sources.Take(count).ToList(), new[] { NarrowingMessage });
+    private static CrossReferenceReport Keep(CrossReferenceReport report, int count) =>
+        Bounded(report, report.Sources.Take(count).ToList(), new[] { NarrowingMessage });
 
     private static CrossReferenceReport Trimmed(
         CrossReferenceReport report,
         CrossReferenceSourceInfo original,
-        CrossReferenceSourceInfo trimmed)
+        CrossReferenceSourceInfo trimmed
+    )
     {
         var (sources, references, locations) = Count(original);
         var (keptSources, keptReferences, keptLocations) = Count(trimmed);
-        var detail = $"Source '{original.Name}' was trimmed to fit: omitted {sources - keptSources} child sources, "
+        var detail =
+            $"Source '{original.Name}' was trimmed to fit: omitted {sources - keptSources} child sources, "
             + $"{references - keptReferences} references and {locations - keptLocations} locations.";
-        return Bounded(report, new List<CrossReferenceSourceInfo> { trimmed }, new[] { NarrowingMessage, detail });
+        return Bounded(
+            report,
+            new List<CrossReferenceSourceInfo> { trimmed },
+            new[] { NarrowingMessage, detail }
+        );
     }
 
     private static CrossReferenceReport Bounded(
         CrossReferenceReport report,
         List<CrossReferenceSourceInfo> sources,
-        IEnumerable<string> messages) => new()
-    {
-        Target = report.Target,
-        Filter = report.Filter,
-        IsComplete = false,
-        OwnerQueryCount = report.OwnerQueryCount,
-        SuccessfulOwnerQueryCount = report.SuccessfulOwnerQueryCount,
-        Messages = report.Messages.Concat(messages).ToList(),
-        Sources = sources,
-        TotalSourceCount = report.TotalSourceCount,
-        TotalReferenceCount = report.TotalReferenceCount,
-        TotalLocationCount = report.TotalLocationCount,
-        OmittedSourceCount = report.OmittedSourceCount + (report.Sources.Count - sources.Count),
-    };
+        IEnumerable<string> messages
+    ) =>
+        new()
+        {
+            Target = report.Target,
+            Filter = report.Filter,
+            IsComplete = false,
+            OwnerQueryCount = report.OwnerQueryCount,
+            SuccessfulOwnerQueryCount = report.SuccessfulOwnerQueryCount,
+            Messages = report.Messages.Concat(messages).ToList(),
+            Sources = sources,
+            TotalSourceCount = report.TotalSourceCount,
+            TotalReferenceCount = report.TotalReferenceCount,
+            TotalLocationCount = report.TotalLocationCount,
+            OmittedSourceCount = report.OmittedSourceCount + (report.Sources.Count - sources.Count),
+        };
 
     // Descendant child sources (excluding the source itself), references and locations, recursively.
-    private static (int Sources, int References, int Locations) Count(CrossReferenceSourceInfo source)
+    private static (int Sources, int References, int Locations) Count(
+        CrossReferenceSourceInfo source
+    )
     {
         var references = source.References.Count;
         var locations = source.References.Sum(reference => reference.Locations.Count);
@@ -149,26 +194,30 @@ internal static class CrossReferenceBudget
     private static CrossReferenceSourceInfo Copy(
         CrossReferenceSourceInfo source,
         IEnumerable<CrossReferenceSourceInfo> children,
-        IEnumerable<CrossReferenceTargetInfo> references) => new()
-    {
-        Name = source.Name,
-        TypeName = source.TypeName,
-        Path = source.Path,
-        Device = source.Device,
-        Address = source.Address,
-        References = references.ToList(),
-        Children = children.ToList(),
-    };
+        IEnumerable<CrossReferenceTargetInfo> references
+    ) =>
+        new()
+        {
+            Name = source.Name,
+            TypeName = source.TypeName,
+            Path = source.Path,
+            Device = source.Device,
+            Address = source.Address,
+            References = references.ToList(),
+            Children = children.ToList(),
+        };
 
     private static CrossReferenceTargetInfo Copy(
         CrossReferenceTargetInfo reference,
-        IEnumerable<CrossReferenceLocationInfo> locations) => new()
-    {
-        Name = reference.Name,
-        TypeName = reference.TypeName,
-        Path = reference.Path,
-        Device = reference.Device,
-        Address = reference.Address,
-        Locations = locations.ToList(),
-    };
+        IEnumerable<CrossReferenceLocationInfo> locations
+    ) =>
+        new()
+        {
+            Name = reference.Name,
+            TypeName = reference.TypeName,
+            Path = reference.Path,
+            Device = reference.Device,
+            Address = reference.Address,
+            Locations = locations.ToList(),
+        };
 }

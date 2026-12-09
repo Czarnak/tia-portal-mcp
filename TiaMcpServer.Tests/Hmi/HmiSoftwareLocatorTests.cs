@@ -17,12 +17,20 @@ public class HmiSoftwareLocatorTests
     [Theory]
     [InlineData(null, WorkerFailureCategories.TargetNotFound)]
     [InlineData("Legacy", WorkerFailureCategories.TargetKindUnsupported)]
-    public void WriteDiscovery_ClassicOnlyRetainsSelectorCategories(string? selector, string category)
+    public void WriteDiscovery_ClassicOnlyRetainsSelectorCategories(
+        string? selector,
+        string category
+    )
     {
         var project = ProjectWith(DeviceWith("Legacy", Classic("Legacy_RT")));
 
-        var error = Assert.Throws<WorkerOperationException>(() => HmiWriteDispatch.Write(project,
-            "hmi_create_tag_table", new HmiWriteRequestInfo { HmiName = selector, TableName = "Tags" }));
+        var error = Assert.Throws<WorkerOperationException>(() =>
+            HmiWriteDispatch.Write(
+                project,
+                "hmi_create_tag_table",
+                new HmiWriteRequestInfo { HmiName = selector, TableName = "Tags" }
+            )
+        );
 
         Assert.Equal(category, error.FailureCategory);
     }
@@ -36,21 +44,32 @@ public class HmiSoftwareLocatorTests
     [InlineData("itemService", true)]
     [InlineData("softwareName", false)]
     [InlineData("softwareName", true)]
-    public void StrictDiscovery_EngineeringFailureUsesDisposalObservation(string failingRead, bool disposed)
+    public void StrictDiscovery_EngineeringFailureUsesDisposalObservation(
+        string failingRead,
+        bool disposed
+    )
     {
         var project = UnreadableProject(failingRead, new EngineeringException("unreadable"));
         var revision = 0L;
 
-        var result = WorkerExecution.Execute(() =>
-        {
-            if (disposed) revision++;
-            HmiSoftwareLocator.FindUnique(project, "Good_RT");
-            return new WorkerResponse { Success = true };
-        }, () => revision);
+        var result = WorkerExecution.Execute(
+            () =>
+            {
+                if (disposed)
+                    revision++;
+                HmiSoftwareLocator.FindUnique(project, "Good_RT");
+                return new WorkerResponse { Success = true };
+            },
+            () => revision
+        );
 
         Assert.False(result.Success);
-        Assert.Equal(disposed ? WorkerFailureCategories.PortalLost : WorkerFailureCategories.WorkerOperationFailed,
-            result.FailureCategory);
+        Assert.Equal(
+            disposed
+                ? WorkerFailureCategories.PortalLost
+                : WorkerFailureCategories.WorkerOperationFailed,
+            result.FailureCategory
+        );
         Assert.Contains("unreadable", result.Error);
     }
 
@@ -64,8 +83,12 @@ public class HmiSoftwareLocatorTests
         var failure = new EngineeringException("unreadable");
         var project = UnreadableProject(failingRead, failure);
 
-        Assert.Same(failure,
-            Assert.Throws<EngineeringException>(() => HmiSoftwareLocator.FindUnique(project, "Good_RT")));
+        Assert.Same(
+            failure,
+            Assert.Throws<EngineeringException>(() =>
+                HmiSoftwareLocator.FindUnique(project, "Good_RT")
+            )
+        );
     }
 
     [Theory]
@@ -79,25 +102,39 @@ public class HmiSoftwareLocatorTests
         var project = UnreadableProject(failingRead, failure);
         var messages = new List<string>();
 
-        Assert.Same(failure,
-            Assert.Throws<NonRecoverableException>(() => HmiSoftwareLocator.EnumerateAll(project, messages).ToList()));
+        Assert.Same(
+            failure,
+            Assert.Throws<NonRecoverableException>(() =>
+                HmiSoftwareLocator.EnumerateAll(project, messages).ToList()
+            )
+        );
         Assert.Empty(messages);
     }
 
-    private static Siemens.Engineering.Project UnreadableProject(string failingRead, Exception failure)
+    private static Siemens.Engineering.Project UnreadableProject(
+        string failingRead,
+        Exception failure
+    )
     {
         var software = Unified("Bad_RT");
         var bad = DeviceWith("Bad", software);
         switch (failingRead)
         {
-            case "deviceName": bad.NameFailure = failure; break;
+            case "deviceName":
+                bad.NameFailure = failure;
+                break;
             case "itemEnumeration":
                 bad.DeviceItems.Items.Clear();
                 bad.DeviceItems.EnumerationFailure = failure;
                 break;
-            case "itemService": bad.DeviceItems.Items[0].ServiceFailure = failure; break;
-            case "softwareName": software.NameFailure = failure; break;
-            default: throw new ArgumentOutOfRangeException(nameof(failingRead));
+            case "itemService":
+                bad.DeviceItems.Items[0].ServiceFailure = failure;
+                break;
+            case "softwareName":
+                software.NameFailure = failure;
+                break;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(failingRead));
         }
         return ProjectWith(DeviceWith("Good", Unified("Good_RT")), bad);
     }
@@ -113,12 +150,19 @@ public class HmiSoftwareLocatorTests
         HmiSoftwareLocator.FindUnique(project, "Runtime");
         var walked = project.Devices.YieldedItemCount;
         var failure = new NonRecoverableException("closed");
-        if (softwareFails) software.NameFailure = failure;
-        else device.NameFailure = failure;
+        if (softwareFails)
+            software.NameFailure = failure;
+        else
+            device.NameFailure = failure;
         project.Devices.Items.Clear();
         project.Devices.Items.Add(DeviceWith("Replacement", Unified("Runtime")));
 
-        Assert.Same(failure, Assert.Throws<NonRecoverableException>(() => HmiSoftwareLocator.FindUnique(project, "Runtime")));
+        Assert.Same(
+            failure,
+            Assert.Throws<NonRecoverableException>(() =>
+                HmiSoftwareLocator.FindUnique(project, "Runtime")
+            )
+        );
         Assert.Equal(walked, project.Devices.YieldedItemCount);
     }
 
@@ -140,15 +184,29 @@ public class HmiSoftwareLocatorTests
     {
         var second = DeviceWith("Other", Unified("SoftwareB"));
         var project = ProjectWith(DeviceWith("DeviceA", Unified("Shared")));
-        if (rename) project.Devices.Items.Add(second);
+        if (rename)
+            project.Devices.Items.Add(second);
         HmiSoftwareLocator.FindUnique(project, "Shared");
         second.Name = "shared";
-        if (!rename) project.Devices.Items.Add(second);
-        Assert.Equal(WorkerFailureCategories.TargetAmbiguous,
-            Assert.Throws<WorkerOperationException>(() => HmiSoftwareLocator.FindUnique(project, "Shared")).FailureCategory);
+        if (!rename)
+            project.Devices.Items.Add(second);
+        Assert.Equal(
+            WorkerFailureCategories.TargetAmbiguous,
+            Assert
+                .Throws<WorkerOperationException>(() =>
+                    HmiSoftwareLocator.FindUnique(project, "Shared")
+                )
+                .FailureCategory
+        );
         HmiSoftwareLocator.ResetCache();
-        Assert.Equal(WorkerFailureCategories.TargetAmbiguous,
-            Assert.Throws<WorkerOperationException>(() => HmiSoftwareLocator.FindUnique(project, "Shared")).FailureCategory);
+        Assert.Equal(
+            WorkerFailureCategories.TargetAmbiguous,
+            Assert
+                .Throws<WorkerOperationException>(() =>
+                    HmiSoftwareLocator.FindUnique(project, "Shared")
+                )
+                .FailureCategory
+        );
     }
 
     [Fact]
@@ -161,8 +219,14 @@ public class HmiSoftwareLocatorTests
         project.Devices.Items.Add(DeviceWith("NewPanel", replacement));
         Assert.Same(replacement, HmiSoftwareLocator.FindUnique(project, "Runtime").Software);
         project.Devices.Items.Clear();
-        Assert.Equal(WorkerFailureCategories.TargetNotFound,
-            Assert.Throws<WorkerOperationException>(() => HmiSoftwareLocator.FindUnique(project, "Runtime")).FailureCategory);
+        Assert.Equal(
+            WorkerFailureCategories.TargetNotFound,
+            Assert
+                .Throws<WorkerOperationException>(() =>
+                    HmiSoftwareLocator.FindUnique(project, "Runtime")
+                )
+                .FailureCategory
+        );
     }
 
     [Theory]
@@ -175,10 +239,14 @@ public class HmiSoftwareLocatorTests
         var project = ProjectWith(device);
         var selector = selectSoftware ? "Runtime" : "Panel";
         HmiSoftwareLocator.FindUnique(project, selector);
-        if (selectSoftware) old.Name = "Renamed";
-        else device.Name = "Renamed";
+        if (selectSoftware)
+            old.Name = "Renamed";
+        else
+            device.Name = "Renamed";
         var replacement = Unified(selectSoftware ? selector : "OtherRuntime");
-        project.Devices.Items.Add(DeviceWith(selectSoftware ? "OtherPanel" : selector, replacement));
+        project.Devices.Items.Add(
+            DeviceWith(selectSoftware ? "OtherPanel" : selector, replacement)
+        );
         Assert.Same(replacement, HmiSoftwareLocator.FindUnique(project, selector).Software);
     }
 
@@ -188,8 +256,14 @@ public class HmiSoftwareLocatorTests
         var project = ProjectWith(DeviceWith("Panel", Unified("Runtime")));
         HmiSoftwareLocator.FindUnique(project, null);
         project.Devices.Items.Add(DeviceWith("Other", Unified("OtherRuntime")));
-        Assert.Equal(WorkerFailureCategories.TargetAmbiguous,
-            Assert.Throws<WorkerOperationException>(() => HmiSoftwareLocator.FindUnique(project, null)).FailureCategory);
+        Assert.Equal(
+            WorkerFailureCategories.TargetAmbiguous,
+            Assert
+                .Throws<WorkerOperationException>(() =>
+                    HmiSoftwareLocator.FindUnique(project, null)
+                )
+                .FailureCategory
+        );
     }
 
     [Fact]
@@ -241,16 +315,21 @@ public class HmiSoftwareLocatorTests
     {
         public DeviceSystemGroup UngroupedDevicesGroup { get; } = new();
         public bool Disposed { get; set; }
-        public override bool Equals(object? obj) => Disposed
-            ? throw new EngineeringObjectDisposedException("previous project disposed")
-            : ReferenceEquals(this, obj);
+
+        public override bool Equals(object? obj) =>
+            Disposed
+                ? throw new EngineeringObjectDisposedException("previous project disposed")
+                : ReferenceEquals(this, obj);
+
         public override int GetHashCode() => 0;
     }
 
     private sealed class EqualRoot : ProjectBase
     {
         public DeviceSystemGroup UngroupedDevicesGroup { get; } = new();
+
         public override bool Equals(object? obj) => obj is EqualRoot;
+
         public override int GetHashCode() => 0;
     }
 
@@ -263,8 +342,10 @@ public class HmiSoftwareLocatorTests
         var device = DeviceWith("Panel", old);
         var project = ProjectWith(device);
         HmiSoftwareLocator.FindUnique(project, "Runtime");
-        if (softwareFails) old.NameFailure = new EngineeringObjectDisposedException("deleted");
-        else device.NameFailure = new EngineeringObjectDisposedException("deleted");
+        if (softwareFails)
+            old.NameFailure = new EngineeringObjectDisposedException("deleted");
+        else
+            device.NameFailure = new EngineeringObjectDisposedException("deleted");
         var replacement = Unified("Runtime");
         project.Devices.Items.Clear();
         project.Devices.Items.Add(DeviceWith("Replacement", replacement));
@@ -286,7 +367,9 @@ public class HmiSoftwareLocatorTests
     {
         var project = ProjectWith();
 
-        var ex = Assert.Throws<WorkerOperationException>(() => HmiSoftwareLocator.FindUnique(project, null));
+        var ex = Assert.Throws<WorkerOperationException>(() =>
+            HmiSoftwareLocator.FindUnique(project, null)
+        );
 
         Assert.Equal(WorkerFailureCategories.TargetNotFound, ex.FailureCategory);
         Assert.Contains("list_hmi_devices", ex.Message);
@@ -297,7 +380,9 @@ public class HmiSoftwareLocatorTests
     {
         var project = ProjectWith(DeviceWith("Panel", Classic("Classic_RT")));
 
-        var ex = Assert.Throws<WorkerOperationException>(() => HmiSoftwareLocator.FindUnique(project, null));
+        var ex = Assert.Throws<WorkerOperationException>(() =>
+            HmiSoftwareLocator.FindUnique(project, null)
+        );
 
         Assert.Equal(WorkerFailureCategories.TargetKindUnsupported, ex.FailureCategory);
     }
@@ -307,7 +392,9 @@ public class HmiSoftwareLocatorTests
     {
         var project = ProjectWith(DeviceWith("Panel", Classic("Classic_RT")));
 
-        var ex = Assert.Throws<WorkerOperationException>(() => HmiSoftwareLocator.FindUnique(project, null));
+        var ex = Assert.Throws<WorkerOperationException>(() =>
+            HmiSoftwareLocator.FindUnique(project, null)
+        );
 
         Assert.DoesNotContain("hmi_read", ex.Message);
         Assert.Contains("WinCC Unified", ex.Message);
@@ -316,9 +403,14 @@ public class HmiSoftwareLocatorTests
     [Fact]
     public void OmittedNameWithTwoUnifiedIsAmbiguous()
     {
-        var project = ProjectWith(DeviceWith("A", Unified("A_RT")), DeviceWith("B", Unified("B_RT")));
+        var project = ProjectWith(
+            DeviceWith("A", Unified("A_RT")),
+            DeviceWith("B", Unified("B_RT"))
+        );
 
-        var ex = Assert.Throws<WorkerOperationException>(() => HmiSoftwareLocator.FindUnique(project, null));
+        var ex = Assert.Throws<WorkerOperationException>(() =>
+            HmiSoftwareLocator.FindUnique(project, null)
+        );
 
         Assert.Equal(WorkerFailureCategories.TargetAmbiguous, ex.FailureCategory);
     }
@@ -326,7 +418,10 @@ public class HmiSoftwareLocatorTests
     [Fact]
     public void OmittedNameWithOneUnifiedAndOneClassicPicksTheUnified()
     {
-        var project = ProjectWith(DeviceWith("Old", Classic("Old_RT")), DeviceWith("New", Unified("New_RT")));
+        var project = ProjectWith(
+            DeviceWith("Old", Classic("Old_RT")),
+            DeviceWith("New", Unified("New_RT"))
+        );
 
         var found = HmiSoftwareLocator.FindUnique(project, null);
 
@@ -337,9 +432,14 @@ public class HmiSoftwareLocatorTests
     [Fact]
     public void NameMatchingSoftwareOfOneAndDeviceOfAnotherIsAmbiguous()
     {
-        var project = ProjectWith(DeviceWith("DeviceA", Unified("Shared")), DeviceWith("shared", Unified("SoftwareB")));
+        var project = ProjectWith(
+            DeviceWith("DeviceA", Unified("Shared")),
+            DeviceWith("shared", Unified("SoftwareB"))
+        );
 
-        var ex = Assert.Throws<WorkerOperationException>(() => HmiSoftwareLocator.FindUnique(project, "Shared"));
+        var ex = Assert.Throws<WorkerOperationException>(() =>
+            HmiSoftwareLocator.FindUnique(project, "Shared")
+        );
 
         Assert.Equal(WorkerFailureCategories.TargetAmbiguous, ex.FailureCategory);
     }
@@ -347,9 +447,14 @@ public class HmiSoftwareLocatorTests
     [Fact]
     public void ClassicMatchIsTargetKindUnsupported()
     {
-        var project = ProjectWith(DeviceWith("Old", Classic("Old_RT")), DeviceWith("New", Unified("New_RT")));
+        var project = ProjectWith(
+            DeviceWith("Old", Classic("Old_RT")),
+            DeviceWith("New", Unified("New_RT"))
+        );
 
-        var ex = Assert.Throws<WorkerOperationException>(() => HmiSoftwareLocator.FindUnique(project, "old_rt"));
+        var ex = Assert.Throws<WorkerOperationException>(() =>
+            HmiSoftwareLocator.FindUnique(project, "old_rt")
+        );
 
         Assert.Equal(WorkerFailureCategories.TargetKindUnsupported, ex.FailureCategory);
     }
@@ -376,11 +481,14 @@ public class HmiSoftwareLocatorTests
         bad.DeviceItems.Items[0].ServiceFailure = new EngineeringException("item unreadable");
         var project = ProjectWith(DeviceWith("Good", Unified("Good_RT")), bad);
 
-        var result = WorkerExecution.Execute(() =>
-        {
-            HmiSoftwareLocator.FindUnique(project, "Good_RT");
-            return new WorkerResponse { Success = true };
-        }, () => 0);
+        var result = WorkerExecution.Execute(
+            () =>
+            {
+                HmiSoftwareLocator.FindUnique(project, "Good_RT");
+                return new WorkerResponse { Success = true };
+            },
+            () => 0
+        );
 
         Assert.False(result.Success);
         Assert.Equal(WorkerFailureCategories.WorkerOperationFailed, result.FailureCategory);

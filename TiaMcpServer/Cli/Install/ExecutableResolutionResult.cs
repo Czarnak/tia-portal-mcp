@@ -5,4 +5,5 @@ internal sealed record ExecutableResolutionResult(
     string Command,
     string? ResolvedPath,
     ExecutableKind Kind,
-    string? Error);
+    string? Error
+);

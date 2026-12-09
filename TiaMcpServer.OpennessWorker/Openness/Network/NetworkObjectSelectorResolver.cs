@@ -1,32 +1,43 @@
-using TiaMcpServer.OpennessWorker.Openness.Infrastructure;
 using Siemens.Engineering;
 using Siemens.Engineering.HW;
 using Siemens.Engineering.HW.CommunicationConnections;
 using Siemens.Engineering.HW.Features;
 using TiaMcpServer.Contracts.Network;
 using TiaMcpServer.Contracts.Worker;
+using TiaMcpServer.OpennessWorker.Openness.Infrastructure;
 using TiaMcpServer.OpennessWorker.Openness.Project;
 using static TiaMcpServer.OpennessWorker.Openness.Network.NetworkOpennessRead;
 
 namespace TiaMcpServer.OpennessWorker.Openness.Network;
+
 /// <summary>Resolves snapshot-scoped selectors without name-search fallback after path selection.</summary>
 public static class NetworkObjectSelectorResolver
 {
-    public static NetworkObjectSelectionResult Resolve(ProjectBase project, NetworkObjectSelectorInfo target)
-        => target.Kind switch
+    public static NetworkObjectSelectionResult Resolve(
+        ProjectBase project,
+        NetworkObjectSelectorInfo target
+    ) =>
+        target.Kind switch
         {
             NetworkObjectKinds.DeviceItem => ResolveDeviceItem(project, target),
             NetworkObjectKinds.NetworkInterface => ResolveNetworkInterface(project, target),
             NetworkObjectKinds.Node => ResolveNode(project, target),
             NetworkObjectKinds.Subnet => ResolveSubnet(project, target),
             NetworkObjectKinds.IoSystem => ResolveIoSystem(project, target),
-            NetworkObjectKinds.CommunicationConnection => ResolveCommunicationConnection(project, target),
+            NetworkObjectKinds.CommunicationConnection => ResolveCommunicationConnection(
+                project,
+                target
+            ),
             _ => NetworkObjectSelectionResult.Fail(
                 WorkerFailureCategories.TargetKindUnsupported,
-                $"Network object kind '{target.Kind ?? "(null)"}' is not supported by this inspector."),
+                $"Network object kind '{target.Kind ?? "(null)"}' is not supported by this inspector."
+            ),
         };
 
-    private static NetworkObjectSelectionResult ResolveDeviceItem(ProjectBase project, NetworkObjectSelectorInfo target)
+    private static NetworkObjectSelectionResult ResolveDeviceItem(
+        ProjectBase project,
+        NetworkObjectSelectorInfo target
+    )
     {
         var itemMatch = MatchDeviceItem(project, target);
         if (!itemMatch.Success)
@@ -47,15 +58,21 @@ public static class NetworkObjectSelectorResolver
             DeviceItemPath = itemMatch.VerifiedPath!.Select(segment => segment.Name).ToList(),
         };
 
-        return NetworkObjectSelectionResult.Ok(new ResolvedNetworkObject(
-            NetworkObjectKinds.DeviceItem,
-            item,
-            NetworkSelectorFactory.DeviceItem(itemMatch.DeviceName!, itemMatch.VerifiedPath!),
-            evidence,
-            messages));
+        return NetworkObjectSelectionResult.Ok(
+            new ResolvedNetworkObject(
+                NetworkObjectKinds.DeviceItem,
+                item,
+                NetworkSelectorFactory.DeviceItem(itemMatch.DeviceName!, itemMatch.VerifiedPath!),
+                evidence,
+                messages
+            )
+        );
     }
 
-    private static NetworkObjectSelectionResult ResolveNetworkInterface(ProjectBase project, NetworkObjectSelectorInfo target)
+    private static NetworkObjectSelectionResult ResolveNetworkInterface(
+        ProjectBase project,
+        NetworkObjectSelectorInfo target
+    )
     {
         var itemMatch = MatchDeviceItem(project, target);
         if (!itemMatch.Success)
@@ -66,11 +83,15 @@ public static class NetworkObjectSelectorResolver
         NetworkInterface? networkInterface;
         try
         {
-            networkInterface = ((IEngineeringServiceProvider)itemMatch.Item!).GetService<NetworkInterface>();
+            networkInterface = (
+                (IEngineeringServiceProvider)itemMatch.Item!
+            ).GetService<NetworkInterface>();
         }
         catch (EngineeringException exception)
         {
-            return EvidenceMismatch($"Could not resolve the selected item's network interface: {exception.Message}");
+            return EvidenceMismatch(
+                $"Could not resolve the selected item's network interface: {exception.Message}"
+            );
         }
 
         if (networkInterface is null)
@@ -79,26 +100,64 @@ public static class NetworkObjectSelectorResolver
         }
 
         var messages = new List<string>();
-        var nameRead = TryReadStringAttribute((IEngineeringObject)networkInterface, "Name", out var interfaceName, out var nameError);
-        var typeRead = TryReadEnumName(() => networkInterface.InterfaceType, out var interfaceType, out var typeError);
-        var modeRead = TryReadEnumName(() => networkInterface.InterfaceOperatingMode, out var interfaceMode, out var modeError);
+        var nameRead = TryReadStringAttribute(
+            (IEngineeringObject)networkInterface,
+            "Name",
+            out var interfaceName,
+            out var nameError
+        );
+        var typeRead = TryReadEnumName(
+            () => networkInterface.InterfaceType,
+            out var interfaceType,
+            out var typeError
+        );
+        var modeRead = TryReadEnumName(
+            () => networkInterface.InterfaceOperatingMode,
+            out var interfaceMode,
+            out var modeError
+        );
 
-        if (target.InterfaceName is not null
-            && (!nameRead || !string.Equals(interfaceName, target.InterfaceName, StringComparison.Ordinal)))
+        if (
+            target.InterfaceName is not null
+            && (
+                !nameRead
+                || !string.Equals(interfaceName, target.InterfaceName, StringComparison.Ordinal)
+            )
+        )
         {
-            return EvidenceMismatch("The resolved network interface name does not match the selector evidence.");
+            return EvidenceMismatch(
+                "The resolved network interface name does not match the selector evidence."
+            );
         }
 
-        if (target.InterfaceType is not null
-            && (!typeRead || !string.Equals(interfaceType, target.InterfaceType, StringComparison.Ordinal)))
+        if (
+            target.InterfaceType is not null
+            && (
+                !typeRead
+                || !string.Equals(interfaceType, target.InterfaceType, StringComparison.Ordinal)
+            )
+        )
         {
-            return EvidenceMismatch("The resolved network interface type does not match the selector evidence.");
+            return EvidenceMismatch(
+                "The resolved network interface type does not match the selector evidence."
+            );
         }
 
-        if (target.InterfaceOperatingMode is not null
-            && (!modeRead || !string.Equals(interfaceMode, target.InterfaceOperatingMode, StringComparison.Ordinal)))
+        if (
+            target.InterfaceOperatingMode is not null
+            && (
+                !modeRead
+                || !string.Equals(
+                    interfaceMode,
+                    target.InterfaceOperatingMode,
+                    StringComparison.Ordinal
+                )
+            )
+        )
         {
-            return EvidenceMismatch("The resolved network interface operating mode does not match the selector evidence.");
+            return EvidenceMismatch(
+                "The resolved network interface operating mode does not match the selector evidence."
+            );
         }
 
         AddReadMessage(messages, "network interface name", nameError);
@@ -110,7 +169,8 @@ public static class NetworkObjectSelectorResolver
             itemMatch.VerifiedPath!,
             interfaceName,
             interfaceType,
-            interfaceMode);
+            interfaceMode
+        );
         var evidence = new NetworkObjectEvidenceInfo
         {
             DeviceItemPath = itemMatch.VerifiedPath!.Select(segment => segment.Name).ToList(),
@@ -119,20 +179,32 @@ public static class NetworkObjectSelectorResolver
             InterfaceOperatingMode = interfaceMode,
         };
 
-        return NetworkObjectSelectionResult.Ok(new ResolvedNetworkObject(
-            NetworkObjectKinds.NetworkInterface,
-            networkInterface,
-            verifiedTarget,
-            evidence,
-            messages));
+        return NetworkObjectSelectionResult.Ok(
+            new ResolvedNetworkObject(
+                NetworkObjectKinds.NetworkInterface,
+                networkInterface,
+                verifiedTarget,
+                evidence,
+                messages
+            )
+        );
     }
 
-    public static NetworkObjectSelectionResult ResolveNode(ProjectBase project, NetworkObjectSelectorInfo target)
+    public static NetworkObjectSelectionResult ResolveNode(
+        ProjectBase project,
+        NetworkObjectSelectorInfo target
+    )
     {
         if (target.InterfacePath is not null && target.ItemPath is not null)
             return EvidenceMismatch("A node selector cannot contain both owner path forms.");
-        if (target.InterfacePath is null && target.ItemPath is null && (target.NodeIndex is not null || target.InterfaceName is not null))
-            return EvidenceMismatch("Node index and interface name constraints require an owner path.");
+        if (
+            target.InterfacePath is null
+            && target.ItemPath is null
+            && (target.NodeIndex is not null || target.InterfaceName is not null)
+        )
+            return EvidenceMismatch(
+                "Node index and interface name constraints require an owner path."
+            );
         if (target.ItemPath is not null && target.NodeIndex is null)
             return EvidenceMismatch("A legacy item path requires a node index.");
         if (target.InterfacePath is not null)
@@ -151,68 +223,159 @@ public static class NetworkObjectSelectorResolver
         NetworkInterfacePathMatch<NodeCandidate> match;
         try
         {
-            match = NetworkNodeReadSelectorBuilder.MatchNode(EnumerateNodes(deviceMatch.Value!), target.NodeId,
-                null, candidate => candidate.Node.NodeId);
+            match = NetworkNodeReadSelectorBuilder.MatchNode(
+                EnumerateNodes(deviceMatch.Value!),
+                target.NodeId,
+                null,
+                candidate => candidate.Node.NodeId
+            );
         }
         catch (Exception exception) when (OpennessExceptions.IsRecoverable(exception))
         {
-            return EvidenceMismatch("The device's full node namespace could not be read completely.");
+            return EvidenceMismatch(
+                "The device's full node namespace could not be read completely."
+            );
         }
-        if (!match.Success) return NetworkObjectSelectionResult.Fail(match.FailureCategory!,
-            match.FailureCategory == WorkerFailureCategories.TargetAmbiguous
-                ? "Multiple nodes match this bare nodeId. Use the interfacePath selector returned by read_hardware_config or list_network_objects."
-                : match.Error!);
-        var ownerProof = NetworkInterfacePathMatcher.Match(deviceMatch.Value!.DeviceItems.Cast<DeviceItem>(), match.Item!.OwnerPath,
-            item => item.DeviceItems.Cast<DeviceItem>(), item => item.Name, item => item.PositionNumber, item => item.TypeIdentifier,
-            OpennessExceptions.IsRecoverable);
-        if (!ownerProof.Success) return NetworkObjectSelectionResult.Fail(ownerProof.FailureCategory!, ownerProof.Error!);
-        return ResolveQualifiedNode(project, NetworkSelectorFactory.QualifiedNode(deviceMatch.Name!, target.NodeId!,
-            match.Item!.OwnerPath));
+        if (!match.Success)
+            return NetworkObjectSelectionResult.Fail(
+                match.FailureCategory!,
+                match.FailureCategory == WorkerFailureCategories.TargetAmbiguous
+                    ? "Multiple nodes match this bare nodeId. Use the interfacePath selector returned by read_hardware_config or list_network_objects."
+                    : match.Error!
+            );
+        var ownerProof = NetworkInterfacePathMatcher.Match(
+            deviceMatch.Value!.DeviceItems.Cast<DeviceItem>(),
+            match.Item!.OwnerPath,
+            item => item.DeviceItems.Cast<DeviceItem>(),
+            item => item.Name,
+            item => item.PositionNumber,
+            item => item.TypeIdentifier,
+            OpennessExceptions.IsRecoverable
+        );
+        if (!ownerProof.Success)
+            return NetworkObjectSelectionResult.Fail(
+                ownerProof.FailureCategory!,
+                ownerProof.Error!
+            );
+        return ResolveQualifiedNode(
+            project,
+            NetworkSelectorFactory.QualifiedNode(
+                deviceMatch.Name!,
+                target.NodeId!,
+                match.Item!.OwnerPath
+            )
+        );
     }
 
-    private static NetworkObjectSelectionResult ResolveQualifiedNode(ProjectBase project, NetworkObjectSelectorInfo target)
+    private static NetworkObjectSelectionResult ResolveQualifiedNode(
+        ProjectBase project,
+        NetworkObjectSelectorInfo target
+    )
     {
         var deviceMatch = MatchDevice(project, target.DeviceName);
-        if (!deviceMatch.Success) return deviceMatch.Failure!;
+        if (!deviceMatch.Success)
+            return deviceMatch.Failure!;
         NetworkInterfacePathMatch<DeviceItem> owner;
         try
         {
-            owner = NetworkInterfacePathMatcher.Match(deviceMatch.Value!.DeviceItems.Cast<DeviceItem>(), target.InterfacePath!,
-                item => item.DeviceItems.Cast<DeviceItem>(), item => item.Name, item => item.PositionNumber, item => item.TypeIdentifier,
-                OpennessExceptions.IsRecoverable);
+            owner = NetworkInterfacePathMatcher.Match(
+                deviceMatch.Value!.DeviceItems.Cast<DeviceItem>(),
+                target.InterfacePath!,
+                item => item.DeviceItems.Cast<DeviceItem>(),
+                item => item.Name,
+                item => item.PositionNumber,
+                item => item.TypeIdentifier,
+                OpennessExceptions.IsRecoverable
+            );
         }
-        catch (Exception exception) when (OpennessExceptions.IsRecoverable(exception)) { return EvidenceMismatch("The interface owner root collection could not be read."); }
-        if (!owner.Success) return NetworkObjectSelectionResult.Fail(owner.FailureCategory!, owner.Error!);
+        catch (Exception exception) when (OpennessExceptions.IsRecoverable(exception))
+        {
+            return EvidenceMismatch("The interface owner root collection could not be read.");
+        }
+        if (!owner.Success)
+            return NetworkObjectSelectionResult.Fail(owner.FailureCategory!, owner.Error!);
         NetworkInterface? networkInterface;
-        try { networkInterface = ((IEngineeringServiceProvider)owner.Item!).GetService<NetworkInterface>(); }
-        catch (Exception exception) when (OpennessExceptions.IsRecoverable(exception)) { return EvidenceMismatch("The selected owner's network interface could not be read."); }
-        if (networkInterface is null) return NotFound("The selected owner has no network interface service.");
+        try
+        {
+            networkInterface = (
+                (IEngineeringServiceProvider)owner.Item!
+            ).GetService<NetworkInterface>();
+        }
+        catch (Exception exception) when (OpennessExceptions.IsRecoverable(exception))
+        {
+            return EvidenceMismatch("The selected owner's network interface could not be read.");
+        }
+        if (networkInterface is null)
+            return NotFound("The selected owner has no network interface service.");
         var messages = new List<string>();
-        var interfaceName = ReadExactStringAttribute((IEngineeringObject)networkInterface, "Name", "Name", messages);
-        if (target.InterfaceName is not null && !string.Equals(interfaceName, target.InterfaceName, StringComparison.Ordinal))
-            return EvidenceMismatch("The selected interface name does not match the supplied constraint.");
+        var interfaceName = ReadExactStringAttribute(
+            (IEngineeringObject)networkInterface,
+            "Name",
+            "Name",
+            messages
+        );
+        if (
+            target.InterfaceName is not null
+            && !string.Equals(interfaceName, target.InterfaceName, StringComparison.Ordinal)
+        )
+            return EvidenceMismatch(
+                "The selected interface name does not match the supplied constraint."
+            );
         NetworkInterfacePathMatch<Node> node;
-        try { node = NetworkNodeReadSelectorBuilder.MatchNode(networkInterface.Nodes.Cast<Node>(), target.NodeId, target.NodeIndex, x => x.NodeId); }
-        catch (Exception exception) when (OpennessExceptions.IsRecoverable(exception)) { return EvidenceMismatch("The selected interface node collection could not be read."); }
-        if (!node.Success) return NetworkObjectSelectionResult.Fail(node.FailureCategory!, node.Error!);
+        try
+        {
+            node = NetworkNodeReadSelectorBuilder.MatchNode(
+                networkInterface.Nodes.Cast<Node>(),
+                target.NodeId,
+                target.NodeIndex,
+                x => x.NodeId
+            );
+        }
+        catch (Exception exception) when (OpennessExceptions.IsRecoverable(exception))
+        {
+            return EvidenceMismatch("The selected interface node collection could not be read.");
+        }
+        if (!node.Success)
+            return NetworkObjectSelectionResult.Fail(node.FailureCategory!, node.Error!);
         var evidence = new NetworkObjectEvidenceInfo
         {
             DeviceItemPath = target.InterfacePath!.Select(x => x.Name).ToList(),
             InterfaceName = interfaceName,
-            InterfaceType = ReadOptionalEnumName(() => networkInterface.InterfaceType, "network interface type", messages),
-            InterfaceOperatingMode = ReadOptionalEnumName(() => networkInterface.InterfaceOperatingMode, "network interface operating mode", messages),
+            InterfaceType = ReadOptionalEnumName(
+                () => networkInterface.InterfaceType,
+                "network interface type",
+                messages
+            ),
+            InterfaceOperatingMode = ReadOptionalEnumName(
+                () => networkInterface.InterfaceOperatingMode,
+                "network interface operating mode",
+                messages
+            ),
             NodeName = ReadOptionalString(() => node.Item!.Name, "node name", messages),
             NodeType = ReadOptionalEnumName(() => node.Item!.NodeType, "node type", messages),
         };
-        return NetworkObjectSelectionResult.Ok(new ResolvedNetworkObject(NetworkObjectKinds.Node, node.Item!,
-            NetworkSelectorFactory.QualifiedNode(deviceMatch.Name!, target.NodeId!, target.InterfacePath!,
-                string.IsNullOrWhiteSpace(interfaceName) ? null : interfaceName, target.NodeIndex),
-            evidence, messages, networkInterface));
+        return NetworkObjectSelectionResult.Ok(
+            new ResolvedNetworkObject(
+                NetworkObjectKinds.Node,
+                node.Item!,
+                NetworkSelectorFactory.QualifiedNode(
+                    deviceMatch.Name!,
+                    target.NodeId!,
+                    target.InterfacePath!,
+                    string.IsNullOrWhiteSpace(interfaceName) ? null : interfaceName,
+                    target.NodeIndex
+                ),
+                evidence,
+                messages,
+                networkInterface
+            )
+        );
     }
 
     private static NetworkObjectSelectionResult ResolveIndexedNode(
         ProjectBase project,
-        NetworkObjectSelectorInfo target)
+        NetworkObjectSelectorInfo target
+    )
     {
         if (target.NodeIndex is not int nodeIndex)
         {
@@ -227,12 +390,29 @@ public static class NetworkObjectSelectorResolver
 
         // The legacy index/name/position/type path is verified first. The node index remains
         // a consistency constraint after unique identity selection in that owner's namespace.
-        return ResolveQualifiedNode(project, NetworkSelectorFactory.QualifiedNode(itemMatch.DeviceName!, target.NodeId!,
-            itemMatch.VerifiedPath!.Select(x => new NetworkInterfacePathSegmentInfo
-            { Name = x.Name, PositionNumber = x.PositionNumber, TypeIdentifier = x.TypeIdentifier }).ToList(), target.InterfaceName, nodeIndex));
+        return ResolveQualifiedNode(
+            project,
+            NetworkSelectorFactory.QualifiedNode(
+                itemMatch.DeviceName!,
+                target.NodeId!,
+                itemMatch
+                    .VerifiedPath!.Select(x => new NetworkInterfacePathSegmentInfo
+                    {
+                        Name = x.Name,
+                        PositionNumber = x.PositionNumber,
+                        TypeIdentifier = x.TypeIdentifier,
+                    })
+                    .ToList(),
+                target.InterfaceName,
+                nodeIndex
+            )
+        );
     }
 
-    private static NetworkObjectSelectionResult ResolveSubnet(ProjectBase project, NetworkObjectSelectorInfo target)
+    private static NetworkObjectSelectionResult ResolveSubnet(
+        ProjectBase project,
+        NetworkObjectSelectorInfo target
+    )
     {
         var subnetMatch = MatchSubnet(project, target.SubnetId);
         if (!subnetMatch.Success)
@@ -245,19 +425,33 @@ public static class NetworkObjectSelectorResolver
         var evidence = new NetworkObjectEvidenceInfo
         {
             SubnetName = ReadOptionalString(() => subnet.Name, "subnet name", messages),
-            NetworkType = ReadOptionalEnumName(() => subnet.NetType, "subnet network type", messages),
-            TypeIdentifier = ReadOptionalString(() => subnet.TypeIdentifier, "subnet type identifier", messages),
+            NetworkType = ReadOptionalEnumName(
+                () => subnet.NetType,
+                "subnet network type",
+                messages
+            ),
+            TypeIdentifier = ReadOptionalString(
+                () => subnet.TypeIdentifier,
+                "subnet type identifier",
+                messages
+            ),
         };
 
-        return NetworkObjectSelectionResult.Ok(new ResolvedNetworkObject(
-            NetworkObjectKinds.Subnet,
-            subnet,
-            NetworkSelectorFactory.Subnet(subnetMatch.Identity!),
-            evidence,
-            messages));
+        return NetworkObjectSelectionResult.Ok(
+            new ResolvedNetworkObject(
+                NetworkObjectKinds.Subnet,
+                subnet,
+                NetworkSelectorFactory.Subnet(subnetMatch.Identity!),
+                evidence,
+                messages
+            )
+        );
     }
 
-    private static NetworkObjectSelectionResult ResolveIoSystem(ProjectBase project, NetworkObjectSelectorInfo target)
+    private static NetworkObjectSelectionResult ResolveIoSystem(
+        ProjectBase project,
+        NetworkObjectSelectorInfo target
+    )
     {
         var subnetMatch = MatchSubnet(project, target.SubnetId);
         if (!subnetMatch.Success)
@@ -312,12 +506,16 @@ public static class NetworkObjectSelectorResolver
 
         if (candidates.Count == 0)
         {
-            return NotFound($"No IO system with number {target.Number} exists on subnet '{target.SubnetId}'.");
+            return NotFound(
+                $"No IO system with number {target.Number} exists on subnet '{target.SubnetId}'."
+            );
         }
 
         if (candidates.Count > 1)
         {
-            return Ambiguous($"Multiple IO systems report number {target.Number} on subnet '{target.SubnetId}'.");
+            return Ambiguous(
+                $"Multiple IO systems report number {target.Number} on subnet '{target.SubnetId}'."
+            );
         }
 
         var ioSystem = candidates[0].IoSystem;
@@ -327,25 +525,34 @@ public static class NetworkObjectSelectorResolver
         var evidence = new NetworkObjectEvidenceInfo
         {
             SubnetName = ReadOptionalString(() => subnetMatch.Value!.Name, "subnet name", messages),
-            NetworkType = ReadOptionalEnumName(() => subnetMatch.Value!.NetType, "subnet network type", messages),
+            NetworkType = ReadOptionalEnumName(
+                () => subnetMatch.Value!.NetType,
+                "subnet network type",
+                messages
+            ),
             IoSystemName = ReadOptionalString(() => ioSystem.Name, "IO system name", messages),
         };
 
-        return NetworkObjectSelectionResult.Ok(new ResolvedNetworkObject(
-            NetworkObjectKinds.IoSystem,
-            ioSystem,
-            NetworkSelectorFactory.IoSystem(
-                subnetMatch.Identity!,
-                ioSystemNumber,
-                ioSystemIndex,
-                target.IoSystemName ?? evidence.IoSystemName),
-            evidence,
-            messages));
+        return NetworkObjectSelectionResult.Ok(
+            new ResolvedNetworkObject(
+                NetworkObjectKinds.IoSystem,
+                ioSystem,
+                NetworkSelectorFactory.IoSystem(
+                    subnetMatch.Identity!,
+                    ioSystemNumber,
+                    ioSystemIndex,
+                    target.IoSystemName ?? evidence.IoSystemName
+                ),
+                evidence,
+                messages
+            )
+        );
     }
 
     private static NetworkObjectSelectionResult ResolveCommunicationConnection(
         ProjectBase project,
-        NetworkObjectSelectorInfo target)
+        NetworkObjectSelectorInfo target
+    )
     {
         var itemMatch = MatchDeviceItem(project, target);
         if (!itemMatch.Success)
@@ -356,13 +563,15 @@ public static class NetworkObjectSelectorResolver
         CommunicationManagement? communicationManagement;
         try
         {
-            communicationManagement = ((IEngineeringServiceProvider)itemMatch.Item!)
-                .GetService<CommunicationManagement>();
+            communicationManagement = (
+                (IEngineeringServiceProvider)itemMatch.Item!
+            ).GetService<CommunicationManagement>();
         }
         catch (EngineeringException exception)
         {
             return EvidenceMismatch(
-                $"Could not resolve communication connections on the selected device item: {exception.Message}");
+                $"Could not resolve communication connections on the selected device item: {exception.Message}"
+            );
         }
 
         if (communicationManagement is null)
@@ -375,56 +584,69 @@ public static class NetworkObjectSelectorResolver
         {
             connection = ConnectionAt(
                 communicationManagement.Connections,
-                target.ConnectionIndex ?? -1);
+                target.ConnectionIndex ?? -1
+            );
         }
         catch (EngineeringException exception)
         {
             return EvidenceMismatch(
-                $"Could not resolve the recorded communication connection index: {exception.Message}");
+                $"Could not resolve the recorded communication connection index: {exception.Message}"
+            );
         }
         if (connection is null)
         {
             return NotFound(
-                $"The selected device item has no communication connection at index {target.ConnectionIndex}.");
+                $"The selected device item has no communication connection at index {target.ConnectionIndex}."
+            );
         }
 
-        if (!CommunicationConnectionReader.TryReadConnectionType(
+        if (
+            !CommunicationConnectionReader.TryReadConnectionType(
                 connection,
                 out var connectionType,
-                out var typeDiagnostic)
-            || !string.Equals(connectionType, target.ConnectionType, StringComparison.Ordinal))
+                out var typeDiagnostic
+            ) || !string.Equals(connectionType, target.ConnectionType, StringComparison.Ordinal)
+        )
         {
             return EvidenceMismatch(
                 typeDiagnostic
-                ?? "The communication connection at the recorded index no longer matches its type evidence.");
+                    ?? "The communication connection at the recorded index no longer matches its type evidence."
+            );
         }
 
-        if (!CommunicationConnectionReader.TryReadIdentityString(
+        if (
+            !CommunicationConnectionReader.TryReadIdentityString(
                 connection,
                 connectionType!,
                 "LocalConnectionName",
                 out var localConnectionName,
-                out var nameDiagnostic)
+                out var nameDiagnostic
+            )
             || !string.Equals(
                 localConnectionName,
                 target.LocalConnectionName,
-                StringComparison.Ordinal))
+                StringComparison.Ordinal
+            )
+        )
         {
             return EvidenceMismatch(
                 nameDiagnostic
-                ?? "The communication connection at the recorded index no longer matches its local-name evidence.");
+                    ?? "The communication connection at the recorded index no longer matches its local-name evidence."
+            );
         }
 
         var messages = new List<string>();
         string? localConnectionId = null;
-        var requiresLocalConnectionId =
-            ConnectionModeledAttributeCatalog.RequiresLocalConnectionId(connectionType!);
+        var requiresLocalConnectionId = ConnectionModeledAttributeCatalog.RequiresLocalConnectionId(
+            connectionType!
+        );
         if (requiresLocalConnectionId)
         {
             if (string.IsNullOrWhiteSpace(target.LocalConnectionId))
             {
                 return EvidenceMismatch(
-                    "The selected communication connection type requires local-ID evidence.");
+                    "The selected communication connection type requires local-ID evidence."
+                );
             }
 
             var idRead = CommunicationConnectionReader.TryReadIdentityString(
@@ -432,30 +654,36 @@ public static class NetworkObjectSelectorResolver
                 connectionType!,
                 "LocalConnectionId",
                 out localConnectionId,
-                out var idDiagnostic);
-            if (!idRead
+                out var idDiagnostic
+            );
+            if (
+                !idRead
                 || !string.Equals(
                     localConnectionId,
                     target.LocalConnectionId,
-                    StringComparison.Ordinal))
+                    StringComparison.Ordinal
+                )
+            )
             {
                 return EvidenceMismatch(
                     idDiagnostic
-                    ?? "The communication connection at the recorded index no longer matches its local-ID evidence.");
+                        ?? "The communication connection at the recorded index no longer matches its local-ID evidence."
+                );
             }
-
         }
         else if (target.LocalConnectionId is not null)
         {
             return EvidenceMismatch(
-                "The resolved communication connection type does not expose local-ID evidence.");
+                "The resolved communication connection type does not expose local-ID evidence."
+            );
         }
 
         var isValid = ReadOptionalBool(() => connection.IsValid, "connection validity", messages);
         var partnerName = ReadOptionalString(
             () => connection.PartnerTarget?.Name,
             "connection partner target name",
-            messages);
+            messages
+        );
         var summary = CommunicationConnectionSelectorFactory.Create(
             itemMatch.DeviceName,
             itemMatch.VerifiedPath,
@@ -464,11 +692,13 @@ public static class NetworkObjectSelectorResolver
             localConnectionName,
             localConnectionId,
             partnerName,
-            isValid ?? false);
+            isValid ?? false
+        );
         if (!summary.Selectable || summary.Selector is null)
         {
             return EvidenceMismatch(
-                "The resolved communication connection no longer provides complete selector evidence.");
+                "The resolved communication connection no longer provides complete selector evidence."
+            );
         }
 
         var evidence = new NetworkObjectEvidenceInfo
@@ -478,30 +708,40 @@ public static class NetworkObjectSelectorResolver
             LocalEndpointName = ReadOptionalString(
                 () => connection.LocalInterface?.Name,
                 "connection local endpoint name",
-                messages),
+                messages
+            ),
             PartnerEndpointName = ReadOptionalString(
                 () => connection.PartnerInterface?.Name,
                 "connection partner endpoint name",
-                messages),
+                messages
+            ),
             LocalSubnetName = ReadOptionalString(
                 () => connection.LocalSubnetName,
                 "connection local subnet name",
-                messages),
+                messages
+            ),
             PartnerSubnetName = ReadOptionalString(
                 () => connection.PartnerSubnetName,
                 "connection partner subnet name",
-                messages),
+                messages
+            ),
         };
 
-        return NetworkObjectSelectionResult.Ok(new ResolvedNetworkObject(
-            NetworkObjectKinds.CommunicationConnection,
-            connection,
-            summary.Selector,
-            evidence,
-            messages));
+        return NetworkObjectSelectionResult.Ok(
+            new ResolvedNetworkObject(
+                NetworkObjectKinds.CommunicationConnection,
+                connection,
+                summary.Selector,
+                evidence,
+                messages
+            )
+        );
     }
 
-    private static DeviceItemMatch MatchDeviceItem(ProjectBase project, NetworkObjectSelectorInfo target)
+    private static DeviceItemMatch MatchDeviceItem(
+        ProjectBase project,
+        NetworkObjectSelectorInfo target
+    )
     {
         var deviceMatch = MatchDevice(project, target.DeviceName);
         if (!deviceMatch.Success)
@@ -523,8 +763,11 @@ public static class NetworkObjectSelectorResolver
             selected = ItemAt(siblings, requestedSegment.Index);
             if (selected is null)
             {
-                return DeviceItemMatch.Fail(NotFound(
-                    $"Device item path segment {depth} has no sibling at index {requestedSegment.Index}."));
+                return DeviceItemMatch.Fail(
+                    NotFound(
+                        $"Device item path segment {depth} has no sibling at index {requestedSegment.Index}."
+                    )
+                );
             }
 
             string name;
@@ -538,25 +781,39 @@ public static class NetworkObjectSelectorResolver
             }
             catch (EngineeringException exception)
             {
-                return DeviceItemMatch.Fail(EvidenceMismatch(
-                    $"Could not verify device item path segment {depth}: {exception.Message}"));
+                return DeviceItemMatch.Fail(
+                    EvidenceMismatch(
+                        $"Could not verify device item path segment {depth}: {exception.Message}"
+                    )
+                );
             }
 
-            if (!string.Equals(name, requestedSegment.Name, StringComparison.Ordinal)
-                || !string.Equals(typeIdentifier, requestedSegment.TypeIdentifier, StringComparison.Ordinal)
-                || requestedSegment.PositionNumber != positionNumber)
+            if (
+                !string.Equals(name, requestedSegment.Name, StringComparison.Ordinal)
+                || !string.Equals(
+                    typeIdentifier,
+                    requestedSegment.TypeIdentifier,
+                    StringComparison.Ordinal
+                )
+                || requestedSegment.PositionNumber != positionNumber
+            )
             {
-                return DeviceItemMatch.Fail(EvidenceMismatch(
-                    $"Device item path segment {depth} no longer matches its name, type identifier, or position evidence."));
+                return DeviceItemMatch.Fail(
+                    EvidenceMismatch(
+                        $"Device item path segment {depth} no longer matches its name, type identifier, or position evidence."
+                    )
+                );
             }
 
-            verifiedPath.Add(new DeviceItemPathSegmentInfo
-            {
-                Index = requestedSegment.Index,
-                Name = name,
-                TypeIdentifier = typeIdentifier,
-                PositionNumber = positionNumber,
-            });
+            verifiedPath.Add(
+                new DeviceItemPathSegmentInfo
+                {
+                    Index = requestedSegment.Index,
+                    Name = name,
+                    TypeIdentifier = typeIdentifier,
+                    PositionNumber = positionNumber,
+                }
+            );
             siblings = selected.DeviceItems;
         }
 
@@ -569,11 +826,17 @@ public static class NetworkObjectSelectorResolver
         {
             foreach (var candidate in ProjectDeviceEnumerator.Enumerate(project))
                 if (string.IsNullOrWhiteSpace(candidate.Name))
-                    return Match<Device>.Fail(EvidenceMismatch("The device-name namespace has unreadable required identity evidence."));
+                    return Match<Device>.Fail(
+                        EvidenceMismatch(
+                            "The device-name namespace has unreadable required identity evidence."
+                        )
+                    );
         }
         catch (Exception exception) when (OpennessExceptions.IsRecoverable(exception))
         {
-            return Match<Device>.Fail(EvidenceMismatch("The device-name namespace could not be read completely."));
+            return Match<Device>.Fail(
+                EvidenceMismatch("The device-name namespace could not be read completely.")
+            );
         }
         var matches = ProjectDeviceNameMatcher.FindMatches(project, requestedName);
 
@@ -611,7 +874,9 @@ public static class NetworkObjectSelectorResolver
         }
         catch (Exception exception) when (IsRecoverable(exception))
         {
-            return Match<Subnet>.Fail(EvidenceMismatch("The subnet namespace could not be read completely."));
+            return Match<Subnet>.Fail(
+                EvidenceMismatch("The subnet namespace could not be read completely.")
+            );
         }
 
         if (matches.Count == 0)
@@ -676,32 +941,52 @@ public static class NetworkObjectSelectorResolver
         return result;
     }
 
-    private static void EnumerateNodes(DeviceItemComposition items,
-        IReadOnlyList<NetworkInterfacePathSegmentInfo> parentPath, List<NodeCandidate> result)
+    private static void EnumerateNodes(
+        DeviceItemComposition items,
+        IReadOnlyList<NetworkInterfacePathSegmentInfo> parentPath,
+        List<NodeCandidate> result
+    )
     {
         foreach (DeviceItem item in items)
         {
             // Optional type evidence is independent of required name/position and enumeration.
             string? type = null;
-            try { type = item.TypeIdentifier; } catch (EngineeringException) { }
-            var path = parentPath.Concat(new[] { new NetworkInterfacePathSegmentInfo
-            { Name = item.Name, PositionNumber = item.PositionNumber,
-                TypeIdentifier = string.IsNullOrWhiteSpace(type) ? null : type } }).ToList();
-            var networkInterface = ((IEngineeringServiceProvider)item).GetService<NetworkInterface>();
+            try
+            {
+                type = item.TypeIdentifier;
+            }
+            catch (EngineeringException) { }
+            var path = parentPath
+                .Concat(
+                    new[]
+                    {
+                        new NetworkInterfacePathSegmentInfo
+                        {
+                            Name = item.Name,
+                            PositionNumber = item.PositionNumber,
+                            TypeIdentifier = string.IsNullOrWhiteSpace(type) ? null : type,
+                        },
+                    }
+                )
+                .ToList();
+            var networkInterface = (
+                (IEngineeringServiceProvider)item
+            ).GetService<NetworkInterface>();
             if (networkInterface is not null)
                 foreach (Node node in networkInterface.Nodes)
                     result.Add(new NodeCandidate(networkInterface, node, path));
             EnumerateNodes(item.DeviceItems, path, result);
         }
     }
-    private static NetworkObjectSelectionResult NotFound(string error)
-        => NetworkObjectSelectionResult.Fail(WorkerFailureCategories.TargetNotFound, error);
 
-    private static NetworkObjectSelectionResult Ambiguous(string error)
-        => NetworkObjectSelectionResult.Fail(WorkerFailureCategories.TargetAmbiguous, error);
+    private static NetworkObjectSelectionResult NotFound(string error) =>
+        NetworkObjectSelectionResult.Fail(WorkerFailureCategories.TargetNotFound, error);
 
-    private static NetworkObjectSelectionResult EvidenceMismatch(string error)
-        => NetworkObjectSelectionResult.Fail(WorkerFailureCategories.TargetEvidenceMismatch, error);
+    private static NetworkObjectSelectionResult Ambiguous(string error) =>
+        NetworkObjectSelectionResult.Fail(WorkerFailureCategories.TargetAmbiguous, error);
+
+    private static NetworkObjectSelectionResult EvidenceMismatch(string error) =>
+        NetworkObjectSelectionResult.Fail(WorkerFailureCategories.TargetEvidenceMismatch, error);
 
     private sealed class DeviceItemMatch
     {
@@ -709,7 +994,8 @@ public static class NetworkObjectSelectorResolver
             DeviceItem? item,
             string? deviceName,
             IReadOnlyList<DeviceItemPathSegmentInfo>? verifiedPath,
-            NetworkObjectSelectionResult? failure)
+            NetworkObjectSelectionResult? failure
+        )
         {
             Item = item;
             DeviceName = deviceName;
@@ -726,16 +1012,22 @@ public static class NetworkObjectSelectorResolver
         public static DeviceItemMatch Ok(
             string deviceName,
             DeviceItem item,
-            IReadOnlyList<DeviceItemPathSegmentInfo> verifiedPath)
-            => new(item, deviceName, verifiedPath, null);
+            IReadOnlyList<DeviceItemPathSegmentInfo> verifiedPath
+        ) => new(item, deviceName, verifiedPath, null);
 
-        public static DeviceItemMatch Fail(NetworkObjectSelectionResult failure)
-            => new(null, null, null, failure);
+        public static DeviceItemMatch Fail(NetworkObjectSelectionResult failure) =>
+            new(null, null, null, failure);
     }
 
-    private sealed class Match<T> where T : class
+    private sealed class Match<T>
+        where T : class
     {
-        private Match(T? value, string? name, string? identity, NetworkObjectSelectionResult? failure)
+        private Match(
+            T? value,
+            string? name,
+            string? identity,
+            NetworkObjectSelectionResult? failure
+        )
         {
             Value = value;
             Name = name;
@@ -749,16 +1041,20 @@ public static class NetworkObjectSelectorResolver
         public string? Identity { get; }
         public NetworkObjectSelectionResult? Failure { get; }
 
-        public static Match<T> Ok(T value, string? name, string? identity)
-            => new(value, name, identity, null);
+        public static Match<T> Ok(T value, string? name, string? identity) =>
+            new(value, name, identity, null);
 
-        public static Match<T> Fail(NetworkObjectSelectionResult failure)
-            => new(null, null, null, failure);
+        public static Match<T> Fail(NetworkObjectSelectionResult failure) =>
+            new(null, null, null, failure);
     }
 
     private sealed class NodeCandidate
     {
-        public NodeCandidate(NetworkInterface networkInterface, Node node, IReadOnlyList<NetworkInterfacePathSegmentInfo> ownerPath)
+        public NodeCandidate(
+            NetworkInterface networkInterface,
+            Node node,
+            IReadOnlyList<NetworkInterfacePathSegmentInfo> ownerPath
+        )
         {
             NetworkInterface = networkInterface;
             Node = node;

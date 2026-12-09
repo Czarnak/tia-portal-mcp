@@ -12,28 +12,37 @@ internal static class CompileReportProjection
     private const int MaxFieldCharacters = 1024;
     private const int MaxTextCharacters = 32000;
     private const int MaxSerializedCharacters = 60000;
-    private const string OmissionNote = "Some compiler diagnostics were omitted or shortened because a report limit was reached or a detail could not be read.";
+    private const string OmissionNote =
+        "Some compiler diagnostics were omitted or shortened because a report limit was reached or a detail could not be read.";
 
     // Default escaping and retained nulls conservatively cover the worker's compact camel-case
     // payload (which omits nulls) and the host's presentation of this document.
     private static readonly JsonSerializerOptions ReportJson = new JsonSerializerOptions
     {
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
     };
 
     internal sealed class Budget
     {
         internal int MessageCount;
         internal int TextCharacters;
-        internal bool Exhausted => MessageCount >= MaxMessages || TextCharacters >= MaxTextCharacters;
+        internal bool Exhausted =>
+            MessageCount >= MaxMessages || TextCharacters >= MaxTextCharacters;
 
         internal string TakeText(string text, Projection projection)
         {
-            var length = Math.Min(text.Length, Math.Min(MaxFieldCharacters, MaxTextCharacters - TextCharacters));
+            var length = Math.Min(
+                text.Length,
+                Math.Min(MaxFieldCharacters, MaxTextCharacters - TextCharacters)
+            );
             if (length < text.Length)
             {
                 projection.WasTruncated = true;
-                if (length > 0 && char.IsHighSurrogate(text[length - 1]) && char.IsLowSurrogate(text[length]))
+                if (
+                    length > 0
+                    && char.IsHighSurrogate(text[length - 1])
+                    && char.IsLowSurrogate(text[length])
+                )
                     length--;
             }
 
@@ -54,7 +63,8 @@ internal static class CompileReportProjection
         Func<TMessage, string> readPath,
         Func<TMessage, string> readSeverity,
         Func<TMessage, IEnumerable<TMessage>> readChildren,
-        Budget budget)
+        Budget budget
+    )
     {
         var projection = new Projection();
         Visit(roots, 1);
@@ -80,12 +90,17 @@ internal static class CompileReportProjection
                     }
 
                     budget.MessageCount++;
-                    projection.Messages.Add(new CompileMessageInfo
-                    {
-                        Description = budget.TakeText(ReadText(readDescription, message), projection),
-                        Path = budget.TakeText(ReadText(readPath, message), projection),
-                        Severity = ReadText(readSeverity, message, "Information")
-                    });
+                    projection.Messages.Add(
+                        new CompileMessageInfo
+                        {
+                            Description = budget.TakeText(
+                                ReadText(readDescription, message),
+                                projection
+                            ),
+                            Path = budget.TakeText(ReadText(readPath, message), projection),
+                            Severity = ReadText(readSeverity, message, "Information"),
+                        }
+                    );
 
                     IEnumerable<TMessage> children;
                     try
@@ -112,7 +127,10 @@ internal static class CompileReportProjection
 
         string ReadText(Func<TMessage, string> read, TMessage message, string fallback = "")
         {
-            try { return read(message) ?? fallback; }
+            try
+            {
+                return read(message) ?? fallback;
+            }
             catch (Exception ex) when (IsExpectedDetailFailure(ex))
             {
                 projection.WasTruncated = true;
@@ -125,7 +143,9 @@ internal static class CompileReportProjection
     {
         // Reflection is a transport wrapper, not evidence that a failure is recoverable.
         // Keep this projection seam Siemens-free and reject derived/infrastructure faults.
-        while (exception is TargetInvocationException reflection && reflection.InnerException != null)
+        while (
+            exception is TargetInvocationException reflection && reflection.InnerException != null
+        )
             exception = reflection.InnerException;
         return exception.GetType() == typeof(InvalidOperationException);
     }
@@ -148,7 +168,9 @@ internal static class CompileReportProjection
                 plcIndex--;
 
             if (plcIndex < 0)
-                throw new InvalidOperationException("Compile report metadata exceeds the response limit. Compilation may have run; inspect the current in-memory project state before deciding whether to retry.");
+                throw new InvalidOperationException(
+                    "Compile report metadata exceeds the response limit. Compilation may have run; inspect the current in-memory project state before deciding whether to retry."
+                );
 
             var plc = report.Plcs[plcIndex];
             plc.Messages.RemoveAt(plc.Messages.Count - 1);

@@ -19,7 +19,8 @@ public partial class OpennessWorkerClient
         string? deviceName = null,
         string? plcName = null,
         bool includeIoDetails = false,
-        bool includeTagMatches = false)
+        bool includeTagMatches = false
+    )
     {
         return SendBoundProjectRequestAsync(
             "read_hardware_config",
@@ -31,7 +32,8 @@ public partial class OpennessWorkerClient
                 request.IncludeIoDetails = includeIoDetails;
                 request.IncludeTagMatches = includeTagMatches;
             },
-            "{}");
+            "{}"
+        );
     }
 
     /// <summary>
@@ -47,9 +49,10 @@ public partial class OpennessWorkerClient
         int pageSize,
         HardwarePageContinuationInfo? continuation,
         ProjectBindingSnapshot? requiredHostBinding,
-        WorkerSessionIdentity? expectedSessionIdentity)
-        => ExecuteSerializedBindingOperationAsync(
-            () => ReadHardwarePageCandidatesCoreAsync(
+        WorkerSessionIdentity? expectedSessionIdentity
+    ) =>
+        ExecuteSerializedBindingOperationAsync(() =>
+            ReadHardwarePageCandidatesCoreAsync(
                 deviceName,
                 plcName,
                 includeIoDetails,
@@ -57,7 +60,9 @@ public partial class OpennessWorkerClient
                 pageSize,
                 continuation,
                 requiredHostBinding,
-                expectedSessionIdentity));
+                expectedSessionIdentity
+            )
+        );
 
     private async Task<HardwarePageWorkerCallResult> ReadHardwarePageCandidatesCoreAsync(
         string? deviceName,
@@ -67,19 +72,19 @@ public partial class OpennessWorkerClient
         int pageSize,
         HardwarePageContinuationInfo? continuation,
         ProjectBindingSnapshot? requiredHostBinding,
-        WorkerSessionIdentity? expectedSessionIdentity)
+        WorkerSessionIdentity? expectedSessionIdentity
+    )
     {
         var isContinuation = continuation is not null;
         if (isContinuation)
         {
-            if (!TryValidateCompleteSessionIdentity(
-                    expectedSessionIdentity,
-                    out _))
+            if (!TryValidateCompleteSessionIdentity(expectedSessionIdentity, out _))
             {
                 return HardwarePageFailure(
                     _projectSessionBinding.CaptureSnapshot(),
                     WorkerFailureCategories.CursorBindingMismatch,
-                    "The hardware-page continuation does not retain a complete worker session identity.");
+                    "The hardware-page continuation does not retain a complete worker session identity."
+                );
             }
         }
         else
@@ -90,22 +95,27 @@ public partial class OpennessWorkerClient
             {
                 return new HardwarePageWorkerCallResult(
                     verification,
-                    _projectSessionBinding.CaptureSnapshot());
+                    _projectSessionBinding.CaptureSnapshot()
+                );
             }
         }
 
-        if (!_projectSessionBinding.TryResolveWithSnapshot(
+        if (
+            !_projectSessionBinding.TryResolveWithSnapshot(
                 null,
                 out var hostBinding,
                 out var effectiveProjectPath,
-                out var bindingError))
+                out var bindingError
+            )
+        )
         {
             return HardwarePageFailure(
                 hostBinding,
                 isContinuation
                     ? WorkerFailureCategories.CursorBindingMismatch
                     : WorkerFailureCategories.BindingConflict,
-                bindingError!);
+                bindingError!
+            );
         }
 
         if (!hostBinding.IsVerified)
@@ -115,16 +125,20 @@ public partial class OpennessWorkerClient
                 isContinuation
                     ? WorkerFailureCategories.CursorBindingMismatch
                     : WorkerFailureCategories.BindingConflict,
-                ProjectSessionBinding.BindFirstMessage);
+                ProjectSessionBinding.BindFirstMessage
+            );
         }
 
-        if (isContinuation &&
-            (requiredHostBinding is null || !requiredHostBinding.SameBinding(hostBinding)))
+        if (
+            isContinuation
+            && (requiredHostBinding is null || !requiredHostBinding.SameBinding(hostBinding))
+        )
         {
             return HardwarePageFailure(
                 hostBinding,
                 WorkerFailureCategories.CursorBindingMismatch,
-                "The host project binding changed after the preceding hardware page.");
+                "The host project binding changed after the preceding hardware page."
+            );
         }
 
         var request = new WorkerRequest
@@ -139,7 +153,7 @@ public partial class OpennessWorkerClient
             IncludeIoDetails = includeIoDetails,
             IncludeTagMatches = includeTagMatches,
             HardwarePageSize = pageSize,
-            HardwarePageContinuation = continuation
+            HardwarePageContinuation = continuation,
         };
 
         var result = await InvokeWorkerAsync(request).ConfigureAwait(false);
@@ -147,7 +161,8 @@ public partial class OpennessWorkerClient
         {
             return new HardwarePageWorkerCallResult(
                 MapHardwarePageContinuationFailure(result, isContinuation),
-                hostBinding);
+                hostBinding
+            );
         }
 
         if (!TryValidateCompleteSessionIdentity(result.SessionIdentity, out _))
@@ -156,7 +171,8 @@ public partial class OpennessWorkerClient
                 hostBinding,
                 WorkerFailureCategories.ProtocolError,
                 "The hardware-page worker response did not include a complete session identity.",
-                result);
+                result
+            );
         }
 
         result = ValidateOrPromoteSessionIdentity(result, hostBinding);
@@ -164,17 +180,21 @@ public partial class OpennessWorkerClient
         {
             return new HardwarePageWorkerCallResult(
                 MapHardwarePageContinuationFailure(result, isContinuation),
-                hostBinding);
+                hostBinding
+            );
         }
 
-        if (isContinuation &&
-            !SameSessionIdentity(expectedSessionIdentity!, result.SessionIdentity!))
+        if (
+            isContinuation
+            && !SameSessionIdentity(expectedSessionIdentity!, result.SessionIdentity!)
+        )
         {
             return HardwarePageFailure(
                 hostBinding,
                 WorkerFailureCategories.CursorBindingMismatch,
                 "The hardware-page continuation no longer matches the live worker session.",
-                result);
+                result
+            );
         }
 
         return new HardwarePageWorkerCallResult(result, hostBinding);
@@ -182,17 +202,24 @@ public partial class OpennessWorkerClient
 
     private static WorkerCallResult MapHardwarePageContinuationFailure(
         WorkerCallResult result,
-        bool isContinuation)
+        bool isContinuation
+    )
     {
-        if (!isContinuation ||
-            (!string.Equals(
-                 result.FailureCategory,
-                 WorkerFailureCategories.BindingConflict,
-                 StringComparison.Ordinal) &&
-             !string.Equals(
-                 result.FailureCategory,
-                 WorkerFailureCategories.CursorBindingMismatch,
-                 StringComparison.Ordinal)))
+        if (
+            !isContinuation
+            || (
+                !string.Equals(
+                    result.FailureCategory,
+                    WorkerFailureCategories.BindingConflict,
+                    StringComparison.Ordinal
+                )
+                && !string.Equals(
+                    result.FailureCategory,
+                    WorkerFailureCategories.CursorBindingMismatch,
+                    StringComparison.Ordinal
+                )
+            )
+        )
         {
             return result;
         }
@@ -200,10 +227,11 @@ public partial class OpennessWorkerClient
         return WorkerCallResult.Fail(
             WorkerFailureCategories.CursorBindingMismatch,
             result.Error ?? "The hardware-page continuation no longer matches the worker session.",
-            result.Warnings) with
+            result.Warnings
+        ) with
         {
             ResolvedProjectPath = result.ResolvedProjectPath,
-            SessionIdentity = result.SessionIdentity
+            SessionIdentity = result.SessionIdentity,
         };
     }
 
@@ -211,14 +239,16 @@ public partial class OpennessWorkerClient
         ProjectBindingSnapshot hostBinding,
         string failureCategory,
         string error,
-        WorkerCallResult? source = null)
-        => new(
+        WorkerCallResult? source = null
+    ) =>
+        new(
             WorkerCallResult.Fail(failureCategory, error, source?.Warnings) with
             {
                 ResolvedProjectPath = source?.ResolvedProjectPath,
-                SessionIdentity = source?.SessionIdentity
+                SessionIdentity = source?.SessionIdentity,
             },
-            hostBinding);
+            hostBinding
+        );
 
     public Task<WorkerCallResult> SearchEquipmentCatalogAsync(string query, int? maxResults = null)
     {
@@ -230,7 +260,8 @@ public partial class OpennessWorkerClient
                 request.Query = query;
                 request.MaxResults = maxResults;
             },
-            "[]");
+            "[]"
+        );
     }
 
     /// <summary>
@@ -242,7 +273,8 @@ public partial class OpennessWorkerClient
         IReadOnlyList<string> objectKinds,
         string? deviceName,
         int? pageSize,
-        string? cursor)
+        string? cursor
+    )
     {
         return SendBoundProjectRequestAsync(
             "list_network_objects",
@@ -254,7 +286,8 @@ public partial class OpennessWorkerClient
                 request.NetworkObjectPageSize = pageSize;
                 request.NetworkObjectCursor = cursor;
             },
-            "{}");
+            "{}"
+        );
     }
 
     /// <summary>
@@ -264,7 +297,8 @@ public partial class OpennessWorkerClient
     /// </summary>
     public Task<WorkerCallResult> InspectNetworkObjectAsync(
         NetworkObjectSelectorInfo target,
-        IReadOnlyList<string>? attributeNames)
+        IReadOnlyList<string>? attributeNames
+    )
     {
         return SendBoundProjectRequestAsync(
             "inspect_network_object",
@@ -272,15 +306,19 @@ public partial class OpennessWorkerClient
             request =>
             {
                 request.NetworkObjectTarget = target;
-                request.NetworkAttributeNames = attributeNames is null ? null : new List<string>(attributeNames);
+                request.NetworkAttributeNames = attributeNames is null
+                    ? null
+                    : new List<string>(attributeNames);
             },
-            "{}");
+            "{}"
+        );
     }
 
     public Task<WorkerCallResult> AddNetworkDeviceAsync(
         string typeIdentifier,
         string deviceName,
-        string deviceItemName)
+        string deviceItemName
+    )
     {
         return SendBoundProjectRequestAsync(
             "add_network_device",
@@ -291,15 +329,26 @@ public partial class OpennessWorkerClient
                 request.DeviceName = deviceName;
                 request.DeviceItemName = deviceItemName;
             },
-            "{}");
+            "{}"
+        );
     }
 
-    public Task<WorkerCallResult> ConfigureNetworkDeviceAsync(NetworkObjectSelectorInfo target,
-        string? ipAddress, string? subnetMask, string? pnDeviceName, bool? pnDeviceNameAutoGeneration, string? subnetId,
-        string? ioSystemSubnetId, int? ioSystemNumber)
+    public Task<WorkerCallResult> ConfigureNetworkDeviceAsync(
+        NetworkObjectSelectorInfo target,
+        string? ipAddress,
+        string? subnetMask,
+        string? pnDeviceName,
+        bool? pnDeviceNameAutoGeneration,
+        string? subnetId,
+        string? ioSystemSubnetId,
+        int? ioSystemNumber
+    )
     {
         // Freeze before asynchronous binding/IPC work can yield to the caller.
-        var prepared = JsonSerializer.Deserialize<NetworkObjectSelectorInfo>(JsonSerializer.Serialize(target, WorkerJson.Envelope), WorkerJson.Envelope)!;
+        var prepared = JsonSerializer.Deserialize<NetworkObjectSelectorInfo>(
+            JsonSerializer.Serialize(target, WorkerJson.Envelope),
+            WorkerJson.Envelope
+        )!;
         return SendBoundProjectRequestAsync(
             "configure_network_device",
             null,
@@ -316,7 +365,8 @@ public partial class OpennessWorkerClient
                 request.IoSystemSubnetId = ioSystemSubnetId;
                 request.IoSystemNumber = ioSystemNumber;
             },
-            "{}");
+            "{}"
+        );
     }
 
     /// <summary>
@@ -327,7 +377,8 @@ public partial class OpennessWorkerClient
         string name,
         string networkType,
         int? highestAddress,
-        string? transmissionSpeed)
+        string? transmissionSpeed
+    )
     {
         return SendBoundProjectRequestAsync(
             "create_subnet",
@@ -339,7 +390,8 @@ public partial class OpennessWorkerClient
                 request.SubnetHighestAddress = highestAddress;
                 request.SubnetTransmissionSpeed = transmissionSpeed;
             },
-            "{}");
+            "{}"
+        );
     }
 
     /// <summary>
@@ -352,7 +404,8 @@ public partial class OpennessWorkerClient
         string subnetId,
         string? name,
         int? highestAddress,
-        string? transmissionSpeed)
+        string? transmissionSpeed
+    )
     {
         return SendBoundProjectRequestAsync(
             "update_subnet",
@@ -364,7 +417,8 @@ public partial class OpennessWorkerClient
                 request.SubnetHighestAddress = highestAddress;
                 request.SubnetTransmissionSpeed = transmissionSpeed;
             },
-            "{}");
+            "{}"
+        );
     }
 
     /// <summary>
@@ -380,6 +434,7 @@ public partial class OpennessWorkerClient
             {
                 request.SubnetId = subnetId;
             },
-            "{}");
+            "{}"
+        );
     }
 }

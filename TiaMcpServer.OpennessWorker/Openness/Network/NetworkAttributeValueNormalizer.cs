@@ -48,7 +48,15 @@ public static class NetworkAttributeValueNormalizer
             return NormalizeEnum(enumValue, typeName);
         }
 
-        if (input is sbyte || input is byte || input is short || input is ushort || input is int || input is uint || input is long)
+        if (
+            input is sbyte
+            || input is byte
+            || input is short
+            || input is ushort
+            || input is int
+            || input is uint
+            || input is long
+        )
         {
             return Representable("integer", Convert.ToInt64(input), typeName);
         }
@@ -95,7 +103,8 @@ public static class NetworkAttributeValueNormalizer
                     Symbol = Enum.GetName(value.GetType(), value) ?? string.Empty,
                     NumericValue = numericValue,
                 },
-                typeName);
+                typeName
+            );
         }
         catch (OverflowException)
         {
@@ -103,8 +112,12 @@ public static class NetworkAttributeValueNormalizer
         }
     }
 
-    private static NetworkAttributeNormalizationResult Representable(string kind, object value, string? typeName)
-        => new()
+    private static NetworkAttributeNormalizationResult Representable(
+        string kind,
+        object value,
+        string? typeName
+    ) =>
+        new()
         {
             IsRepresentable = true,
             Value = new NetworkAttributeValueInfo
@@ -115,6 +128,6 @@ public static class NetworkAttributeValueNormalizer
             },
         };
 
-    private static NetworkAttributeNormalizationResult Unrepresentable(string? typeName)
-        => new() { ClrTypeName = typeName };
+    private static NetworkAttributeNormalizationResult Unrepresentable(string? typeName) =>
+        new() { ClrTypeName = typeName };
 }

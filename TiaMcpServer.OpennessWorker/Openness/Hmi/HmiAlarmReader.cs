@@ -23,23 +23,47 @@ public static class HmiAlarmReader
     private readonly record struct Entry(string Kind, AlarmBase Alarm, string Name);
 
     public static HmiAlarmListInfo ListAlarms(
-        HmiSoftware software, string? alarmKind, string? language, HmiPaging paging, object project)
+        HmiSoftware software,
+        string? alarmKind,
+        string? language,
+        HmiPaging paging,
+        object project
+    )
     {
-        var (items, page) = HmiPager.Page(() => Entries(software, alarmKind), e => e.Name, paging, project, software);
+        var (items, page) = HmiPager.Page(
+            () => Entries(software, alarmKind),
+            e => e.Name,
+            paging,
+            project,
+            software
+        );
         var log = new HmiReadLog();
         var rows = items
             .Where(e => log.IsLive(paging, e.Alarm, $"The {e.Kind} alarm '{e.Name}'"))
             .Select(e => ReadRow(e, language, log))
             .ToList();
-        return new HmiAlarmListInfo { IsComplete = log.IsComplete, Messages = log.Messages, Page = page, Alarms = rows };
+        return new HmiAlarmListInfo
+        {
+            IsComplete = log.IsComplete,
+            Messages = log.Messages,
+            Page = page,
+            Alarms = rows,
+        };
     }
 
-    public static HmiAlarmDetailInfo GetAlarm(HmiSoftware software, string alarmName, string alarmKind, string? language)
+    public static HmiAlarmDetailInfo GetAlarm(
+        HmiSoftware software,
+        string alarmName,
+        string alarmKind,
+        string? language
+    )
     {
         if (alarmKind != DiscreteKind && alarmKind != AnalogKind)
         {
             throw new WorkerOperationException(
-                WorkerFailureCategories.ValidationError, $"'{alarmKind}' is not an alarm kind. Use discrete or analog.");
+                WorkerFailureCategories.ValidationError,
+                $"'{alarmKind}' is not an alarm kind. Use discrete or analog."
+            );
         }
 
         var matches = Entries(software, alarmKind)
@@ -49,13 +73,16 @@ public static class HmiAlarmReader
         {
             throw new WorkerOperationException(
                 WorkerFailureCategories.TargetNotFound,
-                $"The {alarmKind} alarm '{alarmName}' was not found. Use list_alarms to see the alarms.");
+                $"The {alarmKind} alarm '{alarmName}' was not found. Use list_alarms to see the alarms."
+            );
         }
 
         if (matches.Count > 1)
         {
             throw new WorkerOperationException(
-                WorkerFailureCategories.TargetAmbiguous, $"Several {alarmKind} alarms are named '{alarmName}'.");
+                WorkerFailureCategories.TargetAmbiguous,
+                $"Several {alarmKind} alarms are named '{alarmName}'."
+            );
         }
 
         var entry = matches[0];
@@ -64,11 +91,19 @@ public static class HmiAlarmReader
         string What(string property) => $"Property {property} of alarm '{entry.Name}'";
         var eventTexts = new Func<MultilingualText?>[]
         {
-            () => alarm.EventText1, () => alarm.EventText2, () => alarm.EventText3,
-            () => alarm.EventText4, () => alarm.EventText5, () => alarm.EventText6,
-            () => alarm.EventText7, () => alarm.EventText8, () => alarm.EventText9,
+            () => alarm.EventText1,
+            () => alarm.EventText2,
+            () => alarm.EventText3,
+            () => alarm.EventText4,
+            () => alarm.EventText5,
+            () => alarm.EventText6,
+            () => alarm.EventText7,
+            () => alarm.EventText8,
+            () => alarm.EventText9,
         };
-        var texts = eventTexts.Select((read, i) => log.ReadText(read, language, What($"EventText{i + 1}"))).ToList();
+        var texts = eventTexts
+            .Select((read, i) => log.ReadText(read, language, What($"EventText{i + 1}")))
+            .ToList();
 
         return new HmiAlarmDetailInfo
         {
@@ -91,21 +126,35 @@ public static class HmiAlarmReader
     public static HmiAlarmClassesInfo ListAlarmClasses(HmiSoftware software)
     {
         var log = new HmiReadLog();
-        var classes = HmiReadLog.Guard(() => software.AlarmClasses.ToList(), "The alarm classes")
+        var classes = HmiReadLog
+            .Guard(() => software.AlarmClasses.ToList(), "The alarm classes")
             .Select(c => (Class: c, Name: HmiReadLog.Guard(() => c.Name, "An alarm class name")))
             .ToList();
-        var audit = HmiReadLog.Guard(() => software.HmiAlarmAuditClass.ToList(), "The alarm audit classes")
-            .Select(c => new HmiAuditClassInfo { Name = HmiReadLog.Guard(() => c.Name, "An alarm audit class name") })
+        var audit = HmiReadLog
+            .Guard(() => software.HmiAlarmAuditClass.ToList(), "The alarm audit classes")
+            .Select(c => new HmiAuditClassInfo
+            {
+                Name = HmiReadLog.Guard(() => c.Name, "An alarm audit class name"),
+            })
             .ToList();
-        var opcUa = HmiReadLog.Guard(() => software.OpcUaAlarmTypes.ToList(), "The OPC UA alarm types")
-            .Select(t => (Type: t, Name: HmiReadLog.Guard(() => t.Name, "An OPC UA alarm type name")))
+        var opcUa = HmiReadLog
+            .Guard(() => software.OpcUaAlarmTypes.ToList(), "The OPC UA alarm types")
+            .Select(t =>
+                (Type: t, Name: HmiReadLog.Guard(() => t.Name, "An OPC UA alarm type name"))
+            )
             .ToList();
 
         return new HmiAlarmClassesInfo
         {
-            AlarmClasses = HmiPager.InNameOrder(classes, c => c.Name).Select(c => ReadClass(c.Class, c.Name, log)).ToList(),
+            AlarmClasses = HmiPager
+                .InNameOrder(classes, c => c.Name)
+                .Select(c => ReadClass(c.Class, c.Name, log))
+                .ToList(),
             AuditClasses = HmiPager.InNameOrder(audit, a => a.Name).ToList(),
-            OpcUaAlarmTypes = HmiPager.InNameOrder(opcUa, t => t.Name).Select(t => ReadOpcUaType(t.Type, t.Name, log)).ToList(),
+            OpcUaAlarmTypes = HmiPager
+                .InNameOrder(opcUa, t => t.Name)
+                .Select(t => ReadOpcUaType(t.Type, t.Name, log))
+                .ToList(),
             IsComplete = log.IsComplete,
             Messages = log.Messages,
         };
@@ -117,17 +166,39 @@ public static class HmiAlarmReader
         var entries = new List<Entry>();
         if (alarmKind != AnalogKind)
         {
-            foreach (var alarm in HmiReadLog.Guard(() => software.DiscreteAlarms.ToList(), "The discrete alarms"))
+            foreach (
+                var alarm in HmiReadLog.Guard(
+                    () => software.DiscreteAlarms.ToList(),
+                    "The discrete alarms"
+                )
+            )
             {
-                entries.Add(new Entry(DiscreteKind, alarm, HmiReadLog.Guard(() => alarm.Name, "A discrete alarm name")));
+                entries.Add(
+                    new Entry(
+                        DiscreteKind,
+                        alarm,
+                        HmiReadLog.Guard(() => alarm.Name, "A discrete alarm name")
+                    )
+                );
             }
         }
 
         if (alarmKind != DiscreteKind)
         {
-            foreach (var alarm in HmiReadLog.Guard(() => software.AnalogAlarms.ToList(), "The analog alarms"))
+            foreach (
+                var alarm in HmiReadLog.Guard(
+                    () => software.AnalogAlarms.ToList(),
+                    "The analog alarms"
+                )
+            )
             {
-                entries.Add(new Entry(AnalogKind, alarm, HmiReadLog.Guard(() => alarm.Name, "An analog alarm name")));
+                entries.Add(
+                    new Entry(
+                        AnalogKind,
+                        alarm,
+                        HmiReadLog.Guard(() => alarm.Name, "An analog alarm name")
+                    )
+                );
             }
         }
 
@@ -135,19 +206,32 @@ public static class HmiAlarmReader
     }
 
     /// <summary>Every discrete and analog alarm with its name, for <c>validate</c>.</summary>
-    internal static List<(object Item, string Name)> NamedAlarms(HmiSoftware software)
-        => Entries(software, null).Select(e => ((object)e.Alarm, e.Name)).ToList();
+    internal static List<(object Item, string Name)> NamedAlarms(HmiSoftware software) =>
+        Entries(software, null).Select(e => ((object)e.Alarm, e.Name)).ToList();
 
     /// <summary>Alarm classes, alarm audit classes and OPC UA alarm types with their names, for <c>validate</c>.</summary>
     internal static List<(object Item, string Name)> NamedAlarmClasses(HmiSoftware software)
     {
         var all = new List<(object, string)>();
-        all.AddRange(HmiReadLog.Guard(() => software.AlarmClasses.ToList(), "The alarm classes")
-            .Select(c => ((object)c, HmiReadLog.Guard(() => c.Name, "An alarm class name"))));
-        all.AddRange(HmiReadLog.Guard(() => software.HmiAlarmAuditClass.ToList(), "The alarm audit classes")
-            .Select(c => ((object)c, HmiReadLog.Guard(() => c.Name, "An alarm audit class name"))));
-        all.AddRange(HmiReadLog.Guard(() => software.OpcUaAlarmTypes.ToList(), "The OPC UA alarm types")
-            .Select(t => ((object)t, HmiReadLog.Guard(() => t.Name, "An OPC UA alarm type name"))));
+        all.AddRange(
+            HmiReadLog
+                .Guard(() => software.AlarmClasses.ToList(), "The alarm classes")
+                .Select(c => ((object)c, HmiReadLog.Guard(() => c.Name, "An alarm class name")))
+        );
+        all.AddRange(
+            HmiReadLog
+                .Guard(() => software.HmiAlarmAuditClass.ToList(), "The alarm audit classes")
+                .Select(c =>
+                    ((object)c, HmiReadLog.Guard(() => c.Name, "An alarm audit class name"))
+                )
+        );
+        all.AddRange(
+            HmiReadLog
+                .Guard(() => software.OpcUaAlarmTypes.ToList(), "The OPC UA alarm types")
+                .Select(t =>
+                    ((object)t, HmiReadLog.Guard(() => t.Name, "An OPC UA alarm type name"))
+                )
+        );
         return all;
     }
 
@@ -168,25 +252,50 @@ public static class HmiAlarmReader
 
         if (alarm is HmiDiscreteAlarm discrete)
         {
-            row.TriggerBitAddress = log.Try(() => discrete.TriggerBitAddress, What("TriggerBitAddress"));
-            row.TriggerBit = log.Try(() => (long?)discrete.RaisedStateTagBitNumber, What("RaisedStateTagBitNumber"));
+            row.TriggerBitAddress = log.Try(
+                () => discrete.TriggerBitAddress,
+                What("TriggerBitAddress")
+            );
+            row.TriggerBit = log.Try(
+                () => (long?)discrete.RaisedStateTagBitNumber,
+                What("RaisedStateTagBitNumber")
+            );
             row.TriggerMode = log.Try(() => discrete.TriggerMode.ToString(), What("TriggerMode"));
-            row.AcknowledgmentControlTag = log.Try(() => discrete.AcknowledgmentControlTag, What("AcknowledgmentControlTag"));
-            row.AcknowledgmentControlTagBit = log.Try(() => (int?)discrete.AcknowledgmentControlTagBitNumber, What("AcknowledgmentControlTagBitNumber"));
-            row.AcknowledgmentStateTag = log.Try(() => discrete.AcknowledgmentStateTag, What("AcknowledgmentStateTag"));
-            row.AcknowledgmentStateTagBit = log.Try(() => (int?)discrete.AcknowledgmentStateTagBitNumber, What("AcknowledgmentStateTagBitNumber"));
+            row.AcknowledgmentControlTag = log.Try(
+                () => discrete.AcknowledgmentControlTag,
+                What("AcknowledgmentControlTag")
+            );
+            row.AcknowledgmentControlTagBit = log.Try(
+                () => (int?)discrete.AcknowledgmentControlTagBitNumber,
+                What("AcknowledgmentControlTagBitNumber")
+            );
+            row.AcknowledgmentStateTag = log.Try(
+                () => discrete.AcknowledgmentStateTag,
+                What("AcknowledgmentStateTag")
+            );
+            row.AcknowledgmentStateTagBit = log.Try(
+                () => (int?)discrete.AcknowledgmentStateTagBitNumber,
+                What("AcknowledgmentStateTagBitNumber")
+            );
         }
         else if (alarm is HmiAnalogAlarm analog)
         {
             row.TriggerAddress = log.Try(() => analog.TriggerAddress, What("TriggerAddress"));
             row.Condition = log.Try(() => analog.Condition.ToString(), What("Condition"));
-            row.ConditionValue = log.ReadVariant(() => analog.ConditionValue, What("ConditionValue"));
+            row.ConditionValue = log.ReadVariant(
+                () => analog.ConditionValue,
+                What("ConditionValue")
+            );
         }
 
         return row;
     }
 
-    private static HmiAlarmClassInfo ReadClass(HmiAlarmClass alarmClass, string name, HmiReadLog log)
+    private static HmiAlarmClassInfo ReadClass(
+        HmiAlarmClass alarmClass,
+        string name,
+        HmiReadLog log
+    )
     {
         string What(string property) => $"Property {property} of alarm class '{name}'";
         return new HmiAlarmClassInfo
@@ -201,7 +310,11 @@ public static class HmiAlarmReader
         };
     }
 
-    private static HmiOpcUaAlarmTypeInfo ReadOpcUaType(Siemens.Engineering.HmiUnified.HmiOpcUaAlarm.HmiOpcUaAlarmType type, string name, HmiReadLog log)
+    private static HmiOpcUaAlarmTypeInfo ReadOpcUaType(
+        Siemens.Engineering.HmiUnified.HmiOpcUaAlarm.HmiOpcUaAlarmType type,
+        string name,
+        HmiReadLog log
+    )
     {
         string What(string property) => $"Property {property} of OPC UA alarm type '{name}'";
         return new HmiOpcUaAlarmTypeInfo

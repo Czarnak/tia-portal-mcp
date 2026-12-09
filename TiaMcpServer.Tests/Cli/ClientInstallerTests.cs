@@ -5,7 +5,11 @@ namespace TiaMcpServer.Tests.Cli;
 
 public class ClientInstallerTests
 {
-    private static McpLaunchSpec CreateSpec(string name = "tia-portal", string? project = null, string accessMode = "read-only")
+    private static McpLaunchSpec CreateSpec(
+        string name = "tia-portal",
+        string? project = null,
+        string accessMode = "read-only"
+    )
     {
         var args = new List<string> { "--access-mode", accessMode };
         if (project is not null)
@@ -17,13 +21,30 @@ public class ClientInstallerTests
         return new McpLaunchSpec(name, @"C:\Users\User\.dotnet\tools\tia-mcp.exe", args);
     }
 
-    private static InstallOptions CreateOptions(string accessMode = "read-only", string? project = null, string? serverPath = null, bool json = false, bool dryRun = false)
+    private static InstallOptions CreateOptions(
+        string accessMode = "read-only",
+        string? project = null,
+        string? serverPath = null,
+        bool json = false,
+        bool dryRun = false
+    )
     {
-        return new InstallOptions(true, ClientKind.Codex, "tia-portal", accessMode, project, serverPath, dryRun, json, false, null);
+        return new InstallOptions(
+            true,
+            ClientKind.Codex,
+            "tia-portal",
+            accessMode,
+            project,
+            serverPath,
+            dryRun,
+            json,
+            false,
+            null
+        );
     }
 
-    private static ExecutableResolutionResult DefaultResolve(string exe)
-        => new(true, exe, $@"C:\tools\{exe}.exe", ExecutableKind.Native, null);
+    private static ExecutableResolutionResult DefaultResolve(string exe) =>
+        new(true, exe, $@"C:\tools\{exe}.exe", ExecutableKind.Native, null);
 
     [Fact]
     public void ClaudeCode_ReadOnly_BuildsCorrectCommand()
@@ -36,7 +57,21 @@ public class ClientInstallerTests
 
         Assert.Equal("claude", cmd.Executable);
         Assert.False(cmd.Interactive);
-        Assert.Equal(new[] { "mcp", "add", "--scope", "user", "tia-portal", "--", @"C:\Users\User\.dotnet\tools\tia-mcp.exe", "--access-mode", "read-only" }, cmd.Arguments);
+        Assert.Equal(
+            new[]
+            {
+                "mcp",
+                "add",
+                "--scope",
+                "user",
+                "tia-portal",
+                "--",
+                @"C:\Users\User\.dotnet\tools\tia-mcp.exe",
+                "--access-mode",
+                "read-only",
+            },
+            cmd.Arguments
+        );
     }
 
     [Fact]
@@ -103,7 +138,19 @@ public class ClientInstallerTests
 
         Assert.Equal("codex", cmd.Executable);
         Assert.False(cmd.Interactive);
-        Assert.Equal(new[] { "mcp", "add", "tia-portal", "--", @"C:\Users\User\.dotnet\tools\tia-mcp.exe", "--access-mode", "read-only" }, cmd.Arguments);
+        Assert.Equal(
+            new[]
+            {
+                "mcp",
+                "add",
+                "tia-portal",
+                "--",
+                @"C:\Users\User\.dotnet\tools\tia-mcp.exe",
+                "--access-mode",
+                "read-only",
+            },
+            cmd.Arguments
+        );
     }
 
     [Fact]
@@ -157,7 +204,19 @@ public class ClientInstallerTests
 
         Assert.Equal("opencode", cmd.Executable);
         Assert.False(cmd.Interactive);
-        Assert.Equal(new[] { "mcp", "add", "tia-portal", "--", @"C:\Users\User\.dotnet\tools\tia-mcp.exe", "--access-mode", "read-only" }, cmd.Arguments);
+        Assert.Equal(
+            new[]
+            {
+                "mcp",
+                "add",
+                "tia-portal",
+                "--",
+                @"C:\Users\User\.dotnet\tools\tia-mcp.exe",
+                "--access-mode",
+                "read-only",
+            },
+            cmd.Arguments
+        );
     }
 
     [Fact]
@@ -194,8 +253,8 @@ public class ClientInstallerTests
         var spec = CreateSpec();
         var options = CreateOptions();
 
-        ExecutableResolutionResult FakeResolve(string exe)
-            => new(true, exe, $@"C:\tools\{exe}.exe", ExecutableKind.Native, null);
+        ExecutableResolutionResult FakeResolve(string exe) =>
+            new(true, exe, $@"C:\tools\{exe}.exe", ExecutableKind.Native, null);
 
         var cmd = installer.BuildInstallCommand(options, spec, FakeResolve);
 
@@ -229,9 +288,13 @@ public class ClientInstallerTests
         {
             "claude-code" => new ClaudeCodeInstaller(),
             "codex" => new CodexInstaller(),
-            _ => new OpenCodeInstaller()
+            _ => new OpenCodeInstaller(),
         };
-        var spec = new McpLaunchSpec("tia-portal", @"C:\tools\tia-mcp.exe", new[] { "--access-mode", "full", "--project", @"C:\P\Line.ap21" });
+        var spec = new McpLaunchSpec(
+            "tia-portal",
+            @"C:\tools\tia-mcp.exe",
+            new[] { "--access-mode", "full", "--project", @"C:\P\Line.ap21" }
+        );
 
         var cmd = installer.BuildInstallCommand(CreateOptions(), spec, DefaultResolve);
 
@@ -243,7 +306,11 @@ public class ClientInstallerTests
     public void ExecutablePathWithSpaces_IsPreserved()
     {
         var installer = new CodexInstaller();
-        var spec = new McpLaunchSpec("tia-portal", @"C:\Program Files\Tools\tia-mcp.exe", new[] { "--access-mode", "read-only" });
+        var spec = new McpLaunchSpec(
+            "tia-portal",
+            @"C:\Program Files\Tools\tia-mcp.exe",
+            new[] { "--access-mode", "read-only" }
+        );
         var options = CreateOptions();
 
         var cmd = installer.BuildInstallCommand(options, spec, DefaultResolve);
@@ -308,8 +375,8 @@ public class ClientInstallerTests
     public async Task ClaudeCode_DetectAsync_WithCmdResolver_ReturnsCmdKind()
     {
         var installer = new ClaudeCodeInstaller();
-        ExecutableResolutionResult CmdResolver(string exe)
-            => new(true, exe, @"C:\npm\claude.cmd", ExecutableKind.CommandScript, null);
+        ExecutableResolutionResult CmdResolver(string exe) =>
+            new(true, exe, @"C:\npm\claude.cmd", ExecutableKind.CommandScript, null);
 
         var result = await installer.DetectAsync(CmdResolver, CancellationToken.None);
 
@@ -323,8 +390,8 @@ public class ClientInstallerTests
     public async Task Codex_DetectAsync_WithExeResolver_ReturnsNativeKind()
     {
         var installer = new CodexInstaller();
-        ExecutableResolutionResult ExeResolver(string exe)
-            => new(true, exe, @"C:\tools\codex.exe", ExecutableKind.Native, null);
+        ExecutableResolutionResult ExeResolver(string exe) =>
+            new(true, exe, @"C:\tools\codex.exe", ExecutableKind.Native, null);
 
         var result = await installer.DetectAsync(ExeResolver, CancellationToken.None);
 
@@ -337,8 +404,8 @@ public class ClientInstallerTests
     public async Task OpenCode_DetectAsync_WithCmdResolver_ReturnsCmdKind()
     {
         var installer = new OpenCodeInstaller();
-        ExecutableResolutionResult CmdResolver(string exe)
-            => new(true, exe, @"C:\npm\opencode.cmd", ExecutableKind.CommandScript, null);
+        ExecutableResolutionResult CmdResolver(string exe) =>
+            new(true, exe, @"C:\npm\opencode.cmd", ExecutableKind.CommandScript, null);
 
         var result = await installer.DetectAsync(CmdResolver, CancellationToken.None);
 
@@ -350,8 +417,8 @@ public class ClientInstallerTests
     public async Task MiMoCode_DetectAsync_WithCmdResolver_ReturnsCmdKind()
     {
         var installer = new MiMoCodeInstaller();
-        ExecutableResolutionResult CmdResolver(string exe)
-            => new(true, exe, @"C:\npm\mimo.cmd", ExecutableKind.CommandScript, null);
+        ExecutableResolutionResult CmdResolver(string exe) =>
+            new(true, exe, @"C:\npm\mimo.cmd", ExecutableKind.CommandScript, null);
 
         var result = await installer.DetectAsync(CmdResolver, CancellationToken.None);
 
@@ -363,8 +430,8 @@ public class ClientInstallerTests
     public async Task ClaudeCode_DetectAsync_WithNotFoundResolver_ReturnsNotFound()
     {
         var installer = new ClaudeCodeInstaller();
-        ExecutableResolutionResult NotFoundResolver(string exe)
-            => new(false, exe, null, ExecutableKind.Native, "not found");
+        ExecutableResolutionResult NotFoundResolver(string exe) =>
+            new(false, exe, null, ExecutableKind.Native, "not found");
 
         var result = await installer.DetectAsync(NotFoundResolver, CancellationToken.None);
 
@@ -377,8 +444,8 @@ public class ClientInstallerTests
     public async Task Codex_DetectAsync_WithNotFoundResolver_ReturnsNotFound()
     {
         var installer = new CodexInstaller();
-        ExecutableResolutionResult NotFoundResolver(string exe)
-            => new(false, exe, null, ExecutableKind.Native, "not found");
+        ExecutableResolutionResult NotFoundResolver(string exe) =>
+            new(false, exe, null, ExecutableKind.Native, "not found");
 
         var result = await installer.DetectAsync(NotFoundResolver, CancellationToken.None);
 
@@ -390,8 +457,8 @@ public class ClientInstallerTests
     public async Task OpenCode_DetectAsync_WithNotFoundResolver_ReturnsNotFound()
     {
         var installer = new OpenCodeInstaller();
-        ExecutableResolutionResult NotFoundResolver(string exe)
-            => new(false, exe, null, ExecutableKind.Native, "not found");
+        ExecutableResolutionResult NotFoundResolver(string exe) =>
+            new(false, exe, null, ExecutableKind.Native, "not found");
 
         var result = await installer.DetectAsync(NotFoundResolver, CancellationToken.None);
 
@@ -403,8 +470,8 @@ public class ClientInstallerTests
     public async Task MiMoCode_DetectAsync_WithNotFoundResolver_ReturnsNotFound()
     {
         var installer = new MiMoCodeInstaller();
-        ExecutableResolutionResult NotFoundResolver(string exe)
-            => new(false, exe, null, ExecutableKind.Native, "not found");
+        ExecutableResolutionResult NotFoundResolver(string exe) =>
+            new(false, exe, null, ExecutableKind.Native, "not found");
 
         var result = await installer.DetectAsync(NotFoundResolver, CancellationToken.None);
 
@@ -421,8 +488,8 @@ public class ClientInstallerTests
         var spec = CreateSpec();
         var options = CreateOptions();
 
-        ExecutableResolutionResult CmdResolver(string exe)
-            => new(true, exe, @"C:\npm\claude.cmd", ExecutableKind.CommandScript, null);
+        ExecutableResolutionResult CmdResolver(string exe) =>
+            new(true, exe, @"C:\npm\claude.cmd", ExecutableKind.CommandScript, null);
 
         var detection = await installer.DetectAsync(CmdResolver, CancellationToken.None);
         var cmd = installer.BuildInstallCommand(options, spec, DefaultResolve);
@@ -430,7 +497,8 @@ public class ClientInstallerTests
 
         var (fileName, args) = NativeProcessRunner.BuildProcessArgs(cmd);
 
-        var comspec = Environment.GetEnvironmentVariable("COMSPEC")
+        var comspec =
+            Environment.GetEnvironmentVariable("COMSPEC")
             ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "cmd.exe");
         Assert.Equal(comspec, fileName);
         Assert.Equal("/d", args[0]);
@@ -446,8 +514,8 @@ public class ClientInstallerTests
         var spec = CreateSpec();
         var options = CreateOptions();
 
-        ExecutableResolutionResult ExeResolver(string exe)
-            => new(true, exe, @"C:\tools\codex.exe", ExecutableKind.Native, null);
+        ExecutableResolutionResult ExeResolver(string exe) =>
+            new(true, exe, @"C:\tools\codex.exe", ExecutableKind.Native, null);
 
         var detection = await installer.DetectAsync(ExeResolver, CancellationToken.None);
         var cmd = installer.BuildInstallCommand(options, spec, DefaultResolve);
@@ -472,9 +540,14 @@ public class ClientInstallerTests
         var spec = CreateSpec();
         var options = CreateOptions();
 
-        ExecutableResolutionResult CmdResolver(string exe)
-            => new(true, exe, @"C:\Users\allan\AppData\Roaming\npm\claude.cmd",
-                   ExecutableKind.CommandScript, null);
+        ExecutableResolutionResult CmdResolver(string exe) =>
+            new(
+                true,
+                exe,
+                @"C:\Users\allan\AppData\Roaming\npm\claude.cmd",
+                ExecutableKind.CommandScript,
+                null
+            );
 
         var detection = await installer.DetectAsync(CmdResolver, CancellationToken.None);
         Assert.True(detection.Found);
@@ -486,7 +559,8 @@ public class ClientInstallerTests
         var (fileName, args) = NativeProcessRunner.BuildProcessArgs(cmd);
 
         // Must use cmd.exe, not "claude" directly
-        var comspec = Environment.GetEnvironmentVariable("COMSPEC")
+        var comspec =
+            Environment.GetEnvironmentVariable("COMSPEC")
             ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "cmd.exe");
         Assert.Equal(comspec, fileName);
 

@@ -33,9 +33,11 @@ public static class HmiVariantMapper
             return strings.ToArray();
         }
 
-        messages.Add(value is null
-            ? $"{what} was null."
-            : $"{what} has an unsupported runtime type '{value.GetType().FullName}'.");
+        messages.Add(
+            value is null
+                ? $"{what} was null."
+                : $"{what} has an unsupported runtime type '{value.GetType().FullName}'."
+        );
         return null;
     }
 
@@ -62,7 +64,11 @@ public static class HmiVariantMapper
             case sbyte or byte or short or ushort or int or uint or long or ulong:
                 return Clone(((IFormattable)value).ToString(null, CultureInfo.InvariantCulture));
             case IFormattable formattable:
-                return Clone(JsonSerializer.Serialize(formattable.ToString(null, CultureInfo.InvariantCulture)));
+                return Clone(
+                    JsonSerializer.Serialize(
+                        formattable.ToString(null, CultureInfo.InvariantCulture)
+                    )
+                );
             default:
                 return Clone(JsonSerializer.Serialize(value.ToString() ?? string.Empty));
         }
@@ -74,7 +80,14 @@ public static class HmiVariantMapper
     private static string Number(double d)
     {
         var shortForm = d.ToString("G15", CultureInfo.InvariantCulture);
-        return double.TryParse(shortForm, NumberStyles.Float, CultureInfo.InvariantCulture, out var back) && back == d
+        return
+            double.TryParse(
+                shortForm,
+                NumberStyles.Float,
+                CultureInfo.InvariantCulture,
+                out var back
+            )
+            && back == d
             ? shortForm
             : d.ToString("G17", CultureInfo.InvariantCulture);
     }
@@ -82,7 +95,14 @@ public static class HmiVariantMapper
     private static string Number(float f)
     {
         var shortForm = f.ToString("G7", CultureInfo.InvariantCulture);
-        return float.TryParse(shortForm, NumberStyles.Float, CultureInfo.InvariantCulture, out var back) && back == f
+        return
+            float.TryParse(
+                shortForm,
+                NumberStyles.Float,
+                CultureInfo.InvariantCulture,
+                out var back
+            )
+            && back == f
             ? shortForm
             : f.ToString("G9", CultureInfo.InvariantCulture);
     }

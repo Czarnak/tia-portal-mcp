@@ -7,8 +7,9 @@ internal static class BlockImportOutcomeSynthesizer
 {
     public static BlockImportOutcomeInfo Synthesize(
         WorkerDispatchState dispatchState,
-        string? normalizedFormatOrNull)
-        => dispatchState == WorkerDispatchState.NotSent
+        string? normalizedFormatOrNull
+    ) =>
+        dispatchState == WorkerDispatchState.NotSent
             ? new BlockImportOutcomeInfo
             {
                 ImportStage = "not_started",
@@ -20,8 +21,8 @@ internal static class BlockImportOutcomeSynthesizer
                 {
                     SourceFormatNames.Xml => "not_applicable",
                     SourceFormatNames.Source => "not_created",
-                    _ => "unknown"
-                }
+                    _ => "unknown",
+                },
             }
             : new BlockImportOutcomeInfo
             {
@@ -30,8 +31,7 @@ internal static class BlockImportOutcomeSynthesizer
                 TargetMutationCommitted = null,
                 CompileStage = "unavailable",
                 FinalReadStage = "unavailable",
-                TemporarySourceState = normalizedFormatOrNull == SourceFormatNames.Xml
-                    ? "not_applicable"
-                    : "unknown"
+                TemporarySourceState =
+                    normalizedFormatOrNull == SourceFormatNames.Xml ? "not_applicable" : "unknown",
             };
 }

@@ -1,7 +1,7 @@
 using Siemens.Engineering;
-using Siemens.Engineering.HW;
 using Siemens.Engineering.HmiUnified;
 using Siemens.Engineering.HmiUnified.Scripts;
+using Siemens.Engineering.HW;
 using Siemens.Engineering.SW;
 using Siemens.Engineering.SW.Blocks;
 using Siemens.Engineering.SW.TechnologicalObjects;
@@ -16,15 +16,26 @@ public class VciSiemensDoublesTests
     public void ExportRecordsArgumentsAndCreatesAnAbsoluteMapping()
     {
         var service = new VersionControlInterface();
-        var workspace = service.WorkspaceGroup.Workspaces.Create("FixtureWorkspace", new DirectoryInfo(Path.GetTempPath()));
+        var workspace = service.WorkspaceGroup.Workspaces.Create(
+            "FixtureWorkspace",
+            new DirectoryInfo(Path.GetTempPath())
+        );
         var leaf = new FC { Name = "FixtureLeaf" };
         workspace.SupportedFormats[leaf] = new[] { "SimaticML", "SCL" };
         Assert.Equal(new[] { "SimaticML", "SCL" }, workspace.GetSupportedFileFormats(leaf));
 
-        var mapping = workspace.ExportObject(leaf, new DirectoryInfo(@"\FixtureFolder"), leaf.Name, "SCL");
+        var mapping = workspace.ExportObject(
+            leaf,
+            new DirectoryInfo(@"\FixtureFolder"),
+            leaf.Name,
+            "SCL"
+        );
 
         Assert.Same(mapping, workspace.MappedObjects.Find(leaf));
-        Assert.Equal(Path.Combine(workspace.RootPath.FullName, "FixtureFolder"), mapping.DirectoryPath.FullName);
+        Assert.Equal(
+            Path.Combine(workspace.RootPath.FullName, "FixtureFolder"),
+            mapping.DirectoryPath.FullName
+        );
         Assert.Equal("SCL", mapping.FileFormat);
         Assert.Equal(leaf.Name, mapping.FileNameWithoutExtension);
         Assert.Same(leaf, Assert.Single(workspace.ExportCalls).Object);
@@ -40,8 +51,17 @@ public class VciSiemensDoublesTests
         var leaf = new FC { Name = "FixtureLeaf" };
         var failure = new EngineeringException("Synthetic leaf failure.");
         workspace.ThrowOnLeaf[leaf] = failure;
-        Assert.Same(failure, Assert.Throws<EngineeringException>(() =>
-            workspace.ExportObject(leaf, new DirectoryInfo(@"\FixtureFolder"), leaf.Name, "SimaticML")));
+        Assert.Same(
+            failure,
+            Assert.Throws<EngineeringException>(() =>
+                workspace.ExportObject(
+                    leaf,
+                    new DirectoryInfo(@"\FixtureFolder"),
+                    leaf.Name,
+                    "SimaticML"
+                )
+            )
+        );
         Assert.Empty(workspace.MappedObjects);
         Assert.Single(workspace.ExportCalls);
 
@@ -54,17 +74,25 @@ public class VciSiemensDoublesTests
     public void MappingsRecordFreshStatusSynchronizationAndDeletion()
     {
         var workspace = new Workspace();
-        var mapping = workspace.ExportObject(new FC(), new DirectoryInfo(@"\FixtureFolder"), "FixtureLeaf", "SimaticML");
+        var mapping = workspace.ExportObject(
+            new FC(),
+            new DirectoryInfo(@"\FixtureFolder"),
+            "FixtureLeaf",
+            "SimaticML"
+        );
         mapping.StatusResult = new IndividualObjectCompareResult
         {
             CompareState = CompareState.Unequal,
-            IndividualObjectCompareDetails = IndividualObjectCompareDetails.WorkspaceFileChanged
+            IndividualObjectCompareDetails = IndividualObjectCompareDetails.WorkspaceFileChanged,
         };
         Assert.Equal(CompareState.Unequal, mapping.GetStatus().CompareState);
         mapping.Synchronize(SynchronizationMode.WorkspaceToProject);
         Assert.Equal(CompareState.Equal, mapping.GetStatus().CompareState);
         Assert.Equal(2, mapping.GetStatusCalls);
-        Assert.Equal(SynchronizationMode.WorkspaceToProject, Assert.Single(mapping.SynchronizeCalls));
+        Assert.Equal(
+            SynchronizationMode.WorkspaceToProject,
+            Assert.Single(mapping.SynchronizeCalls)
+        );
         mapping.Delete();
         Assert.Equal(1, mapping.DeleteCalls);
         Assert.Empty(workspace.MappedObjects);
@@ -74,7 +102,10 @@ public class VciSiemensDoublesTests
     public void MappingLookupUsesObjectEquality()
     {
         var mappings = new MappedObjectComposition();
-        var mapping = new MappedObject { EngineeringObject = new EqualLeaf { Name = "FixtureLeaf" } };
+        var mapping = new MappedObject
+        {
+            EngineeringObject = new EqualLeaf { Name = "FixtureLeaf" },
+        };
         mappings.Items.Add(mapping);
         Assert.Same(mapping, mappings.Find(new EqualLeaf { Name = "FixtureLeaf" }));
     }
@@ -82,7 +113,10 @@ public class VciSiemensDoublesTests
     [Fact]
     public void ProjectServiceAndTransactionHooksAcceptTheOfflineProject()
     {
-        var project = new Siemens.Engineering.Project { VersionControlInterface = new VersionControlInterface() };
+        var project = new Siemens.Engineering.Project
+        {
+            VersionControlInterface = new VersionControlInterface(),
+        };
         Assert.Same(project.VersionControlInterface, project.GetService<VersionControlInterface>());
         using var portal = new TiaPortal();
         using var access = portal.ExclusiveAccess("Fixture import");
@@ -133,6 +167,7 @@ public class VciSiemensDoublesTests
     private sealed class EqualLeaf : NamedObject
     {
         public override bool Equals(object? other) => other is EqualLeaf leaf && leaf.Name == Name;
+
         public override int GetHashCode() => Name.GetHashCode();
     }
 }

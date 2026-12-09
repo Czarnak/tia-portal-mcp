@@ -8,11 +8,7 @@ public static class MultiuserSessionModes
     public const string Unknown = "unknown";
     public const string NotApplicable = "notApplicable";
 
-    public static readonly IReadOnlyCollection<string> All = Array.AsReadOnly(new[]
-    {
-        Multiuser,
-        Exclusive,
-        Unknown,
-        NotApplicable,
-    });
+    public static readonly IReadOnlyCollection<string> All = Array.AsReadOnly(
+        new[] { Multiuser, Exclusive, Unknown, NotApplicable }
+    );
 }

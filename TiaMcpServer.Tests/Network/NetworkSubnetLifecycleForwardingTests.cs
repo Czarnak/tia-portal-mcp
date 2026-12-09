@@ -32,7 +32,10 @@ public class NetworkSubnetLifecycleForwardingTests
     [InlineData("delete_subnet")]
     public void SubnetLifecycleOperations_AreClassifiedAsProjectMutation(string operation)
     {
-        Assert.Equal(OperationCapability.ProjectMutation, OperationPolicyCatalog.GetCapability(operation));
+        Assert.Equal(
+            OperationCapability.ProjectMutation,
+            OperationPolicyCatalog.GetCapability(operation)
+        );
     }
 
     [Theory]
@@ -65,10 +68,15 @@ public class NetworkSubnetLifecycleForwardingTests
         var client = new OpennessWorkerClient(
             binding,
             workerExecutablePath: "/nonexistent/path",
-            accessPolicy: policy);
+            accessPolicy: policy
+        );
 
         var result = await client.CreateSubnetAsync(
-            "Subnet_1", SubnetLifecycleContract.Ethernet, highestAddress: null, transmissionSpeed: null);
+            "Subnet_1",
+            SubnetLifecycleContract.Ethernet,
+            highestAddress: null,
+            transmissionSpeed: null
+        );
 
         Assert.False(result.Success);
         Assert.Equal(WorkerFailureCategories.AccessDenied, result.FailureCategory);
@@ -84,10 +92,15 @@ public class NetworkSubnetLifecycleForwardingTests
         var client = new OpennessWorkerClient(
             binding,
             workerExecutablePath: "/nonexistent/path",
-            accessPolicy: policy);
+            accessPolicy: policy
+        );
 
         var result = await client.UpdateSubnetAsync(
-            "subnet-1", name: "Renamed", highestAddress: null, transmissionSpeed: null);
+            "subnet-1",
+            name: "Renamed",
+            highestAddress: null,
+            transmissionSpeed: null
+        );
 
         Assert.False(result.Success);
         Assert.Equal(WorkerFailureCategories.AccessDenied, result.FailureCategory);
@@ -103,7 +116,8 @@ public class NetworkSubnetLifecycleForwardingTests
         var client = new OpennessWorkerClient(
             binding,
             workerExecutablePath: "/nonexistent/path",
-            accessPolicy: policy);
+            accessPolicy: policy
+        );
 
         var result = await client.DeleteSubnetAsync("subnet-1");
 
@@ -203,13 +217,15 @@ public class NetworkSubnetLifecycleForwardingTests
         Assert.Equal("create_subnet", root.GetProperty("method").GetString());
         Assert.Equal(EchoProjectPath, root.GetProperty("projectPath").GetString());
         Assert.Equal("Profibus_1", root.GetProperty("subnetName").GetString());
-        Assert.Equal(SubnetLifecycleContract.Profibus, root.GetProperty("subnetNetworkType").GetString());
+        Assert.Equal(
+            SubnetLifecycleContract.Profibus,
+            root.GetProperty("subnetNetworkType").GetString()
+        );
         Assert.Equal(31, root.GetProperty("subnetHighestAddress").GetInt32());
         Assert.Equal("Baud1500000", root.GetProperty("subnetTransmissionSpeed").GetString());
 
         // create_subnet never forwards a target id — a new subnet's id is assigned by Openness.
         Assert.Equal(JsonValueKind.Null, root.GetProperty("subnetId").ValueKind);
-
     }
 
     [Fact]
@@ -240,7 +256,6 @@ public class NetworkSubnetLifecycleForwardingTests
         Assert.Equal(JsonValueKind.Null, root.GetProperty("subnetHighestAddress").ValueKind);
         Assert.Equal(JsonValueKind.Null, root.GetProperty("subnetTransmissionSpeed").ValueKind);
         Assert.Equal(JsonValueKind.Null, root.GetProperty("subnetNetworkType").ValueKind);
-
     }
 
     [Fact]
@@ -271,7 +286,6 @@ public class NetworkSubnetLifecycleForwardingTests
         Assert.Equal(12, root.GetProperty("subnetHighestAddress").GetInt32());
         Assert.Equal("Baud93750", root.GetProperty("subnetTransmissionSpeed").GetString());
         Assert.Equal(JsonValueKind.Null, root.GetProperty("subnetNetworkType").ValueKind);
-
     }
 
     [Fact]
@@ -299,7 +313,6 @@ public class NetworkSubnetLifecycleForwardingTests
         Assert.Equal(JsonValueKind.Null, root.GetProperty("subnetNetworkType").ValueKind);
         Assert.Equal(JsonValueKind.Null, root.GetProperty("subnetHighestAddress").ValueKind);
         Assert.Equal(JsonValueKind.Null, root.GetProperty("subnetTransmissionSpeed").ValueKind);
-
     }
 
     #endregion

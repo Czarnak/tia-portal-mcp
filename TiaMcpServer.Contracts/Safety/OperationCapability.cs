@@ -28,5 +28,5 @@ public enum OperationCapability
     OnlineControl,
 
     /// <summary>Selects an already-open Portal project without opening, saving, or closing it.</summary>
-    SessionSelection
+    SessionSelection,
 }

@@ -7,22 +7,35 @@ internal sealed record ProjectBindingCursorState(
     bool IsBound,
     string? BindingId,
     long? Revision,
-    string? NormalizedProjectPath)
+    string? NormalizedProjectPath
+)
 {
     internal static ProjectBindingCursorState FromSnapshot(ProjectBindingSnapshot snapshot)
     {
         ArgumentNullException.ThrowIfNull(snapshot);
 
-        if (string.Equals(snapshot.State, ProjectBindingSnapshot.UnboundState, StringComparison.Ordinal))
+        if (
+            string.Equals(
+                snapshot.State,
+                ProjectBindingSnapshot.UnboundState,
+                StringComparison.Ordinal
+            )
+        )
         {
-            return new ProjectBindingCursorState(false, snapshot.BindingId, snapshot.Revision, null);
+            return new ProjectBindingCursorState(
+                false,
+                snapshot.BindingId,
+                snapshot.Revision,
+                null
+            );
         }
 
         return new ProjectBindingCursorState(
             true,
             snapshot.BindingId,
             snapshot.Revision,
-            ProjectPathNormalization.Canonicalize(snapshot.ProjectPath));
+            ProjectPathNormalization.Canonicalize(snapshot.ProjectPath)
+        );
     }
 
     internal bool Matches(ProjectBindingSnapshot snapshot)
@@ -34,7 +47,8 @@ internal sealed record ProjectBindingCursorState(
             && string.Equals(
                 NormalizedProjectPath,
                 current.NormalizedProjectPath,
-                StringComparison.OrdinalIgnoreCase);
+                StringComparison.OrdinalIgnoreCase
+            );
     }
 
     /// <summary>Non-blank ID and non-negative revision; unbound has no path, bound an already-canonical one.</summary>

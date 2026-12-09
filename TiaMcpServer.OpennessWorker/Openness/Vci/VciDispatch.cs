@@ -10,34 +10,62 @@ using Project = Siemens.Engineering.Project;
 
 public static class VciDispatch
 {
-    public static VciWriteOutcomeInfo Write(TiaPortal portal, ProjectBase root, string method, VciWriteRequestInfo write)
-        => VciWriter.Write(portal, root as Project ?? throw new WorkerOperationException(
-            WorkerFailureCategories.UnsupportedCapability, "VCI writes require a standalone project."), method, write);
+    public static VciWriteOutcomeInfo Write(
+        TiaPortal portal,
+        ProjectBase root,
+        string method,
+        VciWriteRequestInfo write
+    ) =>
+        VciWriter.Write(
+            portal,
+            root as Project
+                ?? throw new WorkerOperationException(
+                    WorkerFailureCategories.UnsupportedCapability,
+                    "VCI writes require a standalone project."
+                ),
+            method,
+            write
+        );
 
     public static VciPlanInfo Plan(ProjectBase root, VciWriteRequestInfo write)
     {
-        var project = root as Project ?? throw new WorkerOperationException(WorkerFailureCategories.UnsupportedCapability,
-            "VCI planning requires a standalone project.");
+        var project =
+            root as Project
+            ?? throw new WorkerOperationException(
+                WorkerFailureCategories.UnsupportedCapability,
+                "VCI planning requires a standalone project."
+            );
         return VciPlanner.Plan(project, write);
     }
 
     public static object Read(ProjectBase root, string method, VciQueryInfo query)
     {
         if (!VciMethods.Read.Contains(method))
-            throw new WorkerOperationException(WorkerFailureCategories.ValidationError,
-                $"Unsupported VCI worker method '{method}'.");
-        var project = root as Project ?? throw new WorkerOperationException(WorkerFailureCategories.UnsupportedCapability,
-            "VCI reads require a standalone project.");
-        var service = project.GetService<VersionControlInterface>()
-            ?? throw new WorkerOperationException(WorkerFailureCategories.UnsupportedCapability,
-                "The project does not expose the Version Control Interface.");
+            throw new WorkerOperationException(
+                WorkerFailureCategories.ValidationError,
+                $"Unsupported VCI worker method '{method}'."
+            );
+        var project =
+            root as Project
+            ?? throw new WorkerOperationException(
+                WorkerFailureCategories.UnsupportedCapability,
+                "VCI reads require a standalone project."
+            );
+        var service =
+            project.GetService<VersionControlInterface>()
+            ?? throw new WorkerOperationException(
+                WorkerFailureCategories.UnsupportedCapability,
+                "The project does not expose the Version Control Interface."
+            );
         return method switch
         {
             "vci_list_workspaces" => VciReader.ListWorkspaces(service),
             "vci_list_mappings" => VciReader.ListMappings(service, project, query),
             "vci_supported_formats" => VciReader.SupportedFormats(service, project, query),
-            _ => throw new WorkerOperationException(WorkerFailureCategories.ValidationError,
-                $"Unsupported VCI worker method '{method}'.")
+            _ => throw new WorkerOperationException(
+                WorkerFailureCategories.ValidationError,
+                $"Unsupported VCI worker method '{method}'."
+            ),
         };
     }
 }

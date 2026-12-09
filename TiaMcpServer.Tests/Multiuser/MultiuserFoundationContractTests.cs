@@ -13,7 +13,8 @@ public sealed class MultiuserFoundationContractTests
     {
         Assert.Equal(
             new[] { "standaloneProject", "localSession", "serverProject" },
-            ProjectContainerKinds.All.ToArray());
+            ProjectContainerKinds.All.ToArray()
+        );
     }
 
     [Fact]
@@ -21,7 +22,8 @@ public sealed class MultiuserFoundationContractTests
     {
         Assert.Equal(
             new[] { "multiuser", "exclusive", "unknown", "notApplicable" },
-            MultiuserSessionModes.All.ToArray());
+            MultiuserSessionModes.All.ToArray()
+        );
     }
 
     [Fact]
@@ -30,10 +32,14 @@ public sealed class MultiuserFoundationContractTests
         Assert.Equal(
             new[]
             {
-                "projectContent", "standaloneOnly", "localSessionConditional",
-                "notYetDelivered", "unsupported",
+                "projectContent",
+                "standaloneOnly",
+                "localSessionConditional",
+                "notYetDelivered",
+                "unsupported",
             },
-            ProjectCapabilityApplicabilities.All.ToArray());
+            ProjectCapabilityApplicabilities.All.ToArray()
+        );
     }
 
     [Fact]
@@ -41,7 +47,8 @@ public sealed class MultiuserFoundationContractTests
     {
         Assert.Equal(
             new[] { "connected", "unavailable", "unknown" },
-            ProjectServerConnectionStates.All.ToArray());
+            ProjectServerConnectionStates.All.ToArray()
+        );
     }
 
     [Fact]
@@ -49,21 +56,48 @@ public sealed class MultiuserFoundationContractTests
     {
         Assert.Equal(
             new[] { "sessionOpen", "sessionBind", "explicitRead" },
-            ProjectServerConnectionObservationSources.All.ToArray());
+            ProjectServerConnectionObservationSources.All.ToArray()
+        );
     }
 
     [Fact]
     public void RemoteIdentity_WritesCamelCaseAndEveryAbsentMemberAsNull()
     {
-        using var document = JsonDocument.Parse(WorkerJson.SerializePayload(
-            new MultiuserRemoteIdentity { ServerAlias = "engineering" }));
+        using var document = JsonDocument.Parse(
+            WorkerJson.SerializePayload(new MultiuserRemoteIdentity { ServerAlias = "engineering" })
+        );
         var root = document.RootElement;
 
         Assert.Equal(
-            new[] { "group", "host", "localSessionId", "localSessionPath", "port", "protocol", "serverAlias", "serverProjectName" },
-            root.EnumerateObject().Select(property => property.Name).Order(StringComparer.Ordinal).ToArray());
+            new[]
+            {
+                "group",
+                "host",
+                "localSessionId",
+                "localSessionPath",
+                "port",
+                "protocol",
+                "serverAlias",
+                "serverProjectName",
+            },
+            root.EnumerateObject()
+                .Select(property => property.Name)
+                .Order(StringComparer.Ordinal)
+                .ToArray()
+        );
         Assert.Equal("engineering", root.GetProperty("serverAlias").GetString());
-        foreach (var name in new[] { "host", "port", "protocol", "group", "serverProjectName", "localSessionId", "localSessionPath" })
+        foreach (
+            var name in new[]
+            {
+                "host",
+                "port",
+                "protocol",
+                "group",
+                "serverProjectName",
+                "localSessionId",
+                "localSessionPath",
+            }
+        )
         {
             Assert.Equal(JsonValueKind.Null, root.GetProperty(name).ValueKind);
         }
@@ -74,7 +108,8 @@ public sealed class MultiuserFoundationContractTests
     {
         Assert.Equal(
             """{"isRoot":true,"name":null}""",
-            WorkerJson.SerializePayload(new ProjectServerGroupIdentity { IsRoot = true }));
+            WorkerJson.SerializePayload(new ProjectServerGroupIdentity { IsRoot = true })
+        );
     }
 
     [Fact]
@@ -94,8 +129,18 @@ public sealed class MultiuserFoundationContractTests
         using var document = JsonDocument.Parse(WorkerJson.SerializePayload(identity));
         var root = document.RootElement;
 
-        Assert.Equal(typeof(int?), typeof(MultiuserRemoteIdentity).GetProperty(nameof(MultiuserRemoteIdentity.Port))!.PropertyType);
-        Assert.Equal(typeof(int?), typeof(MultiuserRemoteIdentity).GetProperty(nameof(MultiuserRemoteIdentity.LocalSessionId))!.PropertyType);
+        Assert.Equal(
+            typeof(int?),
+            typeof(MultiuserRemoteIdentity)
+                .GetProperty(nameof(MultiuserRemoteIdentity.Port))!
+                .PropertyType
+        );
+        Assert.Equal(
+            typeof(int?),
+            typeof(MultiuserRemoteIdentity)
+                .GetProperty(nameof(MultiuserRemoteIdentity.LocalSessionId))!
+                .PropertyType
+        );
         Assert.Equal(JsonValueKind.Number, root.GetProperty("port").ValueKind);
         Assert.Equal(8735, root.GetProperty("port").GetInt32());
         Assert.Equal(JsonValueKind.Number, root.GetProperty("localSessionId").ValueKind);
@@ -124,10 +169,19 @@ public sealed class MultiuserFoundationContractTests
 
         Assert.Equal(
             new[] { "observationSource", "observedAt", "previousState", "state", "transition" },
-            root.EnumerateObject().Select(property => property.Name).Order(StringComparer.Ordinal).ToArray());
+            root.EnumerateObject()
+                .Select(property => property.Name)
+                .Order(StringComparer.Ordinal)
+                .ToArray()
+        );
         Assert.Equal("unknown", root.GetProperty("state").GetString());
         Assert.Equal("sessionBind", root.GetProperty("observationSource").GetString());
-        Assert.Equal(typeof(DateTimeOffset), typeof(ProjectServerConnectionObservation).GetProperty(nameof(ProjectServerConnectionObservation.ObservedAt))!.PropertyType);
+        Assert.Equal(
+            typeof(DateTimeOffset),
+            typeof(ProjectServerConnectionObservation)
+                .GetProperty(nameof(ProjectServerConnectionObservation.ObservedAt))!
+                .PropertyType
+        );
         Assert.Equal(observedAt, root.GetProperty("observedAt").GetDateTimeOffset());
         Assert.Equal(observedAt.Offset, root.GetProperty("observedAt").GetDateTimeOffset().Offset);
         Assert.Equal(JsonValueKind.Null, root.GetProperty("previousState").ValueKind);
@@ -137,15 +191,18 @@ public sealed class MultiuserFoundationContractTests
     [Fact]
     public void ChangedObservation_PreservesThePreviousStateAndTransition()
     {
-        using var document = JsonDocument.Parse(WorkerJson.SerializePayload(
-            new ProjectServerConnectionObservation
-            {
-                State = ProjectServerConnectionStates.Unavailable,
-                ObservedAt = new DateTimeOffset(2026, 10, 3, 12, 0, 0, TimeSpan.Zero),
-                ObservationSource = ProjectServerConnectionObservationSources.ExplicitRead,
-                PreviousState = ProjectServerConnectionStates.Connected,
-                Transition = true,
-            }));
+        using var document = JsonDocument.Parse(
+            WorkerJson.SerializePayload(
+                new ProjectServerConnectionObservation
+                {
+                    State = ProjectServerConnectionStates.Unavailable,
+                    ObservedAt = new DateTimeOffset(2026, 10, 3, 12, 0, 0, TimeSpan.Zero),
+                    ObservationSource = ProjectServerConnectionObservationSources.ExplicitRead,
+                    PreviousState = ProjectServerConnectionStates.Connected,
+                    Transition = true,
+                }
+            )
+        );
         var root = document.RootElement;
 
         Assert.Equal("unavailable", root.GetProperty("state").GetString());
@@ -159,11 +216,14 @@ public sealed class MultiuserFoundationContractTests
     {
         Assert.Equal(
             """{"operation":"read_project","applicability":"projectContent"}""",
-            WorkerJson.SerializePayload(new ProjectCapabilityInfo
-            {
-                Operation = "read_project",
-                Applicability = ProjectCapabilityApplicabilities.ProjectContent,
-            }));
+            WorkerJson.SerializePayload(
+                new ProjectCapabilityInfo
+                {
+                    Operation = "read_project",
+                    Applicability = ProjectCapabilityApplicabilities.ProjectContent,
+                }
+            )
+        );
     }
 
     [Fact]
@@ -171,6 +231,8 @@ public sealed class MultiuserFoundationContractTests
     {
         Assert.DoesNotContain(
             typeof(MultiuserRemoteIdentity).Assembly.GetReferencedAssemblies(),
-            reference => reference.Name?.StartsWith("Siemens.Engineering", StringComparison.Ordinal) == true);
+            reference =>
+                reference.Name?.StartsWith("Siemens.Engineering", StringComparison.Ordinal) == true
+        );
     }
 }

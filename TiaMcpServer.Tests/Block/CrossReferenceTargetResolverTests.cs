@@ -29,26 +29,50 @@ public class CrossReferenceTargetResolverTests
         var selectors = new List<List<ProjectTreeSelectorSegment>>();
         void Collect(ProjectTreeNode node, List<ProjectTreeSelectorSegment> prefix)
         {
-            var path = prefix.Append(new ProjectTreeSelectorSegment { NodeType = node.NodeType, Name = node.Name }).ToList();
+            var path = prefix
+                .Append(
+                    new ProjectTreeSelectorSegment { NodeType = node.NodeType, Name = node.Name }
+                )
+                .ToList();
             selectors.Add(path);
-            foreach (var child in node.Children ?? new List<ProjectTreeNode>()) Collect(child, path);
+            foreach (var child in node.Children ?? new List<ProjectTreeNode>())
+                Collect(child, path);
         }
-        foreach (var root in roots) Collect(root, new List<ProjectTreeSelectorSegment>());
+        foreach (var root in roots)
+            Collect(root, new List<ProjectTreeSelectorSegment>());
 
         // Guard the fixture: every node type, including units, system-block folders and the grouped device.
-        Assert.Equal(ProjectTreeNodeTypes.All.OrderBy(t => t), selectors.Select(s => s[^1].NodeType).Distinct().OrderBy(t => t));
+        Assert.Equal(
+            ProjectTreeNodeTypes.All.OrderBy(t => t),
+            selectors.Select(s => s[^1].NodeType).Distinct().OrderBy(t => t)
+        );
         Assert.Contains(selectors, s => s[0].Name == "Grouped_1" && s.Count == 1);
 
         foreach (var selector in selectors)
         {
             // Copy the selector verbatim, but upper-cased: matching is case-insensitive as in the tree.
-            var upper = selector.Select(s => new ProjectTreeSelectorSegment { NodeType = s.NodeType, Name = s.Name.ToUpperInvariant() }).ToList();
-            var resolved = CrossReferenceTargetResolver.Resolve(project, new CrossReferenceSelectorInfo { Path = upper });
+            var upper = selector
+                .Select(s => new ProjectTreeSelectorSegment
+                {
+                    NodeType = s.NodeType,
+                    Name = s.Name.ToUpperInvariant(),
+                })
+                .ToList();
+            var resolved = CrossReferenceTargetResolver.Resolve(
+                project,
+                new CrossReferenceSelectorInfo { Path = upper }
+            );
 
-            Assert.Equal(selector.Select(s => (s.NodeType, s.Name)), resolved.Canonical.Path.Select(s => (s.NodeType, s.Name)));
+            Assert.Equal(
+                selector.Select(s => (s.NodeType, s.Name)),
+                resolved.Canonical.Path.Select(s => (s.NodeType, s.Name))
+            );
             Assert.Null(resolved.Canonical.Member);
             var last = selector[^1];
-            if (ProjectTreeNodeTypes.BlockLeaves.Contains(last.NodeType) || last.NodeType == ProjectTreeNodeTypes.Type)
+            if (
+                ProjectTreeNodeTypes.BlockLeaves.Contains(last.NodeType)
+                || last.NodeType == ProjectTreeNodeTypes.Type
+            )
             {
                 Assert.Null(resolved.Container);
                 Assert.Same(services[last.Name], resolved.LeafService);
@@ -56,7 +80,10 @@ public class CrossReferenceTargetResolverTests
             else
             {
                 Assert.Null(resolved.LeafService);
-                Assert.Equal(last.Name, Assert.IsAssignableFrom<NamedObject>(resolved.Container).Name);
+                Assert.Equal(
+                    last.Name,
+                    Assert.IsAssignableFrom<NamedObject>(resolved.Container).Name
+                );
             }
         }
     }
@@ -68,9 +95,17 @@ public class CrossReferenceTargetResolverTests
         plc.BlockGroup.Blocks.Items.Add(Leaf(new FC(), "Motor"));
         plc.BlockGroup.Blocks.Items.Add(Leaf(new FC(), "MOTOR"));
 
-        var error = Assert.Throws<WorkerOperationException>(() => CrossReferenceTargetResolver.Resolve(project,
-            Selector((ProjectTreeNodeTypes.Device, "Station_1"), (ProjectTreeNodeTypes.PlcSoftware, "PLC_1"),
-                (ProjectTreeNodeTypes.BlockFolder, "Program blocks"), (ProjectTreeNodeTypes.Fc, "motor"))));
+        var error = Assert.Throws<WorkerOperationException>(() =>
+            CrossReferenceTargetResolver.Resolve(
+                project,
+                Selector(
+                    (ProjectTreeNodeTypes.Device, "Station_1"),
+                    (ProjectTreeNodeTypes.PlcSoftware, "PLC_1"),
+                    (ProjectTreeNodeTypes.BlockFolder, "Program blocks"),
+                    (ProjectTreeNodeTypes.Fc, "motor")
+                )
+            )
+        );
 
         Assert.Equal(WorkerFailureCategories.TargetAmbiguous, error.FailureCategory);
     }
@@ -90,11 +125,18 @@ public class CrossReferenceTargetResolverTests
         var expected = kind switch
         {
             CrossReferenceMemberKinds.Tag => table.Tags.Items[0].CrossReferenceService,
-            CrossReferenceMemberKinds.SystemConstant => table.SystemConstants.Items[0].CrossReferenceService,
-            _ => table.UserConstants.Items[0].CrossReferenceService
+            CrossReferenceMemberKinds.SystemConstant => table
+                .SystemConstants
+                .Items[0]
+                .CrossReferenceService,
+            _ => table.UserConstants.Items[0].CrossReferenceService,
         };
-        var selector = Selector((ProjectTreeNodeTypes.Device, "Station_1"), (ProjectTreeNodeTypes.PlcSoftware, "PLC_1"),
-            (ProjectTreeNodeTypes.TagTableFolder, "PLC tags"), (ProjectTreeNodeTypes.TagTable, "default TAG table"));
+        var selector = Selector(
+            (ProjectTreeNodeTypes.Device, "Station_1"),
+            (ProjectTreeNodeTypes.PlcSoftware, "PLC_1"),
+            (ProjectTreeNodeTypes.TagTableFolder, "PLC tags"),
+            (ProjectTreeNodeTypes.TagTable, "default TAG table")
+        );
         selector.Member = new CrossReferenceMemberSelectorInfo { Kind = kind, Name = "start" };
 
         var resolved = CrossReferenceTargetResolver.Resolve(project, selector);
@@ -114,24 +156,43 @@ public class CrossReferenceTargetResolverTests
         var table = new PlcTagTable { Name = "T" };
         table.Tags.Items.Add(Leaf(new PlcTag(), "Start"));
         plc.TagTableGroup.TagTables.Items.Add(table);
-        var selector = Selector((ProjectTreeNodeTypes.Device, "Station_1"), (ProjectTreeNodeTypes.PlcSoftware, "PLC_1"),
-            (ProjectTreeNodeTypes.TagTableFolder, "PLC tags"), (ProjectTreeNodeTypes.TagTable, "T"));
+        var selector = Selector(
+            (ProjectTreeNodeTypes.Device, "Station_1"),
+            (ProjectTreeNodeTypes.PlcSoftware, "PLC_1"),
+            (ProjectTreeNodeTypes.TagTableFolder, "PLC tags"),
+            (ProjectTreeNodeTypes.TagTable, "T")
+        );
         selector.Member = new CrossReferenceMemberSelectorInfo { Kind = kind, Name = name };
 
-        var error = Assert.Throws<WorkerOperationException>(() => CrossReferenceTargetResolver.Resolve(project, selector));
+        var error = Assert.Throws<WorkerOperationException>(() =>
+            CrossReferenceTargetResolver.Resolve(project, selector)
+        );
 
-        Assert.Equal(kind == "Unknown" ? WorkerFailureCategories.InvalidSelector : WorkerFailureCategories.TargetNotFound,
-            error.FailureCategory);
+        Assert.Equal(
+            kind == "Unknown"
+                ? WorkerFailureCategories.InvalidSelector
+                : WorkerFailureCategories.TargetNotFound,
+            error.FailureCategory
+        );
     }
 
     [Fact]
     public void MemberOutsideTagTableIsInvalid()
     {
         var (project, _) = Fixture();
-        var selector = Selector((ProjectTreeNodeTypes.Device, "Station_1"), (ProjectTreeNodeTypes.PlcSoftware, "PLC_1"));
-        selector.Member = new CrossReferenceMemberSelectorInfo { Kind = CrossReferenceMemberKinds.Tag, Name = "Start" };
+        var selector = Selector(
+            (ProjectTreeNodeTypes.Device, "Station_1"),
+            (ProjectTreeNodeTypes.PlcSoftware, "PLC_1")
+        );
+        selector.Member = new CrossReferenceMemberSelectorInfo
+        {
+            Kind = CrossReferenceMemberKinds.Tag,
+            Name = "Start",
+        };
 
-        var error = Assert.Throws<WorkerOperationException>(() => CrossReferenceTargetResolver.Resolve(project, selector));
+        var error = Assert.Throws<WorkerOperationException>(() =>
+            CrossReferenceTargetResolver.Resolve(project, selector)
+        );
 
         Assert.Equal(WorkerFailureCategories.InvalidSelector, error.FailureCategory);
     }
@@ -143,8 +204,15 @@ public class CrossReferenceTargetResolverTests
     {
         var (project, _) = Fixture();
 
-        var error = Assert.Throws<WorkerOperationException>(() => CrossReferenceTargetResolver.Resolve(project,
-            Selector((ProjectTreeNodeTypes.Device, device), (ProjectTreeNodeTypes.PlcSoftware, plc))));
+        var error = Assert.Throws<WorkerOperationException>(() =>
+            CrossReferenceTargetResolver.Resolve(
+                project,
+                Selector(
+                    (ProjectTreeNodeTypes.Device, device),
+                    (ProjectTreeNodeTypes.PlcSoftware, plc)
+                )
+            )
+        );
 
         Assert.Equal(WorkerFailureCategories.TargetNotFound, error.FailureCategory);
     }
@@ -154,8 +222,12 @@ public class CrossReferenceTargetResolverTests
     {
         var (project, _) = Fixture();
 
-        var error = Assert.Throws<WorkerOperationException>(() => CrossReferenceTargetResolver.Resolve(project,
-            Selector((ProjectTreeNodeTypes.Device, "Station_1"), (ProjectTreeNodeTypes.Fc, "x"))));
+        var error = Assert.Throws<WorkerOperationException>(() =>
+            CrossReferenceTargetResolver.Resolve(
+                project,
+                Selector((ProjectTreeNodeTypes.Device, "Station_1"), (ProjectTreeNodeTypes.Fc, "x"))
+            )
+        );
 
         Assert.Equal(WorkerFailureCategories.InvalidSelector, error.FailureCategory);
     }
@@ -166,9 +238,17 @@ public class CrossReferenceTargetResolverTests
         var (project, plc) = Fixture();
         plc.BlockGroup.Blocks.Items.Add(new FC { Name = "NoService" });
 
-        var error = Assert.Throws<WorkerOperationException>(() => CrossReferenceTargetResolver.Resolve(project,
-            Selector((ProjectTreeNodeTypes.Device, "Station_1"), (ProjectTreeNodeTypes.PlcSoftware, "PLC_1"),
-                (ProjectTreeNodeTypes.BlockFolder, "Program blocks"), (ProjectTreeNodeTypes.Fc, "NoService"))));
+        var error = Assert.Throws<WorkerOperationException>(() =>
+            CrossReferenceTargetResolver.Resolve(
+                project,
+                Selector(
+                    (ProjectTreeNodeTypes.Device, "Station_1"),
+                    (ProjectTreeNodeTypes.PlcSoftware, "PLC_1"),
+                    (ProjectTreeNodeTypes.BlockFolder, "Program blocks"),
+                    (ProjectTreeNodeTypes.Fc, "NoService")
+                )
+            )
+        );
 
         Assert.Equal(WorkerFailureCategories.TargetKindUnsupported, error.FailureCategory);
     }
@@ -196,8 +276,9 @@ public class CrossReferenceTargetResolverTests
         hmi.Tags.Items.Add(new HmiTag { Name = "NoService" });
         var project = HmiTestProjects.ProjectWith(HmiTestProjects.DeviceWith("Panel_1", hmi));
 
-        var error = Assert.Throws<WorkerOperationException>(
-            () => CrossReferenceTargetResolver.Resolve(project, Hmi("HMI_RT_1", "NoService")));
+        var error = Assert.Throws<WorkerOperationException>(() =>
+            CrossReferenceTargetResolver.Resolve(project, Hmi("HMI_RT_1", "NoService"))
+        );
 
         Assert.Equal(WorkerFailureCategories.TargetKindUnsupported, error.FailureCategory);
     }
@@ -205,10 +286,13 @@ public class CrossReferenceTargetResolverTests
     [Fact]
     public void HmiSelector_Classic_IsTargetKindUnsupported()
     {
-        var project = HmiTestProjects.ProjectWith(HmiTestProjects.DeviceWith("Panel_1", HmiTestProjects.Classic("Classic_RT")));
+        var project = HmiTestProjects.ProjectWith(
+            HmiTestProjects.DeviceWith("Panel_1", HmiTestProjects.Classic("Classic_RT"))
+        );
 
-        var error = Assert.Throws<WorkerOperationException>(
-            () => CrossReferenceTargetResolver.Resolve(project, Hmi("Classic_RT", "Tag1")));
+        var error = Assert.Throws<WorkerOperationException>(() =>
+            CrossReferenceTargetResolver.Resolve(project, Hmi("Classic_RT", "Tag1"))
+        );
 
         Assert.Equal(WorkerFailureCategories.TargetKindUnsupported, error.FailureCategory);
     }
@@ -220,19 +304,24 @@ public class CrossReferenceTargetResolverTests
         hmi.Tags.Items.Add(Leaf(new HmiTag(), "Motor"));
         var project = HmiTestProjects.ProjectWith(HmiTestProjects.DeviceWith("Panel_1", hmi));
 
-        var error = Assert.Throws<WorkerOperationException>(
-            () => CrossReferenceTargetResolver.Resolve(project, Hmi("HMI_RT_1", "Motor.Speed")));
+        var error = Assert.Throws<WorkerOperationException>(() =>
+            CrossReferenceTargetResolver.Resolve(project, Hmi("HMI_RT_1", "Motor.Speed"))
+        );
 
         Assert.Equal(WorkerFailureCategories.TargetNotFound, error.FailureCategory);
         Assert.Contains("UDT member paths are not supported", error.Message);
     }
 
-    private static CrossReferenceSelectorInfo Hmi(string hmiName, string tagName)
-        => new() { Hmi = new CrossReferenceHmiSelectorInfo { HmiName = hmiName, TagName = tagName } };
+    private static CrossReferenceSelectorInfo Hmi(string hmiName, string tagName) =>
+        new()
+        {
+            Hmi = new CrossReferenceHmiSelectorInfo { HmiName = hmiName, TagName = tagName },
+        };
 
     private readonly Dictionary<string, CrossReferenceService> services = new();
 
-    private T Leaf<T>(T leaf, string name) where T : NamedObject
+    private T Leaf<T>(T leaf, string name)
+        where T : NamedObject
     {
         leaf.Name = name;
         leaf.CrossReferenceService = new CrossReferenceService();
@@ -280,7 +369,9 @@ public class CrossReferenceTargetResolverTests
         grouped.TypeGroup.Name = "PLC data types";
         grouped.BlockGroup.Blocks.Items.Add(Leaf(new FC(), "GroupedFC"));
         var groupedDevice = new Device { Name = "Grouped_1" };
-        groupedDevice.DeviceItems.Items.Add(new DeviceItem { Container = new SoftwareContainer { Software = grouped } });
+        groupedDevice.DeviceItems.Items.Add(
+            new DeviceItem { Container = new SoftwareContainer { Software = grouped } }
+        );
         var deviceGroup = new DeviceUserGroup { Name = "Line A" };
         deviceGroup.Devices.Items.Add(groupedDevice);
         project.DeviceGroups.Items.Add(deviceGroup);
@@ -295,13 +386,24 @@ public class CrossReferenceTargetResolverTests
         software.TagTableGroup.Name = "PLC tags";
         software.TypeGroup.Name = "PLC data types";
         var device = new Device { Name = "Station_1" };
-        device.DeviceItems.Items.Add(new DeviceItem { Container = new SoftwareContainer { Software = software } });
+        device.DeviceItems.Items.Add(
+            new DeviceItem { Container = new SoftwareContainer { Software = software } }
+        );
         project.Devices.Items.Add(device);
         return (project, software);
     }
 
-    internal static CrossReferenceSelectorInfo Selector(params (string NodeType, string Name)[] segments) => new()
-    {
-        Path = segments.Select(s => new ProjectTreeSelectorSegment { NodeType = s.NodeType, Name = s.Name }).ToList()
-    };
+    internal static CrossReferenceSelectorInfo Selector(
+        params (string NodeType, string Name)[] segments
+    ) =>
+        new()
+        {
+            Path = segments
+                .Select(s => new ProjectTreeSelectorSegment
+                {
+                    NodeType = s.NodeType,
+                    Name = s.Name,
+                })
+                .ToList(),
+        };
 }
