@@ -51,13 +51,13 @@ Create, save-as, archive and close stay standalone-only.
 
 ## Solution structure
 
-| Project | TFM | Role |
-| --------- | ----- | ------ |
-| `TiaMcpServer` | net10.0 | MCP stdio server, tool registration, guarded write pipeline, structured batch engine, CLI (doctor) |
-| `TiaMcpServer.Contracts` | netstandard2.0 | Shared contracts, catalogs and Siemens-free logic (`WorkerRequest`, `WorkerResponse`, all info/result types) |
-| `TiaMcpServer.OpennessWorker` | net48 | Worker that loads `Siemens.Engineering.*`, handles all TIA Portal operations |
-| `TiaMcpServer.Tests` | net10.0 | xunit tests; links host source files directly via `<Compile Include>` (not a project reference) |
-| `TiaMcpServer.FakeWorker` | net10.0 | Scripted worker stand-in for IPC integration tests |
+| Project                       | TFM            | Role                                                                                                         |
+| ----------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------ |
+| `TiaMcpServer`                | net10.0        | MCP stdio server, tool registration, guarded write pipeline, structured batch engine, CLI (doctor)           |
+| `TiaMcpServer.Contracts`      | netstandard2.0 | Shared contracts, catalogs and Siemens-free logic (`WorkerRequest`, `WorkerResponse`, all info/result types) |
+| `TiaMcpServer.OpennessWorker` | net48          | Worker that loads `Siemens.Engineering.*`, handles all TIA Portal operations                                 |
+| `TiaMcpServer.Tests`          | net10.0        | xunit tests; links host source files directly via `<Compile Include>` (not a project reference)              |
+| `TiaMcpServer.FakeWorker`     | net10.0        | Scripted worker stand-in for IPC integration tests                                                           |
 
 ## Build and test
 
@@ -65,7 +65,12 @@ Create, save-as, archive and close stay standalone-only.
 dotnet restore TiaMcpServer.slnx
 dotnet build TiaMcpServer.slnx -m:1          # -m:1 serializes builds — required to avoid parallel worker build conflicts
 dotnet test TiaMcpServer.Tests --filter "Category!=Packaging"
+dotnet tool restore; dotnet csharpier format .   # C# formatting; CI runs `dotnet csharpier check .`
 ```
+
+`.csharpierignore` keeps byte-pinned stubs, fixtures, evidence, probe sources and XML/project files
+unformatted. Tests that pin production source text go through `SourcePins` (TestSupport), which
+compares whitespace-insensitively; never pin raw source line layout.
 
 The same build (with stubs) and test commands run on Linux and macOS; tests about Windows itself
 skip there with a `Windows-only:` reason (`[WindowsFact]`/`[WindowsTheory]`, only for that), and
@@ -122,6 +127,7 @@ stream were removed.
   Library-instance writes use native import, generation and deletion after ordinary target, owner and full-export hash checks. Linked FB/FC/PLC UDT replacement and InWork block or nested-group deletion reach Portal; a successful committed replacement may remove library linkage, and an explicit native refusal may open a modal Portal dialog; whether the call waits for acknowledgement (and so may hold until the worker timeout) is unverified. The Library type-version workflow remains available for managed version changes. Preview, update-only targeting, patch admission, cleanup and already-classified fatal Portal-loss handling retain their contracts; the separately logged import-observation fatal-classification gaps remain unresolved.
 
   Read-back evidence: optional PLC-only `verification.operations[].readBack` compares submitted execution content (resolved patches included) with the existing nonempty verification export after shared compilation. Mismatch changes no execution/verification success or full-export `actual`/`contentHash`; failed content attempts may expose observations, while successful superseded items, previews, non-content items and empty/failed exports omit it. Both equality flags use selected `xmlDocument` or fallback `wholeText` scope: raw equality is exact, normalized equality converts CRLF/lone CR to LF only, and side SHA-256 values are diagnostic. One domain-owned excerpt allowance bounds preview diffs or actual read-back (40 lines/8,192 raw characters per side, 512 per line, 320 lines/32,768 characters per call), with no refunds; apply spends none on descriptive planning/replanning. Generation truncation retains summaries; encoded delivery budgeting removes read-back excerpts then comparisons before aggregate checks/hashes, records nested omissions and may make delivery success false without changing item/verification truth. No shared verification contract or worker call is added.
+
 - **Network writes** use contract `3.0`. `network_write(operations, dryRun=false)` executes by
   default. Explicit `dryRun:true` previews from one hardware snapshot. Connected deletion is
   informational in preview. Incomplete consequence inventory adds a `block` guard to the preview. Apply
@@ -312,16 +318,16 @@ These rules override the default output locations of the superpowers skills (bra
 
 `docs/` is grouped by audience, not by document type:
 
-| Path | Audience |
-| --- | --- |
-| `docs/guides/` | people **using** the server — installation, client configuration, troubleshooting |
-| `docs/development/` | people **building** the server — building, MCP sandbox testing, packaging |
-| `docs/roadmap/` | direction — per-area tactical roadmaps (root `ROADMAP.md` is strategic) |
-| `docs/SupportedOperations/` | per-area operation reference |
-| `docs/ARCHITECTURE.md` | the design; keep current per its own §11 |
-| `docs/IMPROVEMENT_LOG.md` | engineering log — open follow-ups first, completed work at the end |
-| `docs/adr/` | architecture decision records — why the design is as it is; project history |
-| `docs/superpowers/` | live-verification reports under `acceptance/reports/`; transient working area for plans, specs, evidence (empty on `main`) |
+| Path                        | Audience                                                                                                                   |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `docs/guides/`              | people **using** the server — installation, client configuration, troubleshooting                                          |
+| `docs/development/`         | people **building** the server — building, MCP sandbox testing, packaging                                                  |
+| `docs/roadmap/`             | direction — per-area tactical roadmaps (root `ROADMAP.md` is strategic)                                                    |
+| `docs/SupportedOperations/` | per-area operation reference                                                                                               |
+| `docs/ARCHITECTURE.md`      | the design; keep current per its own §11                                                                                   |
+| `docs/IMPROVEMENT_LOG.md`   | engineering log — open follow-ups first, completed work at the end                                                         |
+| `docs/adr/`                 | architecture decision records — why the design is as it is; project history                                                |
+| `docs/superpowers/`         | live-verification reports under `acceptance/reports/`; transient working area for plans, specs, evidence (empty on `main`) |
 
 Two rules that keep this from re-rotting:
 
@@ -339,6 +345,7 @@ start, and the documentation map. Procedure belongs in `docs/`, not in the READM
 ## Project history
 
 This file states current rules only; it records no history. To find why something is the way it is:
+
 - Decisions and project evolution: `docs/adr/README.md` (each ADR cites the original plans/specs).
 - What was verified live, with scope and limits: the reports in `docs/superpowers/acceptance/reports/`; kept raw Openness evidence in its `inputs/README.md`.
 - Open follow-ups: `docs/IMPROVEMENT_LOG.md`. Current design: `docs/ARCHITECTURE.md`. Per-area contracts: `docs/SupportedOperations/`.

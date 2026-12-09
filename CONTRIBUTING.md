@@ -17,6 +17,7 @@ reference stubs and running the default test suite also work on Linux and macOS;
 Most code in this project (the MCP host, contracts, tests, docs) can be developed and tested with compile-time reference stubs, without TIA Portal installed. The build system falls back to `ref/` stubs automatically when a local TIA Portal V21 installation is not found.
 
 **If you are modifying or testing:**
+
 - Host code (`TiaMcpServer/`), contracts (`TiaMcpServer.Contracts/`), tests (`TiaMcpServer.Tests/`), or docs → you can use the stub build; no TIA Portal installation needed.
 - Openness worker code (`TiaMcpServer.OpennessWorker/`) → you need a real TIA Portal V21 installation with Openness enabled to verify end-to-end behavior.
 
@@ -52,6 +53,21 @@ dotnet test TiaMcpServer.slnx
 ```
 
 Tests use xUnit and do not require TIA Portal installed (they run against the stub build). No mocking libraries are used; fakes are hand-written implementations of service interfaces.
+
+### 3. Format
+
+C# is formatted with [CSharpier](https://csharpier.com), pinned as a local tool in
+`.config/dotnet-tools.json`:
+
+```powershell
+dotnet tool restore
+dotnet csharpier format .
+```
+
+The Linux CI workflow fails when `dotnet csharpier check .` finds an unformatted file.
+`.csharpierignore` excludes byte-pinned reference stubs, test fixtures, kept evidence, probe sources
+and all XML/project files. Tests that pin production source text use `SourcePins`
+(`TiaMcpServer.Tests/TestSupport`), which ignores whitespace, so reformatting does not break a pin.
 
 For coverage reporting, stub vs. real TIA reference selection, and running the server locally from
 a source checkout, see [docs/development/building.md](docs/development/building.md). For the MCP
@@ -102,16 +118,16 @@ Use conventional commit style with the following types:
 Format: `<type>(<scope>): <description>`. The scope is optional and names the part of the
 codebase the change is about. Prefer the area names used for issue and PR labels:
 
-| Scope | Covers |
-| --- | --- |
-| `plc-blocks` | PLC blocks and types, `plc_read`/`plc_write`, source/XML formats, cross-references, `compile_check` |
-| `plc-tags` | Tag tables, tags, user constants |
-| `network` | `network_read`/`network_write`, hardware configuration, subnets, I/O maps |
-| `project` | Project tree, project status, lifecycle, binding |
-| `write-safety` | Guarded write pipeline, guards, `dryRun`, audit, read-only mode |
-| `mcp-protocol` | Tool schemas, canonical JSON, batch engine, cursors |
-| `worker` | Openness worker process, host-worker IPC, contracts |
-| `cli` | `doctor`, `install`, `--version` |
+| Scope          | Covers                                                                                              |
+| -------------- | --------------------------------------------------------------------------------------------------- |
+| `plc-blocks`   | PLC blocks and types, `plc_read`/`plc_write`, source/XML formats, cross-references, `compile_check` |
+| `plc-tags`     | Tag tables, tags, user constants                                                                    |
+| `network`      | `network_read`/`network_write`, hardware configuration, subnets, I/O maps                           |
+| `project`      | Project tree, project status, lifecycle, binding                                                    |
+| `write-safety` | Guarded write pipeline, guards, `dryRun`, audit, read-only mode                                     |
+| `mcp-protocol` | Tool schemas, canonical JSON, batch engine, cursors                                                 |
+| `worker`       | Openness worker process, host-worker IPC, contracts                                                 |
+| `cli`          | `doctor`, `install`, `--version`                                                                    |
 
 A narrower scope is fine when it is clearer, for example `install` or `cursors`.
 
@@ -132,7 +148,8 @@ dotnet test TiaMcpServer.slnx
 CI (`.github/workflows/ci.yml`) runs on every push to `main` and every pull request against it. It
 builds the solution against the reference stubs, runs the test suite with scoped coverage, and fails
 when line coverage drops below 80%. CI has no TIA Portal installation, so it never exercises the
-Openness worker against the real API.
+Openness worker against the real API. The Linux workflow (`.github/workflows/linux.yml`) also checks
+CSharpier formatting before it builds and tests.
 
 For changes to `TiaMcpServer.OpennessWorker`, ideally test against a real TIA Portal V21
 installation. The pull request template asks whether you did, or whether the change was tested on
