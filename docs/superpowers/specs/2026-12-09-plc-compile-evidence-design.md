@@ -1,6 +1,6 @@
 # PLC compile evidence: type-update success and attributed diagnostics (#261, #268)
 
-Status: draft for review. Two PRs, one fix each.
+Status: approved 2026-12-09. Three PRs, one fix each: A0, A (#261), B (#268).
 
 ## Problem
 
@@ -19,15 +19,17 @@ object owns each message.
 
 ## Decisions (taken 2026-12-09)
 
-| #   | Decision                                                                                                                                                                                                                                                                           |
-| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| D1  | Keep today's compile scopes: source block imports and type updates compile the selected PLC; XML block imports compile the block. Document the split and its consequence (XML imports do not report broken dependents). No timing change.                                          |
-| D2  | Import-outcome compile reports carry the same detail as `compile_check`: real descriptions and project paths. Still removed: staging/temporary external-source names, local file-system paths, native exception text. A new ADR supersedes the wave-2 I2 redaction rule.           |
-| D3  | `update_type_content` carries the same typed `importOutcome` (`BlockImportOutcomeInfo`) as block imports, on success and on failure.                                                                                                                                               |
-| D4  | Two PRs: A (#261) then B (#268). Spec first, live probes after approval.                                                                                                                                                                                                           |
-| D5  | (Probes, 2026-12-09) The PR A final read uses the import format. A source read succeeds on an inconsistent type, so it does not prove the type compiled; only the XML read requires a compile.                                                                                     |
-| D6  | (Probes) PR B owner matching is structural: PLC root, any category node (UI-language text, never matched), the target's exact user-group chain, then an object node labelled `<name> (`. The object node itself and its subtree are target-owned. A null or empty `Path` is valid. |
-| D7  | (Probes) PR B outcome rows: drop container rows (empty description). Order: target errors/warnings, other errors/warnings, target information, rest. Bound by the effective item budget, replacing the fixed 20-row/1,024-character caps.                                          |
+| #   | Decision                                                                                                                                                                                                                                                                                                                |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| D1  | Keep today's compile scopes: source block imports and type updates compile the selected PLC; XML block imports compile the block. Document the split and its consequence (XML imports do not report broken dependents). No timing change.                                                                               |
+| D2  | Import-outcome compile reports carry the same detail as `compile_check`: real descriptions and project paths. Still removed: staging/temporary external-source names, local file-system paths, native exception text. A new ADR supersedes the wave-2 I2 redaction rule.                                                |
+| D3  | `update_type_content` carries the same typed `importOutcome` (`BlockImportOutcomeInfo`) as block imports, on success and on failure.                                                                                                                                                                                    |
+| D4  | Two PRs: A (#261) then B (#268). Spec first, live probes after approval.                                                                                                                                                                                                                                                |
+| D5  | (Probes, 2026-12-09) The PR A final read uses the import format. A source read succeeds on an inconsistent type, so it does not prove the type compiled; only the XML read requires a compile.                                                                                                                          |
+| D6  | (Probes) PR B owner matching is structural: PLC root, any category node (UI-language text, never matched), the target's exact user-group chain, then an object node labelled `<name> (`. The object node itself and its subtree are target-owned. A null or empty `Path` is valid.                                      |
+| D7  | (Probes) PR B outcome rows: drop container rows (empty description). Order: target errors/warnings, other errors/warnings, target information, rest. Bound by the effective item budget, replacing the fixed 20-row/1,024-character caps.                                                                               |
+| D8  | A native import/generation rejection in any content import (block or type) uses the shared Siemens classification (`engineering_rejected`/`worker_operation_failed`) and carries `engineeringError` alongside the typed `importOutcome`. It is delivered as PR A0, before PR A, so types never lose `engineeringError`. |
+| D9  | (Planning correction) The PR A success path is hash export, compile, final-read export: the same number of exports as today, not one fewer. The worker export text is still discarded.                                                                                                                                  |
 
 ## Constraints
 
@@ -37,6 +39,20 @@ object owns each message.
 - #238 invariant: the shared compile scope is never broader than the per-operation source scope.
 - New conditional members are registered in `ConditionalMemberRegisterTests`; budgets read the
   effective `MaxItemChars`/`MaxDocumentChars`.
+
+## PR A0 — native rejections in content imports carry `engineeringError` (D8)
+
+- `BlockImportCoordinator.RunOutcome`: when the target invocation (native import or generation)
+  fails with a recoverable `EngineeringException`, classify it with
+  `WorkerExecution.Classify(ex, mutates: true)` and attach `WorkerExecution.Describe(ex)`. The
+  public message stays the fixed sanitized summary, and the typed outcome is unchanged. Observation
+  failures and pre-target refusals are unchanged.
+- Preserve `EngineeringError` wherever the block path rebuilds a `WorkerOperationException` or
+  response (the coordinator re-wrap and `BlockUpdateOutcomeDecorator`). The `WorkerExecution`
+  portal-loss re-check keeps `BlockImportOutcome`, so `portal_lost` still wins with its outcome.
+- The host already forwards `engineeringError` (`WriteRun.WithEngineeringError`), so no host
+  code changes. The tool description and the docs change, and ADR-0029 records the exposure
+  decision (it narrows the wave-2 rule against echoing Siemens exceptions).
 
 ## PR A — #261: type update success is independent of compilation
 
@@ -57,17 +73,24 @@ object owns each message.
 
 **Contract and host**
 
-- `PlcTypeImportResultInfo` and the type failure path carry `importOutcome`. Reuse
-  `BlockImportOutcomeProjection`, `BlockImportOutcomeValidator` and the existing stage matrix.
-  Any type-specific stage value (for example a type `format`) is added to the closed enums, not
-  forked.
+- The worker carries the type outcome on the existing envelope member
+  (`WorkerResponse.BlockImportOutcome`), which is already registered as conditional. The worker
+  payload `PlcTypeImportResultInfo` is unchanged. The host projects a new public record
+  `PlcTypeImportResult` (today's members plus `importOutcome`), mirroring `PlcBlockImportResult`.
+  The type failure path already projects `failure.blockImportOutcome`. Reuse
+  `BlockImportOutcomeProjection`, `BlockImportOutcomeValidator` and the existing stage matrix;
+  no new enum value is needed.
+- The type route runs through `BlockImportCoordinator` via one new direct entry point (no
+  block-bundle staging). Its observation catch rethrows non-recoverable failures, so a Portal loss
+  during the final read becomes `portal_lost`. This also closes the block half of that follow-up,
+  because the catch is shared.
 - A new worker capability string (pattern: `typed-block-import-outcome-v1`) gates the type
   outcome. An old worker without it is refused by the existing handshake.
 - `PlcVerificationPolicy` read-back and hash are unchanged. A completed type item now reaches
   them instead of failing before them.
 - `update_type_content` is not added to `sharedCompilations` (out of scope; D1).
 
-**Timing**: one export fewer on success, the same compile. Net equal or lower.
+**Timing** (D9): the same compile and the same number of exports as today. Net equal.
 
 **Tests**: worker unit seams for the evidence matrix (compile failed + export ok → success;
 compile ok + export refused → `postcondition_failed` with outcome; non-recoverable → escapes);
