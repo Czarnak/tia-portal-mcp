@@ -33,6 +33,7 @@ public sealed class WritePreviewReferenceMcpTests
 
         var applied = await harness.Client.CallToolAsync("archive_project", Ref(id));
         Assert.True(CanonicalToolDocument.Read(applied).GetProperty("success").GetBoolean());
+        Assert.True(harness.WorkerClient.BindingSnapshot.IsVerified);
         Assert.Single(requests.Methods(), method => method == "archive_project");
 
         var auditRecords = ReadAudit(audit.Path);
@@ -47,7 +48,9 @@ public sealed class WritePreviewReferenceMcpTests
         Assert.Equal(auditRecords[0].RequestedOperations?.GetRawText(), auditRecords[1].RequestedOperations?.GetRawText());
         Assert.Equal(Assert.IsType<TextContentBlock>(Assert.Single(applied.Content)).Text, auditRecords[1].ResponseText);
 
-        AssertUnavailable(await harness.Client.CallToolAsync("archive_project", Ref(id)));
+        var unavailable = await harness.Client.CallToolAsync("archive_project", Ref(id));
+        AssertUnavailable(unavailable);
+        Assert.True(harness.WorkerClient.BindingSnapshot.IsVerified);
         Assert.Single(requests.Methods(), method => method == "archive_project");
         var denied = ReadAudit(audit.Path)[^1];
         Assert.Equal("error", denied.Phase);
@@ -206,7 +209,7 @@ public sealed class WritePreviewReferenceMcpTests
     }
 
     private static void AssertUnavailable(CallToolResult result)
-        => Assert.Equal(WorkerFailureCategories.BindingConflict, ErrorCategory(result));
+        => Assert.Equal(WorkerFailureCategories.ValidationError, ErrorCategory(result));
 
     private static string? ErrorCategory(CallToolResult result)
     {

@@ -17,7 +17,7 @@ internal sealed class WritePreviewRequests(
     IWriteAuditSink audit,
     TimeProvider time) : IWritePreviewInvocation
 {
-    internal static readonly WriteToolError Unavailable = new(WorkerFailureCategories.BindingConflict,
+    internal static readonly WriteToolError Unavailable = new(WorkerFailureCategories.ValidationError,
         "The preview reference is unavailable for this call. Run a fresh preview to obtain a new reference.");
 
     private static readonly AsyncLocal<Invocation?> Current = new();
