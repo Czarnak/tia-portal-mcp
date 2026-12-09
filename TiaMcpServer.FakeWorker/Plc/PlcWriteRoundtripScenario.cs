@@ -93,9 +93,9 @@ sealed class PlcWriteRoundtripScenario(
         }
         catch (WorkerOperationException ex)
         {
-            // These exception fixtures do not commit replacement content. Keep that target-import
-            // outcome separate from the execution envelope's possible native mutation.
-            var notStarted =
+            // An exception fixture carries its own attempted import outcome; otherwise a block update
+            // reports a not-started preflight outcome, separate from the execution envelope.
+            var outcome =
                 ex.BlockImportOutcome
                 ?? (
                     request.Method != "update_block_logic"
@@ -120,7 +120,7 @@ sealed class PlcWriteRoundtripScenario(
                     Success = false,
                     FailureCategory = ex.FailureCategory,
                     Error = ex.Message,
-                    BlockImportOutcome = notStarted,
+                    BlockImportOutcome = outcome,
                     EngineeringError = ex.EngineeringError,
                     PlcWriteExecution = _execution,
                 },
@@ -541,13 +541,16 @@ sealed class PlcWriteRoundtripScenario(
                 StringComparison.Ordinal
             )
         )
-            throw PortalRejection("The scripted source generation was rejected.");
+            throw PortalRejection(
+                "The scripted source generation was rejected.",
+                RejectedImportOutcome(format)
+            );
         if (importFailure is not null)
         {
             if (importFailure == WorkerFailureCategories.EngineeringRejected)
                 throw PortalRejection(
                     "The block import was rejected.",
-                    RejectedImportOutcome(request.Format)
+                    RejectedImportOutcome(format)
                 );
             Throw(importFailure, "The scripted block import failed.");
         }

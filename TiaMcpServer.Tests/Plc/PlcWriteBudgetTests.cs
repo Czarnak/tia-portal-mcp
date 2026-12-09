@@ -134,34 +134,19 @@ public sealed class PlcWriteBudgetTests
         );
     }
 
-    [Fact]
-    public void FailureImportOutcomeOmittedWholeBeforeDocumentOverflow()
+    private static PlcGuardedWriteResponse FailedImportResponse(StructuredOperationFailure failure)
     {
-        var outcome = new BlockImportOutcomeInfo
-        {
-            ImportStage = "completed",
-            ImportResultState = "success",
-            TargetMutationCommitted = true,
-            CompileStage = "unavailable",
-            FinalReadStage = "unavailable",
-            TemporarySourceState = "not_applicable",
-            ContentRelation = new string('r', 5_000),
-        };
         var failed = new StructuredOperationItem(
             "content",
             "update_block_logic",
             OperationBatchStatus.Failed,
             null,
-            new StructuredOperationFailure(
-                WorkerFailureCategories.WorkerOperationFailed,
-                "Compile failed.",
-                outcome
-            ),
+            failure,
             null,
             null,
             Array.Empty<string>()
         );
-        var response = new PlcGuardedWriteResponse(
+        return new PlcGuardedWriteResponse(
             "plc_write",
             PlcWriteContractVersion.Current,
             "applied",
@@ -175,6 +160,28 @@ public sealed class PlcWriteBudgetTests
             "per-operation",
             null,
             null
+        );
+    }
+
+    [Fact]
+    public void FailureImportOutcomeOmittedWholeBeforeDocumentOverflow()
+    {
+        var outcome = new BlockImportOutcomeInfo
+        {
+            ImportStage = "completed",
+            ImportResultState = "success",
+            TargetMutationCommitted = true,
+            CompileStage = "unavailable",
+            FinalReadStage = "unavailable",
+            TemporarySourceState = "not_applicable",
+            ContentRelation = new string('r', 5_000),
+        };
+        var response = FailedImportResponse(
+            new StructuredOperationFailure(
+                WorkerFailureCategories.WorkerOperationFailed,
+                "Compile failed.",
+                outcome
+            )
         );
 
         var bounded = PlcWritePayloadBudget.Apply(response, maxDocumentChars: 3_000);
@@ -209,35 +216,13 @@ public sealed class PlcWriteBudgetTests
             Type = "EngineeringTargetInvocationException",
             Message = "The block import was rejected.",
         };
-        var failed = new StructuredOperationItem(
-            "content",
-            "update_block_logic",
-            OperationBatchStatus.Failed,
-            null,
+        var response = FailedImportResponse(
             new StructuredOperationFailure(
                 WorkerFailureCategories.EngineeringRejected,
                 "TIA Portal rejected the operation.",
                 outcome,
                 engineeringError
-            ),
-            null,
-            null,
-            Array.Empty<string>()
-        );
-        var response = new PlcGuardedWriteResponse(
-            "plc_write",
-            PlcWriteContractVersion.Current,
-            "applied",
-            false,
-            null,
-            Array.Empty<string>(),
-            Array.Empty<WriteGuardReport>(),
-            Array.Empty<PlcWriteEffectPresentation>(),
-            StructuredOperationBatch.FromItems(new[] { failed }),
-            new(true, Array.Empty<PlcOperationVerification>(), null),
-            "per-operation",
-            null,
-            null
+            )
         );
 
         var bounded = PlcWritePayloadBudget.Apply(response, maxDocumentChars: 3_000);

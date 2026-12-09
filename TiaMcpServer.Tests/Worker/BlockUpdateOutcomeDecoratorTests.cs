@@ -135,7 +135,7 @@ public sealed class BlockUpdateOutcomeDecoratorTests
     {
         var outcome = new BlockImportOutcomeInfo
         {
-            ImportStage = "failed",
+            ImportStage = "unknown",
             ImportResultState = "unavailable",
             TargetMutationCommitted = null,
             CompileStage = "not_started",

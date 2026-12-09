@@ -1,4 +1,5 @@
 using Siemens.Engineering;
+using TiaMcpServer.Contracts.Block;
 using TiaMcpServer.Contracts.Network;
 using TiaMcpServer.Contracts.Worker;
 using TiaMcpServer.OpennessWorker.Worker;
@@ -110,9 +111,9 @@ public sealed class WorkerExecutionTests
     public void WrappedBlockImportFailure_AfterPortalDisposal_MapsToPortalLostAndKeepsOutcome()
     {
         var revision = 0L;
-        var outcome = new TiaMcpServer.Contracts.Block.BlockImportOutcomeInfo
+        var outcome = new BlockImportOutcomeInfo
         {
-            ImportStage = "failed",
+            ImportStage = "unknown",
             ImportResultState = "unavailable",
             TargetMutationCommitted = null,
             CompileStage = "not_started",
@@ -129,6 +130,7 @@ public sealed class WorkerExecutionTests
                 Message = "gone",
             }
         );
+
         var result = WorkerExecution.Execute(
             () =>
             {
