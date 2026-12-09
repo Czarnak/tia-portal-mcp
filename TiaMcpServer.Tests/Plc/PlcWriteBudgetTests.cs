@@ -134,34 +134,19 @@ public sealed class PlcWriteBudgetTests
         );
     }
 
-    [Fact]
-    public void FailureImportOutcomeOmittedWholeBeforeDocumentOverflow()
+    private static PlcGuardedWriteResponse FailedImportResponse(StructuredOperationFailure failure)
     {
-        var outcome = new BlockImportOutcomeInfo
-        {
-            ImportStage = "completed",
-            ImportResultState = "success",
-            TargetMutationCommitted = true,
-            CompileStage = "unavailable",
-            FinalReadStage = "unavailable",
-            TemporarySourceState = "not_applicable",
-            ContentRelation = new string('r', 5_000),
-        };
         var failed = new StructuredOperationItem(
             "content",
             "update_block_logic",
             OperationBatchStatus.Failed,
             null,
-            new StructuredOperationFailure(
-                WorkerFailureCategories.WorkerOperationFailed,
-                "Compile failed.",
-                outcome
-            ),
+            failure,
             null,
             null,
             Array.Empty<string>()
         );
-        var response = new PlcGuardedWriteResponse(
+        return new PlcGuardedWriteResponse(
             "plc_write",
             PlcWriteContractVersion.Current,
             "applied",
@@ -176,12 +161,76 @@ public sealed class PlcWriteBudgetTests
             null,
             null
         );
+    }
+
+    [Fact]
+    public void FailureImportOutcomeOmittedWholeBeforeDocumentOverflow()
+    {
+        var outcome = new BlockImportOutcomeInfo
+        {
+            ImportStage = "completed",
+            ImportResultState = "success",
+            TargetMutationCommitted = true,
+            CompileStage = "unavailable",
+            FinalReadStage = "unavailable",
+            TemporarySourceState = "not_applicable",
+            ContentRelation = new string('r', 5_000),
+        };
+        var response = FailedImportResponse(
+            new StructuredOperationFailure(
+                WorkerFailureCategories.WorkerOperationFailed,
+                "Compile failed.",
+                outcome
+            )
+        );
 
         var bounded = PlcWritePayloadBudget.Apply(response, maxDocumentChars: 3_000);
 
         var item = Assert.Single(bounded.Batch!.Operations);
         Assert.Equal("failed", item.Status);
         Assert.Equal(WorkerFailureCategories.WorkerOperationFailed, item.Failure!.Category);
+        Assert.Null(item.Failure.BlockImportOutcome);
+        Assert.Equal(
+            StructuredOperationBatchPayloadBudget.DocumentLimitReason,
+            item.Omission!.Reason
+        );
+        Assert.True(CanonicalJson.Serialize(bounded).Length <= 3_000);
+    }
+
+    [Fact]
+    public void FailureImportOutcomeYieldsToDocumentLimitWhileEngineeringErrorStays()
+    {
+        var outcome = new BlockImportOutcomeInfo
+        {
+            ImportStage = "unknown",
+            ImportResultState = "unavailable",
+            TargetMutationCommitted = null,
+            CompileStage = "unavailable",
+            FinalReadStage = "succeeded",
+            TargetPresent = true,
+            TemporarySourceState = "not_applicable",
+            ContentRelation = new string('r', 5_000),
+        };
+        var engineeringError = new EngineeringErrorInfo
+        {
+            Type = "EngineeringTargetInvocationException",
+            Message = "The block import was rejected.",
+        };
+        var response = FailedImportResponse(
+            new StructuredOperationFailure(
+                WorkerFailureCategories.EngineeringRejected,
+                "TIA Portal rejected the operation.",
+                outcome,
+                engineeringError
+            )
+        );
+
+        var bounded = PlcWritePayloadBudget.Apply(response, maxDocumentChars: 3_000);
+
+        var item = Assert.Single(bounded.Batch!.Operations);
+        Assert.Equal("failed", item.Status);
+        Assert.Equal(WorkerFailureCategories.EngineeringRejected, item.Failure!.Category);
+        Assert.Equal(engineeringError, item.Failure.EngineeringError);
         Assert.Null(item.Failure.BlockImportOutcome);
         Assert.Equal(
             StructuredOperationBatchPayloadBudget.DocumentLimitReason,

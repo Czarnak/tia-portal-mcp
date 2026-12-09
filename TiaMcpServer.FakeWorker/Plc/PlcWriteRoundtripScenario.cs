@@ -93,31 +93,34 @@ sealed class PlcWriteRoundtripScenario(
         }
         catch (WorkerOperationException ex)
         {
-            // These exception fixtures do not commit replacement content. Keep that target-import
-            // outcome separate from the execution envelope's possible native mutation.
-            var notStarted =
-                request.Method != "update_block_logic"
-                    ? null
-                    : new BlockImportOutcomeInfo
-                    {
-                        ImportStage = "not_started",
-                        ImportResultState = "unavailable",
-                        TargetMutationCommitted = false,
-                        CompileStage = "not_started",
-                        FinalReadStage = "not_started",
-                        ContentRelation = "unknown",
-                        TemporarySourceState =
-                            request.Format == SourceFormatNames.Source
-                                ? "not_created"
-                                : "not_applicable",
-                    };
+            // An exception fixture carries its own attempted import outcome; otherwise a block update
+            // reports a not-started preflight outcome, separate from the execution envelope.
+            var outcome =
+                ex.BlockImportOutcome
+                ?? (
+                    request.Method != "update_block_logic"
+                        ? null
+                        : new BlockImportOutcomeInfo
+                        {
+                            ImportStage = "not_started",
+                            ImportResultState = "unavailable",
+                            TargetMutationCommitted = false,
+                            CompileStage = "not_started",
+                            FinalReadStage = "not_started",
+                            ContentRelation = "unknown",
+                            TemporarySourceState =
+                                request.Format == SourceFormatNames.Source
+                                    ? "not_created"
+                                    : "not_applicable",
+                        }
+                );
             return JsonSerializer.Serialize(
                 new WorkerResponse
                 {
                     Success = false,
                     FailureCategory = ex.FailureCategory,
                     Error = ex.Message,
-                    BlockImportOutcome = notStarted,
+                    BlockImportOutcome = outcome,
                     EngineeringError = ex.EngineeringError,
                     PlcWriteExecution = _execution,
                 },
@@ -538,11 +541,17 @@ sealed class PlcWriteRoundtripScenario(
                 StringComparison.Ordinal
             )
         )
-            throw PortalRejection("The scripted source generation was rejected.");
+            throw PortalRejection(
+                "The scripted source generation was rejected.",
+                RejectedImportOutcome(format)
+            );
         if (importFailure is not null)
         {
             if (importFailure == WorkerFailureCategories.EngineeringRejected)
-                throw PortalRejection("The block import was rejected.");
+                throw PortalRejection(
+                    "The block import was rejected.",
+                    RejectedImportOutcome(format)
+                );
             Throw(importFailure, "The scripted block import failed.");
         }
         _content[Key(path, format)] = normalizeReadBackConstant
@@ -831,10 +840,30 @@ sealed class PlcWriteRoundtripScenario(
         Group group
     ) => group.Blocks.Concat(group.Groups.SelectMany(AllBlocks));
 
-    private static WorkerOperationException PortalRejection(string message) =>
+    // A native rejection thrown inside the Siemens import call: the worker cannot tell whether
+    // the target changed, and its read-back still sees the target.
+    private static BlockImportOutcomeInfo RejectedImportOutcome(string? format) =>
+        new()
+        {
+            ImportStage = "unknown",
+            ImportResultState = "unavailable",
+            TargetMutationCommitted = null,
+            CompileStage = "unavailable",
+            FinalReadStage = "succeeded",
+            TargetPresent = true,
+            ContentRelation = "unknown",
+            TemporarySourceState =
+                format == SourceFormatNames.Source ? "removed" : "not_applicable",
+        };
+
+    private static WorkerOperationException PortalRejection(
+        string message,
+        BlockImportOutcomeInfo? blockImportOutcome = null
+    ) =>
         new(
             WorkerFailureCategories.EngineeringRejected,
             "TIA Portal rejected the operation: " + message,
+            blockImportOutcome: blockImportOutcome,
             engineeringError: new EngineeringErrorInfo
             {
                 Type = "EngineeringTargetInvocationException",

@@ -456,7 +456,7 @@ deliberately calls `Classify` with `mutates:false`, so even a target-invocation 
 remains `worker_operation_failed` with engineering evidence despite the outer mutation method. Both carry `WorkerResponse.EngineeringError`
 (`EngineeringErrorInfo`: type, message bounded at 4,000 characters, inner chain bounded at eight).
 `WorkerExecution.Classify` and `Describe` are shared by this catch, Network configure wrap sites,
-`HmiWriteRun.Failure` and `VciFailureLog`. HMI wraps preserve both `EngineeringError` and the separate
+`HmiWriteRun.Failure`, `VciFailureLog` and the block import coordinator's target-invocation failure. HMI wraps preserve both `EngineeringError` and the separate
 `HmiWriteOutcome` carrier through `WorkerOperationException`, `WorkerResponse` and `WorkerCallResult`.
 An HMI `WorkerOperationException` can carry a partial outcome without an engineering error; its
 original category is preserved, including a refusal raised after earlier setters completed.
@@ -1365,9 +1365,13 @@ becomes `engineering_rejected` with `engineeringError`; other Siemens engineerin
 `worker_operation_failed` (see §6 on the worker mapping and §7a on the member). The item's failure is
 projected by the shared `WriteRun`, the audit keeps the actual statuses, and later items are
 `skipped`. Block creation is an XML import (`PlcBlockComposition.Import`), so a duplicate block is
-Portal's import error. Block-content native `Import`/`Generate` exceptions are locally translated by the
-block coordinator to `worker_operation_failed` with a typed partial outcome and no `EngineeringError`.
-Native type-content `Import`/`Generate` exceptions instead escape to shared classification. The
+Portal's import error. A recoverable Siemens engineering exception from the block coordinator's
+target invocation (native `Import`/`GenerateBlocksFromSource`) takes the same classification and
+carries `EngineeringError` alongside the typed partial outcome; the message stays the fixed sanitized
+summary, and `BlockUpdateOutcomeDecorator` and the portal-loss re-check preserve both. Pre-target
+refusals and post-import observation failures remain `worker_operation_failed` without
+`EngineeringError` ([ADR-0029](adr/0029-content-import-native-rejections-expose-engineering-error.md)).
+Native type-content `Import`/`Generate` exceptions escape directly to shared classification. The
 unchanged `PlcTypePostconditionVerifier.BuildEvidence` first compiles the whole selected PLC and
 re-exports only after compile success; later compile errors/exceptions and re-export exceptions become
 failing evidence, and `Verify` reports `postcondition_failed`. The exporters also retain local

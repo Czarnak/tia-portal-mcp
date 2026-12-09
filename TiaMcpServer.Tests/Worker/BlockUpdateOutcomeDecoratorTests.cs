@@ -129,4 +129,66 @@ public sealed class BlockUpdateOutcomeDecoratorTests
         Assert.Same(outcome, decorated.BlockImportOutcome);
         Assert.Equal(WorkerFailureCategories.PostconditionFailed, decorated.FailureCategory);
     }
+
+    [Fact]
+    public void ImporterException_WithEngineeringError_KeepsEngineeringErrorAndOutcome()
+    {
+        var outcome = new BlockImportOutcomeInfo
+        {
+            ImportStage = "unknown",
+            ImportResultState = "unavailable",
+            TargetMutationCommitted = null,
+            CompileStage = "not_started",
+            FinalReadStage = "not_started",
+            TemporarySourceState = "not_applicable",
+        };
+        var engineeringError = new EngineeringErrorInfo
+        {
+            Type = "EngineeringTargetInvocationException",
+            Message = "import refused",
+        };
+        var exception = new WorkerOperationException(
+            WorkerFailureCategories.EngineeringRejected,
+            "Block import did not complete.",
+            blockImportOutcome: outcome,
+            engineeringError: engineeringError
+        );
+
+        var decorated = BlockUpdateOutcomeDecorator.Decorate(
+            exception,
+            SourceFormatNames.Xml,
+            importerEntered: true
+        );
+
+        Assert.Equal(WorkerFailureCategories.EngineeringRejected, decorated.FailureCategory);
+        Assert.Same(engineeringError, decorated.EngineeringError);
+        Assert.Same(outcome, decorated.BlockImportOutcome);
+    }
+
+    [Fact]
+    public void ResponseFailure_WithEngineeringError_KeepsEngineeringError()
+    {
+        var engineeringError = new EngineeringErrorInfo
+        {
+            Type = "EngineeringTargetInvocationException",
+            Message = "import refused",
+        };
+        var response = new WorkerResponse
+        {
+            Success = false,
+            FailureCategory = WorkerFailureCategories.EngineeringRejected,
+            Error = "TIA Portal rejected the operation: import refused",
+            EngineeringError = engineeringError,
+        };
+
+        var decorated = BlockUpdateOutcomeDecorator.Decorate(
+            response,
+            SourceFormatNames.Xml,
+            importerEntered: true
+        );
+
+        Assert.Equal(WorkerFailureCategories.EngineeringRejected, decorated.FailureCategory);
+        Assert.Same(engineeringError, decorated.EngineeringError);
+        Assert.NotNull(decorated.BlockImportOutcome);
+    }
 }

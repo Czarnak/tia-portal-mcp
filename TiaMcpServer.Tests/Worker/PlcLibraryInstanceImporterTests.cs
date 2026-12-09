@@ -1022,7 +1022,16 @@ public sealed class PlcLibraryInstanceImporterTests
                 return null;
             }
             var failure = Assert.IsType<WorkerOperationException>(error);
-            Assert.Equal(WorkerFailureCategories.WorkerOperationFailed, failure.FailureCategory);
+            Assert.Equal(
+                nativeFailure is EngineeringTargetInvocationException
+                    ? WorkerFailureCategories.EngineeringRejected
+                    : WorkerFailureCategories.WorkerOperationFailed,
+                failure.FailureCategory
+            );
+            if (nativeFailure is EngineeringException)
+                Assert.Equal(nativeFailure.GetType().Name, failure.EngineeringError!.Type);
+            else
+                Assert.Null(failure.EngineeringError);
             Assert.Equal("unknown", failure.BlockImportOutcome!.ImportStage);
             Assert.Null(failure.BlockImportOutcome.TargetMutationCommitted);
             return failure;

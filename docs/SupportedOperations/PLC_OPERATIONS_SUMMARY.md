@@ -408,10 +408,16 @@ typed category and native evidence. Classification uses the exception type, neve
   Classification covers the whole method, including connection, identity and target checks before a
   native write; it does not prove a setter or create was reached. The failure carries `engineeringError`.
 - `worker_operation_failed`: any other Siemens `EngineeringException` reaching that classifier,
-  with `engineeringError`. Block-content import/generation instead locally translates recoverable
-  native failures, including target-invocation exceptions, to this category with a typed partial outcome
-  and sanitized diagnostics but no `engineeringError`. Native type-content `Import`/`Generate`
+  with `engineeringError`. Native type-content `Import`/`Generate`
   exceptions use shared classification; later type verification has a separate failure path.
+- Block-content imports (`update_block_logic`, also used by patches) classify a recoverable native
+  `Import`/`GenerateBlocksFromSource` exception the same way and carry its verbatim `engineeringError`
+  alongside the typed `failure.blockImportOutcome`. `error.message` stays the fixed summary ("Block
+  import did not complete." or "Block source generation did not complete.") and warnings stay
+  sanitized. Refusals before the import call and failures of the post-import verification read stay
+  `worker_operation_failed` without `engineeringError`. Portal's generation message can name the
+  temporary external source node (`<block>_tiamcp_<8 hex>`, no file path); it is delivered verbatim
+  ([ADR-0029](../adr/0029-content-import-native-rejections-expose-engineering-error.md)).
 - Reads never produce `engineering_rejected`. Preview planning failures retain their read category
   at the call level; an expected actual preparation refusal is projected as that ordered item's failure.
 - `portal_lost` wins over both: if the Portal attachment was disposed during the item, the category
@@ -602,9 +608,9 @@ of public-response budgets; inspect dispatch and outcome evidence separately.
   qualifies its recorded source and scope; it does not qualify the later direct-apply execution path.
   Graphical languages, SimaticSD, edited InWork variants, local sessions,
   races and fatal paths remain outside that native matrix; being unqualified does not itself justify a guard.
-- Block-content imports (`update_block_logic`, also used by patches) retain recoverable import/generation
-  failures as `worker_operation_failed` with a typed partial outcome and sanitized diagnostics, without
-  `engineeringError`. Native `Import`/`Generate` exceptions from type-content imports (`update_type_content`)
+- Block-content imports (`update_block_logic`, also used by patches) report a recoverable native
+  import/generation rejection with shared classification, `engineeringError` and the typed partial
+  outcome, as described [above](#failures-from-tia-portal). Native `Import`/`Generate` exceptions from type-content imports (`update_type_content`)
   reach shared classification. Its later whole-PLC compile/re-export verification can instead report
   `postcondition_failed`, as described [above](#failures-from-tia-portal). The known block/type
   import-observation catches that can hide fatal Portal loss remain an open improvement-log follow-up.

@@ -48,6 +48,7 @@ internal static class BlockUpdateOutcomeDecorator
             Warnings = ToList(BlockImportDiagnosticSanitizer.SanitizeWarnings(exception.Warnings)),
             BlockImportOutcome =
                 exception.BlockImportOutcome ?? Build(normalizedFormatOrNull, importerEntered),
+            EngineeringError = exception.EngineeringError,
         };
 
     public static WorkerResponse Decorate(

@@ -96,7 +96,7 @@ The object uses these fields and closed values:
 | `finalReadStage` | `not_started`, `succeeded`, or `unavailable`. |
 | `targetPresent` | Nullable Boolean. It is `true` or `false` when the independent fresh resolver establishes presence or absence, and null only when resolution itself is unavailable or unreliable. A later export/read failure can leave `finalReadStage=unavailable` while preserving `targetPresent=true`. Presence does not imply import commitment. |
 | `contentRelation` | Always `unknown` in this contract. The final export is not claimed to equal either the requested content or the prior content. |
-| `temporarySourceState` | `not_applicable`, `not_created`, `removed`, `residue_possible`, or `unknown`. XML uses `not_applicable`; source updates distinguish refusal before `CreateFromFile`, confirmed removal, possible residue, and ambiguous creation/cleanup. No temporary node name or path is exposed. |
+| `temporarySourceState` | `not_applicable`, `not_created`, `removed`, `residue_possible`, or `unknown`. XML uses `not_applicable`; source updates distinguish refusal before `CreateFromFile`, confirmed removal, possible residue, and ambiguous creation/cleanup. This field exposes no temporary node name or path. |
 
 The import fields form a closed matrix: `not_started` requires
 `targetMutationCommitted=false` and `importResultState=unavailable`; `unknown` requires a null
@@ -114,7 +114,15 @@ characters, including JSON escape expansion and metadata.
 
 The sequential call remains non-atomic. Processing stops at the first failed item and later items
 are marked `skipped`; the server does not retry, roll back, compensate, save, or download.
-Unsafe exception-derived message text is deliberately replaced by bounded summaries. The pinned
+`error.message` and warnings keep bounded sanitized summaries instead of exception-derived text.
+A recoverable native Siemens exception from the import or generation call itself takes the shared
+classification (`engineering_rejected` for `EngineeringTargetInvocationException`, otherwise
+`worker_operation_failed`) and carries the verbatim, bounded `failure.engineeringError` alongside
+`failure.blockImportOutcome`. Portal's generation message can name the temporary external source
+node (`<block>_tiamcp_<8 hex>`, no file path). Refusals before that call and post-import
+verification failures stay `worker_operation_failed` without `engineeringError`; observed Portal
+loss is `portal_lost` with the outcome and no `engineeringError`
+([ADR-0029](../adr/0029-content-import-native-rejections-expose-engineering-error.md)). The pinned
 project binding, access policy, guards, and audit of the guarded pipeline apply unchanged.
 
 ### Preview evidence
