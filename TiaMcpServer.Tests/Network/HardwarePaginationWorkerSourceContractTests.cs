@@ -14,25 +14,33 @@ public class HardwarePaginationWorkerSourceContractTests
     [Fact]
     public void InternalCandidateMethod_IsDispatchedAndIdentityValidatedBeforeReaderMaterialization()
     {
-        var source = RepositoryFiles.ReadSource("TiaMcpServer.OpennessWorker", "Program.cs");
+        var source = SourcePins.Read("TiaMcpServer.OpennessWorker", "Program.cs");
         var handler = ExtractMethod(
-            RepositoryFiles.ReadSource("TiaMcpServer.OpennessWorker", "Program.NetworkDispatch.cs"),
+            SourcePins.Read("TiaMcpServer.OpennessWorker", "Program.NetworkDispatch.cs"),
             "public static WorkerResponse ReadHardwarePageCandidates(WorkerRequest request)",
-            "public static WorkerResponse ListNetworkObjects(WorkerRequest request)");
+            "public static WorkerResponse ListNetworkObjects(WorkerRequest request)"
+        );
 
-        Assert.Contains($"\"{WorkerMethod}\" => NetworkWorkerDispatch.ReadHardwarePageCandidates(request)", source, StringComparison.Ordinal);
-        Assert.Contains("WithEngineeringRoot(request", handler, StringComparison.Ordinal);
+        SourcePins.Contains(
+            $"\"{WorkerMethod}\" => NetworkWorkerDispatch.ReadHardwarePageCandidates(request)",
+            source
+        );
+        SourcePins.Contains("WithEngineeringRoot(request", handler);
         AssertBefore(
             handler,
             "ValidateHardwarePageContinuationIdentity(request)",
-            "HardwarePageCandidateReader.Read(");
-        Assert.Contains("Success(HardwarePageCandidateReader.Read(", handler, StringComparison.Ordinal);
+            "HardwarePageCandidateReader.Read("
+        );
+        SourcePins.Contains("Success(HardwarePageCandidateReader.Read(", handler);
     }
 
     [Fact]
     public void InternalCandidateMethod_IsObserveOnlyButNotAPublicNetworkOperation()
     {
-        Assert.Equal(OperationCapability.Observe, OperationPolicyCatalog.GetCapability(WorkerMethod));
+        Assert.Equal(
+            OperationCapability.Observe,
+            OperationPolicyCatalog.GetCapability(WorkerMethod)
+        );
         Assert.True(OperationPolicyCatalog.IsAllowed(McpAccessMode.ReadOnly, WorkerMethod));
         Assert.DoesNotContain(WorkerMethod, NetworkOperationCatalog.ReadOperationNames);
         Assert.DoesNotContain(WorkerMethod, NetworkOperationCatalog.WriteOperationNames);
@@ -43,31 +51,48 @@ public class HardwarePaginationWorkerSourceContractTests
     {
         Assert.DoesNotContain(
             typeof(HardwarePageCandidateResultInfo).GetProperties(),
-            property => string.Equals(property.Name, nameof(WorkerResponse.SessionIdentity), StringComparison.Ordinal));
+            property =>
+                string.Equals(
+                    property.Name,
+                    nameof(WorkerResponse.SessionIdentity),
+                    StringComparison.Ordinal
+                )
+        );
         Assert.NotNull(typeof(WorkerResponse).GetProperty(nameof(WorkerResponse.SessionIdentity)));
     }
 
     [Fact]
     public void SiemensWiring_EnumeratesDescriptorsAndUsesNarrowCandidateMaterializers()
     {
-        var factorySource = RepositoryFiles.ReadSource(
-            "TiaMcpServer.OpennessWorker", "Openness", "Network", "HardwarePageCandidateSourceFactory.cs");
-        var readerSource = RepositoryFiles.ReadSource(
-            "TiaMcpServer.OpennessWorker", "Openness", "Network", "HardwareConfigReader.cs");
+        var factorySource = SourcePins.Read(
+            "TiaMcpServer.OpennessWorker",
+            "Openness",
+            "Network",
+            "HardwarePageCandidateSourceFactory.cs"
+        );
+        var readerSource = SourcePins.Read(
+            "TiaMcpServer.OpennessWorker",
+            "Openness",
+            "Network",
+            "HardwareConfigReader.cs"
+        );
 
-        Assert.Contains("ProjectDeviceEnumerator", factorySource, StringComparison.Ordinal);
-        Assert.Contains("EnumerateWithLocations(project)", factorySource, StringComparison.Ordinal);
-        Assert.Contains("new HardwarePageDescriptorSet(descriptors)", factorySource, StringComparison.Ordinal);
-        Assert.Contains("HardwareConfigReader.ReadDevicePageCandidate(", factorySource, StringComparison.Ordinal);
-        Assert.Contains("HardwareConfigReader.ReadSubnetPageCandidate(", factorySource, StringComparison.Ordinal);
-        Assert.Contains("ReadDevice(device, nameEvidence, messages, includeIoDetails, tagIndex,", readerSource, StringComparison.Ordinal);
-        Assert.Contains("ReadSubnet(subnet, subnetId, messages,", readerSource, StringComparison.Ordinal);
+        SourcePins.Contains("ProjectDeviceEnumerator", factorySource);
+        SourcePins.Contains("EnumerateWithLocations(project)", factorySource);
+        SourcePins.Contains("new HardwarePageDescriptorSet(descriptors)", factorySource);
+        SourcePins.Contains("HardwareConfigReader.ReadDevicePageCandidate(", factorySource);
+        SourcePins.Contains("HardwareConfigReader.ReadSubnetPageCandidate(", factorySource);
+        SourcePins.Contains(
+            "ReadDevice(device, nameEvidence, messages, includeIoDetails, tagIndex,",
+            readerSource
+        );
+        SourcePins.Contains("ReadSubnet(subnet, subnetId, messages,", readerSource);
     }
 
     private static void AssertBefore(string source, string first, string second)
     {
-        var firstIndex = source.IndexOf(first, StringComparison.Ordinal);
-        var secondIndex = source.IndexOf(second, StringComparison.Ordinal);
+        var firstIndex = SourcePins.IndexOf(source, first);
+        var secondIndex = SourcePins.IndexOf(source, second);
         Assert.True(firstIndex >= 0, $"Expected to find '{first}'.");
         Assert.True(secondIndex >= 0, $"Expected to find '{second}'.");
         Assert.True(firstIndex < secondIndex, $"Expected '{first}' before '{second}'.");
@@ -75,8 +100,8 @@ public class HardwarePaginationWorkerSourceContractTests
 
     private static string ExtractMethod(string source, string startMarker, string endMarker)
     {
-        var start = source.IndexOf(startMarker, StringComparison.Ordinal);
-        var end = source.IndexOf(endMarker, start, StringComparison.Ordinal);
+        var start = SourcePins.IndexOf(source, startMarker);
+        var end = SourcePins.IndexOf(source, endMarker, start);
         Assert.True(start >= 0, $"Expected to find method marker '{startMarker}'.");
         Assert.True(end > start, $"Expected to find method boundary '{endMarker}'.");
         return source[start..end];

@@ -1,4 +1,5 @@
 using TiaMcpServer.Tests.TestSupport;
+
 namespace TiaMcpServer.Tests.Network;
 
 using Xunit;
@@ -11,30 +12,57 @@ using Xunit;
 /// </summary>
 public class NetworkSubnetLifecycleWorkerDispatchTests
 {
-    private static string ProgramSource => File.ReadAllText(
-        RepositoryFiles.Path("TiaMcpServer.OpennessWorker", "Program.cs"))
-        + File.ReadAllText(RepositoryFiles.Path("TiaMcpServer.OpennessWorker", "Program.NetworkDispatch.cs"));
+    private static string ProgramSource =>
+        SourcePins.Read("TiaMcpServer.OpennessWorker", "Program.cs")
+        + SourcePins.Read("TiaMcpServer.OpennessWorker", "Program.NetworkDispatch.cs");
 
     [Fact]
     public void WorkerProgram_DispatchesAllThreeSubnetLifecycleOperationsToTheirOwnHandlers()
     {
         var source = ProgramSource;
-        Assert.Contains("\"create_subnet\" => NetworkWorkerDispatch.CreateSubnet(request),", source, StringComparison.Ordinal);
-        Assert.Contains("\"update_subnet\" => NetworkWorkerDispatch.UpdateSubnet(request),", source, StringComparison.Ordinal);
-        Assert.Contains("\"delete_subnet\" => NetworkWorkerDispatch.DeleteSubnet(request),", source, StringComparison.Ordinal);
+        SourcePins.Contains(
+            "\"create_subnet\" => NetworkWorkerDispatch.CreateSubnet(request),",
+            source
+        );
+        SourcePins.Contains(
+            "\"update_subnet\" => NetworkWorkerDispatch.UpdateSubnet(request),",
+            source
+        );
+        SourcePins.Contains(
+            "\"delete_subnet\" => NetworkWorkerDispatch.DeleteSubnet(request),",
+            source
+        );
 
-        Assert.Contains("public static WorkerResponse CreateSubnet(WorkerRequest request)", source, StringComparison.Ordinal);
-        Assert.Contains("public static WorkerResponse UpdateSubnet(WorkerRequest request)", source, StringComparison.Ordinal);
-        Assert.Contains("public static WorkerResponse DeleteSubnet(WorkerRequest request)", source, StringComparison.Ordinal);
+        SourcePins.Contains(
+            "public static WorkerResponse CreateSubnet(WorkerRequest request)",
+            source
+        );
+        SourcePins.Contains(
+            "public static WorkerResponse UpdateSubnet(WorkerRequest request)",
+            source
+        );
+        SourcePins.Contains(
+            "public static WorkerResponse DeleteSubnet(WorkerRequest request)",
+            source
+        );
     }
 
     [Fact]
     public void WorkerProgram_EachSubnetLifecycleHandlerCallsExactlyOneTypedServiceMethod()
     {
         var source = ProgramSource;
-        Assert.Contains("SubnetLifecycleService.Create(", ExtractMethodBody(source, "CreateSubnet"), StringComparison.Ordinal);
-        Assert.Contains("SubnetLifecycleService.Update(", ExtractMethodBody(source, "UpdateSubnet"), StringComparison.Ordinal);
-        Assert.Contains("SubnetLifecycleService.Delete(", ExtractMethodBody(source, "DeleteSubnet"), StringComparison.Ordinal);
+        SourcePins.Contains(
+            "SubnetLifecycleService.Create(",
+            ExtractMethodBody(source, "CreateSubnet")
+        );
+        SourcePins.Contains(
+            "SubnetLifecycleService.Update(",
+            ExtractMethodBody(source, "UpdateSubnet")
+        );
+        SourcePins.Contains(
+            "SubnetLifecycleService.Delete(",
+            ExtractMethodBody(source, "DeleteSubnet")
+        );
     }
 
     [Fact]
@@ -43,14 +71,20 @@ public class NetworkSubnetLifecycleWorkerDispatchTests
         var source = ProgramSource;
         var body = ExtractMethodBody(source, "CreateSubnet");
 
-        Assert.Contains("request.SubnetName", body, StringComparison.Ordinal);
-        Assert.Contains("SubnetLifecycleContract.IsSupportedNetworkType", body, StringComparison.Ordinal);
+        SourcePins.Contains("request.SubnetName", body);
+        SourcePins.Contains("SubnetLifecycleContract.IsSupportedNetworkType", body);
 
         // Range and baud validation are delegated to shared helpers (also used by update_subnet)
         // rather than duplicated inline; assert the delegation here and the helpers' own use of the
         // contract's range/enum vocabulary separately.
-        Assert.Contains("ValidateSubnetHighestAddressRange(request.SubnetHighestAddress);", body, StringComparison.Ordinal);
-        Assert.Contains("ValidateSubnetTransmissionSpeedValue(request.SubnetTransmissionSpeed);", body, StringComparison.Ordinal);
+        SourcePins.Contains(
+            "ValidateSubnetHighestAddressRange(request.SubnetHighestAddress);",
+            body
+        );
+        SourcePins.Contains(
+            "ValidateSubnetTransmissionSpeedValue(request.SubnetTransmissionSpeed);",
+            body
+        );
         AssertRangeAndBaudHelpersUseTheContract(source);
     }
 
@@ -63,23 +97,32 @@ public class NetworkSubnetLifecycleWorkerDispatchTests
 
         foreach (var body in new[] { updateBody, deleteBody })
         {
-            Assert.Contains("request.SubnetId", body, StringComparison.Ordinal);
-            Assert.Contains("WorkerFailureCategories.ValidationError", body, StringComparison.Ordinal);
+            SourcePins.Contains("request.SubnetId", body);
+            SourcePins.Contains("WorkerFailureCategories.ValidationError", body);
         }
 
-        Assert.Contains("ValidateSubnetHighestAddressRange(request.SubnetHighestAddress);", updateBody, StringComparison.Ordinal);
-        Assert.Contains("ValidateSubnetTransmissionSpeedValue(request.SubnetTransmissionSpeed);", updateBody, StringComparison.Ordinal);
+        SourcePins.Contains(
+            "ValidateSubnetHighestAddressRange(request.SubnetHighestAddress);",
+            updateBody
+        );
+        SourcePins.Contains(
+            "ValidateSubnetTransmissionSpeedValue(request.SubnetTransmissionSpeed);",
+            updateBody
+        );
         AssertRangeAndBaudHelpersUseTheContract(source);
     }
 
     private static void AssertRangeAndBaudHelpersUseTheContract(string source)
     {
         var rangeHelperBody = ExtractMethodBody(source, "ValidateSubnetHighestAddressRange");
-        Assert.Contains("SubnetLifecycleContract.MinimumHighestAddress", rangeHelperBody, StringComparison.Ordinal);
-        Assert.Contains("SubnetLifecycleContract.MaximumHighestAddress", rangeHelperBody, StringComparison.Ordinal);
+        SourcePins.Contains("SubnetLifecycleContract.MinimumHighestAddress", rangeHelperBody);
+        SourcePins.Contains("SubnetLifecycleContract.MaximumHighestAddress", rangeHelperBody);
 
         var speedHelperBody = ExtractMethodBody(source, "ValidateSubnetTransmissionSpeedValue");
-        Assert.Contains("SubnetLifecycleContract.IsSupportedTransmissionSpeed", speedHelperBody, StringComparison.Ordinal);
+        SourcePins.Contains(
+            "SubnetLifecycleContract.IsSupportedTransmissionSpeed",
+            speedHelperBody
+        );
     }
 
     [Fact]
@@ -87,57 +130,41 @@ public class NetworkSubnetLifecycleWorkerDispatchTests
     {
         var source = ProgramSource;
 
-        Assert.DoesNotContain("WithSubnetLifecycleProject(", source, StringComparison.Ordinal);
-        Assert.Contains(
+        SourcePins.DoesNotContain("WithSubnetLifecycleProject(", source);
+        SourcePins.Contains(
             "_sharedSession.EnsureConnected(request.ProjectPath);",
-            ExtractMethodBody(source, "WithSession"),
-            StringComparison.Ordinal);
+            ExtractMethodBody(source, "WithSession")
+        );
         // Subnet lifecycle runs on any container's ProjectBase root (local sessions included).
         foreach (var handler in new[] { "CreateSubnet", "UpdateSubnet", "DeleteSubnet" })
         {
             var body = ExtractMethodBody(source, handler);
-            Assert.Equal(1, RepositoryFiles.CountOccurrences(body, "WithActiveContext(request,"));
-            Assert.Equal(1, RepositoryFiles.CountOccurrences(body, "session.EngineeringRoot!,"));
-            Assert.Contains("session.TiaPortal!", body, StringComparison.Ordinal);
-            Assert.DoesNotContain("RequireStandaloneOwner", body, StringComparison.Ordinal);
+            Assert.Equal(1, SourcePins.Count(body, "WithActiveContext(request,"));
+            Assert.Equal(1, SourcePins.Count(body, "session.EngineeringRoot!,"));
+            SourcePins.Contains("session.TiaPortal!", body);
+            SourcePins.DoesNotContain("RequireStandaloneOwner", body);
         }
     }
 
-    /// <summary>
-    /// Extracts the body of a static dispatch or shared helper method named <paramref name="methodName"/> by finding
-    /// its declaration and the next top-level method declaration (or class-closing brace region)
-    /// after it. Good enough for these structural assertions without a full C# parser.
-    /// </summary>
     private static readonly string[] KnownReturnTypes = { "WorkerResponse", "void" };
 
+    /// <summary>
+    /// Extracts the static dispatch or shared helper method named <paramref name="methodName"/>.
+    /// Matches only the DECLARATION (a known return type immediately before the name), not an
+    /// earlier dispatch-switch call site ("=> MethodName(request),") or helper call
+    /// ("MethodName(someArg);"), which share the same "MethodName(" substring.
+    /// </summary>
     private static string ExtractMethodBody(string source, string methodName)
     {
-        // Matches only the DECLARATION (a known return type immediately before the name), not an
-        // earlier dispatch-switch call site ("=> MethodName(request),") or helper call
-        // ("MethodName(someArg);"), which share the same "MethodName(" substring.
-        var declarationIndex = -1;
-        var markerLength = 0;
-        foreach (var prefix in new[] { "private", "public" })
-        foreach (var returnType in KnownReturnTypes)
-        {
-            var marker = $"{prefix} static {returnType} {methodName}(";
-            var candidateIndex = source.IndexOf(marker, StringComparison.Ordinal);
-            if (candidateIndex >= 0)
-            {
-                declarationIndex = candidateIndex;
-                markerLength = marker.Length;
-                break;
-            }
-        }
-
-        Assert.True(declarationIndex >= 0, $"Expected a declaration of '{methodName}' in the worker dispatch source.");
-
-        var nextMethod = System.Text.RegularExpressions.Regex.Match(
-            source[(declarationIndex + markerLength)..], @"\n +(?:private|public) static");
-        var end = nextMethod.Success
-            ? declarationIndex + markerLength + nextMethod.Index
-            : source.Length;
-
-        return source[declarationIndex..end];
+        var marker = new[] { "private", "public" }
+            .SelectMany(prefix =>
+                KnownReturnTypes.Select(returnType => $"{prefix} static {returnType} {methodName}(")
+            )
+            .FirstOrDefault(candidate => SourcePins.IndexOf(source, candidate) >= 0);
+        Assert.True(
+            marker is not null,
+            $"Expected a declaration of '{methodName}' in the worker dispatch source."
+        );
+        return SourcePins.Member(source, marker);
     }
 }

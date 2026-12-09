@@ -15,14 +15,16 @@ namespace TiaMcpServer.Tests.Network;
 [Collection(RealWorkerProcessCollection.Name)]
 public sealed class NetworkConnectionEvidenceTests
 {
-    private static NetworkNodeIdentityInfo Identity(string deviceName, string nodeId) => new()
-    { DeviceName = deviceName, NodeId = nodeId };
+    private static NetworkNodeIdentityInfo Identity(string deviceName, string nodeId) =>
+        new() { DeviceName = deviceName, NodeId = nodeId };
 
     [Fact]
     public void ConnectedIdentity_UsesDeviceAndNodeId()
     {
-        var evidence = NetworkConnectionEvidenceCapture.CaptureSubnet(() => new[] { "node-2" },
-            node => Identity("PLC_Grouped", node));
+        var evidence = NetworkConnectionEvidenceCapture.CaptureSubnet(
+            () => new[] { "node-2" },
+            node => Identity("PLC_Grouped", node)
+        );
         Assert.True(evidence.Complete);
         Assert.Equal("PLC_Grouped", evidence.Nodes[0].DeviceName);
         Assert.Equal("node-2", evidence.Nodes[0].NodeId);
@@ -31,11 +33,16 @@ public sealed class NetworkConnectionEvidenceTests
     [Fact]
     public void EmptyInventory_RequiresCompleteEvidence()
     {
-        var evidence = NetworkConnectionEvidenceCapture.CaptureSubnet(() => Array.Empty<string>(), IdentityFor);
+        var evidence = NetworkConnectionEvidenceCapture.CaptureSubnet(
+            () => Array.Empty<string>(),
+            IdentityFor
+        );
         Assert.True(evidence.Complete);
         Assert.Empty(evidence.Nodes);
         var failed = NetworkConnectionEvidenceCapture.CaptureSubnet<string>(
-            () => throw new InvalidOperationException("enumerator unavailable"), IdentityFor);
+            () => throw new InvalidOperationException("enumerator unavailable"),
+            IdentityFor
+        );
         Assert.False(failed.Complete);
         Assert.NotEmpty(failed.Messages);
     }
@@ -45,8 +52,13 @@ public sealed class NetworkConnectionEvidenceTests
     [InlineData(true)]
     public void DegradedOwnerOrEnumerator_RemainsIncomplete(bool enumerationFails)
     {
-        var degraded = NetworkConnectionEvidenceCapture.CaptureSubnet(() => Partial(enumerationFails), node =>
-            node == "bad" ? throw new InvalidOperationException("owner unreadable") : IdentityFor(node));
+        var degraded = NetworkConnectionEvidenceCapture.CaptureSubnet(
+            () => Partial(enumerationFails),
+            node =>
+                node == "bad"
+                    ? throw new InvalidOperationException("owner unreadable")
+                    : IdentityFor(node)
+        );
         Assert.False(degraded.Complete);
         Assert.NotEmpty(degraded.Messages);
         Assert.Single(degraded.Nodes);
@@ -56,17 +68,39 @@ public sealed class NetworkConnectionEvidenceTests
     public void GroupedAndUngroupedOwners_AreRetained()
     {
         var evidence = NetworkConnectionEvidenceCapture.CaptureSubnet(
-            () => new[] { ("PLC_Ungrouped", "node-1"), ("PLC_Grouped", "node-2"), ("PLC_Grouped", "node-1") },
-            node => Identity(node.Item1, node.Item2));
-        Assert.Equal(new[] { "PLC_Grouped", "PLC_Grouped", "PLC_Ungrouped" }, evidence.Nodes.Select(node => node.DeviceName));
-        Assert.Equal(new[] { "node-1", "node-2", "node-1" }, evidence.Nodes.Select(node => node.NodeId));
+            () =>
+                new[]
+                {
+                    ("PLC_Ungrouped", "node-1"),
+                    ("PLC_Grouped", "node-2"),
+                    ("PLC_Grouped", "node-1"),
+                },
+            node => Identity(node.Item1, node.Item2)
+        );
+        Assert.Equal(
+            new[] { "PLC_Grouped", "PLC_Grouped", "PLC_Ungrouped" },
+            evidence.Nodes.Select(node => node.DeviceName)
+        );
+        Assert.Equal(
+            new[] { "node-1", "node-2", "node-1" },
+            evidence.Nodes.Select(node => node.NodeId)
+        );
         Assert.True(evidence.Complete);
-        var read = NetworkPayloadContract.DecodeHardwareConfig(WorkerJson.SerializePayload(new HardwareConfigInfo
-        {
-            RootDeviceCount = 2,
-            Devices = new() { new() { Name = "Direct1" }, new() { Name = "Direct2" },
-                new() { Name = "PLC_Grouped" }, new() { Name = "PLC_Ungrouped" } }
-        }));
+        var read = NetworkPayloadContract.DecodeHardwareConfig(
+            WorkerJson.SerializePayload(
+                new HardwareConfigInfo
+                {
+                    RootDeviceCount = 2,
+                    Devices = new()
+                    {
+                        new() { Name = "Direct1" },
+                        new() { Name = "Direct2" },
+                        new() { Name = "PLC_Grouped" },
+                        new() { Name = "PLC_Ungrouped" },
+                    },
+                }
+            )
+        );
         Assert.Equal(2, read.RootDeviceCount);
         Assert.Equal(4, read.Devices.Count);
     }
@@ -74,19 +108,24 @@ public sealed class NetworkConnectionEvidenceTests
     [Fact]
     public void KnownNullRelationship_IsDistinctFromUnreadable()
     {
-        var disconnected = NetworkConnectionEvidenceCapture.CaptureNode(() => null, () => (null, null));
+        var disconnected = NetworkConnectionEvidenceCapture.CaptureNode(
+            () => null,
+            () => (null, null)
+        );
         Assert.True(disconnected.Complete);
         Assert.Null(disconnected.SubnetId);
         Assert.Null(disconnected.IoSystemSubnetId);
         Assert.Null(disconnected.IoSystemNumber);
         var unreadable = NetworkConnectionEvidenceCapture.CaptureNode(
-            () => throw new InvalidOperationException("unreadable"), () => (null, null));
+            () => throw new InvalidOperationException("unreadable"),
+            () => (null, null)
+        );
         Assert.False(unreadable.Complete);
         Assert.NotEmpty(unreadable.Messages);
         var json = WorkerJson.SerializePayload(disconnected);
-        Assert.Contains("\"subnetId\":null", json);
-        Assert.Contains("\"ioSystemSubnetId\":null", json);
-        Assert.Contains("\"ioSystemNumber\":null", json);
+        SourcePins.Contains("\"subnetId\":null", json);
+        SourcePins.Contains("\"ioSystemSubnetId\":null", json);
+        SourcePins.Contains("\"ioSystemNumber\":null", json);
     }
 
     [Theory]
@@ -94,8 +133,10 @@ public sealed class NetworkConnectionEvidenceTests
     [InlineData("PLC_1", "")]
     public void MissingOwnerOrNodeIdentity_RemainsIncomplete(string? owner, string nodeId)
     {
-        var evidence = NetworkConnectionEvidenceCapture.CaptureSubnet(() => new[] { 1 },
-            _ => Identity(owner!, nodeId));
+        var evidence = NetworkConnectionEvidenceCapture.CaptureSubnet(
+            () => new[] { 1 },
+            _ => Identity(owner!, nodeId)
+        );
         Assert.False(evidence.Complete);
         Assert.Empty(evidence.Nodes);
         Assert.NotEmpty(evidence.Messages);
@@ -104,7 +145,10 @@ public sealed class NetworkConnectionEvidenceTests
     [Fact]
     public void PartialIoSystemIdentity_RemainsIncomplete()
     {
-        var evidence = NetworkConnectionEvidenceCapture.CaptureNode(() => "subnet-1", () => (null, 100));
+        var evidence = NetworkConnectionEvidenceCapture.CaptureNode(
+            () => "subnet-1",
+            () => (null, 100)
+        );
         Assert.False(evidence.Complete);
         Assert.Equal("subnet-1", evidence.SubnetId);
         Assert.NotEmpty(evidence.Messages);
@@ -113,14 +157,18 @@ public sealed class NetworkConnectionEvidenceTests
     [Fact]
     public void WorkerCapture_WiresProductionDelegatesAndPreservesAllScopeOwners()
     {
-        var source = File.ReadAllText(RepositoryFiles.Path(
-            "TiaMcpServer.OpennessWorker", "Openness", "Network", "HardwareConfigReader.cs"));
-        Assert.Contains("result.RootDeviceCount = project.Devices.Count", source);
-        Assert.Contains("NetworkConnectionEvidenceCapture.CaptureNode(", source);
-        Assert.Contains("NetworkConnectionEvidenceCapture.CaptureSubnet(", source);
-        Assert.Contains("ProjectDeviceNameMatcher.FindMatches(project, name.Value", source);
-        Assert.Contains("node => ReadConnectedNodeIdentity(node)", source);
-        Assert.Contains("RequireSubnetIdentity(system.Subnet)", source);
+        var source = SourcePins.Read(
+            "TiaMcpServer.OpennessWorker",
+            "Openness",
+            "Network",
+            "HardwareConfigReader.cs"
+        );
+        SourcePins.Contains("result.RootDeviceCount = project.Devices.Count", source);
+        SourcePins.Contains("NetworkConnectionEvidenceCapture.CaptureNode(", source);
+        SourcePins.Contains("NetworkConnectionEvidenceCapture.CaptureSubnet(", source);
+        SourcePins.Contains("ProjectDeviceNameMatcher.FindMatches(project, name.Value", source);
+        SourcePins.Contains("node => ReadConnectedNodeIdentity(node)", source);
+        SourcePins.Contains("RequireSubnetIdentity(system.Subnet)", source);
     }
 
     [Theory]
@@ -131,12 +179,20 @@ public sealed class NetworkConnectionEvidenceTests
         const string diagnostic = "legacy display read unavailable";
         void ReadDisplay(List<string> messages)
         {
-            if (throws) throw new InvalidOperationException(diagnostic);
+            if (throws)
+                throw new InvalidOperationException(diagnostic);
             messages.Add(diagnostic);
         }
-        var node = NetworkConnectionEvidenceCapture.CaptureNode(() => "subnet-1", () => ("subnet-1", 100), ReadDisplay);
-        var subnet = NetworkConnectionEvidenceCapture.CaptureSubnet(() => new[] { "node-1" }, IdentityFor,
-            (_, messages) => ReadDisplay(messages));
+        var node = NetworkConnectionEvidenceCapture.CaptureNode(
+            () => "subnet-1",
+            () => ("subnet-1", 100),
+            ReadDisplay
+        );
+        var subnet = NetworkConnectionEvidenceCapture.CaptureSubnet(
+            () => new[] { "node-1" },
+            IdentityFor,
+            (_, messages) => ReadDisplay(messages)
+        );
         Assert.False(node.Complete);
         Assert.False(subnet.Complete);
         Assert.Contains(diagnostic, Assert.Single(node.Messages));
@@ -145,12 +201,24 @@ public sealed class NetworkConnectionEvidenceTests
         Assert.Equal("subnet-1", node.IoSystemSubnetId);
         Assert.Equal(100, node.IoSystemNumber);
         Assert.Equal("node-1", Assert.Single(subnet.Nodes).NodeId);
-        var state = new HardwareConfigInfo { DiscoveryEvidence = new() { Scope = "project", Complete = true }, RootDeviceCount = 2, Subnets = new() { new()
+        var state = new HardwareConfigInfo
         {
-            SubnetId = "subnet-1", Selectable = true, Selector = new() { Kind = "subnet", SubnetId = "subnet-1" },
-            ConnectionEvidence = subnet
-        } } };
-        var decoded = NetworkPayloadContract.DecodeHardwareConfig(WorkerJson.SerializePayload(state));
+            DiscoveryEvidence = new() { Scope = "project", Complete = true },
+            RootDeviceCount = 2,
+            Subnets = new()
+            {
+                new()
+                {
+                    SubnetId = "subnet-1",
+                    Selectable = true,
+                    Selector = new() { Kind = "subnet", SubnetId = "subnet-1" },
+                    ConnectionEvidence = subnet,
+                },
+            },
+        };
+        var decoded = NetworkPayloadContract.DecodeHardwareConfig(
+            WorkerJson.SerializePayload(state)
+        );
         Assert.Empty(decoded.Messages);
         Assert.Equal(subnet.Messages, decoded.Subnets[0].ConnectionEvidence!.Messages);
         Assert.True(NetworkWritePlanner.DiscoveryComplete(decoded));
@@ -164,16 +232,32 @@ public sealed class NetworkConnectionEvidenceTests
     [Fact]
     public void ProductionRelationshipDiagnostics_AreOwnedByTypedEvidence()
     {
-        var source = File.ReadAllText(RepositoryFiles.Path(
-            "TiaMcpServer.OpennessWorker", "Openness", "Network", "HardwareConfigReader.cs"));
-        Assert.DoesNotContain("messages.AddRange(nodeInfo.ConnectionEvidence.Messages)", source);
-        Assert.DoesNotContain("messages.AddRange(subnetInfo.ConnectionEvidence.Messages)", source);
-        Assert.Contains("ReadConnectedSubnetName(node, nodeDescription, relationshipMessages)", source);
-        Assert.Contains("ReadIoSystemName(networkInterface, nodeDescription, relationshipMessages)", source);
-        Assert.Contains("connected node name\", relationshipMessages)", source);
+        var source = SourcePins.Read(
+            "TiaMcpServer.OpennessWorker",
+            "Openness",
+            "Network",
+            "HardwareConfigReader.cs"
+        );
+        SourcePins.DoesNotContain(
+            "messages.AddRange(nodeInfo.ConnectionEvidence.Messages)",
+            source
+        );
+        SourcePins.DoesNotContain(
+            "messages.AddRange(subnetInfo.ConnectionEvidence.Messages)",
+            source
+        );
+        SourcePins.Contains(
+            "ReadConnectedSubnetName(node, nodeDescription, relationshipMessages)",
+            source
+        );
+        SourcePins.Contains(
+            "ReadIoSystemName(networkInterface, nodeDescription, relationshipMessages)",
+            source
+        );
+        SourcePins.Contains("connected node name\", relationshipMessages)", source);
         // Identity failures must continue to reach independent discovery diagnostics.
-        Assert.Contains("AddReadMessage(messages, nodeId", source);
-        Assert.Contains("AddReadMessage(messages, subnetId", source);
+        SourcePins.Contains("AddReadMessage(messages, nodeId", source);
+        SourcePins.Contains("AddReadMessage(messages, subnetId", source);
     }
 
     [Theory]
@@ -181,27 +265,53 @@ public sealed class NetworkConnectionEvidenceTests
     [InlineData(true)]
     public async Task FakeWorker_OrdinaryReadPreservesCompleteAndDegradedEvidence(bool degraded)
     {
-        var scenario = degraded ? "network-connection-evidence-degraded" : "network-connection-evidence";
+        var scenario = degraded
+            ? "network-connection-evidence-degraded"
+            : "network-connection-evidence";
         var binding = new ProjectSessionBinding(null);
         using var client = FakeWorkerClients.Create(binding: binding);
         using var protector = AuthenticatedCursorProtector.CreateProcessScoped();
         var executor = NetworkReadTestFactory.Create(client, protector);
         await FakeWorkerBinding.BindVerifiedAsync(client, binding, scenario);
-        var result = await NetworkReadTools.NetworkRead(client, executor, new[] { new NetworkOperationRequest
-        { OperationId = "hardware", Operation = "read_hardware_config"} });
+        var result = await NetworkReadTools.NetworkRead(
+            client,
+            executor,
+            new[]
+            {
+                new NetworkOperationRequest
+                {
+                    OperationId = "hardware",
+                    Operation = "read_hardware_config",
+                },
+            }
+        );
         Assert.False(result.IsError);
-        var item = Assert.IsType<JsonElement>(result.StructuredContent).GetProperty("batch").GetProperty("operations")[0];
+        var item = Assert
+            .IsType<JsonElement>(result.StructuredContent)
+            .GetProperty("batch")
+            .GetProperty("operations")[0];
         Assert.Equal("succeeded", item.GetProperty("status").GetString());
         var read = item.GetProperty("result");
         Assert.Equal(2, read.GetProperty("rootDeviceCount").GetInt32());
         var evidence = read.GetProperty("subnets")[0].GetProperty("connectionEvidence");
         Assert.Equal(!degraded, evidence.GetProperty("complete").GetBoolean());
-        Assert.Equal("PLC_Grouped", evidence.GetProperty("nodes")[0].GetProperty("deviceName").GetString());
+        Assert.Equal(
+            "PLC_Grouped",
+            evidence.GetProperty("nodes")[0].GetProperty("deviceName").GetString()
+        );
         Assert.Equal("node-2", evidence.GetProperty("nodes")[0].GetProperty("nodeId").GetString());
-        Assert.Equal("PLC_Ungrouped", evidence.GetProperty("nodes")[1].GetProperty("deviceName").GetString());
-        var nodes = read.GetProperty("devices")[0].GetProperty("items")[0]
-            .GetProperty("networkInterfaces")[0].GetProperty("nodes");
-        Assert.Equal("subnet-1", nodes[0].GetProperty("connectionEvidence").GetProperty("subnetId").GetString());
+        Assert.Equal(
+            "PLC_Ungrouped",
+            evidence.GetProperty("nodes")[1].GetProperty("deviceName").GetString()
+        );
+        var nodes = read.GetProperty("devices")[0]
+            .GetProperty("items")[0]
+            .GetProperty("networkInterfaces")[0]
+            .GetProperty("nodes");
+        Assert.Equal(
+            "subnet-1",
+            nodes[0].GetProperty("connectionEvidence").GetProperty("subnetId").GetString()
+        );
         var disconnected = nodes[1].GetProperty("connectionEvidence");
         Assert.True(disconnected.GetProperty("complete").GetBoolean());
         Assert.Equal(JsonValueKind.Null, disconnected.GetProperty("subnetId").ValueKind);
@@ -210,7 +320,9 @@ public sealed class NetworkConnectionEvidenceTests
     [Fact]
     public void HistoricalPayload_OmitsEvidenceWithoutInventingEmptyInventory()
     {
-        var read = NetworkPayloadContract.DecodeHardwareConfig(WorkerJson.SerializePayload(new HardwareConfigInfo()));
+        var read = NetworkPayloadContract.DecodeHardwareConfig(
+            WorkerJson.SerializePayload(new HardwareConfigInfo())
+        );
         Assert.Null(read.RootDeviceCount);
         Assert.Null(new NodeInfo().ConnectionEvidence);
         Assert.Null(new SubnetInfo().ConnectionEvidence);
@@ -224,25 +336,47 @@ public sealed class NetworkConnectionEvidenceTests
     public void MalformedEvidence_IsRejected(string variant)
     {
         var evidence = new NetworkSubnetConnectionsInfo { Complete = true };
-        var config = new HardwareConfigInfo { RootDeviceCount = 2, Subnets = new()
+        var config = new HardwareConfigInfo
         {
-            new() { SubnetId = "subnet-1", Selectable = false,
-                SelectorDiagnostics = new() { "No selector for this fixture." }, ConnectionEvidence = evidence }
-        } };
+            RootDeviceCount = 2,
+            Subnets = new()
+            {
+                new()
+                {
+                    SubnetId = "subnet-1",
+                    Selectable = false,
+                    SelectorDiagnostics = new() { "No selector for this fixture." },
+                    ConnectionEvidence = evidence,
+                },
+            },
+        };
         switch (variant)
         {
-            case "null-node": evidence.Nodes.Add(null!); break;
-            case "blank-owner": evidence.Nodes.Add(Identity("", "node-1")); break;
-            case "missing-message": evidence.Complete = false; break;
-            case "negative-root": config.RootDeviceCount = -1; break;
+            case "null-node":
+                evidence.Nodes.Add(null!);
+                break;
+            case "blank-owner":
+                evidence.Nodes.Add(Identity("", "node-1"));
+                break;
+            case "missing-message":
+                evidence.Complete = false;
+                break;
+            case "negative-root":
+                config.RootDeviceCount = -1;
+                break;
         }
-        Assert.Throws<JsonException>(() => NetworkPayloadContract.DecodeHardwareConfig(WorkerJson.SerializePayload(config)));
+        Assert.Throws<JsonException>(() =>
+            NetworkPayloadContract.DecodeHardwareConfig(WorkerJson.SerializePayload(config))
+        );
     }
 
     [Fact]
     public void KnownConnectedRelationship_RetainsExactIoSystemIdentity()
     {
-        var evidence = NetworkConnectionEvidenceCapture.CaptureNode(() => "subnet-1", () => ("subnet-1", 100));
+        var evidence = NetworkConnectionEvidenceCapture.CaptureNode(
+            () => "subnet-1",
+            () => ("subnet-1", 100)
+        );
         Assert.True(evidence.Complete);
         Assert.Equal("subnet-1", evidence.SubnetId);
         Assert.Equal("subnet-1", evidence.IoSystemSubnetId);
@@ -261,29 +395,73 @@ public sealed class NetworkConnectionEvidenceTests
         var evidence = new NetworkNodeConnectionInfo { Complete = true };
         switch (variant)
         {
-            case "blank-subnet": evidence.SubnetId = " "; break;
-            case "partial-io": evidence.IoSystemNumber = 1; break;
-            case "blank-io": evidence.IoSystemSubnetId = ""; evidence.IoSystemNumber = 1; break;
-            case "negative-io": evidence.IoSystemSubnetId = "subnet-1"; evidence.IoSystemNumber = -1; break;
-            case "no-diagnostic": evidence.Complete = false; break;
-            case "null-messages": evidence.Messages = null!; break;
+            case "blank-subnet":
+                evidence.SubnetId = " ";
+                break;
+            case "partial-io":
+                evidence.IoSystemNumber = 1;
+                break;
+            case "blank-io":
+                evidence.IoSystemSubnetId = "";
+                evidence.IoSystemNumber = 1;
+                break;
+            case "negative-io":
+                evidence.IoSystemSubnetId = "subnet-1";
+                evidence.IoSystemNumber = -1;
+                break;
+            case "no-diagnostic":
+                evidence.Complete = false;
+                break;
+            case "null-messages":
+                evidence.Messages = null!;
+                break;
         }
-        var config = new HardwareConfigInfo { Devices = new() { new() { Items = new() { new()
+        var config = new HardwareConfigInfo
         {
-            SelectorDiagnostics = new() { "Fixture item." }, NetworkInterfaces = new() { new()
+            Devices = new()
             {
-                SelectorDiagnostics = new() { "Fixture interface." }, Nodes = new() { new()
-                { SelectorDiagnostics = new() { "Fixture node." }, ConnectionEvidence = evidence } }
-            } }
-        } } } } };
-        Assert.Throws<JsonException>(() => NetworkPayloadContract.DecodeHardwareConfig(WorkerJson.SerializePayload(config)));
+                new()
+                {
+                    Items = new()
+                    {
+                        new()
+                        {
+                            SelectorDiagnostics = new() { "Fixture item." },
+                            NetworkInterfaces = new()
+                            {
+                                new()
+                                {
+                                    SelectorDiagnostics = new() { "Fixture interface." },
+                                    Nodes = new()
+                                    {
+                                        new()
+                                        {
+                                            SelectorDiagnostics = new() { "Fixture node." },
+                                            ConnectionEvidence = evidence,
+                                        },
+                                    },
+                                },
+                            },
+                        },
+                    },
+                },
+            },
+        };
+        Assert.Throws<JsonException>(() =>
+            NetworkPayloadContract.DecodeHardwareConfig(WorkerJson.SerializePayload(config))
+        );
     }
 
     [Fact]
     public void OwnerFailure_DoesNotDiscardLaterReadableNodes()
     {
-        var evidence = NetworkConnectionEvidenceCapture.CaptureSubnet(() => new[] { "bad", "node-2" },
-            node => node == "bad" ? throw new InvalidOperationException("owner failure") : IdentityFor(node));
+        var evidence = NetworkConnectionEvidenceCapture.CaptureSubnet(
+            () => new[] { "bad", "node-2" },
+            node =>
+                node == "bad"
+                    ? throw new InvalidOperationException("owner failure")
+                    : IdentityFor(node)
+        );
         Assert.False(evidence.Complete);
         Assert.Equal("node-2", Assert.Single(evidence.Nodes).NodeId);
     }
@@ -291,19 +469,24 @@ public sealed class NetworkConnectionEvidenceTests
     [Fact]
     public void IoReadFailure_RetainsSubnetAndIncompleteDiagnostics()
     {
-        var evidence = NetworkConnectionEvidenceCapture.CaptureNode(() => "subnet-1",
-            () => throw new InvalidOperationException("IO enumeration failure"));
+        var evidence = NetworkConnectionEvidenceCapture.CaptureNode(
+            () => "subnet-1",
+            () => throw new InvalidOperationException("IO enumeration failure")
+        );
         Assert.False(evidence.Complete);
         Assert.Equal("subnet-1", evidence.SubnetId);
         Assert.Null(evidence.IoSystemNumber);
         Assert.NotEmpty(evidence.Messages);
     }
 
-    private static NetworkNodeIdentityInfo IdentityFor(string node) => Identity("PLC_Grouped", node);
+    private static NetworkNodeIdentityInfo IdentityFor(string node) =>
+        Identity("PLC_Grouped", node);
+
     private static IEnumerable<string> Partial(bool enumerationFails)
     {
         yield return "node-2";
-        if (enumerationFails) throw new InvalidOperationException("enumeration failed after a node");
+        if (enumerationFails)
+            throw new InvalidOperationException("enumeration failed after a node");
         yield return "bad";
     }
 }

@@ -13,37 +13,54 @@ namespace TiaMcpServer.Tests.Project;
 /// </summary>
 public class ProjectMetadataWorkerContractTests
 {
-    private static string ReaderSource => File.ReadAllText(
-        RepositoryFiles.Path("TiaMcpServer.OpennessWorker", "Openness", "Project", "ProjectMetadataReader.cs"));
+    private static string ReaderSource =>
+        SourcePins.Read(
+            "TiaMcpServer.OpennessWorker",
+            "Openness",
+            "Project",
+            "ProjectMetadataReader.cs"
+        );
 
-    private static string LifecycleServiceSource => File.ReadAllText(
-        RepositoryFiles.Path("TiaMcpServer.OpennessWorker", "Openness", "Project", "ProjectLifecycleService.cs"));
+    private static string LifecycleServiceSource =>
+        SourcePins.Read(
+            "TiaMcpServer.OpennessWorker",
+            "Openness",
+            "Project",
+            "ProjectLifecycleService.cs"
+        );
 
     [Fact]
     public void Reader_IsAReadOnlyServiceThatNeverMutatesProjectState()
     {
         var source = ReaderSource;
 
-        Assert.DoesNotContain(".Save(", source, StringComparison.Ordinal);
-        Assert.DoesNotContain("SetAttribute", source, StringComparison.Ordinal);
-        Assert.DoesNotContain(".Delete(", source, StringComparison.Ordinal);
-        Assert.DoesNotContain(".Close(", source, StringComparison.Ordinal);
-        Assert.DoesNotContain(".Open(", source, StringComparison.Ordinal);
-        Assert.DoesNotContain("ExclusiveAccess", source, StringComparison.Ordinal);
-        Assert.DoesNotContain("project.Author =", source, StringComparison.Ordinal);
+        SourcePins.DoesNotContain(".Save(", source);
+        SourcePins.DoesNotContain("SetAttribute", source);
+        SourcePins.DoesNotContain(".Delete(", source);
+        SourcePins.DoesNotContain(".Close(", source);
+        SourcePins.DoesNotContain(".Open(", source);
+        SourcePins.DoesNotContain("ExclusiveAccess", source);
+        SourcePins.DoesNotContain("project.Author =", source);
     }
 
     [Fact]
     public void Reader_OnlyCatchesEngineeringExceptionNeverBroadBareCatches()
     {
-        var source = ReaderSource;
+        // Raw text: the catch-type regex needs the space between type and variable name.
+        var source = RepositoryFiles.ReadSource(
+            "TiaMcpServer.OpennessWorker",
+            "Openness",
+            "Project",
+            "ProjectMetadataReader.cs"
+        );
 
-        Assert.DoesNotContain("catch (Exception", source, StringComparison.Ordinal);
-        Assert.DoesNotContain("catch (SystemException", source, StringComparison.Ordinal);
-        Assert.DoesNotContain("catch (ApplicationException", source, StringComparison.Ordinal);
+        SourcePins.DoesNotContain("catch (Exception", source);
+        SourcePins.DoesNotContain("catch (SystemException", source);
+        SourcePins.DoesNotContain("catch (ApplicationException", source);
         Assert.DoesNotMatch(new Regex(@"catch\s*\{"), source);
 
-        var caughtTypes = Regex.Matches(source, @"catch\s*\(\s*([A-Za-z0-9_.]+)")
+        var caughtTypes = Regex
+            .Matches(source, @"catch\s*\(\s*([A-Za-z0-9_.]+)")
             .Select(match => match.Groups[1].Value)
             .Distinct(StringComparer.Ordinal)
             .ToArray();
@@ -61,33 +78,34 @@ public class ProjectMetadataWorkerContractTests
         // warning for an unavailable-but-non-throwing value too, so writes must at least match
         // the number of approved, narrow catch blocks.
         Assert.True(
-            RepositoryFiles.CountOccurrences(source, "Console.Error.WriteLine")
-                >= RepositoryFiles.CountOccurrences(source, "catch (EngineeringException"));
+            SourcePins.Count(source, "Console.Error.WriteLine")
+                >= SourcePins.Count(source, "catch (EngineeringException")
+        );
 
         // And warnings must never be confused with hardcoded defaults: an unavailable V21
         // compilation setting must never be assigned a literal false.
-        Assert.DoesNotContain("IsSimulationDuringBlockCompilationEnabled = false", source, StringComparison.Ordinal);
-        Assert.DoesNotContain("IsVirtualPlcDuringBlockCompilationEnabled = false", source, StringComparison.Ordinal);
+        SourcePins.DoesNotContain("IsSimulationDuringBlockCompilationEnabled = false", source);
+        SourcePins.DoesNotContain("IsVirtualPlcDuringBlockCompilationEnabled = false", source);
     }
 
     [Fact]
     public void Reader_PreservesAllMultilingualCommentTranslationsInSourceOrder()
     {
         var source = ReaderSource;
-        Assert.Contains("item.Language?.Culture?.Name", source, StringComparison.Ordinal);
-        Assert.Contains("Text = item.Text", source, StringComparison.Ordinal);
-        Assert.Contains("translations.Add(", source, StringComparison.Ordinal);
+        SourcePins.Contains("item.Language?.Culture?.Name", source);
+        SourcePins.Contains("Text = item.Text", source);
+        SourcePins.Contains("translations.Add(", source);
     }
 
     [Fact]
     public void Reader_ExposesLanguageSettingsViaCultureNamesAndNullableEditingReference()
     {
         var source = ReaderSource;
-        Assert.Contains("languageSettings.Languages", source, StringComparison.Ordinal);
-        Assert.Contains("languageSettings.ActiveLanguages", source, StringComparison.Ordinal);
-        Assert.Contains("EditingLanguage", source, StringComparison.Ordinal);
-        Assert.Contains("ReferenceLanguage", source, StringComparison.Ordinal);
-        Assert.Contains("language.Culture?.Name", source, StringComparison.Ordinal);
+        SourcePins.Contains("languageSettings.Languages", source);
+        SourcePins.Contains("languageSettings.ActiveLanguages", source);
+        SourcePins.Contains("EditingLanguage", source);
+        SourcePins.Contains("ReferenceLanguage", source);
+        SourcePins.Contains("language.Culture?.Name", source);
     }
 
     [Fact]
@@ -95,44 +113,43 @@ public class ProjectMetadataWorkerContractTests
     {
         var source = ReaderSource;
 
-        Assert.Contains("public const int MaxHistoryEntries = 200;", source, StringComparison.Ordinal);
-        Assert.Contains("entries.Count >= MaxHistoryEntries", source, StringComparison.Ordinal);
-        Assert.Contains("truncated = true;", source, StringComparison.Ordinal);
-        Assert.Contains("HistoryTruncated = truncated", source, StringComparison.Ordinal);
+        SourcePins.Contains("public const int MaxHistoryEntries = 200;", source);
+        SourcePins.Contains("entries.Count >= MaxHistoryEntries", source);
+        SourcePins.Contains("truncated = true;", source);
+        SourcePins.Contains("HistoryTruncated = truncated", source);
 
         // Once the first entry beyond the cap is detected, enumeration must STOP (break), never
         // keep walking the whole Openness history collection just to discard every remaining entry.
-        var afterTruncated = source.Substring(
-            source.IndexOf("truncated = true;", StringComparison.Ordinal));
-        Assert.Contains("break;", afterTruncated, StringComparison.Ordinal);
+        var afterTruncated = source.Substring(SourcePins.IndexOf(source, "truncated = true;"));
+        SourcePins.Contains("break;", afterTruncated);
 
         // The three-outcome contract: false (read, below cap), true (read, capped), null (failed).
-        Assert.Contains("out bool? truncated", source, StringComparison.Ordinal);
-        Assert.Contains("truncated = null;", source, StringComparison.Ordinal);
+        SourcePins.Contains("out bool? truncated", source);
+        SourcePins.Contains("truncated = null;", source);
     }
 
     [Fact]
     public void Reader_ExposesUsedProductsWithoutDeduplicationOrInference()
     {
         var source = ReaderSource;
-        Assert.Contains("foreach (var product in project.UsedProducts)", source, StringComparison.Ordinal);
-        Assert.Contains("Name = product.Name", source, StringComparison.Ordinal);
-        Assert.Contains("Version = product.Version", source, StringComparison.Ordinal);
-        Assert.DoesNotContain("Distinct", source, StringComparison.Ordinal);
-        Assert.DoesNotContain("GroupBy", source, StringComparison.Ordinal);
+        SourcePins.Contains("foreach (var product in project.UsedProducts)", source);
+        SourcePins.Contains("Name = product.Name", source);
+        SourcePins.Contains("Version = product.Version", source);
+        SourcePins.DoesNotContain("Distinct", source);
+        SourcePins.DoesNotContain("GroupBy", source);
     }
 
     [Fact]
     public void Reader_ReadsV21CompilationSettingsThroughGetServiceTreatingUnavailableAsNull()
     {
         var source = ReaderSource;
-        Assert.Contains("GetService<PlcSimulationSettingsProvider>()", source, StringComparison.Ordinal);
-        Assert.Contains("GetService<VirtualPlcSettingsProvider>()", source, StringComparison.Ordinal);
-        Assert.Contains("IsSimulationDuringBlockCompilationEnabled", source, StringComparison.Ordinal);
-        Assert.Contains("IsVirtualPlcDuringBlockCompilationEnabled", source, StringComparison.Ordinal);
+        SourcePins.Contains("GetService<PlcSimulationSettingsProvider>()", source);
+        SourcePins.Contains("GetService<VirtualPlcSettingsProvider>()", source);
+        SourcePins.Contains("IsSimulationDuringBlockCompilationEnabled", source);
+        SourcePins.Contains("IsVirtualPlcDuringBlockCompilationEnabled", source);
 
         // An unavailable provider is reported as a warning and returns null - never a hardcoded false.
-        Assert.Contains("was unavailable", source, StringComparison.Ordinal);
+        SourcePins.Contains("was unavailable", source);
     }
 
     [Fact]
@@ -141,14 +158,14 @@ public class ProjectMetadataWorkerContractTests
         var source = LifecycleServiceSource;
 
         // GetStatusReadOnly (the only get_project_status backing) attaches the full metadata.
-        Assert.Contains("ReadStatusWithMetadata", source, StringComparison.Ordinal);
-        Assert.Contains("status.Metadata = ProjectMetadataReader.Read(project);", source, StringComparison.Ordinal);
+        SourcePins.Contains("ReadStatusWithMetadata", source);
+        SourcePins.Contains("status.Metadata = ProjectMetadataReader.Read(project);", source);
 
         // The write-side current-state probe (ProbeStatusForLifecycle) and the lifecycle
         // result/close payloads stay on plain ReadStatus, so lifecycle guards and verification
         // never enumerate extended metadata.
-        Assert.Contains("ProbeStatusForLifecycle", source, StringComparison.Ordinal);
-        Assert.Contains("private static ProjectStatusInfo ReadStatus(Project project)", source, StringComparison.Ordinal);
+        SourcePins.Contains("ProbeStatusForLifecycle", source);
+        SourcePins.Contains("private static ProjectStatusInfo ReadStatus(Project project)", source);
     }
 
     [Fact]
@@ -159,54 +176,65 @@ public class ProjectMetadataWorkerContractTests
         // Lifecycle post-write verification uses GetBasicStatusReadOnly - the same binding-policy
         // gate as GetStatusReadOnly but returning plain ReadStatus, so a write never enumerates
         // history, queries the V21 settings providers, or surfaces metadata warnings.
-        Assert.Contains("GetBasicStatusReadOnly", source, StringComparison.Ordinal);
-        Assert.Contains("public static ProjectStatusInfo GetBasicStatusReadOnly(TiaPortalSession session, string? requestedProjectPath,", source, StringComparison.Ordinal);
+        SourcePins.Contains("GetBasicStatusReadOnly", source);
+        SourcePins.Contains(
+            "public static ProjectStatusInfo GetBasicStatusReadOnly(TiaPortalSession session, string? requestedProjectPath,",
+            source
+        );
 
         // The metadata reader is invoked in exactly one place (ReadStatusWithMetadata, reachable
         // only from GetStatusReadOnly): the basic-status read and the lifecycle probe cannot
         // perform the extended metadata read.
-        Assert.Equal(1, RepositoryFiles.CountOccurrences(source, "ProjectMetadataReader.Read"));
+        Assert.Equal(1, SourcePins.Count(source, "ProjectMetadataReader.Read"));
 
         // The basic-status read must return plain ReadStatus, never the metadata-bearing variant.
         var basicStatusBody = source.Substring(
-            source.IndexOf("public static ProjectStatusInfo GetBasicStatusReadOnly", StringComparison.Ordinal),
-            source.IndexOf("private static ActiveProjectContext? ResolveProjectForRead", StringComparison.Ordinal)
-                - source.IndexOf("public static ProjectStatusInfo GetBasicStatusReadOnly", StringComparison.Ordinal));
-        Assert.DoesNotContain("ProjectMetadataReader", basicStatusBody, StringComparison.Ordinal);
+            SourcePins.IndexOf(source, "public static ProjectStatusInfo GetBasicStatusReadOnly"),
+            SourcePins.IndexOf(source, "private static ActiveProjectContext? ResolveProjectForRead")
+                - SourcePins.IndexOf(
+                    source,
+                    "public static ProjectStatusInfo GetBasicStatusReadOnly"
+                )
+        );
+        SourcePins.DoesNotContain("ProjectMetadataReader", basicStatusBody);
     }
 
     [Fact]
     public void LifecycleService_GuardProbeUsesTheReadOnlyBasicStatusRoute()
     {
         var source = LifecycleServiceSource;
-        var start = source.IndexOf("public static ProjectStatusInfo ProbeStatusForLifecycle", StringComparison.Ordinal);
+        var start = SourcePins.IndexOf(
+            source,
+            "public static ProjectStatusInfo ProbeStatusForLifecycle"
+        );
         Assert.True(start >= 0);
         var end = source.IndexOf('}', start);
         Assert.True(end > start);
         var probe = source.Substring(start, end - start);
 
-        Assert.Contains("return GetBasicStatusReadOnly(session, projectPath);", probe, StringComparison.Ordinal);
-        Assert.DoesNotContain("EnsureProject", probe, StringComparison.Ordinal);
-        Assert.DoesNotContain("ProjectMetadataReader", probe, StringComparison.Ordinal);
+        SourcePins.Contains("return GetBasicStatusReadOnly(session, projectPath);", probe);
+        SourcePins.DoesNotContain("EnsureProject", probe);
+        SourcePins.DoesNotContain("ProjectMetadataReader", probe);
     }
 
     [Fact]
     public void GuardedLifecycle_StatusReadsUseBasicStatusWithoutExtendedMetadata()
     {
-        var domain = File.ReadAllText(
-            RepositoryFiles.Path("TiaMcpServer", "ProjectLifecycle", "LifecycleWriteDomain.cs"));
-        var binding = File.ReadAllText(
-            RepositoryFiles.Path("TiaMcpServer", "ProjectLifecycle", "LifecycleBindingStrategy.cs"));
-        var tools = File.ReadAllText(
-            RepositoryFiles.Path("TiaMcpServer", "Tools", "ProjectWriteTools.cs"));
+        var domain = SourcePins.Read("TiaMcpServer", "ProjectLifecycle", "LifecycleWriteDomain.cs");
+        var binding = SourcePins.Read(
+            "TiaMcpServer",
+            "ProjectLifecycle",
+            "LifecycleBindingStrategy.cs"
+        );
+        var tools = SourcePins.Read("TiaMcpServer", "Tools", "ProjectWriteTools.cs");
 
         // Domain guard planning and verification use basic status. The strategy retains the
         // client's existing source-grounding boundary without adding another metadata reader.
-        Assert.Contains("GetBasicProjectStatusAsync(", domain, StringComparison.Ordinal);
-        Assert.DoesNotContain("GetProjectStatusAsync(", domain, StringComparison.Ordinal);
-        Assert.DoesNotContain("GetProjectStatusAsync(", binding, StringComparison.Ordinal);
-        Assert.DoesNotContain("ProjectMetadataReader", domain + binding + tools, StringComparison.Ordinal);
-        Assert.DoesNotContain("GetProjectStatusAsync(", tools, StringComparison.Ordinal);
-        Assert.DoesNotContain("SafetyRead", domain + binding + tools, StringComparison.Ordinal);
+        SourcePins.Contains("GetBasicProjectStatusAsync(", domain);
+        SourcePins.DoesNotContain("GetProjectStatusAsync(", domain);
+        SourcePins.DoesNotContain("GetProjectStatusAsync(", binding);
+        SourcePins.DoesNotContain("ProjectMetadataReader", domain + binding + tools);
+        SourcePins.DoesNotContain("GetProjectStatusAsync(", tools);
+        SourcePins.DoesNotContain("SafetyRead", domain + binding + tools);
     }
 }
