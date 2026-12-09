@@ -190,6 +190,70 @@ public sealed class PlcWriteBudgetTests
         Assert.True(CanonicalJson.Serialize(bounded).Length <= 3_000);
     }
 
+    [Fact]
+    public void FailureImportOutcomeYieldsToDocumentLimitWhileEngineeringErrorStays()
+    {
+        var outcome = new BlockImportOutcomeInfo
+        {
+            ImportStage = "unknown",
+            ImportResultState = "unavailable",
+            TargetMutationCommitted = null,
+            CompileStage = "unavailable",
+            FinalReadStage = "succeeded",
+            TargetPresent = true,
+            TemporarySourceState = "not_applicable",
+            ContentRelation = new string('r', 5_000),
+        };
+        var engineeringError = new EngineeringErrorInfo
+        {
+            Type = "EngineeringTargetInvocationException",
+            Message = "The block import was rejected.",
+        };
+        var failed = new StructuredOperationItem(
+            "content",
+            "update_block_logic",
+            OperationBatchStatus.Failed,
+            null,
+            new StructuredOperationFailure(
+                WorkerFailureCategories.EngineeringRejected,
+                "TIA Portal rejected the operation.",
+                outcome,
+                engineeringError
+            ),
+            null,
+            null,
+            Array.Empty<string>()
+        );
+        var response = new PlcGuardedWriteResponse(
+            "plc_write",
+            PlcWriteContractVersion.Current,
+            "applied",
+            false,
+            null,
+            Array.Empty<string>(),
+            Array.Empty<WriteGuardReport>(),
+            Array.Empty<PlcWriteEffectPresentation>(),
+            StructuredOperationBatch.FromItems(new[] { failed }),
+            new(true, Array.Empty<PlcOperationVerification>(), null),
+            "per-operation",
+            null,
+            null
+        );
+
+        var bounded = PlcWritePayloadBudget.Apply(response, maxDocumentChars: 3_000);
+
+        var item = Assert.Single(bounded.Batch!.Operations);
+        Assert.Equal("failed", item.Status);
+        Assert.Equal(WorkerFailureCategories.EngineeringRejected, item.Failure!.Category);
+        Assert.Equal(engineeringError, item.Failure.EngineeringError);
+        Assert.Null(item.Failure.BlockImportOutcome);
+        Assert.Equal(
+            StructuredOperationBatchPayloadBudget.DocumentLimitReason,
+            item.Omission!.Reason
+        );
+        Assert.True(CanonicalJson.Serialize(bounded).Length <= 3_000);
+    }
+
     private static PlcGuardedWriteResponse WithDiagnostics(
         string phase,
         bool success,

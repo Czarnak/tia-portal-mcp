@@ -1335,7 +1335,7 @@ public sealed class PlcGuardedWriteDomainTests
                 failed.Failure.EngineeringError!.Type
             );
             Assert.Null(failed.Result);
-            Assert.Equal("not_started", failed.Failure.BlockImportOutcome!.ImportStage);
+            Assert.Equal("unknown", failed.Failure.BlockImportOutcome!.ImportStage);
         }
         Assert.Single(requests.Methods(), method => method == "update_block_logic");
         Assert.Single(requests.Methods(), method => method == "create_tag");
@@ -1349,6 +1349,38 @@ public sealed class PlcGuardedWriteDomainTests
         Assert.False(
             record.RootElement.GetProperty("items")[2].TryGetProperty("resolvedOperation", out _)
         );
+    }
+
+    [Fact]
+    public async Task NativeBlockImportRejection_CarriesEngineeringErrorWithAttemptedOutcome()
+    {
+        using var audit = new TempAuditDirectory();
+        using var fixture = await PlcGuardedWriteFixture.CreateAsync(
+            audit,
+            "plc-write-import-rejected"
+        );
+        var hash = await fixture.ReadHashAsync("PLC_2/Main", "xml");
+
+        var raw = await fixture.RunRawAsync(
+            false,
+            UpdateBlock("update", "PLC_2/Main", hash, "xml")
+        );
+
+        Assert.False(raw.IsError);
+        var failed = Assert.Single(Document(raw).Batch!.Operations);
+        Assert.Equal("update_block_logic", failed.Operation);
+        Assert.Equal("failed", failed.Status);
+        Assert.Null(failed.Result);
+        var failure = failed.Failure!;
+        Assert.Equal(WorkerFailureCategories.EngineeringRejected, failure.Category);
+        Assert.Equal("EngineeringTargetInvocationException", failure.EngineeringError!.Type);
+        Assert.Equal("The block import was rejected.", failure.EngineeringError.Message);
+        var outcome = failure.BlockImportOutcome!;
+        Assert.Equal("unknown", outcome.ImportStage);
+        Assert.Equal("unavailable", outcome.ImportResultState);
+        Assert.Null(outcome.TargetMutationCommitted);
+        Assert.Equal("unavailable", outcome.CompileStage);
+        Assert.Equal("succeeded", outcome.FinalReadStage);
     }
 
     [Fact]
