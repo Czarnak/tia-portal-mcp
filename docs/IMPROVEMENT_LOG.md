@@ -7,6 +7,21 @@ History lives in the ADRs, the acceptance reports and the archive tag; see
 are recorded in the [orchestration ledger](https://github.com/Czarnak/tia-portal-mcp/blob/docs-archive-2026-10-30/docs/superpowers/plans/2026-10-24-workstream-c-followups-orchestration.md).
 An accepted implementation does not establish unexecuted native or plant acceptance.
 
+## Open: per-item read validation in the other batch read tools (2026-12-09)
+
+`plc_read` now fails an item with an invalid field (format, inapplicable/missing/blank field) as a
+per-item `validation_error` and runs the other items (issue #267). `hmi_read`, `library_read`,
+`network_read` and `vci_read` still reject the whole call for such an error, although their tool
+descriptions say reads run independently: each passes a catalog `ValidateRead` that collects item
+field errors into one root error to the shared `BatchReadTool.RunAsync` gate.
+
+- **Standardise the split.** Keep the call-level gate to count, operationId envelope and a known
+  operation of the right direction; move item field rules into a per-item check run in the tool's
+  execute delegate, as `PlcOperationCatalog.ValidateReadItem` does. `LibraryWorkerInvoker` already
+  repeats `LibraryReadCatalog.Check` per item, so library mainly needs its call-level gate narrowed.
+- **Re-pin the tests** that assert whole-call rejection for item field errors (for example
+  `HmiOperationCatalogTests`, `LibraryReadToolsTests`, `NetworkIntrospectionContractTests`).
+
 ## Open: PR6 lifecycle native follow-ups (2026-12-05)
 
 The [PR6 acceptance matrix](superpowers/acceptance/reports/2026-12-05-pr6-write-milestone-acceptance.md)

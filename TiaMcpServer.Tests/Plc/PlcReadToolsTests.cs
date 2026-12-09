@@ -62,6 +62,43 @@ public class PlcReadToolsTests
     }
 
     [Fact]
+    public async Task InvalidItemFieldFailsThatItemAndLaterItemsStillRun()
+    {
+        using var client = await FakeWorkerClients.CreateBoundAsync(
+            Scenario,
+            McpAccessMode.ReadOnly
+        );
+        var badFormat = Block("bad");
+        badFormat.Format = "json";
+        var missingPath = new PlcOperationRequest
+        {
+            OperationId = "missing",
+            Operation = "get_type_content",
+        };
+
+        var result = await PlcReadTools.PlcRead(
+            client,
+            new[] { badFormat, missingPath, Block("ok") }
+        );
+
+        Assert.False(result.IsError);
+        var root = CanonicalToolDocument.Read(result);
+        Assert.Equal(JsonValueKind.Null, root.GetProperty("error").ValueKind);
+        Assert.False(root.GetProperty("success").GetBoolean());
+        var items = root.GetProperty("batch").GetProperty("operations");
+        Assert.Equal("failed", items[0].GetProperty("status").GetString());
+        var failure = items[0].GetProperty("failure");
+        Assert.Equal("validation_error", failure.GetProperty("category").GetString());
+        Assert.Contains("Invalid format 'json'", failure.GetProperty("message").GetString());
+        Assert.Equal("failed", items[1].GetProperty("status").GetString());
+        Assert.Contains(
+            "missing required field(s): typePath",
+            items[1].GetProperty("failure").GetProperty("message").GetString()
+        );
+        Assert.Equal("succeeded", items[2].GetProperty("status").GetString());
+    }
+
+    [Fact]
     public async Task ListTagTablesForwardsTableNameAndFolderPath()
     {
         using var client = await FakeWorkerClients.CreateBoundAsync(

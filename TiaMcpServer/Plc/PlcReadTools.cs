@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
+using TiaMcpServer.Contracts.Worker;
 using TiaMcpServer.OperationBatches;
 using TiaMcpServer.Tools;
 using TiaMcpServer.Worker;
@@ -21,7 +22,7 @@ public class PlcReadTools
         OutputSchemaType = typeof(OperationBatchReadResponse)
     )]
     [Description(
-        "Run up to 50 PLC read operations in one call. Valid operations: get_block_content (blockPath, optional format xml|source and withDependencies), get_type_content (typePath, optional format and withDependencies), and list_tag_tables (optional plcName, omitted reads every PLC; optional tableName and folderPath narrow to one table or one tag-table folder). Reads run independently, so a failing item does not stop later operations. Content results are { format, content, contentHash, warnings }; contentHash is null for withDependencies reads. list_tag_tables returns { isComplete, messages, plcs[] } as declared JSON. A result larger than the budget is omitted whole with guidance; narrow it or re-run that operationId in its own plc_read call."
+        "Run up to 50 PLC read operations in one call. Valid operations: get_block_content (blockPath, optional format xml|source and withDependencies), get_type_content (typePath, optional format and withDependencies), and list_tag_tables (optional plcName, omitted reads every PLC; optional tableName and folderPath narrow to one table or one tag-table folder). Reads run independently, so a failing item, including one with an invalid field such as format, does not stop later operations; only a malformed call (item count, operationId, unknown or write operation) is rejected whole. Content results are { format, content, contentHash, warnings }; contentHash is null for withDependencies reads. list_tag_tables returns { isComplete, messages, plcs[] } as declared JSON. A result larger than the budget is omitted whole with guidance; narrow it or re-run that operationId in its own plc_read call."
     )]
     public static Task<CallToolResult> PlcRead(
         OpennessWorkerClient workerClient,
@@ -39,12 +40,19 @@ public class PlcReadTools
             PlcOperationCatalog.ValidateRead,
             PlcOperationCatalog.ValidateAccessMode,
             async operation =>
-                PlcPayloadContract.Project(
-                    operation,
-                    await PlcWorkerInvoker
-                        .InvokeReadAsync(workerClient, operation, cancellationToken)
-                        .ConfigureAwait(false)
-                ),
+                PlcOperationCatalog.ValidateReadItem(operation) is { } itemError
+                    ? StructuredOperationItem.Failed(
+                        operation,
+                        WorkerFailureCategories.ValidationError,
+                        itemError,
+                        Array.Empty<string>()
+                    )
+                    : PlcPayloadContract.Project(
+                        operation,
+                        await PlcWorkerInvoker
+                            .InvokeReadAsync(workerClient, operation, cancellationToken)
+                            .ConfigureAwait(false)
+                    ),
             RetryGuidance,
             cancellationToken
         );
