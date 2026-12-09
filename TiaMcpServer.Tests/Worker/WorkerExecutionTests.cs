@@ -107,6 +107,44 @@ public sealed class WorkerExecutionTests
     }
 
     [Fact]
+    public void WrappedBlockImportFailure_AfterPortalDisposal_MapsToPortalLostAndKeepsOutcome()
+    {
+        var revision = 0L;
+        var outcome = new TiaMcpServer.Contracts.Block.BlockImportOutcomeInfo
+        {
+            ImportStage = "failed",
+            ImportResultState = "unavailable",
+            TargetMutationCommitted = null,
+            CompileStage = "not_started",
+            FinalReadStage = "not_started",
+            TemporarySourceState = "not_applicable",
+        };
+        var exception = new WorkerOperationException(
+            WorkerFailureCategories.EngineeringRejected,
+            "Block import did not complete.",
+            blockImportOutcome: outcome,
+            engineeringError: new EngineeringErrorInfo
+            {
+                Type = "EngineeringTargetInvocationException",
+                Message = "gone",
+            }
+        );
+        var result = WorkerExecution.Execute(
+            () =>
+            {
+                revision++;
+                throw exception;
+            },
+            () => revision,
+            mutates: true
+        );
+
+        Assert.Equal(WorkerFailureCategories.PortalLost, result.FailureCategory);
+        Assert.Null(result.EngineeringError);
+        Assert.Same(outcome, result.BlockImportOutcome);
+    }
+
+    [Fact]
     public void WrappedEngineeringFailure_WithoutDisposal_IsRethrown()
     {
         var exception = new WorkerOperationException(

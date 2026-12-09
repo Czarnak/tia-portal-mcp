@@ -47,6 +47,7 @@ internal static class WorkerExecution
             {
                 var response = PortalLost(ex);
                 response.ConfigureNetworkDeviceOutcome = ex.ConfigureNetworkDeviceOutcome;
+                response.BlockImportOutcome = ex.BlockImportOutcome;
                 response.HmiWriteOutcome = ex.HmiWriteOutcome;
                 response.VciWriteOutcome = ex.VciWriteOutcome;
                 response.LibraryWriteOutcome = ex.LibraryWriteOutcome;
