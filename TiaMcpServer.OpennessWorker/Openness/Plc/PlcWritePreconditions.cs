@@ -10,6 +10,9 @@ namespace TiaMcpServer.OpennessWorker.Openness.Plc;
 /// </summary>
 internal static class PlcWritePreconditions
 {
+    internal const string ContentHashMismatchMessage =
+        "The current content does not match the supplied expected content hash. Nothing was imported.";
+
     /// <summary>
     /// The supplied content hash must match the fresh export in the write's own
     /// format. A missing, malformed or differently formatted hash is a <c>validation_error</c>; a
@@ -43,7 +46,7 @@ internal static class PlcWritePreconditions
         {
             throw new WorkerOperationException(
                 WorkerFailureCategories.StateChanged,
-                "The current content does not match the supplied expected content hash. Nothing was imported.");
+                ContentHashMismatchMessage);
         }
     }
 

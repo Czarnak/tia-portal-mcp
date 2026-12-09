@@ -2,6 +2,7 @@ using TiaMcpServer.Contracts.Block;
 using TiaMcpServer.Contracts.Plc;
 using TiaMcpServer.Contracts.Worker;
 using TiaMcpServer.OpennessWorker.Openness.Block;
+using TiaMcpServer.OpennessWorker.Openness.Plc;
 using TiaMcpServer.OpennessWorker.Worker;
 using Xunit;
 
@@ -648,6 +649,44 @@ public class BlockImportCoordinatorTests
         Assert.Equal("not_started", exception.BlockImportOutcome.CompileStage);
         Assert.Equal("not_started", exception.BlockImportOutcome.FinalReadStage);
         Assert.Equal("not_created", exception.BlockImportOutcome.TemporarySourceState);
+    }
+
+    [Theory]
+    [InlineData(SourceFormatNames.Source, true)]
+    [InlineData(SourceFormatNames.Xml, false)]
+    public void ExecuteWithPreTargetOutcome_StaleContentHashKeepsItsRefusalMessage(string format, bool sourceApplicable)
+    {
+        var staleHash = format + ":sha256:" + new string('0', 64);
+
+        var exception = Assert.Throws<WorkerOperationException>(() =>
+            BlockImportCoordinator.ExecuteWithPreTargetOutcome<BlockImportResult>(
+                () =>
+                {
+                    PlcWritePreconditions.RequireContentHash(staleHash, format, "current content");
+                    throw new InvalidOperationException("The stale hash must refuse first.");
+                },
+                sourceApplicable));
+
+        Assert.Equal(WorkerFailureCategories.StateChanged, exception.FailureCategory);
+        Assert.Equal(PlcWritePreconditions.ContentHashMismatchMessage, exception.Message);
+        Assert.Equal("not_started", exception.BlockImportOutcome!.ImportStage);
+        Assert.False(exception.BlockImportOutcome.TargetMutationCommitted);
+    }
+
+    [Fact]
+    public void ExecuteSource_StaleTargetKeepsItsRefusalMessage()
+    {
+        var exception = Assert.Throws<WorkerOperationException>(() =>
+            BlockImportCoordinator.ExecuteSource(
+                (_, _) => throw new WorkerOperationException(
+                    WorkerFailureCategories.StateChanged,
+                    BlockImportDiagnosticSanitizer.StaleTargetRefusal),
+                _ => throw new InvalidOperationException("Observation must not run.")));
+
+        Assert.Equal(WorkerFailureCategories.StateChanged, exception.FailureCategory);
+        Assert.Equal(BlockImportDiagnosticSanitizer.StaleTargetRefusal, exception.Message);
+        Assert.Equal("not_started", exception.BlockImportOutcome!.ImportStage);
+        Assert.False(exception.BlockImportOutcome.TargetMutationCommitted);
     }
 
     [Fact]

@@ -1,3 +1,4 @@
+using TiaMcpServer.OpennessWorker.Openness.Plc;
 using TiaMcpServer.OpennessWorker.Worker;
 
 namespace TiaMcpServer.OpennessWorker.Openness.Block;
@@ -15,6 +16,9 @@ internal enum BlockImportDiagnosticContext
 internal static class BlockImportDiagnosticSanitizer
 {
     private const string GenericWarning = "Block import reported additional sanitized diagnostic information.";
+
+    internal const string StaleTargetRefusal =
+        "The block target or owner changed after its content was checked. Read the current content before retrying.";
 
     public static string Failure(BlockImportDiagnosticContext context, Exception? exception = null)
     {
@@ -74,6 +78,12 @@ internal static class BlockImportDiagnosticSanitizer
 
     private static bool IsClosedFailureSummary(string message)
     {
+        // Fixed stale-state refusals carry no project data and tell the caller to re-read;
+        // replacing them with a stage summary hides why nothing was imported.
+        if (string.Equals(message, PlcWritePreconditions.ContentHashMismatchMessage, StringComparison.Ordinal)
+            || string.Equals(message, StaleTargetRefusal, StringComparison.Ordinal))
+            return true;
+
         foreach (BlockImportDiagnosticContext context in Enum.GetValues(typeof(BlockImportDiagnosticContext)))
         {
             if (string.Equals(message, Failure(context), StringComparison.Ordinal))

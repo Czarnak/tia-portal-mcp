@@ -257,7 +257,7 @@ public static class BlockImporter
             || !string.Equals(current.Block.Name, targetName, StringComparison.Ordinal))
         {
             throw new WorkerOperationException(WorkerFailureCategories.StateChanged,
-                "The block target or owner changed after its content was checked. Read the current content before retrying.");
+                BlockImportDiagnosticSanitizer.StaleTargetRefusal);
         }
 
         CaptureExecutionTarget(current, targetName);
