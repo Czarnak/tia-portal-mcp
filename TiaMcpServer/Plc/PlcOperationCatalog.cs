@@ -345,16 +345,17 @@ public static class PlcOperationCatalog
             }
         }
 
+        ValidatePaths(operation, prefix, errors);
+
         if (write)
         {
             ValidateWriteItem(operation, prefix, formatIsValid, errors);
         }
     }
 
-    private static void ValidateWriteItem(
+    private static void ValidatePaths(
         PlcOperationRequest operation,
         string prefix,
-        bool formatIsValid,
         List<string> errors
     )
     {
@@ -388,7 +389,15 @@ public static class PlcOperationCatalog
                 errors.Add($"{prefix}: {exception.Message}");
             }
         }
+    }
 
+    private static void ValidateWriteItem(
+        PlcOperationRequest operation,
+        string prefix,
+        bool formatIsValid,
+        List<string> errors
+    )
+    {
         if (operation.Operation == "create_block")
         {
             ValidateObCreation(operation, prefix, errors);

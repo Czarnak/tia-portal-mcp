@@ -185,6 +185,22 @@ public class PlcOperationCatalogTests
     }
 
     [Fact]
+    public void RejectsMalformedReadPathsBeforeDispatch()
+    {
+        var block = Block("b");
+        block.BlockPath = "PLC/SomeFolder/SomeBlock";
+        var type = new PlcOperationRequest
+        {
+            OperationId = "t",
+            Operation = "get_type_content",
+            TypePath = "PLC/DataTypes/SomeFolder/SomeType",
+        };
+
+        Assert.Contains("Block path must be", PlcOperationCatalog.ValidateReadItem(block));
+        Assert.Contains("Type path must be", PlcOperationCatalog.ValidateReadItem(type));
+    }
+
+    [Fact]
     public void RejectsUnknownMember()
     {
         const string json =
