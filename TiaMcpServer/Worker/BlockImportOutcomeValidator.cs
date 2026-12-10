@@ -7,12 +7,14 @@ namespace TiaMcpServer.Worker;
 /// <summary>Rejects untrusted block-import evidence that exceeds the closed I2 contract.</summary>
 public static class BlockImportOutcomeValidator
 {
+    // In step with the worker's BlockImportOutcomeProjection limits.
     private const int MaxPlcs = 8;
-    private const int MaxMessages = 20;
+    private const int MaxMessages = 200;
     private const int MaxNotes = 8;
     private const int MaxFieldChars = 256;
-    private const int MaxDiagnosticChars = 1_024;
-    private const int MaxSerializedChars = 12_000;
+    private const int MaxDiagnosticFieldChars = 1_024;
+    private const int MaxDiagnosticChars = 32_000;
+    private const int MaxSerializedChars = 48_000;
 
     public static bool Validate(
         BlockImportOutcomeInfo? outcome,
@@ -156,7 +158,7 @@ public static class BlockImportOutcomeValidator
             || report.TotalWarningCount < 0
             || !OneOf(report.OverallState, "Success", "Warning", "Error")
             || !ValidRequiredField(report.Scope)
-            || !ValidOptionalField(report.BlockPath)
+            || !(report.BlockPath is null || ValidDiagnosticField(report.BlockPath))
         )
             return false;
 
@@ -166,7 +168,7 @@ public static class BlockImportOutcomeValidator
 
         var messages = 0;
         var notes = 0;
-        var diagnosticChars = 0;
+        var diagnosticChars = report.BlockPath?.Length ?? 0;
         foreach (var plc in report.Plcs)
         {
             if (
@@ -178,6 +180,9 @@ public static class BlockImportOutcomeValidator
                 || !ValidRequiredField(plc.State)
                 || plc.ErrorCount < 0
                 || plc.WarningCount < 0
+                || plc.TargetErrorCount < 0
+                || plc.OtherErrorCount < 0
+                || (plc.TargetErrorCount is null) != (plc.OtherErrorCount is null)
             )
                 return false;
 
@@ -190,19 +195,24 @@ public static class BlockImportOutcomeValidator
             {
                 if (
                     message is null
-                    || !ValidRequiredField(message.Description)
-                    || !ValidRequiredField(message.Path)
+                    || !ValidDiagnosticField(message.Description)
+                    || !ValidDiagnosticField(message.Path)
                     || !ValidRequiredField(message.Severity)
+                    || !(message.Owner is null || OneOf(message.Owner, "target", "other"))
+                    || !(message.Object is null || ValidDiagnosticField(message.Object))
                 )
                     return false;
-                diagnosticChars += message.Description.Length + message.Path.Length;
+                diagnosticChars +=
+                    message.Description.Length
+                    + message.Path.Length
+                    + (message.Object?.Length ?? 0);
                 if (diagnosticChars > MaxDiagnosticChars)
                     return false;
             }
 
             foreach (var note in plc.DiagnosticNotes)
             {
-                if (!ValidRequiredField(note))
+                if (!ValidDiagnosticField(note))
                     return false;
                 diagnosticChars += note.Length;
                 if (diagnosticChars > MaxDiagnosticChars)
@@ -215,6 +225,9 @@ public static class BlockImportOutcomeValidator
 
     private static bool ValidRequiredField(string? value) =>
         value is not null && value.Length <= MaxFieldChars;
+
+    private static bool ValidDiagnosticField(string? value) =>
+        value is not null && value.Length <= MaxDiagnosticFieldChars;
 
     private static bool ValidOptionalField(string? value) =>
         value is null || ValidRequiredField(value);
