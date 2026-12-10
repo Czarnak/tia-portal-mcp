@@ -26,6 +26,13 @@ public sealed class WorkerProtocolHandshakeTests
     }
 
     [Fact]
+    public void ProtocolRequiresTypedImportOutcomeCapabilities()
+    {
+        Assert.Contains("typed-block-import-outcome-v1", WorkerProtocol.RequiredCapabilities);
+        Assert.Contains("typed-type-import-outcome-v1", WorkerProtocol.RequiredCapabilities);
+    }
+
+    [Fact]
     public async Task CurrentFakeWorker_CompletesHelloBeforeFirstEngineeringRequest()
     {
         using var uiOpen = FakeWorkerUiOpenProject.ForWorkerRelativePath("ok");
@@ -49,6 +56,7 @@ public sealed class WorkerProtocolHandshakeTests
     [InlineData("missing-hello-contract")]
     [InlineData("wrong-protocol-version")]
     [InlineData("missing-block-import-outcome-capability")]
+    [InlineData("missing-type-import-outcome-capability")]
     [InlineData("missing-plc-write-execution-evidence-capability")]
     [InlineData("missing-network-write-execution-evidence-capability")]
     [InlineData("missing-hmi-write-execution-evidence-capability")]
@@ -89,6 +97,19 @@ public sealed class WorkerProtocolHandshakeTests
                         capabilities = WorkerProtocol
                             .RequiredCapabilities.Where(capability =>
                                 capability != "typed-block-import-outcome-v1"
+                            )
+                            .ToArray(),
+                    }
+                ),
+                "missing-type-import-outcome-capability" => JsonSerializer.Serialize(
+                    new
+                    {
+                        success = true,
+                        payload = "{}",
+                        protocolVersion = WorkerProtocol.Version,
+                        capabilities = WorkerProtocol
+                            .RequiredCapabilities.Where(capability =>
+                                capability != "typed-type-import-outcome-v1"
                             )
                             .ToArray(),
                     }
@@ -173,6 +194,14 @@ public sealed class WorkerProtocolHandshakeTests
                     Method = "hmi_create_tag_table",
                     ProjectPath = "C:\\Projects\\MustNeverBeSent.ap21",
                     HmiWrite = new() { TableName = "MustNeverBeSent" },
+                },
+                "missing-type-import-outcome-capability" => new()
+                {
+                    Method = "update_type_content",
+                    ProjectPath = "C:\\Projects\\MustNeverBeSent.ap21",
+                    TypePath = "PLC_1/Types/MustNeverBeSent",
+                    Content = "MustNeverBeSentContent",
+                    Format = SourceFormatNames.Source,
                 },
                 _ => new()
                 {
