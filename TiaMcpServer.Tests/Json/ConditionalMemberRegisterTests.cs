@@ -120,6 +120,13 @@ public sealed class ConditionalMemberRegisterTests
         "PlcOperationVerification.ReadBack",
         // Resolved input selected immediately before an attempted patch mutation; absent previews, denials, skipped items and failed replans.
         "WriteAuditItem.ResolvedOperation",
+        // Import-outcome compile rows only, when the PLC's import target object node was located; compile_check omits it.
+        "CompileMessageInfo.Owner",
+        // Import-outcome compile rows only, when the row lies inside an object node (`Group/Sub/Name (FC1)`); compile_check omits it.
+        "CompileMessageInfo.Object",
+        // Import-outcome PLC compile info only, when the target was located and the walk was not truncated; compile_check omits both.
+        "PlcCompileInfo.TargetErrorCount",
+        "PlcCompileInfo.OtherErrorCount",
     };
 
     [Fact]

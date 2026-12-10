@@ -131,6 +131,70 @@ public class CompileCheckInfoTests
         );
     }
 
+    [Fact]
+    public void CompileCheckReportWritesNoOwnerMembers()
+    {
+        // Catches: owner/object/owner counts leaking into compile_check documents as nulls.
+        var report = new CompileCheckReport { Scope = "plc", OverallState = "Error" };
+        report.Plcs.Add(
+            new PlcCompileInfo
+            {
+                PlcName = "PLC_1",
+                State = "Error",
+                ErrorCount = 1,
+                Messages =
+                {
+                    new CompileMessageInfo
+                    {
+                        Description = "Expression expected.",
+                        Path = "Network 1",
+                        Severity = "Error",
+                    },
+                },
+            }
+        );
+
+        using var json = JsonDocument.Parse(JsonSerializer.Serialize(report, JsonOptions));
+
+        var plc = json.RootElement.GetProperty("plcs")[0];
+        Assert.False(plc.TryGetProperty("targetErrorCount", out _));
+        Assert.False(plc.TryGetProperty("otherErrorCount", out _));
+        var message = plc.GetProperty("messages")[0];
+        Assert.False(message.TryGetProperty("owner", out _));
+        Assert.False(message.TryGetProperty("object", out _));
+    }
+
+    [Fact]
+    public void OwnerMembersRoundTripWhenSet()
+    {
+        var plc = new PlcCompileInfo
+        {
+            PlcName = "PLC_1",
+            TargetErrorCount = 1,
+            OtherErrorCount = 2,
+            Messages =
+            {
+                new CompileMessageInfo
+                {
+                    Description = "Expression expected.",
+                    Severity = "Error",
+                    Owner = "target",
+                    Object = "Group/Main (FC1)",
+                },
+            },
+        };
+
+        var roundTripped = JsonSerializer.Deserialize<PlcCompileInfo>(
+            JsonSerializer.Serialize(plc, JsonOptions),
+            JsonOptions
+        )!;
+
+        Assert.Equal(1, roundTripped.TargetErrorCount);
+        Assert.Equal(2, roundTripped.OtherErrorCount);
+        Assert.Equal("target", roundTripped.Messages[0].Owner);
+        Assert.Equal("Group/Main (FC1)", roundTripped.Messages[0].Object);
+    }
+
     private static CompileCheckReport RoundTrip(CompileCheckReport report)
     {
         var json = JsonSerializer.Serialize(report, JsonOptions);
