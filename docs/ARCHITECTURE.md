@@ -1371,10 +1371,19 @@ carries `EngineeringError` alongside the typed partial outcome; the message stay
 summary, and `BlockUpdateOutcomeDecorator` and the portal-loss re-check preserve both. Pre-target
 refusals and post-import observation failures remain `worker_operation_failed` without
 `EngineeringError` ([ADR-0029](adr/0029-content-import-native-rejections-expose-engineering-error.md)).
-Native type-content `Import`/`Generate` exceptions escape directly to shared classification. The
-unchanged `PlcTypePostconditionVerifier.BuildEvidence` first compiles the whole selected PLC and
-re-exports only after compile success; later compile errors/exceptions and re-export exceptions become
-failing evidence, and `Verify` reports `postcondition_failed`. The exporters also retain local
+Type-content imports (`update_type_content`) use the same coordinator through
+`BlockImportCoordinator.ExecuteDirect`. `PlcTypeImporter` runs its preflight (resolve, declared name,
+expected hash) under `ExecuteWithPreTargetOutcome`, so a refusal carries a `not_started` outcome, and
+brackets the native `Types.Import`/`GenerateBlocksFromSource` call with the invocation boundary, so a
+recoverable native exception carries `EngineeringError` and the typed outcome like a block import.
+After a returned call, `PlcTypePostconditionVerifier.Observe` compiles the whole selected PLC as an
+observation only and then reads the type back (fresh resolve and export). `BlockPostconditionVerifier`
+decides success from the import and the final read, so unrelated compile errors are reported in
+`compileStage`/`compileReport` without failing the item. The observer catches only recoverable
+exceptions; the coordinator rethrows a fatal observation failure after cleanup. The host requires
+worker capability `typed-type-import-outcome-v1` and validates the outcome like a block outcome.
+Compile scopes are unchanged: source block imports and type updates compile the selected PLC, and XML
+block imports compile only the block, so they do not report broken dependents. The exporters also retain local
 `worker_operation_failed` wrapping without `EngineeringError`. Portal silently ignores an `update_tag`
 rename to a colliding name, so `TagMutationService.UpdateTag` applies the rename first, reads
 `Name` back and throws `postcondition_failed` before any other property changes.

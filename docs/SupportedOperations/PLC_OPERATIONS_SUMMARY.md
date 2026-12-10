@@ -408,9 +408,9 @@ typed category and native evidence. Classification uses the exception type, neve
   Classification covers the whole method, including connection, identity and target checks before a
   native write; it does not prove a setter or create was reached. The failure carries `engineeringError`.
 - `worker_operation_failed`: any other Siemens `EngineeringException` reaching that classifier,
-  with `engineeringError`. Native type-content `Import`/`Generate`
-  exceptions use shared classification; later type verification has a separate failure path.
-- Block-content imports (`update_block_logic`, also used by patches) classify a recoverable native
+  with `engineeringError`.
+- Block-content imports (`update_block_logic`, also used by patches) and type-content imports
+  (`update_type_content`) classify a recoverable native
   `Import`/`GenerateBlocksFromSource` exception the same way and carry its verbatim `engineeringError`
   alongside the typed `failure.blockImportOutcome`. `error.message` stays the fixed summary ("Block
   import did not complete." or "Block source generation did not complete.") and warnings stay
@@ -423,10 +423,13 @@ typed category and native evidence. Classification uses the exception type, neve
 - `portal_lost` wins over both: if the Portal attachment was disposed during the item, the category
   is `portal_lost` with no `engineeringError`, and the binding and cursors are invalidated.
 
-Type-content postcondition verification retains its existing ordering: compile the whole selected PLC,
-then re-export only after compile success. Later compile errors/exceptions and re-export exceptions are
-caught as failing evidence, and `Verify` reports `postcondition_failed`. This is separate from the
-classification of native `Import`/`Generate` exceptions.
+A type update succeeds when the import completed and the final read found the type and exported it.
+The whole-PLC compile that follows is informational, as for block imports: compile errors anywhere in
+the PLC, including unrelated blocks, show in `result.importOutcome.compileStage` and `compileReport`,
+do not fail the item, and do not stop later items. A refused final read fails the item with
+`postcondition_failed` and carries the outcome. Preflight refusals (target, declared name, expected
+hash) carry a `not_started` outcome. The fixed summaries still read "Block import did not complete."
+or "Block source generation did not complete." for types.
 
 `engineeringError` is `{ "type", "message", "inner": [ { "type", "message" } ] }`: the exception type
 name, its message verbatim, and the inner-exception chain outermost first (`inner` is always an
@@ -610,10 +613,10 @@ of public-response budgets; inspect dispatch and outcome evidence separately.
   races and fatal paths remain outside that native matrix; being unqualified does not itself justify a guard.
 - Block-content imports (`update_block_logic`, also used by patches) report a recoverable native
   import/generation rejection with shared classification, `engineeringError` and the typed partial
-  outcome, as described [above](#failures-from-tia-portal). Native `Import`/`Generate` exceptions from type-content imports (`update_type_content`)
-  reach shared classification. Its later whole-PLC compile/re-export verification can instead report
-  `postcondition_failed`, as described [above](#failures-from-tia-portal). The known block/type
-  import-observation catches that can hide fatal Portal loss remain an open improvement-log follow-up.
+  outcome, as described [above](#failures-from-tia-portal). Type-content imports (`update_type_content`)
+  report the same way; their whole-PLC compile is informational, and only a refused final read reports
+  `postcondition_failed`. The known block import-observation catches that can hide fatal Portal loss
+  remain an open improvement-log follow-up.
   Typed execution evidence preserves already-classified fatal paths; it does not repair or qualify
   every such catch. Broader block-import error enrichment also remains outside this change.
 - Created OBs use TIA Portal defaults: no event parameters (cyclic time, phase offset, priority,
