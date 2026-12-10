@@ -728,20 +728,26 @@ public sealed class PlcLibraryInstanceImporterTests
     [Theory]
     [InlineData("xml")]
     [InlineData("source")]
-    public void TypeUpdate_PreflightRefusalsCarryNoOutcome(string route)
+    public void TypeUpdate_PreflightRefusalsCarryNotStartedOutcome(string route)
     {
+        // The dispatch decorator would otherwise stamp "unknown" on a refusal that changed nothing.
         var stale = new Fixture("UDT", route);
         stale.CommitRequestedMarker();
-        var staleFailure = Assert.IsType<WorkerOperationException>(Record.Exception(stale.Import));
-        Assert.Equal(WorkerFailureCategories.StateChanged, staleFailure.FailureCategory);
-        Assert.Null(staleFailure.BlockImportOutcome);
+        var staleFailure = stale.AssertPreMutationFailure(
+            Record.Exception(stale.Import),
+            WorkerFailureCategories.StateChanged
+        );
+        Assert.Equal(
+            route == "source" ? "not_created" : "not_applicable",
+            staleFailure.BlockImportOutcome!.TemporarySourceState
+        );
 
         var missing = new Fixture("UDT", route);
-        var missingFailure = Assert.IsType<WorkerOperationException>(
-            Record.Exception(() => missing.ImportAtPath("PLC/Types/Absent"))
+        missing.AssertPreMutationFailure(
+            Record.Exception(() => missing.ImportAtPath("PLC/Types/Absent")),
+            WorkerFailureCategories.TargetNotFound
         );
-        Assert.Equal(WorkerFailureCategories.TargetNotFound, missingFailure.FailureCategory);
-        Assert.Null(missingFailure.BlockImportOutcome);
+        Assert.Equal(0, missing.NativeMutationCalls);
     }
 
     private sealed class SuccessCompiler : ICompilable
@@ -1089,13 +1095,8 @@ public sealed class PlcLibraryInstanceImporterTests
         {
             var failure = Assert.IsType<WorkerOperationException>(error);
             Assert.Equal(category, failure.FailureCategory);
-            // A type preflight refusal (before the import entry) carries no outcome; a refusal
-            // after it carries a not-started one, as every block refusal does.
-            if (!IsType || failure.BlockImportOutcome is not null)
-            {
-                Assert.Equal("not_started", failure.BlockImportOutcome!.ImportStage);
-                Assert.False(failure.BlockImportOutcome.TargetMutationCommitted);
-            }
+            Assert.Equal("not_started", failure.BlockImportOutcome!.ImportStage);
+            Assert.False(failure.BlockImportOutcome.TargetMutationCommitted);
             return failure;
         }
 

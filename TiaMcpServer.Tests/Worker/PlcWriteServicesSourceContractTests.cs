@@ -89,10 +89,13 @@ public sealed class PlcWriteServicesSourceContractTests
     public void UpdateTypeContent_ChecksHashBeforeImport()
     {
         var source = ReadOpenness("Plc/PlcTypeImporter.cs");
-        var check = source.IndexOf("RequireContentHash", StringComparison.Ordinal);
-        Assert.True(check >= 0);
+        // The hash check lives in Preflight, which runs before the import entry point.
+        Assert.Contains("RequireContentHash", source, StringComparison.Ordinal);
+        var preflight = source.IndexOf("() => Preflight(", StringComparison.Ordinal);
+        Assert.True(preflight >= 0);
         Assert.True(
-            check < source.IndexOf("BlockImportCoordinator.ExecuteDirect", StringComparison.Ordinal)
+            preflight
+                < source.IndexOf("BlockImportCoordinator.ExecuteDirect", StringComparison.Ordinal)
         );
     }
 

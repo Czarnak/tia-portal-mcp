@@ -35,6 +35,73 @@ internal static class PlcTypeImporter
         if (sourceContent is null)
             throw new ArgumentNullException(nameof(sourceContent));
 
+        var isXml = string.Equals(format, SourceFormatNames.Xml, StringComparison.Ordinal);
+        // A refusal here changed nothing, so it carries a not-started outcome.
+        var (address, target, targetName) = BlockImportCoordinator.ExecuteWithPreTargetOutcome(
+            () => Preflight(project, typePath, sourceContent, format, expectedContentHash),
+            sourceApplicable: !isXml
+        );
+
+        // 4/5. Apply the document, then observe it. Success is judged by the import boundary and
+        // the final read; the whole-PLC compile is evidence only (#261).
+        var warnings = new List<string>();
+        var applied = new ImportOutcome(projectNodeRemoved: isXml, generatedObjectCount: 0);
+        string? stagingDirectory = null;
+
+        var result = BlockImportCoordinator.ExecuteDirect(
+            sourceApplicable: !isXml,
+            (boundary, sourceTracker) =>
+                applied = isXml
+                    ? ImportXml(
+                        project,
+                        address,
+                        target,
+                        targetName,
+                        sourceContent,
+                        boundary,
+                        directory => stagingDirectory = directory
+                    )
+                    : ImportSource(
+                        project,
+                        address,
+                        target,
+                        targetName,
+                        sourceContent,
+                        boundary,
+                        sourceTracker,
+                        warnings
+                    ),
+            compileAllowed =>
+                PlcTypePostconditionVerifier.Observe(
+                    project,
+                    address,
+                    format,
+                    compileAllowed,
+                    warnings
+                ),
+            () => TryDeleteDirectory(stagingDirectory)
+        );
+
+        var info = new PlcTypeImportResultInfo
+        {
+            Operation = "update_type_content",
+            TypePath = address.ToDisplayPath(),
+            TypeName = targetName,
+            Format = format,
+            ProjectNodeRemoved = applied.ProjectNodeRemoved,
+            GeneratedObjectCount = applied.GeneratedObjectCount,
+        };
+        return (info, result);
+    }
+
+    private static (PlcTypeAddress Address, ResolvedTypeTarget Target, string TargetName) Preflight(
+        ProjectBase project,
+        string typePath,
+        string sourceContent,
+        string format,
+        string? expectedContentHash
+    )
+    {
         // 1. Parse the path and resolve the target.
         var address = PlcTypeAddress.Parse(typePath);
         var target = PlcTypeTargetResolver.ResolveForImport(project, address);
@@ -88,57 +155,7 @@ internal static class PlcTypeImporter
             PlcTypeExporter.Export(project, typePath, format)
         );
 
-        // 4/5. Apply the document, then observe it. Success is judged by the import boundary and
-        // the final read; the whole-PLC compile is evidence only (#261).
-        var isXml = string.Equals(format, SourceFormatNames.Xml, StringComparison.Ordinal);
-        var warnings = new List<string>();
-        var applied = new ImportOutcome(projectNodeRemoved: isXml, generatedObjectCount: 0);
-        string? stagingDirectory = null;
-
-        var result = BlockImportCoordinator.ExecuteDirect(
-            sourceApplicable: !isXml,
-            (boundary, sourceTracker) =>
-                applied = isXml
-                    ? ImportXml(
-                        project,
-                        address,
-                        target,
-                        targetName,
-                        sourceContent,
-                        boundary,
-                        directory => stagingDirectory = directory
-                    )
-                    : ImportSource(
-                        project,
-                        address,
-                        target,
-                        targetName,
-                        sourceContent,
-                        boundary,
-                        sourceTracker,
-                        warnings
-                    ),
-            compileAllowed =>
-                PlcTypePostconditionVerifier.Observe(
-                    project,
-                    address,
-                    format,
-                    compileAllowed,
-                    warnings
-                ),
-            () => TryDeleteDirectory(stagingDirectory)
-        );
-
-        var info = new PlcTypeImportResultInfo
-        {
-            Operation = "update_type_content",
-            TypePath = address.ToDisplayPath(),
-            TypeName = targetName,
-            Format = format,
-            ProjectNodeRemoved = applied.ProjectNodeRemoved,
-            GeneratedObjectCount = applied.GeneratedObjectCount,
-        };
-        return (info, result);
+        return (address, target, targetName);
     }
 
     /// <summary>
