@@ -26,6 +26,8 @@ namespace TiaMcpServer.FakeWorker.Plc;
 /// Creating a tag whose name the table already holds returns the live-captured Siemens document verbatim.
 /// Source comments <c>// fixture: shared-compile-errors</c>, <c>// fixture: shared-compile-worker-failure</c>,
 /// and <c>// fixture: shared-compile-malformed</c> select the corresponding later compile outcome on that PLC.
+/// Type content containing <c>fixture: type-compile-failed</c> reports a failed whole-PLC compile
+/// (an unrelated broken block, #261) while the type update itself completes.
 /// </summary>
 sealed class PlcWriteRoundtripScenario(
     Func<string, BlockImportOutcomeInfo> completedOutcome,
@@ -744,7 +746,7 @@ sealed class PlcWriteRoundtripScenario(
                 BlockImportOutcome = Block.BlockScenarios.CompletedTypeOutcome(
                     format,
                     request.Content!.Contains(
-                        "// fixture: type-compile-failed",
+                        "fixture: type-compile-failed",
                         StringComparison.Ordinal
                     )
                         ? "failed"
