@@ -55,19 +55,46 @@ internal static class CompileReportProjection
     {
         public List<CompileMessageInfo> Messages { get; } = new List<CompileMessageInfo>();
         public bool WasTruncated { get; set; }
+
+        /// <summary>Set when a row may be missing (limit or unreadable detail), not for text cuts.</summary>
+        internal bool RowsIncomplete { get; set; }
+
+        public int? TargetErrorCount { get; set; }
+        public int? OtherErrorCount { get; set; }
+
+        internal void MarkRowsIncomplete()
+        {
+            WasTruncated = true;
+            RowsIncomplete = true;
+        }
     }
 
+    /// <summary>
+    /// Flattens the compiler message tree depth-first. With <paramref name="observation"/> false
+    /// (<c>compile_check</c>) every node is a row in tree order. With it true (import outcomes),
+    /// container rows (empty description) are dropped, each row carries its object label, rows
+    /// are owner-tagged when <paramref name="owner"/>'s object node is found, and rows are ranked.
+    /// </summary>
     public static Projection Flatten<TMessage>(
         IEnumerable<TMessage> roots,
         Func<TMessage, string> readDescription,
         Func<TMessage, string> readPath,
         Func<TMessage, string> readSeverity,
         Func<TMessage, IEnumerable<TMessage>> readChildren,
-        Budget budget
+        Budget budget,
+        CompileOwner? owner,
+        bool observation
     )
     {
         var projection = new Projection();
+        // labels[i] is the Path label at depth i + 1 of the node being visited.
+        var labels = new List<string?>();
+        var targetRows = new HashSet<CompileMessageInfo>();
+        var targetDepth = 0;
+        var targetLocated = false;
         Visit(roots, 1);
+        if (observation)
+            CompleteObservation(projection, targetRows, targetLocated);
         return projection;
 
         // Depth is one-based. On exhaustion, look at at most one additional element to
@@ -80,49 +107,65 @@ internal static class CompileReportProjection
                 {
                     if (depth > MaxDepth)
                     {
-                        projection.WasTruncated = true;
+                        projection.MarkRowsIncomplete();
                         return true;
                     }
                     if (budget.Exhausted)
                     {
-                        projection.WasTruncated = true;
+                        projection.MarkRowsIncomplete();
                         return false;
                     }
 
-                    budget.MessageCount++;
-                    projection.Messages.Add(
-                        new CompileMessageInfo
-                        {
-                            Description = budget.TakeText(
-                                Sanitize(ReadText(readDescription, message)),
-                                projection
-                            ),
-                            Path = budget.TakeText(
-                                Sanitize(ReadText(readPath, message)),
-                                projection
-                            ),
-                            Severity = ReadText(readSeverity, message, "Information"),
-                        }
-                    );
+                    var description = ReadText(readDescription, message);
+                    var path = ReadText(readPath, message);
+                    labels.RemoveRange(depth - 1, labels.Count - (depth - 1));
+                    labels.Add(path);
+                    if (observation && targetDepth == 0 && owner?.IsTargetNode(labels) == true)
+                    {
+                        targetDepth = depth;
+                        targetLocated = true;
+                    }
 
-                    IEnumerable<TMessage> children;
+                    if (!observation || !string.IsNullOrWhiteSpace(description))
+                    {
+                        budget.MessageCount++;
+                        var row = new CompileMessageInfo
+                        {
+                            Description = budget.TakeText(Sanitize(description), projection),
+                            Path = budget.TakeText(Sanitize(path), projection),
+                            Severity = ReadText(readSeverity, message, "Information"),
+                        };
+                        if (observation)
+                        {
+                            var objectLabel = ObjectOf(labels);
+                            row.Object = objectLabel is null
+                                ? null
+                                : budget.TakeText(Sanitize(objectLabel), projection);
+                            if (targetDepth != 0)
+                                targetRows.Add(row);
+                        }
+                        projection.Messages.Add(row);
+                    }
+
+                    IEnumerable<TMessage>? children = null;
                     try
                     {
                         children = readChildren(message);
                     }
                     catch (Exception ex) when (IsExpectedDetailFailure(ex))
                     {
-                        projection.WasTruncated = true;
-                        continue;
+                        projection.MarkRowsIncomplete();
                     }
-                    if (!Visit(children, depth + 1))
+                    if (children != null && !Visit(children, depth + 1))
                         return false;
+                    if (targetDepth == depth)
+                        targetDepth = 0;
                 }
             }
             catch (Exception ex) when (IsExpectedDetailFailure(ex))
             {
                 // Enumeration/disposal can also cross the Siemens remoting boundary.
-                projection.WasTruncated = true;
+                projection.MarkRowsIncomplete();
             }
 
             return true;
@@ -144,10 +187,60 @@ internal static class CompileReportProjection
             }
             catch (Exception ex) when (IsExpectedDetailFailure(ex))
             {
-                projection.WasTruncated = true;
+                projection.MarkRowsIncomplete();
                 return fallback;
             }
         }
+    }
+
+    // The first object-label node below the category (depth 3 or deeper) with the user-group
+    // labels above it; null outside any object node (summary, safety, consistency rows).
+    private static string? ObjectOf(List<string?> labels)
+    {
+        for (var index = 2; index < labels.Count; index++)
+        {
+            if (CompileObjectLabel.IsObjectLabel(labels[index]))
+                return string.Join("/", labels.GetRange(2, index - 1));
+        }
+        return null;
+    }
+
+    private static void CompleteObservation(
+        Projection projection,
+        HashSet<CompileMessageInfo> targetRows,
+        bool targetLocated
+    )
+    {
+        if (targetLocated)
+        {
+            foreach (var row in projection.Messages)
+                row.Owner = targetRows.Contains(row) ? "target" : "other";
+            if (!projection.RowsIncomplete)
+            {
+                projection.TargetErrorCount = projection.Messages.Count(row =>
+                    row.Owner == "target" && row.Severity == "Error"
+                );
+                projection.OtherErrorCount = projection.Messages.Count(row =>
+                    row.Owner == "other" && row.Object != null && row.Severity == "Error"
+                );
+            }
+        }
+
+        // Stable: target errors/warnings, other errors/warnings, target information, rest.
+        // Without a located target: errors/warnings, then rest. Trailing removal then drops
+        // the least important rows first.
+        var ranked = projection
+            .Messages.OrderBy(row =>
+            {
+                var problem = row.Severity == "Error" || row.Severity == "Warning";
+                if (!targetLocated)
+                    return problem ? 0 : 1;
+                var target = row.Owner == "target";
+                return problem ? (target ? 0 : 1) : (target ? 2 : 3);
+            })
+            .ToList();
+        projection.Messages.Clear();
+        projection.Messages.AddRange(ranked);
     }
 
     private static bool IsExpectedDetailFailure(Exception exception)

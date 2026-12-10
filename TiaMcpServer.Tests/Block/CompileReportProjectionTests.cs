@@ -1,5 +1,6 @@
 using System.Reflection;
 using Siemens.Engineering;
+using TiaMcpServer.Contracts.Block;
 using TiaMcpServer.Json;
 using TiaMcpServer.OpennessWorker.Openness.Block;
 using Xunit;
@@ -479,7 +480,9 @@ public class CompileReportProjectionTests
             m => m == parent ? throw new InvalidOperationException("private-path-secret") : m.Path,
             m => m.Severity,
             m => m.Children,
-            new CompileReportProjection.Budget()
+            new CompileReportProjection.Budget(),
+            owner: null,
+            observation: false
         );
 
         Assert.True(projection.WasTruncated);
@@ -651,11 +654,455 @@ public class CompileReportProjectionTests
                             ? ChildrenThenFailure()
                             : m.Children
                     : m.Children,
-            new CompileReportProjection.Budget()
+            new CompileReportProjection.Budget(),
+            owner: null,
+            observation: false
         );
     }
 
     private sealed class UnexpectedInvalidOperationException : InvalidOperationException { }
+
+    // ---- Observation walk (import outcomes) ----
+
+    private static readonly CompileOwner MainOwner = new CompileOwner(
+        "PLC_1",
+        new[] { "Group", "Sub" },
+        "Main",
+        CompileOwnerKind.Block
+    );
+
+    private static Message Node(
+        string path,
+        string description = "",
+        string severity = "Information",
+        params Message[] children
+    )
+    {
+        var node = new Message(description, path, severity);
+        node.Children.AddRange(children);
+        return node;
+    }
+
+    private static Message Summary() =>
+        new Message("Compiling finished (errors: 2; warnings: 1)", null!, "Information");
+
+    private static Message[] Tree(params Message[] objects) =>
+        new[]
+        {
+            Node("PLC_1", "", "Error", Node("Program blocks", "", "Error", objects)),
+            Summary(),
+        };
+
+    private static Message Groups(Message leaf, params string[] groups)
+    {
+        var node = leaf;
+        for (var i = groups.Length - 1; i >= 0; i--)
+            node = Node(groups[i], "", node.Severity, node);
+        return node;
+    }
+
+    [Fact]
+    public void ObservationTagsTargetSubtreeIncludingObjectNode()
+    {
+        // Catches: the object node's own message, or its children, not attributed to the target.
+        var roots = Tree(
+            Groups(
+                Node(
+                    "Main (FC1)",
+                    "Main has errors.",
+                    "Error",
+                    Node("Network 1", "Expression expected.", "Error")
+                ),
+                "Group",
+                "Sub"
+            )
+        );
+
+        var projection = Observe(roots, MainOwner);
+
+        var main = projection.Messages.Single(m => m.Description == "Main has errors.");
+        var network = projection.Messages.Single(m => m.Description == "Expression expected.");
+        Assert.Equal("target", main.Owner);
+        Assert.Equal("target", network.Owner);
+        Assert.Equal(2, projection.TargetErrorCount);
+        Assert.Equal(0, projection.OtherErrorCount);
+    }
+
+    [Fact]
+    public void ObservationRequiresExactGroupChain()
+    {
+        // Catches: matching by name alone, attributing a same-named object in another group.
+        var roots = Tree(
+            Groups(
+                Node("Main (FC1)", "", "Error", Node("Network 1", "Target error.", "Error")),
+                "Group",
+                "Sub"
+            ),
+            Groups(
+                Node("Main (FC7)", "", "Error", Node("Network 2", "Foreign error.", "Error")),
+                "Group"
+            ),
+            Groups(
+                Node("Main (FC8)", "", "Error", Node("Network 3", "Cased error.", "Error")),
+                "group",
+                "sub"
+            )
+        );
+
+        var projection = Observe(roots, MainOwner);
+
+        Assert.Equal("target", Row(projection, "Target error.").Owner);
+        Assert.Equal("other", Row(projection, "Foreign error.").Owner);
+        Assert.Equal("other", Row(projection, "Cased error.").Owner);
+        Assert.Equal(1, projection.TargetErrorCount);
+        Assert.Equal(2, projection.OtherErrorCount);
+    }
+
+    [Fact]
+    public void ObservationIgnoresCategoryText()
+    {
+        // Catches: matching the UI-language category label at depth 2.
+        var roots = new[]
+        {
+            Node(
+                "PLC_1",
+                "",
+                "Error",
+                Node(
+                    "Programmbausteine",
+                    "",
+                    "Error",
+                    Groups(
+                        Node("Main (FC1)", "", "Error", Node("Network 1", "e", "Error")),
+                        "Group",
+                        "Sub"
+                    )
+                )
+            ),
+        };
+
+        var projection = Observe(roots, MainOwner);
+
+        Assert.Equal("target", Row(projection, "e").Owner);
+    }
+
+    [Fact]
+    public void ObservationSplitsBlocksFromTypes()
+    {
+        // Catches: a UDT named like the block (or vice versa) being taken as the target.
+        var roots = Tree(
+            Groups(
+                Node("Main (UDT)", "", "Error", Node("Interface", "Type error.", "Error")),
+                "Group",
+                "Sub"
+            ),
+            Groups(
+                Node("Main (FB2)", "", "Error", Node("Network 1", "Block error.", "Error")),
+                "Group",
+                "Sub"
+            )
+        );
+
+        var block = Observe(roots, MainOwner);
+        var type = Observe(
+            roots,
+            new CompileOwner("PLC_1", new[] { "Group", "Sub" }, "Main", CompileOwnerKind.Type)
+        );
+
+        Assert.Equal("other", Row(block, "Type error.").Owner);
+        Assert.Equal("target", Row(block, "Block error.").Owner);
+        Assert.Equal("target", Row(type, "Type error.").Owner);
+        Assert.Equal("other", Row(type, "Block error.").Owner);
+    }
+
+    [Fact]
+    public void ObservationTagsRepeatedObjectNodes()
+    {
+        var roots = Tree(
+            Groups(
+                Node("Main (FC1)", "", "Error", Node("Network 1", "first", "Error")),
+                "Group",
+                "Sub"
+            ),
+            Groups(
+                Node("Main (FC1)", "", "Warning", Node("Network 4", "second", "Warning")),
+                "Group",
+                "Sub"
+            )
+        );
+
+        var projection = Observe(roots, MainOwner);
+
+        Assert.Equal("target", Row(projection, "first").Owner);
+        Assert.Equal("target", Row(projection, "second").Owner);
+    }
+
+    [Fact]
+    public void ObservationBuildsObjectWithGroupChain()
+    {
+        // Catches: object labels missing their group chain, or carrying the PLC/category labels.
+        var roots = Tree(
+            Groups(
+                Node("Helper (FB2)", "", "Error", Node("Network 1", "e", "Error")),
+                "Group",
+                "Sub"
+            ),
+            Node("Data (DB3)", "", "Error", Node("Interface", "f", "Error"))
+        );
+
+        var projection = Observe(roots, MainOwner);
+
+        Assert.Equal("Group/Sub/Helper (FB2)", Row(projection, "e").Object);
+        Assert.Equal("Data (DB3)", Row(projection, "f").Object);
+    }
+
+    [Fact]
+    public void SummaryRowHasNoObject()
+    {
+        // Catches: the depth-1 summary row counted as an other-object error.
+        var roots = Tree(
+            Groups(Node("Main (FC1)", "", "Error", Node("Network 1", "e", "Error")), "Group", "Sub")
+        );
+        roots[1] = new Message("Compiling finished (errors: 1)", null!, "Error");
+
+        var projection = Observe(roots, MainOwner);
+
+        var summary = Row(projection, "Compiling finished (errors: 1)");
+        Assert.Null(summary.Object);
+        Assert.Equal("other", summary.Owner);
+        Assert.Equal(0, projection.OtherErrorCount);
+    }
+
+    [Fact]
+    public void ObservationDropsContainersButWalksChildren()
+    {
+        // Catches: empty-description containers kept (wasting the message budget) or their
+        // children skipped.
+        var roots = Tree(
+            Groups(Node("Main (FC1)", "", "Error", Node("Network 1", "e", "Error")), "Group", "Sub")
+        );
+
+        var projection = Observe(roots, MainOwner);
+
+        Assert.DoesNotContain(projection.Messages, m => m.Description.Length == 0);
+        Assert.Equal(
+            new[] { "e", "Compiling finished (errors: 2; warnings: 1)" },
+            projection.Messages.Select(m => m.Description)
+        );
+    }
+
+    [Fact]
+    public void ObservationRanksTargetErrorsFirst()
+    {
+        // Catches: least important rows surviving trailing removal ahead of the target's errors.
+        var roots = Tree(
+            Groups(
+                Node(
+                    "Other (FC2)",
+                    "",
+                    "Error",
+                    Node("Network 1", "other info", "Information"),
+                    Node("Network 2", "other error", "Error")
+                ),
+                "Group",
+                "Sub"
+            ),
+            Groups(
+                Node(
+                    "Main (FC1)",
+                    "",
+                    "Error",
+                    Node("Network 1", "target info", "Information"),
+                    Node("Network 2", "target warning", "Warning"),
+                    Node("Network 3", "target error", "Error")
+                ),
+                "Group",
+                "Sub"
+            )
+        );
+
+        var located = Observe(roots, MainOwner);
+        var notLocated = Observe(
+            roots,
+            new CompileOwner("PLC_1", new[] { "Group", "Sub" }, "Absent", CompileOwnerKind.Block)
+        );
+
+        Assert.Equal(
+            new[]
+            {
+                "target warning",
+                "target error",
+                "other error",
+                "target info",
+                "other info",
+                "Compiling finished (errors: 2; warnings: 1)",
+            },
+            located.Messages.Select(m => m.Description)
+        );
+        Assert.Equal(
+            new[]
+            {
+                "other error",
+                "target warning",
+                "target error",
+                "other info",
+                "target info",
+                "Compiling finished (errors: 2; warnings: 1)",
+            },
+            notLocated.Messages.Select(m => m.Description)
+        );
+    }
+
+    [Fact]
+    public void ObservationLeavesRowsUntaggedWhenTargetNotFound()
+    {
+        // Catches: claiming `other` for every row when the target's node shape was not recognized.
+        var roots = Tree(
+            Groups(Node("Main (FC1)", "", "Error", Node("Network 1", "e", "Error")), "Group", "Sub")
+        );
+
+        var otherPlc = Observe(
+            roots,
+            new CompileOwner("PLC_2", new[] { "Group", "Sub" }, "Main", CompileOwnerKind.Block)
+        );
+        var noOwner = Observe(roots, null);
+
+        foreach (var projection in new[] { otherPlc, noOwner })
+        {
+            Assert.All(projection.Messages, m => Assert.Null(m.Owner));
+            Assert.Null(projection.TargetErrorCount);
+            Assert.Null(projection.OtherErrorCount);
+            Assert.Equal("Group/Sub/Main (FC1)", Row(projection, "e").Object);
+        }
+    }
+
+    [Fact]
+    public void ObservationNullsCountsWhenTruncated()
+    {
+        // Catches: counts presented as complete when rows were lost to a limit.
+        var networks = Enumerable
+            .Range(0, 250)
+            .Select(i => Node($"Network {i}", "e" + i, "Error"))
+            .ToArray();
+        var roots = Tree(Groups(Node("Main (FC1)", "", "Error", networks), "Group", "Sub"));
+
+        var projection = Observe(roots, MainOwner);
+
+        Assert.True(projection.WasTruncated);
+        Assert.Equal("target", projection.Messages[0].Owner);
+        Assert.Null(projection.TargetErrorCount);
+        Assert.Null(projection.OtherErrorCount);
+    }
+
+    [Fact]
+    public void ObservationKeepsCountsWhenOnlyTextWasSanitized()
+    {
+        var roots = Tree(
+            Groups(
+                Node(
+                    "Main (FC1)",
+                    "",
+                    "Error",
+                    Node("Network 1", @"Cannot open C:\x\y.xml", "Error")
+                ),
+                "Group",
+                "Sub"
+            )
+        );
+
+        var projection = Observe(roots, MainOwner);
+
+        Assert.True(projection.WasTruncated);
+        Assert.Equal(1, projection.TargetErrorCount);
+    }
+
+    [Fact]
+    public void ObservationAcceptsNullAndEmptyPaths()
+    {
+        // Catches: a null/empty path label crashing the walk or breaking the label stack.
+        var roots = new[]
+        {
+            Node(
+                "PLC_1",
+                "",
+                "Error",
+                Node(
+                    "Program blocks",
+                    "",
+                    "Error",
+                    Groups(
+                        Node(
+                            "Main (FC1)",
+                            "",
+                            "Error",
+                            Node(null!, "null path", "Error"),
+                            Node("", "empty path", "Error")
+                        ),
+                        "Group",
+                        "Sub"
+                    )
+                )
+            ),
+            Node(null!, "", "Information", Node("", "Safety note", "Warning")),
+        };
+
+        var projection = Observe(roots, MainOwner);
+
+        Assert.Equal("target", Row(projection, "null path").Owner);
+        Assert.Equal("target", Row(projection, "empty path").Owner);
+        Assert.Equal("other", Row(projection, "Safety note").Owner);
+        Assert.Null(Row(projection, "Safety note").Object);
+        Assert.Equal(2, projection.TargetErrorCount);
+    }
+
+    [Fact]
+    public void CompileCheckRowsUnchanged()
+    {
+        // Catches: observation behavior leaking into compile_check rows.
+        var roots = Tree(
+            Groups(Node("Main (FC1)", "", "Error", Node("Network 1", "e", "Error")), "Group", "Sub")
+        );
+
+        var projection = CompileReportProjection.Flatten(
+            roots,
+            m => m.Description,
+            m => m.Path,
+            m => m.Severity,
+            m => m.Children,
+            new CompileReportProjection.Budget(),
+            MainOwner,
+            observation: false
+        );
+
+        Assert.Equal(
+            new[] { "PLC_1", "Program blocks", "Group", "Sub", "Main (FC1)", "Network 1", "" },
+            projection.Messages.Select(m => m.Path)
+        );
+        Assert.All(projection.Messages, m => Assert.Null(m.Owner));
+        Assert.All(projection.Messages, m => Assert.Null(m.Object));
+        Assert.Null(projection.TargetErrorCount);
+        Assert.Null(projection.OtherErrorCount);
+    }
+
+    private static CompileMessageInfo Row(
+        CompileReportProjection.Projection projection,
+        string description
+    ) => projection.Messages.Single(m => m.Description == description);
+
+    private static CompileReportProjection.Projection Observe(
+        IEnumerable<Message> roots,
+        CompileOwner? owner
+    ) =>
+        CompileReportProjection.Flatten(
+            roots,
+            m => m.Description,
+            m => m.Path,
+            m => m.Severity,
+            m => m.Children,
+            new CompileReportProjection.Budget(),
+            owner,
+            observation: true
+        );
 
     private static CompileReportProjection.Projection Flatten(
         IEnumerable<Message> roots,
@@ -667,7 +1114,9 @@ public class CompileReportProjectionTests
             m => m.Path,
             m => m.Severity,
             m => m.Children,
-            budget ?? new CompileReportProjection.Budget()
+            budget ?? new CompileReportProjection.Budget(),
+            owner: null,
+            observation: false
         );
 
     private sealed record Message(string Description, string Path, string Severity)

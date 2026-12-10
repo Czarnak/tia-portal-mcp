@@ -420,7 +420,8 @@ public static class BlockImporter
                             : null,
                         string.Equals(format, SourceFormatNames.Source, StringComparison.Ordinal)
                             ? null
-                            : blockPath
+                            : blockPath,
+                        owner: null
                     )
                 )
             : BlockCompileObservation.Unavailable(report: null);

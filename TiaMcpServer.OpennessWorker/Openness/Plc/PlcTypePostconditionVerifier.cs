@@ -34,7 +34,12 @@ internal static class PlcTypePostconditionVerifier
 
         var compile = compileAllowed
             ? BlockCompileObservation.Observe(
-                CompileChecker.CompileObserved(project, address.PlcName, blockPath: null)
+                CompileChecker.CompileObserved(
+                    project,
+                    address.PlcName,
+                    blockPath: null,
+                    owner: null
+                )
             )
             : BlockCompileObservation.Unavailable(report: null);
 
