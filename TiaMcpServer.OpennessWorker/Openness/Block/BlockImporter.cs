@@ -112,7 +112,8 @@ public static class BlockImporter
                     preflight.Prepared.Bundle.PrimaryDocumentName,
                     compileAllowed,
                     deferCompilation: false,
-                    warnings: null
+                    warnings: null,
+                    CompileOwner.ForBlock(preflight.Target, preflight.TargetName)
                 )
         );
     }
@@ -295,7 +296,8 @@ public static class BlockImporter
                     primaryDocumentName: null,
                     compileAllowed,
                     deferCompilation,
-                    warnings
+                    warnings,
+                    CompileOwner.ForBlock(preflight.Target, preflight.TargetName)
                 )
         );
     }
@@ -406,7 +408,8 @@ public static class BlockImporter
         string? primaryDocumentName,
         bool compileAllowed,
         bool deferCompilation,
-        IReadOnlyList<string>? warnings
+        IReadOnlyList<string>? warnings,
+        CompileOwner? owner
     )
     {
         var compile = compileAllowed
@@ -421,7 +424,7 @@ public static class BlockImporter
                         string.Equals(format, SourceFormatNames.Source, StringComparison.Ordinal)
                             ? null
                             : blockPath,
-                        owner: null
+                        owner
                     )
                 )
             : BlockCompileObservation.Unavailable(report: null);

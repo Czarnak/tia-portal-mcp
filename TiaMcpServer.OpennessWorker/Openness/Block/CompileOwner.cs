@@ -1,3 +1,5 @@
+using TiaMcpServer.OpennessWorker.Openness.Plc;
+
 namespace TiaMcpServer.OpennessWorker.Openness.Block;
 
 internal enum CompileOwnerKind
@@ -34,6 +36,44 @@ internal sealed class CompileOwner
     public string ObjectName { get; }
 
     public CompileOwnerKind Kind { get; }
+
+    /// <summary>
+    /// The owner of a preflight block target, from names resolved before the import; null for a
+    /// software-unit block or when the resolver recorded no names (unprobed tree shapes stay
+    /// untagged).
+    /// </summary>
+    internal static CompileOwner? ForBlock(ResolvedBlockTarget target, string targetName) =>
+        Create(
+            target.PlcName,
+            target.GroupNames,
+            target.IsSoftwareUnit,
+            targetName,
+            CompileOwnerKind.Block
+        );
+
+    /// <summary>The owner of a preflight type target; same rules as <see cref="ForBlock"/>.</summary>
+    internal static CompileOwner? ForType(ResolvedTypeTarget target, string targetName) =>
+        Create(
+            target.PlcName,
+            target.GroupNames,
+            target.IsSoftwareUnit,
+            targetName,
+            CompileOwnerKind.Type
+        );
+
+    private static CompileOwner? Create(
+        string? plcName,
+        IReadOnlyList<string>? groupNames,
+        bool isSoftwareUnit,
+        string? targetName,
+        CompileOwnerKind kind
+    ) =>
+        isSoftwareUnit
+        || string.IsNullOrEmpty(plcName)
+        || groupNames is null
+        || string.IsNullOrEmpty(targetName)
+            ? null
+            : new CompileOwner(plcName!, groupNames, targetName!, kind);
 
     /// <summary>
     /// True when <paramref name="labels"/> (the label stack from depth 1 to the node) denotes the

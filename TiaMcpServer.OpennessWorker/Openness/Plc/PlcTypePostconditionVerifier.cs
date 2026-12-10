@@ -24,7 +24,8 @@ internal static class PlcTypePostconditionVerifier
         PlcTypeAddress address,
         string format,
         bool compileAllowed,
-        IReadOnlyList<string>? warnings
+        IReadOnlyList<string>? warnings,
+        CompileOwner? owner
     )
     {
         if (project is null)
@@ -34,12 +35,7 @@ internal static class PlcTypePostconditionVerifier
 
         var compile = compileAllowed
             ? BlockCompileObservation.Observe(
-                CompileChecker.CompileObserved(
-                    project,
-                    address.PlcName,
-                    blockPath: null,
-                    owner: null
-                )
+                CompileChecker.CompileObserved(project, address.PlcName, blockPath: null, owner)
             )
             : BlockCompileObservation.Unavailable(report: null);
 
