@@ -181,7 +181,9 @@ internal static class BlockImportOutcomeProjection
         if (value is null)
             return required ? string.Empty : null;
 
-        var sanitized = ReplaceControls(value).Trim();
+        var sanitized = CompileDiagnosticSanitizer.Sanitize(value, out var removed).Trim();
+        if (removed)
+            omitted = true;
         if (sanitized.Length > MaxFieldChars)
         {
             omitted = true;
@@ -204,17 +206,6 @@ internal static class BlockImportOutcomeProjection
 
         usedChars += sanitized.Length;
         return sanitized;
-    }
-
-    private static string ReplaceControls(string value)
-    {
-        var chars = value.ToCharArray();
-        for (var index = 0; index < chars.Length; index++)
-        {
-            if (char.IsControl(chars[index]))
-                chars[index] = ' ';
-        }
-        return new string(chars);
     }
 
     private static string TakeWithoutSplittingSurrogate(string value, int length)

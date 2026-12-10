@@ -94,10 +94,13 @@ internal static class CompileReportProjection
                         new CompileMessageInfo
                         {
                             Description = budget.TakeText(
-                                ReadText(readDescription, message),
+                                Sanitize(ReadText(readDescription, message)),
                                 projection
                             ),
-                            Path = budget.TakeText(ReadText(readPath, message), projection),
+                            Path = budget.TakeText(
+                                Sanitize(ReadText(readPath, message)),
+                                projection
+                            ),
                             Severity = ReadText(readSeverity, message, "Information"),
                         }
                     );
@@ -123,6 +126,14 @@ internal static class CompileReportProjection
             }
 
             return true;
+        }
+
+        string Sanitize(string text)
+        {
+            var sanitized = CompileDiagnosticSanitizer.Sanitize(text, out var removed);
+            if (removed)
+                projection.WasTruncated = true;
+            return sanitized;
         }
 
         string ReadText(Func<TMessage, string> read, TMessage message, string fallback = "")

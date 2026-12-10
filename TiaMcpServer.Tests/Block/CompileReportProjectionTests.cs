@@ -276,6 +276,73 @@ public class CompileReportProjectionTests
         Assert.DoesNotContain("submitted-snippet", json, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("Source tia-mcp-import-0123abcd not found.", "Source [removed] not found.")]
+    [InlineData("tia-mcp-source-ff00.scl", "[removed]")]
+    [InlineData("Node TIA-MCP-Source-1 failed", "Node [removed] failed")]
+    public void SanitizerRemovesStagingNames(string input, string expected)
+    {
+        // Catches: worker staging/temp names reaching a caller through compiler text.
+        var sanitized = CompileDiagnosticSanitizer.Sanitize(input, out var removed);
+
+        Assert.Equal(expected, sanitized);
+        Assert.True(removed);
+    }
+
+    [Theory]
+    [InlineData(@"File C:\Users\me\tmp\a.xml is locked.", "File [removed] is locked.")]
+    [InlineData("File c:/Users/me/a.xml is locked.", "File [removed] is locked.")]
+    [InlineData(@"Share \\server\share\dir\x.scl missing", "Share [removed] missing")]
+    [InlineData(@"Quoted 'D:\My Docs\a b.xml' here", "Quoted '[removed]' here")]
+    [InlineData("Quoted \"E:\\x y\\z\" here", "Quoted \"[removed]\" here")]
+    public void SanitizerRemovesDriveAndUncPaths(string input, string expected)
+    {
+        // Catches: local filesystem paths (both slash styles, UNC, quoted with spaces) leaking.
+        var sanitized = CompileDiagnosticSanitizer.Sanitize(input, out var removed);
+
+        Assert.Equal(expected, sanitized);
+        Assert.True(removed);
+    }
+
+    [Theory]
+    [InlineData("Main (FC1)")]
+    [InlineData("Group/Sub")]
+    [InlineData("Tag #X not defined.")]
+    [InlineData("Network 3: A:=B; ratio 1:2")]
+    [InlineData("Expression expected.")]
+    [InlineData("")]
+    public void SanitizerKeepsProjectLabels(string input)
+    {
+        // Catches: over-eager removal of ordinary project-relative compiler text.
+        var sanitized = CompileDiagnosticSanitizer.Sanitize(input, out var removed);
+
+        Assert.Same(input, sanitized);
+        Assert.False(removed);
+    }
+
+    [Fact]
+    public void SanitizerReplacesControlCharactersWithoutReportingRemoval()
+    {
+        var sanitized = CompileDiagnosticSanitizer.Sanitize("a\r\nb\tc", out var removed);
+
+        Assert.Equal("a  b c", sanitized);
+        Assert.False(removed);
+    }
+
+    [Fact]
+    public void CompileCheckFlattenNotesRemoval()
+    {
+        // Catches: compile_check rows keeping a local path, or removing it without the omission note.
+        var projection = Flatten(
+            new[] { new Message(@"Cannot open C:\temp\x.xml", @"\\host\share", "Error") }
+        );
+
+        var row = Assert.Single(projection.Messages);
+        Assert.Equal("Cannot open [removed]", row.Description);
+        Assert.Equal("[removed]", row.Path);
+        Assert.True(projection.WasTruncated);
+    }
+
     [Fact]
     public void Flatten_PreservesTopLevelFields()
     {

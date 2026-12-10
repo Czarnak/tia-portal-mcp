@@ -208,8 +208,9 @@ public class CompileCheckerTests
             result.Messages.Add(
                 new CompilerResultMessage
                 {
-                    Description = new string('\u0001', 500),
-                    Path = new string('\u0001', 500),
+                    // '<' is not a control character but the default encoder escapes it to six characters.
+                    Description = new string('<', 500),
+                    Path = new string('<', 500),
                     State = CompilerResultState.Error,
                 }
             );
