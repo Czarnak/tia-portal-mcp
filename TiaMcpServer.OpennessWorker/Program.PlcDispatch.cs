@@ -166,13 +166,15 @@ internal static partial class Program
                 request,
                 project =>
                     Success(
-                        PlcTypeImporter.Import(
-                            project,
-                            request.TypePath!,
-                            request.Content!,
-                            format,
-                            request.ExpectedContentHash
-                        )
+                        PlcTypeImporter
+                            .Import(
+                                project,
+                                request.TypePath!,
+                                request.Content!,
+                                format,
+                                request.ExpectedContentHash
+                            )
+                            .Info
                     )
             );
         }

@@ -176,10 +176,7 @@ public sealed class PlcLibraryInstanceImporterTests
 
         var error = Record.Exception(fixture.Import);
 
-        if (fixture.IsType)
-            Assert.Same(nativeFailure, error);
-        else
-            Assert.IsType<WorkerOperationException>(error);
+        Assert.IsType<WorkerOperationException>(error);
         AssertExecutionTarget(scope, fixture.IsType, PlcWriteMutationStates.Possible, nested: true);
         Assert.Equal(1, fixture.SourceCreateCalls);
         Assert.Equal(0, fixture.NativeMutationCalls);
@@ -550,12 +547,9 @@ public sealed class PlcLibraryInstanceImporterTests
             BlockImportDiagnosticSanitizer.SourceNodeCleanupWarning(),
             failure.Warnings
         );
-        if (!fixture.IsType)
-        {
-            Assert.Equal("not_started", failure.BlockImportOutcome!.ImportStage);
-            Assert.False(failure.BlockImportOutcome.TargetMutationCommitted);
-            Assert.Equal("residue_possible", failure.BlockImportOutcome.TemporarySourceState);
-        }
+        Assert.Equal("not_started", failure.BlockImportOutcome!.ImportStage);
+        Assert.False(failure.BlockImportOutcome.TargetMutationCommitted);
+        Assert.Equal("residue_possible", failure.BlockImportOutcome.TemporarySourceState);
         Assert.Single(fixture.Plc.ExternalSourceGroup.ExternalSources.Items);
         Assert.Equal(1, Assert.Single(fixture.Sources).DeleteCalls);
     }
@@ -582,14 +576,11 @@ public sealed class PlcLibraryInstanceImporterTests
 
         Assert.Equal(1, fixture.NativeMutationCalls);
         var failure = fixture.AssertNativeFailure(error, nativeFailure);
-        if (!fixture.IsType)
-        {
-            Assert.True(fixture.FinalExportReads > 0);
-            Assert.Equal("unknown", failure!.BlockImportOutcome!.ImportStage);
-            Assert.Equal("succeeded", failure.BlockImportOutcome.FinalReadStage);
-            Assert.True(failure.BlockImportOutcome.TargetPresent);
-            Assert.Null(failure.BlockImportOutcome.TargetMutationCommitted);
-        }
+        Assert.True(fixture.FinalExportReads > 0);
+        Assert.Equal("unknown", failure.BlockImportOutcome!.ImportStage);
+        Assert.Equal("succeeded", failure.BlockImportOutcome.FinalReadStage);
+        Assert.True(failure.BlockImportOutcome.TargetPresent);
+        Assert.Null(failure.BlockImportOutcome.TargetMutationCommitted);
         Assert.Contains("ProbeAdded", fixture.FreshExport(), StringComparison.Ordinal);
         fixture.AssertSourcesRemoved();
     }
@@ -677,9 +668,91 @@ public sealed class PlcLibraryInstanceImporterTests
             )
             : new NonRecoverableException("Portal lost during target access.");
 
+    [Theory]
+    [InlineData("xml", "not_applicable")]
+    [InlineData("source", "removed")]
+    public void TypeUpdate_UnrelatedCompileErrorsDoNotFailAnAppliedUpdate(
+        string route,
+        string temporarySourceState
+    )
+    {
+        // #261: another block is broken, so the whole-PLC compile reports errors.
+        var fixture = new Fixture("UDT", route, nested: true);
+        fixture.Plc.CompilerService = new FailingCompiler();
+
+        fixture.Import();
+
+        var (info, result) = fixture.TypeResult!.Value;
+        Assert.Equal("update_type_content", info.Operation);
+        Assert.Equal("completed", result.Outcome.ImportStage);
+        Assert.Equal("failed", result.Outcome.CompileStage);
+        Assert.Equal("succeeded", result.Outcome.FinalReadStage);
+        Assert.True(result.Outcome.TargetPresent);
+        Assert.Equal(temporarySourceState, result.Outcome.TemporarySourceState);
+        Assert.True(fixture.FinalExportReads > 0);
+        fixture.AssertSourcesRemoved();
+    }
+
+    [Theory]
+    [InlineData("xml")]
+    [InlineData("source")]
+    public void TypeUpdate_RefusedFinalReadFailsPostconditionWithOutcome(string route)
+    {
+        var fixture = new Fixture("UDT", route, nested: true);
+        fixture.FinalExportFailure = new EngineeringException("Type is inconsistent.");
+
+        var failure = Assert.IsType<WorkerOperationException>(Record.Exception(fixture.Import));
+
+        Assert.Equal(WorkerFailureCategories.PostconditionFailed, failure.FailureCategory);
+        Assert.Equal("completed", failure.BlockImportOutcome!.ImportStage);
+        Assert.Equal("succeeded", failure.BlockImportOutcome.CompileStage);
+        Assert.Equal("unavailable", failure.BlockImportOutcome.FinalReadStage);
+        Assert.DoesNotContain("inconsistent", failure.Message, StringComparison.Ordinal);
+        Assert.Null(failure.EngineeringError);
+        fixture.AssertSourcesRemoved();
+    }
+
+    [Theory]
+    [InlineData("xml")]
+    [InlineData("source")]
+    public void TypeUpdate_NonRecoverableFinalReadEscapesUnchanged(string route)
+    {
+        var fixture = new Fixture("UDT", route, nested: true);
+        var fatal = new NonRecoverableException("Portal closed.");
+        fixture.FinalExportFailure = fatal;
+
+        Assert.Same(fatal, Record.Exception(fixture.Import));
+        fixture.AssertSourcesRemoved();
+    }
+
+    [Theory]
+    [InlineData("xml")]
+    [InlineData("source")]
+    public void TypeUpdate_PreflightRefusalsCarryNoOutcome(string route)
+    {
+        var stale = new Fixture("UDT", route);
+        stale.CommitRequestedMarker();
+        var staleFailure = Assert.IsType<WorkerOperationException>(Record.Exception(stale.Import));
+        Assert.Equal(WorkerFailureCategories.StateChanged, staleFailure.FailureCategory);
+        Assert.Null(staleFailure.BlockImportOutcome);
+
+        var missing = new Fixture("UDT", route);
+        var missingFailure = Assert.IsType<WorkerOperationException>(
+            Record.Exception(() => missing.ImportAtPath("PLC/Types/Absent"))
+        );
+        Assert.Equal(WorkerFailureCategories.TargetNotFound, missingFailure.FailureCategory);
+        Assert.Null(missingFailure.BlockImportOutcome);
+    }
+
     private sealed class SuccessCompiler : ICompilable
     {
         public CompilerResult Compile() => new() { State = CompilerResultState.Success };
+    }
+
+    private sealed class FailingCompiler : ICompilable
+    {
+        public CompilerResult Compile() =>
+            new() { State = CompilerResultState.Error, ErrorCount = 1 };
     }
 
     private sealed class Fixture
@@ -710,6 +783,15 @@ public sealed class PlcLibraryInstanceImporterTests
         public Exception? SourceDeleteFailure { get; set; }
         public List<PlcExternalSource> Sources { get; } = new();
         public int FinalExportReads { get; private set; }
+
+        /// <summary>Thrown by every export once a native mutation ran (the final read).</summary>
+        public Exception? FinalExportFailure { get; set; }
+
+        public (PlcTypeImportResultInfo Info, BlockImportResult Result)? TypeResult
+        {
+            get;
+            private set;
+        }
         public int SourceCreateCalls =>
             sourceGroups.Sum(group => group.ExternalSources.CreateFromFileCalls.Count);
         public int NativeMutationCalls =>
@@ -855,7 +937,11 @@ public sealed class PlcLibraryInstanceImporterTests
         private void OnExport()
         {
             if (NativeMutationCalls > 0)
+            {
                 FinalExportReads++;
+                if (FinalExportFailure is not null)
+                    throw FinalExportFailure;
+            }
             var action = AfterExport;
             AfterExport = null;
             action?.Invoke();
@@ -982,7 +1068,7 @@ public sealed class PlcLibraryInstanceImporterTests
         private void ImportAtPath(string targetPath, string suppliedHash)
         {
             if (IsType)
-                PlcTypeImporter.Import(
+                TypeResult = PlcTypeImporter.Import(
                     Project,
                     targetPath,
                     content,
@@ -1003,7 +1089,9 @@ public sealed class PlcLibraryInstanceImporterTests
         {
             var failure = Assert.IsType<WorkerOperationException>(error);
             Assert.Equal(category, failure.FailureCategory);
-            if (!IsType)
+            // A type preflight refusal (before the import entry) carries no outcome; a refusal
+            // after it carries a not-started one, as every block refusal does.
+            if (!IsType || failure.BlockImportOutcome is not null)
             {
                 Assert.Equal("not_started", failure.BlockImportOutcome!.ImportStage);
                 Assert.False(failure.BlockImportOutcome.TargetMutationCommitted);
@@ -1011,16 +1099,11 @@ public sealed class PlcLibraryInstanceImporterTests
             return failure;
         }
 
-        public WorkerOperationException? AssertNativeFailure(
+        public WorkerOperationException AssertNativeFailure(
             Exception? error,
             Exception nativeFailure
         )
         {
-            if (IsType)
-            {
-                Assert.Same(nativeFailure, error);
-                return null;
-            }
             var failure = Assert.IsType<WorkerOperationException>(error);
             Assert.Equal(
                 nativeFailure is EngineeringTargetInvocationException

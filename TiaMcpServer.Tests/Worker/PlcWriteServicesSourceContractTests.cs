@@ -91,7 +91,9 @@ public sealed class PlcWriteServicesSourceContractTests
         var source = ReadOpenness("Plc/PlcTypeImporter.cs");
         var check = source.IndexOf("RequireContentHash", StringComparison.Ordinal);
         Assert.True(check >= 0);
-        Assert.True(check < source.IndexOf("var outcome =", StringComparison.Ordinal));
+        Assert.True(
+            check < source.IndexOf("BlockImportCoordinator.ExecuteDirect", StringComparison.Ordinal)
+        );
     }
 
     [Fact]

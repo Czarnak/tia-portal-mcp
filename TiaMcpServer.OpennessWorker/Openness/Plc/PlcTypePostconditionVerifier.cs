@@ -1,38 +1,30 @@
 using Siemens.Engineering;
 using TiaMcpServer.Contracts.Plc;
-using TiaMcpServer.Contracts.Worker;
 using TiaMcpServer.OpennessWorker.Openness.Block;
-using TiaMcpServer.OpennessWorker.Worker;
+using TiaMcpServer.OpennessWorker.Openness.Infrastructure;
 
 namespace TiaMcpServer.OpennessWorker.Openness.Plc;
 
 /// <summary>
-/// Proves a PLC data type write actually landed, mirroring <see cref="BlockPostconditionVerifier"/>
-/// and reusing its <see cref="BlockPostconditionEvidence"/>.
+/// Observes what a PLC data type write left behind, producing the same
+/// <see cref="BlockPostconditionEvidence"/> as a block import. It never decides success:
+/// <see cref="BlockImportCoordinator"/> judges by the import boundary and the final read.
 ///
 /// <para>
-/// Compiling is the point: a type change silently invalidates every block that uses it, and the
-/// compiler is the only thing that knows which. That is deliberately cheaper and truer than
-/// pre-counting cross-references at preview time.
+/// The whole-PLC compile is recorded, not required: an unrelated broken block must not fail a type
+/// update that landed. The final read uses the import format, because only the XML export needs a
+/// consistent type; a source export also succeeds on an inconsistent one.
 /// </para>
 /// </summary>
 internal static class PlcTypePostconditionVerifier
 {
-    private const string PublicFailureDetail = "verification did not complete.";
-
-    private const string UncertainStateWarning =
-        "Project state may have changed; inspect the project before retrying.";
-
-    private const string ResidualNodeWarning =
-        "A temporary external source node could not be removed and is still in the project. "
-        + "Delete it in TIA Portal under the PLC's external source files.";
-
-    /// <summary>Compiles the PLC and re-exports the type, recording what it observed.</summary>
-    public static BlockPostconditionEvidence BuildEvidence(
+    /// <summary>Compiles the owning PLC when allowed, then resolves and re-exports the type.</summary>
+    public static BlockPostconditionEvidence Observe(
         ProjectBase project,
         PlcTypeAddress address,
         string format,
-        bool projectNodeRemoved
+        bool compileAllowed,
+        IReadOnlyList<string>? warnings
     )
     {
         if (project is null)
@@ -40,97 +32,39 @@ internal static class PlcTypePostconditionVerifier
         if (address is null)
             throw new ArgumentNullException(nameof(address));
 
-        var warnings = new List<string>();
-        if (!projectNodeRemoved)
-        {
-            warnings.Add(ResidualNodeWarning);
-        }
-
-        try
-        {
-            var report = CompileChecker.Compile(project, address.PlcName, blockPath: null);
-            if (
-                report.TotalErrorCount != 0
-                || string.Equals(report.OverallState, "Error", StringComparison.OrdinalIgnoreCase)
+        var compile = compileAllowed
+            ? BlockCompileObservation.Observe(
+                CompileChecker.CompileObserved(project, address.PlcName, blockPath: null)
             )
-            {
-                return new BlockPostconditionEvidence(
-                    compileSucceeded: false,
-                    reExportSucceeded: false,
-                    diagnosticMessage: "Compilation reported errors after the PLC data type update.",
-                    warnings: warnings
-                );
-            }
-        }
-        catch (Exception exception)
+            : BlockCompileObservation.Unavailable(report: null);
+
+        ResolvedTypeTarget target;
+        try
         {
-            return new BlockPostconditionEvidence(
-                compileSucceeded: false,
-                reExportSucceeded: false,
-                diagnosticMessage: "Compilation could not complete after the PLC data type update: "
-                    + exception.Message,
-                warnings: warnings
-            );
+            target = PlcTypeTargetResolver.ResolveForImport(project, address);
         }
+        catch (Exception exception) when (OpennessExceptions.IsRecoverable(exception))
+        {
+            return BlockPostconditionEvidence.Import(compile, "unavailable", null, warnings);
+        }
+
+        if (target.Type is null)
+            return BlockPostconditionEvidence.Import(compile, "succeeded", false, warnings);
 
         try
         {
-            var reExported = PlcTypeExporter.Export(project, address.ToDisplayPath(), format);
-            var reExportSucceeded = !string.IsNullOrWhiteSpace(reExported);
-
-            return new BlockPostconditionEvidence(
-                compileSucceeded: true,
-                reExportSucceeded: reExportSucceeded,
-                diagnosticMessage: reExportSucceeded
-                    ? "Verified."
-                    : "Re-export produced an empty document after the PLC data type update.",
-                warnings: warnings
+            // The export text is discarded: the host read-back remains the content authority.
+            var exported = PlcTypeExporter.Export(project, address.ToDisplayPath(), format);
+            return BlockPostconditionEvidence.Import(
+                compile,
+                string.IsNullOrWhiteSpace(exported) ? "unavailable" : "succeeded",
+                targetPresent: true,
+                warnings
             );
         }
-        catch (Exception exception)
+        catch (Exception exception) when (OpennessExceptions.IsRecoverable(exception))
         {
-            return new BlockPostconditionEvidence(
-                compileSucceeded: true,
-                reExportSucceeded: false,
-                diagnosticMessage: "Re-export could not complete after the PLC data type update: "
-                    + exception.Message,
-                warnings: warnings
-            );
+            return BlockPostconditionEvidence.Import(compile, "unavailable", true, warnings);
         }
-    }
-
-    /// <summary>
-    /// Surfaces the recorded warnings and throws when the evidence does not support success.
-    ///
-    /// <para>
-    /// Each warning is emitted exactly once. On success it goes to stderr, which
-    /// <c>Program.HandleLineWithCapturedStderr</c> turns into the response's warnings — the same
-    /// route every other worker degradation takes, and the only one available to a response built
-    /// by <c>Program.Success</c>. On failure it rides the exception instead, because
-    /// <c>WorkerWarningMerger</c> concatenates rather than de-duplicates.
-    /// </para>
-    /// </summary>
-    public static void Verify(BlockPostconditionEvidence evidence)
-    {
-        if (evidence is null)
-            throw new ArgumentNullException(nameof(evidence));
-
-        if (evidence.CompileSucceeded && evidence.ReExportSucceeded)
-        {
-            foreach (var warning in evidence.Warnings)
-            {
-                Console.Error.WriteLine(warning);
-            }
-
-            return;
-        }
-
-        var failureWarnings = new List<string>(evidence.Warnings) { UncertainStateWarning };
-
-        throw new WorkerOperationException(
-            WorkerFailureCategories.PostconditionFailed,
-            "PLC data type update postcondition failed: " + PublicFailureDetail,
-            failureWarnings
-        );
     }
 }
