@@ -1377,7 +1377,10 @@ expected hash) under `ExecuteWithPreTargetOutcome`, so a refusal carries a `not_
 brackets the native `Types.Import`/`GenerateBlocksFromSource` call with the invocation boundary, so a
 recoverable native exception carries `EngineeringError` and the typed outcome like a block import.
 After a returned call, `PlcTypePostconditionVerifier.Observe` compiles the whole selected PLC as an
-observation only and then reads the type back (fresh resolve and export). `BlockPostconditionVerifier`
+observation only and then reads the type back (fresh resolve and export in the import format). A type
+is inconsistent right after `Types.Import` or source generation: Portal refuses its XML export until a
+compile, while `GenerateSource` already returns the new content, so only an XML final read implies the
+type compiled. `BlockPostconditionVerifier`
 decides success from the import and the final read, so unrelated compile errors are reported in
 `compileStage`/`compileReport` without failing the item. The observer catches only recoverable
 exceptions; the coordinator rethrows a fatal observation failure after cleanup. The host requires
