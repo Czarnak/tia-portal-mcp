@@ -1068,6 +1068,45 @@ public class OpennessWorkerClientIntegrationTests
         }
     }
 
+    [Fact]
+    public async Task UpdateBlockLogic_AttributedOutcome_ReachesTheHostUnchanged()
+    {
+        // Catches (#268): the host validator or decoder dropping owner, object or owner counts.
+        var binding = new ProjectSessionBinding(null);
+        using var client = FakeWorkerClients.Create(McpAccessMode.Full, binding: binding);
+        await FakeWorkerBinding.BindVerifiedAsync(client, binding, "block-outcome-attributed");
+
+        var result = await client.UpdateBlockLogicAsync(
+            "PLC/Blocks/Main",
+            "source",
+            format: SourceFormatNames.Source
+        );
+
+        Assert.True(result.Success, result.Error);
+        var outcome = Assert.IsType<BlockImportOutcomeInfo>(result.BlockImportOutcome);
+        Assert.Equal("failed", outcome.CompileStage);
+        Assert.False(outcome.CompileDetailsOmitted);
+        var plc = Assert.Single(outcome.CompileReport!.Plcs);
+        Assert.Equal(1, plc.TargetErrorCount);
+        Assert.Equal(1, plc.OtherErrorCount);
+        Assert.Collection(
+            plc.Messages,
+            target =>
+            {
+                Assert.Equal("Expression expected.", target.Description);
+                Assert.Equal("Network 1", target.Path);
+                Assert.Equal("target", target.Owner);
+                Assert.Equal("Group/Main (FC1)", target.Object);
+            },
+            other =>
+            {
+                Assert.Equal("Tag #X not defined.", other.Description);
+                Assert.Equal("other", other.Owner);
+                Assert.Equal("Helper (FC2)", other.Object);
+            }
+        );
+    }
+
     [Theory]
     [InlineData("block-outcome-preimport-validation", WorkerFailureCategories.ValidationError)]
     [InlineData("block-outcome-preimport-access", WorkerFailureCategories.AccessDenied)]
