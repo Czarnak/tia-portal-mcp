@@ -83,19 +83,33 @@ internal static class BlockImportCoordinator
     public static BlockImportResult ExecuteSource(
         Action<BlockImportInvocationBoundary, BlockSourceArtifactTracker> importSource,
         Func<bool, BlockPostconditionEvidence> observePostcondition
+    ) => ExecuteDirect(sourceApplicable: true, importSource, observePostcondition);
+
+    /// <summary>
+    /// Runs an import whose caller owns staging (the type route): the source route reports
+    /// generation failures and tracks its temporary external source, the XML route reports
+    /// import failures. <paramref name="cleanup"/> runs once on every path.
+    /// </summary>
+    internal static BlockImportResult ExecuteDirect(
+        bool sourceApplicable,
+        Action<BlockImportInvocationBoundary, BlockSourceArtifactTracker> invokeTarget,
+        Func<bool, BlockPostconditionEvidence> observePostcondition,
+        Func<string?>? cleanup = null
     )
     {
-        if (importSource is null)
-            throw new ArgumentNullException(nameof(importSource));
+        if (invokeTarget is null)
+            throw new ArgumentNullException(nameof(invokeTarget));
         if (observePostcondition is null)
             throw new ArgumentNullException(nameof(observePostcondition));
 
         return RunOutcome(
-            new BlockSourceArtifactTracker(sourceApplicable: true),
-            importSource,
+            new BlockSourceArtifactTracker(sourceApplicable),
+            invokeTarget,
             observePostcondition,
-            BlockImportDiagnosticContext.Generation,
-            cleanup: null
+            sourceApplicable
+                ? BlockImportDiagnosticContext.Generation
+                : BlockImportDiagnosticContext.Import,
+            cleanup
         );
     }
 
@@ -146,13 +160,7 @@ internal static class BlockImportCoordinator
         {
             // A fatal target failure keeps its original identity. XML staging still
             // belongs to this operation and must be cleaned before propagating that failure.
-            try
-            {
-                cleanup?.Invoke();
-            }
-            catch
-            { /* Cleanup cannot replace the original fatal failure. */
-            }
+            CleanupBeforeFatal(cleanup);
             throw;
         }
 
@@ -194,6 +202,11 @@ internal static class BlockImportCoordinator
             }
             catch (Exception observationFailure)
             {
+                if (!IsRecoverableFailure(observationFailure))
+                {
+                    CleanupBeforeFatal(cleanup);
+                    throw;
+                }
                 if (primaryFailure is null)
                     primaryFailure = observationFailure;
                 warnings.Add(
@@ -296,6 +309,11 @@ internal static class BlockImportCoordinator
         }
         catch (Exception observationFailure)
         {
+            if (!IsRecoverableFailure(observationFailure))
+            {
+                CleanupBeforeFatal(cleanup);
+                throw;
+            }
             warnings.Add(
                 BlockImportDiagnosticSanitizer.Failure(
                     BlockImportDiagnosticContext.Verification,
@@ -443,6 +461,17 @@ internal static class BlockImportCoordinator
                 throw new InvalidOperationException(
                     "Block import staging did not preserve the declared document order."
                 );
+        }
+    }
+
+    private static void CleanupBeforeFatal(Func<string?>? cleanup)
+    {
+        try
+        {
+            cleanup?.Invoke();
+        }
+        catch
+        { /* Cleanup cannot replace the original fatal failure. */
         }
     }
 

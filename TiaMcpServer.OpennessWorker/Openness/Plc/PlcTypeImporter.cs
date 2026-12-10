@@ -22,7 +22,7 @@ namespace TiaMcpServer.OpennessWorker.Openness.Plc;
 /// </summary>
 internal static class PlcTypeImporter
 {
-    public static PlcTypeImportResultInfo Import(
+    public static (PlcTypeImportResultInfo Info, BlockImportResult Result) Import(
         ProjectBase project,
         string typePath,
         string sourceContent,
@@ -35,6 +35,73 @@ internal static class PlcTypeImporter
         if (sourceContent is null)
             throw new ArgumentNullException(nameof(sourceContent));
 
+        var isXml = string.Equals(format, SourceFormatNames.Xml, StringComparison.Ordinal);
+        // A refusal here changed nothing, so it carries a not-started outcome.
+        var (address, target, targetName) = BlockImportCoordinator.ExecuteWithPreTargetOutcome(
+            () => Preflight(project, typePath, sourceContent, format, expectedContentHash),
+            sourceApplicable: !isXml
+        );
+
+        // 4/5. Apply the document, then observe it. Success is judged by the import boundary and
+        // the final read; the whole-PLC compile is evidence only (#261).
+        var warnings = new List<string>();
+        var applied = new ImportOutcome(projectNodeRemoved: isXml, generatedObjectCount: 0);
+        string? stagingDirectory = null;
+
+        var result = BlockImportCoordinator.ExecuteDirect(
+            sourceApplicable: !isXml,
+            (boundary, sourceTracker) =>
+                applied = isXml
+                    ? ImportXml(
+                        project,
+                        address,
+                        target,
+                        targetName,
+                        sourceContent,
+                        boundary,
+                        directory => stagingDirectory = directory
+                    )
+                    : ImportSource(
+                        project,
+                        address,
+                        target,
+                        targetName,
+                        sourceContent,
+                        boundary,
+                        sourceTracker,
+                        warnings
+                    ),
+            compileAllowed =>
+                PlcTypePostconditionVerifier.Observe(
+                    project,
+                    address,
+                    format,
+                    compileAllowed,
+                    warnings
+                ),
+            () => TryDeleteDirectory(stagingDirectory)
+        );
+
+        var info = new PlcTypeImportResultInfo
+        {
+            Operation = "update_type_content",
+            TypePath = address.ToDisplayPath(),
+            TypeName = targetName,
+            Format = format,
+            ProjectNodeRemoved = applied.ProjectNodeRemoved,
+            GeneratedObjectCount = applied.GeneratedObjectCount,
+        };
+        return (info, result);
+    }
+
+    private static (PlcTypeAddress Address, ResolvedTypeTarget Target, string TargetName) Preflight(
+        ProjectBase project,
+        string typePath,
+        string sourceContent,
+        string format,
+        string? expectedContentHash
+    )
+    {
         // 1. Parse the path and resolve the target.
         var address = PlcTypeAddress.Parse(typePath);
         var target = PlcTypeTargetResolver.ResolveForImport(project, address);
@@ -88,29 +155,7 @@ internal static class PlcTypeImporter
             PlcTypeExporter.Export(project, typePath, format)
         );
 
-        // 4/5. Apply the document.
-        var outcome = string.Equals(format, SourceFormatNames.Xml, StringComparison.Ordinal)
-            ? ImportXml(project, address, target, targetName, sourceContent)
-            : ImportSource(project, address, target, targetName, sourceContent);
-
-        // 6. Verify, carrying whether the temporary project node made it back out.
-        var evidence = PlcTypePostconditionVerifier.BuildEvidence(
-            project,
-            address,
-            format,
-            outcome.ProjectNodeRemoved
-        );
-        PlcTypePostconditionVerifier.Verify(evidence);
-
-        return new PlcTypeImportResultInfo
-        {
-            Operation = "update_type_content",
-            TypePath = address.ToDisplayPath(),
-            TypeName = targetName,
-            Format = format,
-            ProjectNodeRemoved = outcome.ProjectNodeRemoved,
-            GeneratedObjectCount = outcome.GeneratedObjectCount,
-        };
+        return (address, target, targetName);
     }
 
     /// <summary>
@@ -122,7 +167,9 @@ internal static class PlcTypeImporter
         PlcTypeAddress address,
         ResolvedTypeTarget expectedTarget,
         string targetName,
-        string sourceContent
+        string sourceContent,
+        BlockImportInvocationBoundary boundary,
+        Action<string> stagingCreated
     )
     {
         var target = RequireCurrentTarget(project, address, expectedTarget, targetName);
@@ -130,22 +177,18 @@ internal static class PlcTypeImporter
             Path.GetTempPath(),
             "tia-mcp-type-import-" + Guid.NewGuid().ToString("N")
         );
+        stagingCreated(stagingDirectory);
         Directory.CreateDirectory(stagingDirectory);
 
-        try
-        {
-            var path = Path.Combine(stagingDirectory, target.DocumentName + ".xml");
-            File.WriteAllText(path, sourceContent, Encoding.UTF8);
+        var path = Path.Combine(stagingDirectory, target.DocumentName + ".xml");
+        File.WriteAllText(path, sourceContent, Encoding.UTF8);
 
-            target = RequireCurrentTarget(project, address, expectedTarget, targetName);
-            PlcWriteExecutionScope.MarkPossible();
-            var imported = target.Group.Types.Import(new FileInfo(path), ImportOptions.Override);
-            return new ImportOutcome(projectNodeRemoved: true, imported?.Count ?? 0);
-        }
-        finally
-        {
-            TryDeleteDirectory(stagingDirectory);
-        }
+        target = RequireCurrentTarget(project, address, expectedTarget, targetName);
+        boundary.BeforeSiemensCall();
+        var imported = target.Group.Types.Import(new FileInfo(path), ImportOptions.Override);
+        boundary.AfterSiemensCallReturned();
+        boundary.RecordReturnedResult(BlockImportReturnedState.Success);
+        return new ImportOutcome(projectNodeRemoved: true, imported?.Count ?? 0);
     }
 
     /// <summary>
@@ -159,7 +202,10 @@ internal static class PlcTypeImporter
         PlcTypeAddress address,
         ResolvedTypeTarget expectedTarget,
         string targetName,
-        string sourceContent
+        string sourceContent,
+        BlockImportInvocationBoundary boundary,
+        BlockSourceArtifactTracker sourceTracker,
+        List<string> warnings
     )
     {
         // target.ExternalSourceGroup, not one re-derived from the type: for a type inside a
@@ -169,7 +215,8 @@ internal static class PlcTypeImporter
         var scope = ExternalSourceScope.Create(
             target.ExternalSourceGroup,
             targetName + ".udt",
-            sourceContent
+            sourceContent,
+            sourceTracker
         );
 
         IList<IEngineeringObject> generated;
@@ -179,7 +226,7 @@ internal static class PlcTypeImporter
             target = scope.RecheckAfterRegistration(() =>
                 RequireCurrentTarget(project, address, expectedTarget, targetName)
             );
-            PlcWriteExecutionScope.MarkPossible();
+            boundary.BeforeSiemensCall();
             generated = target.UserGroup is not null
                 ? scope.Source.GenerateBlocksFromSource(target.UserGroup, GenerateBlockOption.None)
                 // The Types root is a PlcTypeSystemGroup, not a user group, so there is no group to
@@ -187,10 +234,14 @@ internal static class PlcTypeImporter
                 // overload leaves the on-error behaviour implicit, and both branches must refuse to
                 // keep partially generated objects.
                 : scope.Source.GenerateBlocksFromSource(GenerateBlockOption.None);
+            boundary.AfterSiemensCallReturned();
+            boundary.RecordReturnedResult(BlockImportReturnedState.Success);
         }
         finally
         {
             scope.Dispose();
+            if (!scope.ProjectNodeRemoved)
+                warnings.Add(BlockImportDiagnosticSanitizer.SourceNodeCleanupWarning());
         }
 
         return new ImportOutcome(scope.ProjectNodeRemoved, generated?.Count ?? 0);
@@ -221,7 +272,7 @@ internal static class PlcTypeImporter
         {
             throw new WorkerOperationException(
                 WorkerFailureCategories.StateChanged,
-                "The PLC data type target or owner changed after its content was checked. Read the current content before retrying."
+                BlockImportDiagnosticSanitizer.TypeStaleTargetRefusal
             );
         }
 
@@ -247,20 +298,23 @@ internal static class PlcTypeImporter
         );
     }
 
-    private static void TryDeleteDirectory(string directory)
+    /// <summary>
+    /// Removes the XML staging directory, if one was created. Cleanup never replaces the import's
+    /// outcome; a failure becomes the fixed staging warning, never the exception text.
+    /// </summary>
+    private static string? TryDeleteDirectory(string? directory)
     {
+        if (directory is null)
+            return null;
         try
         {
             if (Directory.Exists(directory))
-            {
                 Directory.Delete(directory, recursive: true);
-            }
+            return null;
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-            // Cleanup must never replace the outcome of the import itself. stderr is captured into
-            // the response warnings, so a systematically failing cleanup still surfaces.
-            Console.Error.WriteLine($"PLC data type import staging cleanup failed: {ex.Message}");
+            return BlockImportDiagnosticSanitizer.StagingCleanupWarning();
         }
     }
 

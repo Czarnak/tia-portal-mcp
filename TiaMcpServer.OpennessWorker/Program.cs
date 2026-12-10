@@ -194,13 +194,23 @@ internal static partial class Program
             var denial = WorkerOperationAuthorization.Authorize(_accessMode, request.Method);
             if (denial is not null)
             {
-                return request.Method == "update_block_logic"
-                    ? BlockUpdateOutcomeDecorator.Decorate(
+                return request.Method switch
+                {
+                    "update_block_logic" => BlockUpdateOutcomeDecorator.Decorate(
                         denial,
                         BlockUpdateOutcomeDecorator.NormalizeFormatOrNull(request.Format),
                         importerEntered: false
-                    )
-                    : denial;
+                    ),
+                    "update_type_content" => BlockUpdateOutcomeDecorator.Decorate(
+                        denial,
+                        BlockUpdateOutcomeDecorator.NormalizeFormatOrNull(
+                            request.Format,
+                            SourceFormatNames.Source
+                        ),
+                        importerEntered: false
+                    ),
+                    _ => denial,
+                };
             }
 
             return request.Method switch

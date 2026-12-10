@@ -15,6 +15,7 @@ public static class WorkerProtocol
         "deterministic-project-selection",
         "typed-project-tree-selector",
         "typed-block-import-outcome-v1",
+        "typed-type-import-outcome-v1",
         "portal-process-listing-v1",
         "portal-project-selection-v1",
         // A write worker without execution evidence must fail the handshake before it can mutate.

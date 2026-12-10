@@ -1,5 +1,6 @@
 using Siemens.Engineering;
 using TiaMcpServer.Contracts.Block;
+using TiaMcpServer.Contracts.Json;
 using TiaMcpServer.Contracts.Plc;
 using TiaMcpServer.Contracts.Worker;
 using TiaMcpServer.OpennessWorker.Openness.Block;
@@ -144,37 +145,74 @@ internal static partial class Program
 
         public static WorkerResponse UpdateTypeContent(WorkerRequest request)
         {
-            if (string.IsNullOrEmpty(request.TypePath))
+            var normalizedFormat = BlockUpdateOutcomeDecorator.NormalizeFormatOrNull(
+                request.Format,
+                SourceFormatNames.Source
+            );
+            var importerEntered = false;
+            try
             {
-                throw new WorkerOperationException(
-                    WorkerFailureCategories.ValidationError,
-                    "TypePath is required."
-                );
-            }
+                if (string.IsNullOrEmpty(request.TypePath))
+                {
+                    throw new WorkerOperationException(
+                        WorkerFailureCategories.ValidationError,
+                        "TypePath is required."
+                    );
+                }
 
-            if (string.IsNullOrEmpty(request.Content))
-            {
-                throw new WorkerOperationException(
-                    WorkerFailureCategories.ValidationError,
-                    "Content is required."
-                );
-            }
+                if (string.IsNullOrEmpty(request.Content))
+                {
+                    throw new WorkerOperationException(
+                        WorkerFailureCategories.ValidationError,
+                        "Content is required."
+                    );
+                }
 
-            var format = NormalizeFormat(request.Format, SourceFormatNames.Source);
+                normalizedFormat = NormalizeFormat(request.Format, SourceFormatNames.Source);
 
-            return WithEngineeringRoot(
-                request,
-                project =>
-                    Success(
-                        PlcTypeImporter.Import(
+                var response = WithEngineeringRoot(
+                    request,
+                    project =>
+                    {
+                        importerEntered = true;
+                        var (info, result) = PlcTypeImporter.Import(
                             project,
                             request.TypePath!,
                             request.Content!,
-                            format,
+                            normalizedFormat,
                             request.ExpectedContentHash
-                        )
-                    )
-            );
+                        );
+                        return RawPayload(
+                            WorkerJson.SerializePayload(info),
+                            result.Warnings,
+                            result.Outcome
+                        );
+                    }
+                );
+                return response.Success
+                    ? response
+                    : BlockUpdateOutcomeDecorator.Decorate(
+                        response,
+                        normalizedFormat,
+                        importerEntered
+                    );
+            }
+            catch (WorkerOperationException exception)
+            {
+                return BlockUpdateOutcomeDecorator.Decorate(
+                    exception,
+                    normalizedFormat,
+                    importerEntered
+                );
+            }
+            catch (Exception exception)
+            {
+                return BlockUpdateOutcomeDecorator.Decorate(
+                    exception,
+                    normalizedFormat,
+                    importerEntered
+                );
+            }
         }
 
         // Direct worker callers retain each operation's default: XML for blocks, source for types.

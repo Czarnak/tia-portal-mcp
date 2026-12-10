@@ -161,9 +161,25 @@ public static class PlcPayloadContract
         switch (name)
         {
             case "update_type_content":
-                return CanonicalJson
-                    .NormalizeWorkerPayload<PlcTypeImportResultInfo>(payload)
-                    .Element;
+            {
+                // A completed type update carries the same typed outcome as a block import.
+                var typeOutcome = workerResult.BlockImportOutcome ?? throw new JsonException();
+                var (info, _, _) = CanonicalJson.NormalizeWorkerPayload<PlcTypeImportResultInfo>(
+                    payload
+                );
+                return CanonicalJson.ToElement(
+                    new PlcTypeImportResult(
+                        info.Success,
+                        info.Operation,
+                        info.TypePath,
+                        info.TypeName,
+                        info.Format,
+                        info.ProjectNodeRemoved,
+                        info.GeneratedObjectCount,
+                        typeOutcome
+                    )
+                );
+            }
             case "update_block_logic":
                 // The worker's text ("Import succeeded.") is not forwarded; the typed outcome is the result.
                 var outcome = workerResult.BlockImportOutcome ?? throw new JsonException();

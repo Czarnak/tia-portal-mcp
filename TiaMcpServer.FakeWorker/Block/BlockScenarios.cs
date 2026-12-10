@@ -71,7 +71,8 @@ internal sealed class BlockScenarios
                         """{"success":true,"payload":"DATA_BLOCK \"Before\"\r\nBEGIN\r\nEND_DATA_BLOCK\r\n"}"""
                     );
                 }
-                else if (ReadMethod(line) == "update_block_logic")
+                // Type updates carry the same typed outcome, so they share these scenarios.
+                else if (ReadMethod(line) is "update_block_logic" or "update_type_content")
                 {
                     blockOutcomeUpdateAttempt++;
                     Respond(
@@ -273,6 +274,23 @@ internal sealed class BlockScenarios
             ContentRelation = "unknown",
             TemporarySourceState = format == SourceFormatNames.Xml ? "not_applicable" : "removed",
         };
+    }
+
+    /// <summary>
+    /// A completed type update: the same evidence as a block import, but every type update compiles
+    /// the whole PLC, so the report has plc scope and no block path.
+    /// </summary>
+    public static BlockImportOutcomeInfo CompletedTypeOutcome(string format, string compileStage)
+    {
+        var outcome = CompletedBlockOutcome(format, compileStage);
+        if (outcome.CompileReport is { } report)
+        {
+            report.Scope = "plc";
+            report.BlockPath = null;
+            foreach (var message in report.Plcs.SelectMany(plc => plc.Messages))
+                message.Path = "PLC_1/Blocks/Unrelated";
+        }
+        return outcome with { ImportResultState = "success" };
     }
 
     BlockImportOutcomeInfo NotStartedBlockOutcome(string format) =>

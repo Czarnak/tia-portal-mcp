@@ -701,6 +701,57 @@ public sealed class PlcGuardedWriteDomainTests
         Assert.Equal(fresh.Result!.Value.GetProperty("contentHash").GetString(), check.ContentHash);
     }
 
+    [Theory]
+    [InlineData("xml")]
+    [InlineData("source")]
+    public async Task TypeUpdateWithUnrelatedCompileErrorsSucceedsAndLaterItemsRun(string format)
+    {
+        // #261: another block is broken, so the whole-PLC compile after the type update fails.
+        using var audit = new TempAuditDirectory();
+        using var fixture = await PlcGuardedWriteFixture.CreateAsync(audit, Roundtrip);
+        const string path = "Station_1/Types/UDT_Settings";
+        var read = new PlcOperationRequest
+        {
+            OperationId = "read",
+            Operation = "get_type_content",
+            TypePath = path,
+            Format = format,
+        };
+        var initial = PlcPayloadContract.Project(
+            read,
+            await PlcWorkerInvoker.InvokeReadAsync(fixture.Client, read)
+        );
+        var submitted =
+            format == "xml"
+                ? "<SW.Types.PlcStruct><Name>UDT_Settings</Name><!-- fixture: type-compile-failed --></SW.Types.PlcStruct>"
+                : "TYPE \"UDT_Settings\"\nSTRUCT\nValue : Bool; // fixture: type-compile-failed\nEND_STRUCT;\nEND_TYPE";
+        var type = new PlcOperationRequest
+        {
+            OperationId = "type",
+            Operation = "update_type_content",
+            TypePath = path,
+            Format = format,
+            Content = submitted,
+            ExpectedContentHash = initial.Result!.Value.GetProperty("contentHash").GetString(),
+        };
+
+        var response = await fixture.RunAsync(false, type, CreateTable("table"));
+
+        Assert.True(response.Success, CanonicalJson.Serialize(response));
+        var items = response.Batch!.Operations;
+        Assert.Equal(new[] { "succeeded", "succeeded" }, items.Select(item => item.Status));
+        var outcome = items[0].Result!.Value.GetProperty("importOutcome");
+        Assert.Equal("completed", outcome.GetProperty("importStage").GetString());
+        Assert.Equal("failed", outcome.GetProperty("compileStage").GetString());
+        Assert.Equal("succeeded", outcome.GetProperty("finalReadStage").GetString());
+        var check = response.Verification!.Operations.Single(op => op.OperationId == "type");
+        var fresh = PlcPayloadContract.Project(
+            read,
+            await PlcWorkerInvoker.InvokeReadAsync(fixture.Client, read)
+        );
+        Assert.Equal(fresh.Result!.Value.GetProperty("contentHash").GetString(), check.ContentHash);
+    }
+
     [Fact]
     public async Task PreMutationHashRefusalHasNoWriteReadBack()
     {

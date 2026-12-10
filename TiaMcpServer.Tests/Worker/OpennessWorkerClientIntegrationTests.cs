@@ -1126,8 +1126,38 @@ public class OpennessWorkerClientIntegrationTests
         Assert.False(result.Success);
         Assert.Equal(WorkerFailureCategories.ProtocolError, result.FailureCategory);
         Assert.Equal(WorkerDispatchState.Sent, result.DispatchState);
+        AssertInvalidOutcomeFailsClosed(result);
+    }
+
+    [Theory]
+    [InlineData("block-outcome-missing-success")]
+    [InlineData("block-outcome-missing-failure")]
+    [InlineData("block-outcome-invalid")]
+    [InlineData("block-outcome-oversized")]
+    public async Task UpdateTypeContent_MissingOrInvalidReceivedOutcome_FailsClosedWithoutEcho(
+        string scenario
+    )
+    {
+        var binding = new ProjectSessionBinding(null);
+        using var client = FakeWorkerClients.Create(McpAccessMode.Full, binding: binding);
+        await FakeWorkerBinding.BindVerifiedAsync(client, binding, scenario);
+
+        var result = await client.UpdateTypeContentAsync(
+            "PLC/Types/SecretTarget",
+            "submitted private content",
+            format: SourceFormatNames.Source
+        );
+
+        AssertInvalidOutcomeFailsClosed(result);
+    }
+
+    private static void AssertInvalidOutcomeFailsClosed(WorkerCallResult result)
+    {
+        Assert.False(result.Success);
+        Assert.Equal(WorkerFailureCategories.ProtocolError, result.FailureCategory);
+        Assert.Equal(WorkerDispatchState.Sent, result.DispatchState);
         Assert.Equal(
-            "The TIA Openness worker returned invalid block-import outcome evidence.",
+            "The TIA Openness worker returned invalid import outcome evidence.",
             result.Error
         );
         Assert.DoesNotContain("SecretTarget", result.Error, StringComparison.Ordinal);

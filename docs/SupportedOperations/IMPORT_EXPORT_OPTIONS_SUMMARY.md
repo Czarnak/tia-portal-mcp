@@ -76,12 +76,20 @@ are described in [shared source compilation](PLC_OPERATIONS_SUMMARY.md#shared-so
 
 ### Block-update outcome evidence
 
-`plc_write` reports the non-atomic result of each `update_block_logic` or `patch_block_logic` item as an import outcome
-object. A succeeded item's `result` is `{ format, importOutcome }`; a failed content import carries
-the same object as `failure.blockImportOutcome`. `blockImportOutcome` is a conditional member on
-every structured tool's failure schema and is omitted from unrelated items. The host requires
-worker capability `typed-block-import-outcome-v1` before it sends engineering requests, so an older
-worker is rejected during the capability handshake.
+`plc_write` reports the non-atomic result of each `update_block_logic`, `patch_block_logic` or
+`update_type_content` item as an import outcome object. A succeeded block item's `result` is
+`{ format, importOutcome }`; a succeeded type item's `result` keeps its type fields
+(`typePath`, `typeName`, `format`, `projectNodeRemoved`, `generatedObjectCount`) and adds
+`importOutcome`. A failed content import carries the same object as `failure.blockImportOutcome`.
+`blockImportOutcome` is a conditional member on every structured tool's failure schema and is
+omitted from unrelated items. The host requires worker capabilities `typed-block-import-outcome-v1`
+and `typed-type-import-outcome-v1` before it sends engineering requests, so an older worker is
+rejected during the capability handshake.
+
+Compile scope differs by route. Source block imports and type updates compile the selected PLC, so
+their `compileReport` has `scope:"plc"` and can include errors from unrelated blocks. XML block
+imports compile only the imported block, so they do not report dependents that the change broke;
+run `compile_check` on the PLC for that.
 
 The object uses these fields and closed values:
 

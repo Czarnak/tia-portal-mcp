@@ -10,8 +10,15 @@ namespace TiaMcpServer.OpennessWorker.Openness.Block;
 /// </summary>
 internal static class BlockUpdateOutcomeDecorator
 {
-    public static string? NormalizeFormatOrNull(string? format) =>
-        SourceFormatNames.TryNormalize(format, SourceFormatNames.Xml, out var normalized, out _)
+    /// <summary>
+    /// Normalizes a requested format, defaulting an omitted one to <paramref name="fallback"/>:
+    /// XML for blocks, source for types.
+    /// </summary>
+    public static string? NormalizeFormatOrNull(
+        string? format,
+        string fallback = SourceFormatNames.Xml
+    ) =>
+        SourceFormatNames.TryNormalize(format, fallback, out var normalized, out _)
             ? normalized
             : null;
 

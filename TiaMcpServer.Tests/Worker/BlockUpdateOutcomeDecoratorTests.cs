@@ -12,6 +12,24 @@ public sealed class BlockUpdateOutcomeDecoratorTests
         "Project state may have changed; inspect the project before retrying.";
 
     [Theory]
+    [InlineData(null, SourceFormatNames.Xml, SourceFormatNames.Xml)]
+    [InlineData(null, SourceFormatNames.Source, SourceFormatNames.Source)]
+    [InlineData(SourceFormatNames.Xml, SourceFormatNames.Source, SourceFormatNames.Xml)]
+    [InlineData("bogus", SourceFormatNames.Source, null)]
+    public void NormalizeFormatOrNull_OmittedFormatTakesTheOperationDefault(
+        string? requested,
+        string fallback,
+        string? expected
+    )
+    {
+        // Blocks default to XML and types to source, so an omitted type format is "source".
+        Assert.Equal(
+            expected,
+            BlockUpdateOutcomeDecorator.NormalizeFormatOrNull(requested, fallback)
+        );
+    }
+
+    [Theory]
     [InlineData(WorkerFailureCategories.ValidationError, SourceFormatNames.Xml, "not_applicable")]
     [InlineData(WorkerFailureCategories.ValidationError, SourceFormatNames.Source, "not_created")]
     [InlineData(WorkerFailureCategories.AccessDenied, SourceFormatNames.Source, "not_created")]

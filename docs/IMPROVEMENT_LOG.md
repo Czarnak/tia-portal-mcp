@@ -447,20 +447,14 @@ blocks it. Known limits are also listed in the
 Left open by the [ADR-0012 (native rejections)](adr/0012-portal-as-rejection-authority.md)
 and its [live verification](superpowers/acceptance/reports/2026-10-26-plc-write-native-rejections-live-verification.md).
 
-- **Block content importers still flatten Siemens errors.** `update_block_logic`, including resolved
-  patches, retains recoverable native import/generation failures as `worker_operation_failed` with a typed
-  partial outcome and sanitized diagnostics, without `engineeringError`. The exporters also retain their
-  evidence gap. Native type-content `Import`/`Generate` exceptions (`update_type_content`) reach shared
-  Siemens classification. The unchanged type verifier compiles the whole selected PLC before re-export;
-  later compile errors/exceptions and re-export exceptions become failing evidence and `postcondition_failed`.
-  This verification catching/ordering and broader block-import enrichment remain separate from the
-  library-guard removal; a fresh export after
-  a native failure must not convert that failed attempt into success.
-- **Portal loss inside block/type import observation is not `portal_lost` (review finding, not exercised live).**
-  The import target stage now lets fatal failures escape, but several later catches still take every
-  exception, `NonRecoverableException` included: the post-import observation catch and
-  `CreateAmbiguousBoundaryFailure` in `BlockImportCoordinator`, `BlockImporter.ObserveFinalState`,
-  `BlockExporter.VerifyPrimaryDocument`, `PlcTypePostconditionVerifier`, and the observer branch of
+- **PLC content exporters still flatten Siemens errors.** The block and type exporters keep local
+  `worker_operation_failed` wrapping without `engineeringError`. A fresh export after a native
+  failure must not convert that failed attempt into success.
+- **Portal loss inside block import observation is not `portal_lost` (review finding, not exercised live).**
+  The import target stage and the coordinator's observation catches let fatal failures escape, and a
+  fatal compile observation reports `portal_lost`, but some later catches still take every exception,
+  `NonRecoverableException` included: `BlockImporter.ObserveFinalState` (a block's final read, which
+  becomes `postcondition_failed`), `BlockExporter.VerifyPrimaryDocument`, and the observer branch of
   `ExternalSourceScope.Create`, which wraps a fatal `CreateFromFile` as `worker_operation_failed`. Separately,
   `WorkerExecution`'s current-execution disposal re-check does not consider `BlockImportOutcome`, so a
   recoverable-looking engineering failure during `Blocks.Import` after Portal disposal stays

@@ -21,6 +21,9 @@ internal static class BlockImportDiagnosticSanitizer
     internal const string StaleTargetRefusal =
         "The block target or owner changed after its content was checked. Read the current content before retrying.";
 
+    internal const string TypeStaleTargetRefusal =
+        "The PLC data type target or owner changed after its content was checked. Read the current content before retrying.";
+
     public static string Failure(BlockImportDiagnosticContext context, Exception? exception = null)
     {
         if (
@@ -97,7 +100,9 @@ internal static class BlockImportDiagnosticSanitizer
                 message,
                 PlcWritePreconditions.ContentHashMismatchMessage,
                 StringComparison.Ordinal
-            ) || string.Equals(message, StaleTargetRefusal, StringComparison.Ordinal)
+            )
+            || string.Equals(message, StaleTargetRefusal, StringComparison.Ordinal)
+            || string.Equals(message, TypeStaleTargetRefusal, StringComparison.Ordinal)
         )
             return true;
 
