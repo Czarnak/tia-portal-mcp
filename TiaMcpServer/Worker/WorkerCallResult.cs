@@ -43,7 +43,7 @@ public sealed record WorkerCallResult(
     /// <summary>Actual Portal attachment reported by the worker, including without a selected project.</summary>
     public int? PortalProcessId { get; init; }
 
-    /// <summary>Typed update_block_logic evidence; absent for unrelated calls.</summary>
+    /// <summary>Typed update_block_logic and update_type_content evidence; absent for unrelated calls.</summary>
     public BlockImportOutcomeInfo? BlockImportOutcome { get; init; }
 
     /// <summary>Internal canonical target and conservative mutation provenance for a PLC call.</summary>

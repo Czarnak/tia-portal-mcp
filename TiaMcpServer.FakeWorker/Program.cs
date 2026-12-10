@@ -1053,7 +1053,23 @@ while ((line = Console.In.ReadLine()) is not null)
                             "unavailable"
                         )
                     )
-                    : JsonSerializer.Serialize(new { success = true, payload = line })
+                : ReadMethod(line) == "update_type_content"
+                    ? BlockOutcomeResponse(
+                        true,
+                        null,
+                        line,
+                        CompletedTypeOutcome(
+                            string.Equals(
+                                ReadField(line, "format"),
+                                SourceFormatNames.Xml,
+                                StringComparison.Ordinal
+                            )
+                                ? SourceFormatNames.Xml
+                                : SourceFormatNames.Source,
+                            "unavailable"
+                        )
+                    )
+                : JsonSerializer.Serialize(new { success = true, payload = line })
             );
             break;
         case "network-read-warnings":

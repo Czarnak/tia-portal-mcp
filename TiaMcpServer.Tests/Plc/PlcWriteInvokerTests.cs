@@ -232,7 +232,7 @@ public sealed class PlcWriteInvokerTests
     }
 
     [Fact]
-    public async Task InvalidTypeFormatIsValidationErrorWithoutOutcome()
+    public async Task InvalidTypeFormatIsValidationErrorWithNotSentOutcome()
     {
         using var client = FakeWorkerClients.Create(
             McpAccessMode.Full,
@@ -253,7 +253,11 @@ public sealed class PlcWriteInvokerTests
         );
 
         Assert.Equal(WorkerFailureCategories.ValidationError, result.FailureCategory);
-        Assert.Null(result.BlockImportOutcome);
+        Assert.Equal(WorkerDispatchState.NotSent, result.DispatchState);
+        var outcome = result.BlockImportOutcome;
+        Assert.NotNull(outcome);
+        Assert.Equal("not_started", outcome.ImportStage);
+        Assert.False(outcome.TargetMutationCommitted);
     }
 
     [Fact]

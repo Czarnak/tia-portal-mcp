@@ -41,7 +41,7 @@ public class WorkerResponse
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public NetworkWriteExecutionInfo? NetworkWriteExecution { get; set; }
 
-    /// <summary>Typed evidence for update_block_logic; omitted for unrelated methods.</summary>
+    /// <summary>Typed evidence for update_block_logic and update_type_content; omitted for unrelated methods.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public BlockImportOutcomeInfo? BlockImportOutcome { get; set; }
 

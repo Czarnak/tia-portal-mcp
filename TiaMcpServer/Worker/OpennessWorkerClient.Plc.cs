@@ -106,7 +106,7 @@ public partial class OpennessWorkerClient
 
         return WorkerCallResult.Fail(
             WorkerFailureCategories.ProtocolError,
-            "The TIA Openness worker returned invalid block-import outcome evidence.",
+            "The TIA Openness worker returned invalid import outcome evidence.",
             result.Warnings
         ) with
         {
@@ -151,29 +151,38 @@ public partial class OpennessWorkerClient
     }
 
     /// <summary>
-    /// Writes a PLC data type's exported source. Mirrors <see cref="UpdateBlockLogicAsync"/>: same
-    /// <see cref="SendBoundProjectRequestAsync"/> construction as
-    /// its sibling, no bespoke logic.
+    /// Writes a PLC data type's exported source. Mirrors <see cref="UpdateBlockLogicAsync"/>,
+    /// including the typed import outcome check; an omitted format defaults to source.
     /// </summary>
-    public Task<WorkerCallResult> UpdateTypeContentAsync(
+    public async Task<WorkerCallResult> UpdateTypeContentAsync(
         string typePath,
         string sourceContent,
         string? format,
         string? expectedContentHash = null
     )
     {
-        return SendBoundProjectRequestAsync(
-            "update_type_content",
-            null,
-            request =>
-            {
-                request.TypePath = typePath;
-                request.Content = sourceContent;
-                request.ExpectedContentHash = expectedContentHash;
-                request.Format = format;
-            },
-            string.Empty
+        var hasNormalizedFormat = SourceFormatNames.TryNormalize(
+            format,
+            SourceFormatNames.Source,
+            out var normalizedFormat,
+            out _
         );
+
+        var result = await SendBoundProjectRequestAsync(
+                "update_type_content",
+                null,
+                request =>
+                {
+                    request.TypePath = typePath;
+                    request.Content = sourceContent;
+                    request.ExpectedContentHash = expectedContentHash;
+                    request.Format = format;
+                },
+                string.Empty
+            )
+            .ConfigureAwait(false);
+
+        return NormalizeBlockImportOutcome(result, hasNormalizedFormat ? normalizedFormat : null);
     }
 
     public Task<WorkerCallResult> ListTagTablesAsync(

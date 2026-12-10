@@ -146,11 +146,63 @@ public class PlcWritePayloadContractTests
 
         var item = PlcPayloadContract.ProjectWrite(
             Op("update_type_content"),
-            WorkerCallResult.Ok(payload)
+            WorkerCallResult.Ok(payload) with
+            {
+                BlockImportOutcome = Outcome(),
+            }
         );
 
         Assert.Equal(OperationBatchStatus.Succeeded, item.Status);
-        Assert.Equal(1, item.Result!.Value.GetProperty("generatedObjectCount").GetInt32());
+        var json = item.Result!.Value;
+        Assert.Equal(1, json.GetProperty("generatedObjectCount").GetInt32());
+        Assert.Equal("T", json.GetProperty("typeName").GetString());
+        Assert.Equal(
+            "completed",
+            json.GetProperty("importOutcome").GetProperty("importStage").GetString()
+        );
+    }
+
+    [Fact]
+    public void TypeImportSuccessWithoutOutcomeIsProtocolError()
+    {
+        var payload = WorkerJson.SerializePayload(
+            new PlcTypeImportResultInfo
+            {
+                Operation = "update_type_content",
+                TypePath = "PLC_1/Types/T",
+                TypeName = "T",
+                Format = "source",
+                ProjectNodeRemoved = true,
+                GeneratedObjectCount = 1,
+            }
+        );
+
+        var item = PlcPayloadContract.ProjectWrite(
+            Op("update_type_content"),
+            WorkerCallResult.Ok(payload),
+            _ => { }
+        );
+
+        Assert.Equal(OperationBatchStatus.Failed, item.Status);
+        Assert.Equal(WorkerFailureCategories.ProtocolError, item.Failure!.Category);
+    }
+
+    [Fact]
+    public void TypeImportFailureExposesOutcome()
+    {
+        var failed = WorkerCallResult.Fail(
+            WorkerFailureCategories.PostconditionFailed,
+            "Block update verification did not complete."
+        ) with
+        {
+            BlockImportOutcome = Outcome(),
+        };
+
+        var item = PlcPayloadContract.ProjectWrite(Op("update_type_content"), failed);
+
+        Assert.Equal(OperationBatchStatus.Failed, item.Status);
+        Assert.Equal(WorkerFailureCategories.PostconditionFailed, item.Failure!.Category);
+        Assert.Equal(Outcome(), item.Failure.BlockImportOutcome);
     }
 
     [Theory]

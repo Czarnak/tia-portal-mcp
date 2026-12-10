@@ -93,12 +93,12 @@ sealed class PlcWriteRoundtripScenario(
         }
         catch (WorkerOperationException ex)
         {
-            // An exception fixture carries its own attempted import outcome; otherwise a block update
-            // reports a not-started preflight outcome, separate from the execution envelope.
+            // An exception fixture carries its own attempted import outcome; otherwise a content
+            // update reports a not-started preflight outcome, separate from the execution envelope.
             var outcome =
                 ex.BlockImportOutcome
                 ?? (
-                    request.Method != "update_block_logic"
+                    request.Method is not ("update_block_logic" or "update_type_content")
                         ? null
                         : new BlockImportOutcomeInfo
                         {
@@ -726,16 +726,32 @@ sealed class PlcWriteRoundtripScenario(
         RequireHash(request, format, Content(plc, path, format));
         MutationBoundary();
         _content[Key(path, format)] = request.Content!;
-        return Ok(
-            new PlcTypeImportResultInfo
+        return JsonSerializer.Serialize(
+            new WorkerResponse
             {
-                Operation = "update_type_content",
-                TypePath = request.TypePath!,
-                TypeName = type,
-                Format = format,
-                ProjectNodeRemoved = true,
-                GeneratedObjectCount = 1,
-            }
+                Success = true,
+                Payload = WorkerJson.SerializePayload(
+                    new PlcTypeImportResultInfo
+                    {
+                        Operation = "update_type_content",
+                        TypePath = request.TypePath!,
+                        TypeName = type,
+                        Format = format,
+                        ProjectNodeRemoved = true,
+                        GeneratedObjectCount = 1,
+                    }
+                ),
+                BlockImportOutcome = Block.BlockScenarios.CompletedTypeOutcome(
+                    format,
+                    request.Content!.Contains(
+                        "// fixture: type-compile-failed",
+                        StringComparison.Ordinal
+                    )
+                        ? "failed"
+                        : "succeeded"
+                ),
+            },
+            WorkerJson.Envelope
         );
     }
 
