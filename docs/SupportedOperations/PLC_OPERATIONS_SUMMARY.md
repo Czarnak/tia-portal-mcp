@@ -49,16 +49,19 @@ rejection before anything ran.
 - `list_opcua_server_interfaces` returns `{ isComplete, messages, exportDirectory, plcs[] }`, each PLC
   naming its software and device, `hasOpcUaProvider` (false, not an error, when no OPC UA server is
   configured for that PLC), `referenceNamespaces[]` (each namespace's `Name`), and
-  `simaticInterfaces[]`/`serverInterfaces[]` of `{ name, enabled, lastModified, filePath }`. The
-  SIMATIC interface has no `enabled` flag of its own (`null`) and is not reachable through
-  `browse_project_tree` or any other `plc_read` operation — this is the only way to inspect its
+  `simaticInterfaces[]`/`serverInterfaces[]` of `{ name, enabled, lastModified, filePath }`, where
+  `enabled` or `lastModified` is `null` (with a message) when Portal refuses that read. The SIMATIC
+  interface is not reachable through `browse_project_tree` or any other `plc_read` operation — this is the only way to inspect its
   current node set. The required `exportDirectory` field is an absolute local directory (rejected as
   `validation_error` when it is a drive root, the user profile root, contains `..`, or otherwise fails
   the same root checks as `vci_write`'s workspace root); every call creates a fresh, GUID-named
-  subfolder under it and never deletes or overwrites a file that already exists, so two PLCs or two
-  interface kinds sharing a name never collide and repeated calls cannot destroy an earlier export.
-  The response's top-level `exportDirectory` is that fresh subfolder, and each interface's `filePath`
-  is a descendant of it, or `null` when that one interface's export failed (see `messages`) — read the
+  subfolder under it (a call that fails `target_not_found` creates none) and never deletes or overwrites a file that already
+  exists, so two PLCs or two interface kinds sharing a name never collide and repeated calls cannot
+  destroy an earlier export. Names that only differ in characters invalid in a file name, or in case,
+  can still map to the same file; the later export is then refused with a message instead of
+  overwriting. The response's top-level `exportDirectory` is that fresh subfolder, and each
+  interface's `filePath` is a descendant of it, or `null` when that one interface's export failed or
+  was refused (see `messages`; a failed export can leave a partial file behind) — read the
   files directly rather than through this tool. An omitted `plcName` reads every PLC. This covers
   reading/exporting the current node set only: OPC UA server configuration, communication groups,
   access control and role mapping remain unsupported (see "Current limits" below).

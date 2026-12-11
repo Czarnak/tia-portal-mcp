@@ -66,8 +66,9 @@ public sealed class PlcOpcUaServerInterfaceExportInfo
     /// <summary>
     /// Absolute path of the exported NodeSet XML file, under the inventory's
     /// <see cref="PlcOpcUaServerInterfaceInventoryInfo.ExportDirectory"/>; null when the export
-    /// failed (see the inventory's messages) — the file then either does not exist or belongs to
-    /// an earlier, unrelated attempt and must not be read.
+    /// failed or was refused because the target file already existed (see the inventory's
+    /// messages). A failed native export can leave a partial file behind, so never read a file
+    /// whose entry has a null path.
     /// </summary>
     public string? FilePath { get; set; }
 }

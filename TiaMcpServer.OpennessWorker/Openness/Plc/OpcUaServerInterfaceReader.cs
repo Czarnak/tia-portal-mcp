@@ -24,8 +24,11 @@ public static class OpcUaServerInterfaceReader
     /// (all PLCs when null), exporting each interface's NodeSet XML under a fresh, GUID-named
     /// subfolder of <paramref name="exportDirectory"/> (the host has already validated it as an
     /// absolute, non-root, non-traversing local directory) — one subfolder per PLC, and within it
-    /// one subfolder per interface kind, so nothing is ever deleted or overwritten and two PLCs or
-    /// kinds with the same interface name never collide. Mirrors
+    /// one subfolder per interface kind, so two PLCs or kinds with the same interface name never
+    /// collide. Nothing is ever deleted or overwritten: an export whose target file already exists
+    /// is refused with a message. The subfolder is created after PLC discovery, so a call that
+    /// fails <c>target_not_found</c> creates nothing.
+    /// Mirrors
     /// <see cref="TagTableReader.ReadInventory"/>: never skips a PLC or interface silently, only
     /// adds a message and keeps going.
     /// </summary>
@@ -35,16 +38,25 @@ public static class OpcUaServerInterfaceReader
         string exportDirectory
     )
     {
+        var inventory = new PlcOpcUaServerInterfaceInventoryInfo();
+        var discoveredPlcs = PlcSoftwareLocator
+            .FindEveryPlc(project, plcName, inventory.Messages)
+            .ToList();
+        if (discoveredPlcs.Count == 0 && inventory.Messages.Count == 0)
+        {
+            var detail = plcName is not null ? $" named '{plcName}'" : string.Empty;
+            throw new WorkerOperationException(
+                WorkerFailureCategories.TargetNotFound,
+                $"No PLC software{detail} was found in the project."
+            );
+        }
+
+        // Created after discovery, so a target_not_found call leaves no folder behind.
         var callDirectory = WindowsPath.Combine(exportDirectory, Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(callDirectory);
+        inventory.ExportDirectory = callDirectory;
 
-        var inventory = new PlcOpcUaServerInterfaceInventoryInfo
-        {
-            ExportDirectory = callDirectory,
-        };
-        foreach (
-            var discovered in PlcSoftwareLocator.FindEveryPlc(project, plcName, inventory.Messages)
-        )
+        foreach (var discovered in discoveredPlcs)
         {
             var plcInfo = new PlcOpcUaServerInterfacePlcInfo
             {
@@ -64,15 +76,6 @@ public static class OpcUaServerInterfaceReader
             }
 
             inventory.Plcs.Add(plcInfo);
-        }
-
-        if (inventory.Plcs.Count == 0 && inventory.Messages.Count == 0)
-        {
-            var detail = plcName is not null ? $" named '{plcName}'" : string.Empty;
-            throw new WorkerOperationException(
-                WorkerFailureCategories.TargetNotFound,
-                $"No PLC software{detail} was found in the project."
-            );
         }
 
         inventory.IsComplete = inventory.Messages.Count == 0;
@@ -106,11 +109,18 @@ public static class OpcUaServerInterfaceReader
         var simaticDirectory = WindowsPath.Combine(plcDirectory, "simatic");
         foreach (SimaticInterface simatic in group.SimaticInterfaces)
         {
+            var name = simatic.Name;
             plcInfo.SimaticInterfaces.Add(
                 Export(
-                    simatic.Name,
-                    enabled: null,
-                    lastModified: null,
+                    name,
+                    ReadOptional(() => simatic.Enabled, "Enabled flag", name, plc.Name, messages),
+                    ReadOptional(
+                        () => simatic.LastModified,
+                        "LastModified timestamp",
+                        name,
+                        plc.Name,
+                        messages
+                    ),
                     simatic.Export,
                     simaticDirectory,
                     plc.Name,
@@ -122,41 +132,50 @@ public static class OpcUaServerInterfaceReader
         var serverDirectory = WindowsPath.Combine(plcDirectory, "server");
         foreach (ServerInterface server in group.ServerInterfaces)
         {
-            bool? enabled = null;
-            DateTime? lastModified = null;
-            try
-            {
-                enabled = server.Enabled;
-            }
-            catch (EngineeringException ex)
-            {
-                messages.Add(
-                    $"The Enabled flag of OPC UA server interface '{server.Name}' of PLC '{plc.Name}' could not be read: {ex.Message}"
-                );
-            }
-
-            try
-            {
-                lastModified = server.LastModified;
-            }
-            catch (EngineeringException ex)
-            {
-                messages.Add(
-                    $"The LastModified timestamp of OPC UA server interface '{server.Name}' of PLC '{plc.Name}' could not be read: {ex.Message}"
-                );
-            }
-
+            var name = server.Name;
             plcInfo.ServerInterfaces.Add(
                 Export(
-                    server.Name,
-                    enabled,
-                    lastModified,
+                    name,
+                    ReadOptional(() => server.Enabled, "Enabled flag", name, plc.Name, messages),
+                    ReadOptional(
+                        () => server.LastModified,
+                        "LastModified timestamp",
+                        name,
+                        plc.Name,
+                        messages
+                    ),
                     server.Export,
                     serverDirectory,
                     plc.Name,
                     messages
                 )
             );
+        }
+    }
+
+    /// <summary>
+    /// Reads one interface property; a refused read becomes null plus a message, never a lost
+    /// interface.
+    /// </summary>
+    private static T? ReadOptional<T>(
+        Func<T> read,
+        string property,
+        string interfaceName,
+        string plcName,
+        List<string> messages
+    )
+        where T : struct
+    {
+        try
+        {
+            return read();
+        }
+        catch (EngineeringException ex)
+        {
+            messages.Add(
+                $"The {property} of OPC UA interface '{interfaceName}' of PLC '{plcName}' could not be read: {ex.Message}"
+            );
+            return null;
         }
     }
 
@@ -170,15 +189,26 @@ public static class OpcUaServerInterfaceReader
         List<string> messages
     )
     {
-        var file = new FileInfo(
-            WindowsPath.Combine(kindDirectory, SanitizeFileName(name) + ".xml")
-        );
         string? filePath = null;
         try
         {
+            var file = new FileInfo(
+                WindowsPath.Combine(kindDirectory, SanitizeFileName(name) + ".xml")
+            );
             Directory.CreateDirectory(kindDirectory);
-            export(file);
-            filePath = WindowsPath.RequiredFullNameOf(file);
+            if (file.Exists)
+            {
+                // Two interface names sanitized to the same file name (or differing only in case);
+                // the earlier export stays untouched and this one is refused.
+                messages.Add(
+                    $"OPC UA interface '{name}' of PLC '{plcName}' was not exported: '{WindowsPath.RequiredFullNameOf(file)}' already exists, and existing files are never overwritten."
+                );
+            }
+            else
+            {
+                export(file);
+                filePath = WindowsPath.RequiredFullNameOf(file);
+            }
         }
         catch (EngineeringException ex)
         {
@@ -209,9 +239,11 @@ public static class OpcUaServerInterfaceReader
     }
 
     /// <summary>
-    /// Windows-safe file name: invalid characters replaced, a reserved device name (<c>CON</c>,
-    /// <c>NUL</c>, <c>COM1</c>, ...) and a trailing dot or space suffixed, and an otherwise-empty
-    /// result replaced outright — all of which Windows itself rejects or silently strips.
+    /// Windows-safe file name: invalid characters replaced, trailing dots and spaces trimmed, an
+    /// empty result replaced by <c>_</c>, and a reserved device name (<c>CON</c>, <c>NUL</c>,
+    /// <c>COM1</c>, ...) prefixed with <c>_</c> — all of which Windows itself rejects or silently
+    /// strips. Distinct names can map to the same result; <see cref="Export"/> refuses rather than
+    /// overwrites the second one.
     /// </summary>
     private static string SanitizeFileName(string name)
     {

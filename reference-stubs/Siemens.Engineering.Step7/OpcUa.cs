@@ -47,6 +47,8 @@ namespace Siemens.Engineering.SW.OpcUa
     public abstract class SimaticInterface : global::Siemens.Engineering.IEngineeringObject, global::Siemens.Engineering.IEngineeringInstance
     {
         public string Name { get => throw new global::System.NotSupportedException(); }
+        public bool Enabled { get => throw new global::System.NotSupportedException(); }
+        public global::System.DateTime LastModified { get => throw new global::System.NotSupportedException(); }
         public void Export(global::System.IO.FileInfo file) => throw new global::System.NotSupportedException();
         object global::Siemens.Engineering.IEngineeringObject.GetAttribute(string name) => throw new global::System.NotSupportedException();
         void global::Siemens.Engineering.IEngineeringObject.SetAttribute(string name, object value) => throw new global::System.NotSupportedException();
