@@ -7,7 +7,7 @@ guards. Run it only against an explicitly authorized disposable project and libr
 The question is whether TIA performs the requested operation, refuses it explicitly, silently
 ignores it, or crashes. A successful replacement that changes library linkage is a separate
 observation. A modal refusal or an untested combination does not itself justify a product guard.
-The repository-wide guard policy is in [AGENTS.md](../../../AGENTS.md).
+The repository-wide guard policy is [ADR-0021](../../../docs/adr/0021-native-evidence-before-write-guards.md), summarized in [AGENTS.md](../../../AGENTS.md).
 
 ## Evidence rules
 
