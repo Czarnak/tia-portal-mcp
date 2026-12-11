@@ -46,6 +46,7 @@ public static class ProjectCapabilityCatalog
         "get_block_content",
         "get_type_content",
         "list_tag_tables",
+        "list_opcua_server_interfaces",
         "read_hardware_config",
         "list_network_objects",
         "inspect_network_object",

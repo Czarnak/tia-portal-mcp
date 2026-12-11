@@ -45,6 +45,10 @@
       "applicability": "projectContent"
     },
     {
+      "operation": "list_opcua_server_interfaces",
+      "applicability": "projectContent"
+    },
+    {
       "operation": "read_hardware_config",
       "applicability": "projectContent"
     },
@@ -279,6 +283,10 @@
       "applicability": "projectContent"
     },
     {
+      "operation": "list_opcua_server_interfaces",
+      "applicability": "projectContent"
+    },
+    {
       "operation": "read_hardware_config",
       "applicability": "projectContent"
     },
@@ -510,6 +518,10 @@
     },
     {
       "operation": "list_tag_tables",
+      "applicability": "notYetDelivered"
+    },
+    {
+      "operation": "list_opcua_server_interfaces",
       "applicability": "notYetDelivered"
     },
     {

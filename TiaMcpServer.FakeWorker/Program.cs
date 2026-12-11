@@ -1236,6 +1236,42 @@ while ((line = Console.In.ReadLine()) is not null)
                             }
                         )
                     ),
+                    "list_opcua_server_interfaces" => Success(
+                        WorkerJson.SerializePayload(
+                            new PlcOpcUaServerInterfaceInventoryInfo
+                            {
+                                // Echoes the forwarded export directory so the host test can see it reached the worker.
+                                ExportDirectory = Path.Combine(
+                                    ReadField(line, "opcUaExportDirectory") ?? string.Empty,
+                                    "fake-call"
+                                ),
+                                Plcs =
+                                {
+                                    new PlcOpcUaServerInterfacePlcInfo
+                                    {
+                                        PlcName = "PLC_1",
+                                        DeviceName = "PLC_1_Device",
+                                        HasOpcUaProvider = true,
+                                        SimaticInterfaces =
+                                        {
+                                            new PlcOpcUaServerInterfaceExportInfo
+                                            {
+                                                Name = "MIS_PLC_1",
+                                                FilePath = Path.Combine(
+                                                    ReadField(line, "opcUaExportDirectory")
+                                                        ?? string.Empty,
+                                                    "fake-call",
+                                                    "PLC_1",
+                                                    "simatic",
+                                                    "MIS_PLC_1.xml"
+                                                ),
+                                            },
+                                        },
+                                    },
+                                },
+                            }
+                        )
+                    ),
                     _ =>
                         $$"""{"success":false,"error":"unexpected plc read method '{{ReadMethod(line)}}'"}""",
                 }

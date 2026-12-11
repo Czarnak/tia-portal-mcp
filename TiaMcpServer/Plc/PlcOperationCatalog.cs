@@ -37,6 +37,7 @@ public static class PlcOperationCatalog
             Array.Empty<string>(),
             new[] { "plcName", "tableName", "folderPath" }
         ),
+        ["list_opcua_server_interfaces"] = Read(new[] { "exportDirectory" }, new[] { "plcName" }),
 
         // Public patch requests carry edits; normalized execution uses the full-replacement operation.
         ["update_block_logic"] = Write(
@@ -112,6 +113,7 @@ public static class PlcOperationCatalog
         ("blockType", op => op.BlockType),
         ("language", op => op.Language),
         ("obEventClass", op => op.ObEventClass),
+        ("exportDirectory", op => op.ExportDirectory),
     };
 
     private static readonly (string Name, Func<PlcOperationRequest, bool> IsSet)[] OperationFields =
@@ -346,6 +348,20 @@ public static class PlcOperationCatalog
         }
 
         ValidatePaths(operation, prefix, errors);
+
+        if (
+            operation.Operation == "list_opcua_server_interfaces"
+            && operation.ExportDirectory is { } exportDirectory
+        )
+        {
+            var check = TiaMcpServer.Contracts.Vci.VciPathPolicy.ValidateRoot(exportDirectory);
+            if (!check.IsValid)
+            {
+                errors.Add(
+                    $"{prefix}: exportDirectory '{exportDirectory}' is not valid ({check.Reason})."
+                );
+            }
+        }
 
         if (write)
         {

@@ -67,9 +67,60 @@ public class PlcOperationCatalogTests
                 Operation = "list_tag_tables",
                 PlcName = "PLC_1",
             },
+            new PlcOperationRequest
+            {
+                OperationId = "d",
+                Operation = "list_opcua_server_interfaces",
+                PlcName = "PLC_1",
+                ExportDirectory = OpcUaExportDirectory,
+            },
         };
 
         Assert.True(PlcOperationCatalog.ValidateRead(ops).IsValid);
+    }
+
+    private const string OpcUaExportDirectory = @"C:\TiaMcpTests\opcua-export";
+
+    [Fact]
+    public void RejectsOpcUaServerInterfacesWithoutExportDirectory()
+    {
+        var op = new PlcOperationRequest
+        {
+            OperationId = "a",
+            Operation = "list_opcua_server_interfaces",
+        };
+
+        Assert.Contains(
+            "missing required field(s): exportDirectory",
+            PlcOperationCatalog.ValidateReadItem(op)
+        );
+    }
+
+    [Theory]
+    [InlineData("relative\\path")]
+    [InlineData("C:\\")]
+    public void RejectsOpcUaServerInterfacesWithInvalidExportDirectory(string exportDirectory)
+    {
+        var op = new PlcOperationRequest
+        {
+            OperationId = "a",
+            Operation = "list_opcua_server_interfaces",
+            ExportDirectory = exportDirectory,
+        };
+
+        Assert.Contains("exportDirectory", PlcOperationCatalog.ValidateReadItem(op));
+    }
+
+    [Fact]
+    public void RejectsExportDirectoryOnOtherOperations()
+    {
+        var op = Block();
+        op.ExportDirectory = OpcUaExportDirectory;
+
+        Assert.Contains(
+            "'exportDirectory' is not valid for get_block_content",
+            PlcOperationCatalog.ValidateReadItem(op)
+        );
     }
 
     [Fact]

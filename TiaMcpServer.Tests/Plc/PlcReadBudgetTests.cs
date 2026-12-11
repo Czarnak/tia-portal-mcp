@@ -58,4 +58,30 @@ public class PlcReadBudgetTests
         Assert.Contains("folderPath", guidance);
         Assert.Contains("tableName", guidance);
     }
+
+    [Fact]
+    public void OversizedOpcUaInventoryGuidanceNamesPlcName()
+    {
+        var payload =
+            "{\"isComplete\":true,\"messages\":[],\"exportDirectory\":\"C:\\\\x\",\"plcs\":[{\"plcName\":\"P\",\"deviceName\":\"D\","
+            + "\"hasOpcUaProvider\":true,\"referenceNamespaces\":[],\"simaticInterfaces\":"
+            + "[{\"name\":\""
+            + new string('t', 70_000)
+            + "\",\"enabled\":null,\"lastModified\":null,\"filePath\":\"C:\\\\x.xml\"}],"
+            + "\"serverInterfaces\":[]}]}";
+        var item = PlcPayloadContract.Project(
+            new PlcOperationRequest
+            {
+                OperationId = "opcua",
+                Operation = "list_opcua_server_interfaces",
+                ExportDirectory = @"C:\TiaMcpTests\opcua-export",
+            },
+            WorkerCallResult.Ok(payload)
+        );
+
+        var bounded = PlcReadTools.ApplyBudget(StructuredOperationBatch.FromItems(new[] { item }));
+
+        var guidance = bounded.Operations[0].Omission!.Guidance;
+        Assert.Contains("plcName", guidance);
+    }
 }

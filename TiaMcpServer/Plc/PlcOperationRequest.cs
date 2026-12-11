@@ -15,7 +15,7 @@ public sealed class PlcOperationRequest : IOperationBatchItem
     public string OperationId { get; set; } = string.Empty;
 
     [Description(
-        "PLC operation to run. Reads (plc_read): get_block_content, get_type_content, list_tag_tables. Writes (plc_write): update_block_logic, patch_block_logic, update_type_content, create_tag_table, delete_tag_table, create_tag, update_tag, delete_tag, create_user_constant, update_user_constant, delete_user_constant, create_block, delete_block, create_block_group, delete_block_group."
+        "PLC operation to run. Reads (plc_read): get_block_content, get_type_content, list_tag_tables, list_opcua_server_interfaces. Writes (plc_write): update_block_logic, patch_block_logic, update_type_content, create_tag_table, delete_tag_table, create_tag, update_tag, delete_tag, create_user_constant, update_user_constant, delete_user_constant, create_block, delete_block, create_block_group, delete_block_group."
     )]
     public string Operation { get; set; } = string.Empty;
 
@@ -122,4 +122,9 @@ public sealed class PlcOperationRequest : IOperationBatchItem
         "OB event class for create_block when blockType=OB; defaults to ProgramCycle. The server assigns the OB number."
     )]
     public string? ObEventClass { get; set; }
+
+    [Description(
+        "Required by list_opcua_server_interfaces: absolute local directory the exported NodeSet XML files are written to. Must not be the user profile root or a drive root and must not traverse outside itself ('..'); created if missing."
+    )]
+    public string? ExportDirectory { get; set; }
 }
