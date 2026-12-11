@@ -108,30 +108,37 @@ public sealed class PlcGuardedWriteDomainTests
     }
 
     [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task UnsupportedCreateBlockLanguage_IsRefusedAlikeByPreviewAndApply(bool dryRun)
+    [InlineData(true, "GlobalDB", "SCL", "uses language 'DB'; 'SCL' is not supported")]
+    [InlineData(false, "GlobalDB", "SCL", "uses language 'DB'; 'SCL' is not supported")]
+    [InlineData(true, "FC", "GRAPH", "GRAPH is supported only for function blocks (FB).")]
+    [InlineData(false, "FC", "GRAPH", "GRAPH is supported only for function blocks (FB).")]
+    public async Task UnsupportedCreateBlockLanguage_IsRefusedAlikeByPreviewAndApply(
+        bool dryRun,
+        string blockType,
+        string language,
+        string expected
+    )
     {
         using var audit = new TempAuditDirectory();
         using var requests = new FakeWorkerRequestLog(audit.Path);
         using var fixture = await PlcGuardedWriteFixture.CreateAsync(audit, Roundtrip);
-        var dataBlock = new PlcOperationRequest
+        var block = new PlcOperationRequest
         {
             OperationId = "lang",
             Operation = "create_block",
-            BlockPath = "PLC_2/T_DBX",
-            BlockType = "GlobalDB",
-            Language = "SCL",
+            BlockPath = "PLC_2/T_X",
+            BlockType = blockType,
+            Language = language,
         };
 
-        var raw = await fixture.RunRawAsync(dryRun, CreateTag("before", "Before"), dataBlock);
+        var raw = await fixture.RunRawAsync(dryRun, CreateTag("before", "Before"), block);
 
         var response = Document(raw);
         Assert.True(raw.IsError);
         Assert.Equal("error", response.Phase);
         Assert.Null(response.PreviewId);
         Assert.Equal(WorkerFailureCategories.ValidationError, response.Error!.Category);
-        Assert.Contains("uses language 'DB'; 'SCL' is not supported", response.Error.Message);
+        Assert.Contains(expected, response.Error.Message);
         Assert.DoesNotContain("create_tag", requests.Methods());
         Assert.DoesNotContain("create_block", requests.Methods());
     }

@@ -504,13 +504,15 @@ public class PlcOperationCatalogTests
     [Theory]
     [InlineData("OB", "GRAPH")]
     [InlineData("ob", "graph")]
-    public void CreateBlockRejectsGraphForOb(string blockType, string language)
+    [InlineData("FC", "GRAPH")]
+    [InlineData("fc", "graph")]
+    public void CreateBlockRejectsGraphOutsideFunctionBlocks(string blockType, string language)
     {
         var result = PlcOperationCatalog.ValidateWrite(new[] { CreateTyped(blockType, language) });
 
         Assert.False(result.IsValid);
         Assert.Contains(
-            "Operation 'create_block' (operationId 'c'): GRAPH is not supported for organization blocks.",
+            "Operation 'create_block' (operationId 'c'): GRAPH is supported only for function blocks (FB).",
             result.Error
         );
     }

@@ -240,6 +240,63 @@ public class BlockSourceGeneratorTests
         Assert.Equal(WorkerFailureCategories.ValidationError, exception.FailureCategory);
     }
 
+    private static readonly XNamespace GraphNamespace =
+        "http://www.siemens.com/automation/Openness/SW/NetworkSource/Graph/v6";
+    private static readonly XNamespace InterfaceNamespace =
+        "http://www.siemens.com/automation/Openness/SW/Interface/v5";
+
+    [Fact]
+    public void GraphFb_is_portals_default_sequence_under_the_requested_name()
+    {
+        var xml = BlockSourceGenerator.Generate("Seq<&>1", "FB", "GRAPH", null, null);
+
+        BlockSourceValidator.Validate("FB", "GRAPH", xml);
+        var block = XDocument.Parse(xml).Descendants("SW.Blocks.FB").Single();
+        var attributes = block.Element("AttributeList")!;
+        Assert.Equal("Seq<&>1", attributes.Element("Name")?.Value);
+        Assert.Equal("true", attributes.Element("AutoNumber")?.Value);
+        Assert.Null(attributes.Element("Number"));
+        Assert.Equal("GRAPH", attributes.Element("ProgrammingLanguage")?.Value);
+        var sequence = block.Descendants(GraphNamespace + "Sequence").Single();
+        var step = sequence.Descendants(GraphNamespace + "Step").Single();
+        Assert.Equal("true", (string?)step.Attribute("Init"));
+        Assert.NotNull(step.Element(GraphNamespace + "Supervisions"));
+        Assert.Single(sequence.Descendants(GraphNamespace + "Transition"));
+    }
+
+    [Fact]
+    public void GraphFb_carries_the_system_interface_with_its_access_flags()
+    {
+        // Portal does not rebuild it on import: an empty interface fails to compile (ACK_EF not declared).
+        var xml = BlockSourceGenerator.Generate("Seq", "FB", "GRAPH", null, null);
+
+        var members = XDocument.Parse(xml).Descendants(InterfaceNamespace + "Member").ToArray();
+        var ackEf = members.Single(member => (string?)member.Attribute("Name") == "ACK_EF");
+        Assert.Contains(
+            ackEf.Descendants(InterfaceNamespace + "BooleanAttribute"),
+            flag =>
+                (string?)flag.Attribute("Name") == "ExternalAccessible"
+                && (string?)flag.Attribute("SystemDefined") == "true"
+        );
+        Assert.Contains(
+            members,
+            member =>
+                (string?)member.Attribute("Name") == "RT_DATA"
+                && (string?)member.Attribute("Datatype") == "G7_RTDataPlus_V6"
+        );
+    }
+
+    [Fact]
+    public void GraphFb_template_carries_no_project_specific_content()
+    {
+        var xml = BlockSourceGenerator.Generate("Seq", "FB", "GRAPH", null, null);
+
+        Assert.DoesNotContain("DocumentInfo", xml);
+        Assert.DoesNotContain("MultiLanguageText", xml);
+        Assert.DoesNotContain("<Culture>", xml);
+        Assert.DoesNotContain("__BLOCK_NAME__", xml);
+    }
+
     [Fact]
     public void Object_ids_increase_monotonically_in_document_order()
     {

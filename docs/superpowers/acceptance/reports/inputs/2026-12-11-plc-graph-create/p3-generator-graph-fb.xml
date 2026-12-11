@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Document>
+  <Engineering version="V21" />
+  <SW.Blocks.FB ID="0">
+    <AttributeList>
+      <AutoNumber>true</AutoNumber>
+      <HeaderAuthor></HeaderAuthor>
+      <HeaderFamily></HeaderFamily>
+      <HeaderName></HeaderName>
+      <HeaderVersion>0.1</HeaderVersion>
+      <Interface><Sections xmlns="http://www.siemens.com/automation/Openness/SW/Interface/v5"><Section Name="Input" /><Section Name="Output" /><Section Name="InOut" /><Section Name="Static" /><Section Name="Temp" /><Section Name="Constant" /></Sections></Interface>
+      <Name>ZZ_P260_P3_Generator</Name>
+      <Namespace></Namespace>
+      <ProgrammingLanguage>GRAPH</ProgrammingLanguage>
+      <SetENOAutomatically>false</SetENOAutomatically>
+    </AttributeList>
+    <ObjectList>
+      <MultilingualText ID="1" CompositionName="Comment" />
+      <MultilingualText ID="3" CompositionName="Title" />
+    </ObjectList>
+  </SW.Blocks.FB>
+</Document>

@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Document>
+  <Engineering version="V21" />
+  <SW.Blocks.FB ID="0">
+    <AttributeList>
+      <AutoNumber>true</AutoNumber>
+      <HeaderAuthor></HeaderAuthor>
+      <HeaderFamily></HeaderFamily>
+      <HeaderName></HeaderName>
+      <HeaderVersion>0.1</HeaderVersion>
+      <Interface><Sections xmlns="http://www.siemens.com/automation/Openness/SW/Interface/v5"><Section Name="Input" /><Section Name="Output" /><Section Name="InOut" /><Section Name="Static" /><Section Name="Temp" /><Section Name="Constant" /></Sections></Interface>
+      <Name>X</Name>
+      <Namespace></Namespace>
+      <ProgrammingLanguage>GRAPH</ProgrammingLanguage>
+      <SetENOAutomatically>false</SetENOAutomatically>
+    </AttributeList>
+    <ObjectList>
+      <MultilingualText ID="1" CompositionName="Comment" />
+      <SW.Blocks.CompileUnit ID="2" CompositionName="CompileUnits">
+        <AttributeList>
+          <NetworkSource>
+            <Graph xmlns="http://www.siemens.com/automation/Openness/SW/NetworkSource/Graph/v6">
+              <PreOperations>
+                <PermanentOperation ProgrammingLanguage="LAD" />
+              </PreOperations>
+              <Sequence>
+                <Title />
+                <Comment>
+                </Comment>
+                <Steps>
+                  <Step Number="1" Init="true" Name="Step1" MaximumStepTime="T#10S" WarningTime="T#7S">
+                    <Actions>
+                      <Action />
+                    </Actions>
+                    <Supervisions>
+                      <Supervision ProgrammingLanguage="LAD">
+                        <FlgNet>
+                          <Parts>
+                            <Part Name="SvCoil" UId="21" />
+                          </Parts>
+                          <Wires>
+                            <Wire UId="22">
+                              <Powerrail />
+                              <NameCon UId="21" Name="in" />
+                            </Wire>
+                          </Wires>
+                        </FlgNet>
+                      </Supervision>
+                    </Supervisions>
+                    <Interlocks>
+                      <Interlock ProgrammingLanguage="LAD">
+                        <FlgNet>
+                          <Parts>
+                            <Part Name="IlCoil" UId="21" />
+                          </Parts>
+                          <Wires>
+                            <Wire UId="22">
+                              <Powerrail />
+                              <NameCon UId="21" Name="in" />
+                            </Wire>
+                          </Wires>
+                        </FlgNet>
+                      </Interlock>
+                    </Interlocks>
+                  </Step>
+                </Steps>
+                <Transitions>
+                  <Transition IsMissing="false" Name="Trans1" Number="1" ProgrammingLanguage="LAD">
+                    <FlgNet>
+                      <Parts>
+                        <Part Name="TrCoil" UId="21" />
+                      </Parts>
+                      <Wires>
+                        <Wire UId="22">
+                          <Powerrail />
+                          <NameCon UId="21" Name="in" />
+                        </Wire>
+                      </Wires>
+                    </FlgNet>
+                  </Transition>
+                </Transitions>
+                <Branches />
+                <Connections>
+                  <Connection>
+                    <NodeFrom>
+                      <StepRef Number="1" />
+                    </NodeFrom>
+                    <NodeTo>
+                      <TransitionRef Number="1" />
+                    </NodeTo>
+                    <LinkType>Direct</LinkType>
+                  </Connection>
+                  <Connection>
+                    <NodeFrom>
+                      <TransitionRef Number="1" />
+                    </NodeFrom>
+                    <NodeTo>
+                      <EndConnection />
+                    </NodeTo>
+                    <LinkType>Direct</LinkType>
+                  </Connection>
+                </Connections>
+              </Sequence>
+              <PostOperations>
+                <PermanentOperation ProgrammingLanguage="LAD" />
+              </PostOperations>
+              <AlarmsSettings>
+                <AlarmSupervisionCategories>
+                  <AlarmSupervisionCategory Id="1" DisplayClass="0" />
+                  <AlarmSupervisionCategory Id="2" DisplayClass="0" />
+                  <AlarmSupervisionCategory Id="3" DisplayClass="0" />
+                  <AlarmSupervisionCategory Id="4" DisplayClass="0" />
+                  <AlarmSupervisionCategory Id="5" DisplayClass="0" />
+                  <AlarmSupervisionCategory Id="6" DisplayClass="0" />
+                  <AlarmSupervisionCategory Id="7" DisplayClass="0" />
+                  <AlarmSupervisionCategory Id="8" DisplayClass="0" />
+                </AlarmSupervisionCategories>
+                <AlarmInterlockCategory Id="1" />
+                <AlarmSubcategory1Interlock Id="0" />
+                <AlarmSubcategory2Interlock Id="0" />
+                <AlarmCategorySupervision Id="1" />
+                <AlarmSubcategory1Supervision Id="0" />
+                <AlarmSubcategory2Supervision Id="0" />
+                <AlarmWarningCategory Id="2" />
+                <AlarmSubcategory1Warning Id="0" />
+                <AlarmSubcategory2Warning Id="0" />
+              </AlarmsSettings>
+            </Graph>
+          </NetworkSource>
+          <ProgrammingLanguage>GRAPH</ProgrammingLanguage>
+        </AttributeList>
+      </SW.Blocks.CompileUnit>
+      <MultilingualText ID="3" CompositionName="Title" />
+    </ObjectList>
+  </SW.Blocks.FB>
+</Document>

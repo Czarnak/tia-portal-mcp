@@ -1,0 +1,850 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Document>
+  <Engineering version="V21" />
+  <DocumentInfo>
+    <Created>2026-12-11T18:15:38.4161099Z</Created>
+    <ExportSetting>None</ExportSetting>
+    <InstalledProducts>
+      <Product>
+        <DisplayName>Totally Integrated Automation Portal</DisplayName>
+        <DisplayVersion>V21 Update 3</DisplayVersion>
+      </Product>
+      <OptionPackage>
+        <DisplayName>TIA Portal Test Suite Advanced</DisplayName>
+        <DisplayVersion>V21</DisplayVersion>
+      </OptionPackage>
+      <Product>
+        <DisplayName>SINAMICS Startdrive Advanced</DisplayName>
+        <DisplayVersion>V21 Update 1 HF1</DisplayVersion>
+      </Product>
+      <OptionPackage>
+        <DisplayName>SINAMICS Startdrive G110M, G120, G120C, G120D, G120P, G115D</DisplayName>
+        <DisplayVersion>V21 Update 1 HF1</DisplayVersion>
+      </OptionPackage>
+      <OptionPackage>
+        <DisplayName>SINAMICS Startdrive G130, G150, S120, S150, G200, G210, G210C, G210X, G220, S200, S210, S220, Innomotics MVD</DisplayName>
+        <DisplayVersion>V21 Update 1 HF1</DisplayVersion>
+      </OptionPackage>
+      <Product>
+        <DisplayName>STEP 7 Professional</DisplayName>
+        <DisplayVersion>V21 Update 3</DisplayVersion>
+      </Product>
+      <OptionPackage>
+        <DisplayName>STEP 7 Safety</DisplayName>
+        <DisplayVersion>V21</DisplayVersion>
+      </OptionPackage>
+      <OptionPackage>
+        <DisplayName>Tech WebApplication</DisplayName>
+        <DisplayVersion>V21</DisplayVersion>
+      </OptionPackage>
+      <Product>
+        <DisplayName>WinCC Basic/Comfort/Advanced</DisplayName>
+        <DisplayVersion>V21 Update 3</DisplayVersion>
+      </Product>
+      <OptionPackage>
+        <DisplayName>SIMATIC Visualization Architect</DisplayName>
+        <DisplayVersion>V21 Update 3</DisplayVersion>
+      </OptionPackage>
+      <Product>
+        <DisplayName>WinCC Unified</DisplayName>
+        <DisplayVersion>V21 Update 3</DisplayVersion>
+      </Product>
+      <OptionPackage>
+        <DisplayName>SIMATIC Visualization Architect</DisplayName>
+        <DisplayVersion>V21 Update 3</DisplayVersion>
+      </OptionPackage>
+    </InstalledProducts>
+  </DocumentInfo>
+  <SW.Blocks.FB ID="0">
+    <AttributeList>
+      <ExtensionBlockName />
+      <GraphVersion>6.0</GraphVersion>
+      <InitialValuesAcquisition>false</InitialValuesAcquisition>
+      <Interface>
+        <Sections xmlns="http://www.siemens.com/automation/Openness/SW/Interface/v5">
+          <Section Name="Base">
+            <Sections Datatype="GRAPH_BASE" Version="1.0">
+              <Section Name="Input" />
+              <Section Name="Output" />
+              <Section Name="InOut" />
+              <Section Name="Static" />
+            </Sections>
+          </Section>
+          <Section Name="Input">
+            <Member Name="OFF_SQ" Datatype="Bool">
+              <AttributeList>
+                <BooleanAttribute Name="ExternalAccessible" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="ExternalVisible" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
+              </AttributeList>
+              <Comment Informative="true">
+                <MultiLanguageText Lang="en-GB">Turn sequence off</MultiLanguageText>
+                <MultiLanguageText Lang="es-ES">Turn sequence off</MultiLanguageText>
+                <MultiLanguageText Lang="fr-FR">Turn sequence off</MultiLanguageText>
+                <MultiLanguageText Lang="pl-PL">Turn sequence off</MultiLanguageText>
+              </Comment>
+              <StartValue Informative="true">false</StartValue>
+            </Member>
+            <Member Name="INIT_SQ" Datatype="Bool">
+              <AttributeList>
+                <BooleanAttribute Name="ExternalAccessible" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="ExternalVisible" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
+              </AttributeList>
+              <Comment Informative="true">
+                <MultiLanguageText Lang="en-GB">Set sequence to initial state</MultiLanguageText>
+                <MultiLanguageText Lang="es-ES">Set sequence to initial state</MultiLanguageText>
+                <MultiLanguageText Lang="fr-FR">Set sequence to initial state</MultiLanguageText>
+                <MultiLanguageText Lang="pl-PL">Set sequence to initial state</MultiLanguageText>
+              </Comment>
+              <StartValue Informative="true">false</StartValue>
+            </Member>
+            <Member Name="ACK_EF" Datatype="Bool">
+              <AttributeList>
+                <BooleanAttribute Name="ExternalAccessible" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="ExternalVisible" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
+              </AttributeList>
+              <Comment Informative="true">
+                <MultiLanguageText Lang="en-GB">Acknowledge all errors and faults</MultiLanguageText>
+                <MultiLanguageText Lang="es-ES">Acknowledge all errors and faults</MultiLanguageText>
+                <MultiLanguageText Lang="fr-FR">Acknowledge all errors and faults</MultiLanguageText>
+                <MultiLanguageText Lang="pl-PL">Acknowledge all errors and faults</MultiLanguageText>
+              </Comment>
+              <StartValue Informative="true">false</StartValue>
+            </Member>
+            <Member Name="S_PREV" Datatype="Bool">
+              <AttributeList>
+                <BooleanAttribute Name="ExternalAccessible" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="ExternalVisible" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
+              </AttributeList>
+              <Comment Informative="true">
+                <MultiLanguageText Lang="en-GB">Output previous step in parameter S_NO</MultiLanguageText>
+                <MultiLanguageText Lang="es-ES">Output previous step in parameter S_NO</MultiLanguageText>
+                <MultiLanguageText Lang="fr-FR">Output previous step in parameter S_NO</MultiLanguageText>
+                <MultiLanguageText Lang="pl-PL">Output previous step in parameter S_NO</MultiLanguageText>
+              </Comment>
+              <StartValue Informative="true">false</StartValue>
+            </Member>
+            <Member Name="S_NEXT" Datatype="Bool">
+              <AttributeList>
+                <BooleanAttribute Name="ExternalAccessible" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="ExternalVisible" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
+              </AttributeList>
+              <Comment Informative="true">
+                <MultiLanguageText Lang="en-GB">Indicate next step in parameter S_NO</MultiLanguageText>
+                <MultiLanguageText Lang="es-ES">Indicate next step in parameter S_NO</MultiLanguageText>
+                <MultiLanguageText Lang="fr-FR">Indicate next step in parameter S_NO</MultiLanguageText>
+                <MultiLanguageText Lang="pl-PL">Indicate next step in parameter S_NO</MultiLanguageText>
+              </Comment>
+              <StartValue Informative="true">false</StartValue>
+            </Member>
+            <Member Name="SW_AUTO" Datatype="Bool">
+              <AttributeList>
+                <BooleanAttribute Name="ExternalAccessible" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="ExternalVisible" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
+              </AttributeList>
+              <Comment Informative="true">
+                <MultiLanguageText Lang="en-GB">Automatic mode</MultiLanguageText>
+                <MultiLanguageText Lang="es-ES">Automatic mode</MultiLanguageText>
+                <MultiLanguageText Lang="fr-FR">Automatic mode</MultiLanguageText>
+                <MultiLanguageText Lang="pl-PL">Automatic mode</MultiLanguageText>
+              </Comment>
+              <StartValue Informative="true">false</StartValue>
+            </Member>
+            <Member Name="SW_TAP" Datatype="Bool">
+              <AttributeList>
+                <BooleanAttribute Name="ExternalAccessible" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="ExternalVisible" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
+              </AttributeList>
+              <Comment Informative="true">
+                <MultiLanguageText Lang="en-GB">Semiautomatic/switch with transition</MultiLanguageText>
+                <MultiLanguageText Lang="es-ES">Semiautomatic/switch with transition</MultiLanguageText>
+                <MultiLanguageText Lang="fr-FR">Semiautomatic/switch with transition</MultiLanguageText>
+                <MultiLanguageText Lang="pl-PL">Semiautomatic/switch with transition</MultiLanguageText>
+              </Comment>
+              <StartValue Informative="true">false</StartValue>
+            </Member>
+            <Member Name="SW_TOP" Datatype="Bool">
+              <AttributeList>
+                <BooleanAttribute Name="ExternalAccessible" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="ExternalVisible" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
+              </AttributeList>
+              <Comment Informative="true">
+                <MultiLanguageText Lang="en-GB">Semiautomatic/ignore transition</MultiLanguageText>
+                <MultiLanguageText Lang="es-ES">Semiautomatic/ignore transition</MultiLanguageText>
+                <MultiLanguageText Lang="fr-FR">Semiautomatic/ignore transition</MultiLanguageText>
+                <MultiLanguageText Lang="pl-PL">Semiautomatic/ignore transition</MultiLanguageText>
+              </Comment>
+              <StartValue Informative="true">false</StartValue>
+            </Member>
+            <Member Name="SW_MAN" Datatype="Bool">
+              <AttributeList>
+                <BooleanAttribute Name="ExternalAccessible" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="ExternalVisible" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
+              </AttributeList>
+              <Comment Informative="true">
+                <MultiLanguageText Lang="en-GB">Manual mode</MultiLanguageText>
+                <MultiLanguageText Lang="es-ES">Manual mode</MultiLanguageText>
+                <MultiLanguageText Lang="fr-FR">Manual mode</MultiLanguageText>
+                <MultiLanguageText Lang="pl-PL">Manual mode</MultiLanguageText>
+              </Comment>
+              <StartValue Informative="true">false</StartValue>
+            </Member>
+            <Member Name="S_SEL" Datatype="Int">
+              <AttributeList>
+                <BooleanAttribute Name="ExternalAccessible" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="ExternalVisible" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
+              </AttributeList>
+              <Comment Informative="true">
+                <MultiLanguageText Lang="en-GB">Select step to be output to S_NO</MultiLanguageText>
+                <MultiLanguageText Lang="es-ES">Select step to be output to S_NO</MultiLanguageText>
+                <MultiLanguageText Lang="fr-FR">Select step to be output to S_NO</MultiLanguageText>
+                <MultiLanguageText Lang="pl-PL">Select step to be output to S_NO</MultiLanguageText>
+              </Comment>
+              <StartValue Informative="true">0</StartValue>
+            </Member>
+            <Member Name="S_ON" Datatype="Bool">
+              <AttributeList>
+                <BooleanAttribute Name="ExternalAccessible" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="ExternalVisible" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
+              </AttributeList>
+              <Comment Informative="true">
+                <MultiLanguageText Lang="en-GB">Activate step indicated in S_NO</MultiLanguageText>
+                <MultiLanguageText Lang="es-ES">Activate step indicated in S_NO</MultiLanguageText>
+                <MultiLanguageText Lang="fr-FR">Activate step indicated in S_NO</MultiLanguageText>
+                <MultiLanguageText Lang="pl-PL">Activate step indicated in S_NO</MultiLanguageText>
+              </Comment>
+              <StartValue Informative="true">false</StartValue>
+            </Member>
+            <Member Name="S_OFF" Datatype="Bool">
+              <AttributeList>
+                <BooleanAttribute Name="ExternalAccessible" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="ExternalVisible" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
+              </AttributeList>
+              <Comment Informative="true">
+                <MultiLanguageText Lang="en-GB">Disable step indicated in S_NO</MultiLanguageText>
+                <MultiLanguageText Lang="es-ES">Disable step indicated in S_NO</MultiLanguageText>
+                <MultiLanguageText Lang="fr-FR">Disable step indicated in S_NO</MultiLanguageText>
+                <MultiLanguageText Lang="pl-PL">Disable step indicated in S_NO</MultiLanguageText>
+              </Comment>
+              <StartValue Informative="true">false</StartValue>
+            </Member>
+            <Member Name="T_PUSH" Datatype="Bool">
+              <AttributeList>
+                <BooleanAttribute Name="ExternalAccessible" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="ExternalVisible" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
+              </AttributeList>
+              <Comment Informative="true">
+                <MultiLanguageText Lang="en-GB">Enable transition to switch in semi automatic mode</MultiLanguageText>
+                <MultiLanguageText Lang="es-ES">Enable transition to switch in semi automatic mode</MultiLanguageText>
+                <MultiLanguageText Lang="fr-FR">Enable transition to switch in semi automatic mode</MultiLanguageText>
+                <MultiLanguageText Lang="pl-PL">Enable transition to switch in semi automatic mode</MultiLanguageText>
+              </Comment>
+              <StartValue Informative="true">false</StartValue>
+            </Member>
+          </Section>
+          <Section Name="Output">
+            <Member Name="S_NO" Datatype="Int">
+              <AttributeList>
+                <BooleanAttribute Name="ExternalAccessible" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="ExternalVisible" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
+              </AttributeList>
+              <Comment Informative="true">
+                <MultiLanguageText Lang="en-GB">Step number</MultiLanguageText>
+                <MultiLanguageText Lang="es-ES">Step number</MultiLanguageText>
+                <MultiLanguageText Lang="fr-FR">Step number</MultiLanguageText>
+                <MultiLanguageText Lang="pl-PL">Step number</MultiLanguageText>
+              </Comment>
+              <StartValue Informative="true">0</StartValue>
+            </Member>
+            <Member Name="S_MORE" Datatype="Bool">
+              <AttributeList>
+                <BooleanAttribute Name="ExternalAccessible" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="ExternalVisible" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
+              </AttributeList>
+              <Comment Informative="true">
+                <MultiLanguageText Lang="en-GB">More steps are available and can be shown in S_NO</MultiLanguageText>
+                <MultiLanguageText Lang="es-ES">More steps are available and can be shown in S_NO</MultiLanguageText>
+                <MultiLanguageText Lang="fr-FR">More steps are available and can be shown in S_NO</MultiLanguageText>
+                <MultiLanguageText Lang="pl-PL">More steps are available and can be shown in S_NO</MultiLanguageText>
+              </Comment>
+              <StartValue Informative="true">false</StartValue>
+            </Member>
+            <Member Name="S_ACTIVE" Datatype="Bool">
+              <AttributeList>
+                <BooleanAttribute Name="ExternalAccessible" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="ExternalVisible" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
+              </AttributeList>
+              <Comment Informative="true">
+                <MultiLanguageText Lang="en-GB">Step indicated in S_NO is active</MultiLanguageText>
+                <MultiLanguageText Lang="es-ES">Step indicated in S_NO is active</MultiLanguageText>
+                <MultiLanguageText Lang="fr-FR">Step indicated in S_NO is active</MultiLanguageText>
+                <MultiLanguageText Lang="pl-PL">Step indicated in S_NO is active</MultiLanguageText>
+              </Comment>
+              <StartValue Informative="true">false</StartValue>
+            </Member>
+            <Member Name="ERR_FLT" Datatype="Bool">
+              <AttributeList>
+                <BooleanAttribute Name="ExternalAccessible" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="ExternalVisible" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
+              </AttributeList>
+              <Comment Informative="true">
+                <MultiLanguageText Lang="en-GB">Interlock or supervision group error</MultiLanguageText>
+                <MultiLanguageText Lang="es-ES">Interlock or supervision group error</MultiLanguageText>
+                <MultiLanguageText Lang="fr-FR">Interlock or supervision group error</MultiLanguageText>
+                <MultiLanguageText Lang="pl-PL">Interlock or supervision group error</MultiLanguageText>
+              </Comment>
+              <StartValue Informative="true">false</StartValue>
+            </Member>
+            <Member Name="AUTO_ON" Datatype="Bool">
+              <AttributeList>
+                <BooleanAttribute Name="ExternalAccessible" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="ExternalVisible" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
+              </AttributeList>
+              <Comment Informative="true">
+                <MultiLanguageText Lang="en-GB">Automatic mode is active</MultiLanguageText>
+                <MultiLanguageText Lang="es-ES">Automatic mode is active</MultiLanguageText>
+                <MultiLanguageText Lang="fr-FR">Automatic mode is active</MultiLanguageText>
+                <MultiLanguageText Lang="pl-PL">Automatic mode is active</MultiLanguageText>
+              </Comment>
+              <StartValue Informative="true">false</StartValue>
+            </Member>
+            <Member Name="TAP_ON" Datatype="Bool">
+              <AttributeList>
+                <BooleanAttribute Name="ExternalAccessible" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="ExternalVisible" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
+              </AttributeList>
+              <Comment Informative="true">
+                <MultiLanguageText Lang="en-GB">Semiautomatic mode/step with transition enabled</MultiLanguageText>
+                <MultiLanguageText Lang="es-ES">Semiautomatic mode/step with transition enabled</MultiLanguageText>
+                <MultiLanguageText Lang="fr-FR">Semiautomatic mode/step with transition enabled</MultiLanguageText>
+                <MultiLanguageText Lang="pl-PL">Semiautomatic mode/step with transition enabled</MultiLanguageText>
+              </Comment>
+              <StartValue Informative="true">false</StartValue>
+            </Member>
+            <Member Name="TOP_ON" Datatype="Bool">
+              <AttributeList>
+                <BooleanAttribute Name="ExternalAccessible" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="ExternalVisible" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
+              </AttributeList>
+              <Comment Informative="true">
+                <MultiLanguageText Lang="en-GB">Semiautomatic mode/ignore transition enabled</MultiLanguageText>
+                <MultiLanguageText Lang="es-ES">Semiautomatic mode/ignore transition enabled</MultiLanguageText>
+                <MultiLanguageText Lang="fr-FR">Semiautomatic mode/ignore transition enabled</MultiLanguageText>
+                <MultiLanguageText Lang="pl-PL">Semiautomatic mode/ignore transition enabled</MultiLanguageText>
+              </Comment>
+              <StartValue Informative="true">false</StartValue>
+            </Member>
+            <Member Name="MAN_ON" Datatype="Bool">
+              <AttributeList>
+                <BooleanAttribute Name="ExternalAccessible" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="ExternalVisible" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
+              </AttributeList>
+              <Comment Informative="true">
+                <MultiLanguageText Lang="en-GB">Manual mode is active</MultiLanguageText>
+                <MultiLanguageText Lang="es-ES">Manual mode is active</MultiLanguageText>
+                <MultiLanguageText Lang="fr-FR">Manual mode is active</MultiLanguageText>
+                <MultiLanguageText Lang="pl-PL">Manual mode is active</MultiLanguageText>
+              </Comment>
+              <StartValue Informative="true">false</StartValue>
+            </Member>
+          </Section>
+          <Section Name="InOut" />
+          <Section Name="Static">
+            <Member Name="RT_DATA" Datatype="G7_RTDataPlus_V6" Version="1.0">
+              <AttributeList>
+                <BooleanAttribute Name="ExternalAccessible" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="ExternalVisible" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="SetPoint" Informative="true" SystemDefined="true">true</BooleanAttribute>
+              </AttributeList>
+              <Comment Informative="true">
+                <MultiLanguageText Lang="en-GB">Internal data area</MultiLanguageText>
+                <MultiLanguageText Lang="es-ES">Internal data area</MultiLanguageText>
+                <MultiLanguageText Lang="fr-FR">Internal data area</MultiLanguageText>
+                <MultiLanguageText Lang="pl-PL">Internal data area</MultiLanguageText>
+              </Comment>
+              <Sections>
+                <Section Name="None">
+                  <Member Name="VERSION" Datatype="String[10]">
+                    <StartValue Informative="true">'V6.0'</StartValue>
+                  </Member>
+                  <Member Name="S_DISPIDX" Datatype="USInt">
+                    <StartValue Informative="true">255</StartValue>
+                  </Member>
+                  <Member Name="T_DISPIDX" Datatype="USInt">
+                    <StartValue Informative="true">255</StartValue>
+                  </Member>
+                  <Member Name="MOP" Datatype="G7_MOPPlus_V6" Version="1.0">
+                    <Sections>
+                      <Section Name="None">
+                        <Member Name="AUTO" Datatype="Bool">
+                          <StartValue Informative="true">true</StartValue>
+                        </Member>
+                        <Member Name="LOCK" Datatype="Bool">
+                          <StartValue Informative="true">true</StartValue>
+                        </Member>
+                        <Member Name="SUP" Datatype="Bool">
+                          <StartValue Informative="true">true</StartValue>
+                        </Member>
+                        <Member Name="ACKREQ" Datatype="Bool">
+                          <StartValue Informative="true">true</StartValue>
+                        </Member>
+                        <Member Name="INIT" Datatype="Bool">
+                          <StartValue Informative="true">true</StartValue>
+                        </Member>
+                        <Member Name="SACT_DISP" Datatype="Bool">
+                          <StartValue Informative="true">true</StartValue>
+                        </Member>
+                      </Section>
+                    </Sections>
+                  </Member>
+                  <Member Name="SQ_FLAGS" Datatype="G7_SQFlagsPlus_V6" Version="1.0">
+                    <Sections>
+                      <Section Name="None">
+                        <Member Name="AS_MSG" Datatype="Bool">
+                          <StartValue Informative="true">true</StartValue>
+                        </Member>
+                      </Section>
+                    </Sections>
+                  </Member>
+                  <Member Name="PRE_CNT" Datatype="USInt">
+                    <StartValue Informative="true">1</StartValue>
+                  </Member>
+                  <Member Name="POST_CNT" Datatype="USInt">
+                    <StartValue Informative="true">1</StartValue>
+                  </Member>
+                  <Member Name="SQ_CNT" Datatype="USInt">
+                    <StartValue Informative="true">1</StartValue>
+                  </Member>
+                  <Member Name="S_CNT" Datatype="USInt">
+                    <StartValue Informative="true">1</StartValue>
+                  </Member>
+                  <Member Name="T_CNT" Datatype="USInt">
+                    <StartValue Informative="true">1</StartValue>
+                  </Member>
+                  <Member Name="SQ_PART_CNT" Datatype="USInt">
+                    <StartValue Informative="true">1</StartValue>
+                  </Member>
+                  <Member Name="MAX_TVAL" Datatype="USInt">
+                    <StartValue Informative="true">1</StartValue>
+                  </Member>
+                  <Member Name="MAX_SACT" Datatype="USInt">
+                    <StartValue Informative="true">1</StartValue>
+                  </Member>
+                  <Member Name="AS_MSG" Datatype="Byte">
+                    <StartValue Informative="true">16#65</StartValue>
+                  </Member>
+                  <Member Name="OFFSETS" Datatype="G7_OffsetsPlus_V6" Version="1.0">
+                    <Sections>
+                      <Section Name="None">
+                        <Member Name="LSTT_OFFSET" Datatype="UInt">
+                          <StartValue Informative="true">2</StartValue>
+                        </Member>
+                        <Member Name="ATAJ_OFFSET" Datatype="UInt">
+                          <StartValue Informative="true">3</StartValue>
+                        </Member>
+                        <Member Name="ATAB_OFFSET" Datatype="UInt">
+                          <StartValue Informative="true">4</StartValue>
+                        </Member>
+                        <Member Name="PSTT_OFFSET" Datatype="UInt">
+                          <StartValue Informative="true">5</StartValue>
+                        </Member>
+                        <Member Name="NSTT_OFFSET" Datatype="UInt">
+                          <StartValue Informative="true">6</StartValue>
+                        </Member>
+                        <Member Name="ASSJ_OFFSET" Datatype="UInt">
+                          <StartValue Informative="true">7</StartValue>
+                        </Member>
+                        <Member Name="ASSB_OFFSET" Datatype="UInt">
+                          <StartValue Informative="true">8</StartValue>
+                        </Member>
+                        <Member Name="PTTS_OFFSET" Datatype="UInt">
+                          <StartValue Informative="true">9</StartValue>
+                        </Member>
+                        <Member Name="NTTS_OFFSET" Datatype="UInt">
+                          <StartValue Informative="true">10</StartValue>
+                        </Member>
+                        <Member Name="SW_SQTS_OFFSET" Datatype="UInt">
+                          <StartValue Informative="true">11</StartValue>
+                        </Member>
+                        <Member Name="SWITCH_OFFSET" Datatype="UInt">
+                          <StartValue Informative="true">12</StartValue>
+                        </Member>
+                        <Member Name="TVX_OFFSET" Datatype="UInt">
+                          <StartValue Informative="true">13</StartValue>
+                        </Member>
+                        <Member Name="TTX_OFFSET" Datatype="UInt">
+                          <StartValue Informative="true">15</StartValue>
+                        </Member>
+                        <Member Name="TSX_OFFSET" Datatype="UInt">
+                          <StartValue Informative="true">17</StartValue>
+                        </Member>
+                        <Member Name="S00X_OFFSET" Datatype="UInt">
+                          <StartValue Informative="true">19</StartValue>
+                        </Member>
+                        <Member Name="SOFFX_OFFSET" Datatype="UInt">
+                          <StartValue Informative="true">21</StartValue>
+                        </Member>
+                        <Member Name="SONX_OFFSET" Datatype="UInt">
+                          <StartValue Informative="true">23</StartValue>
+                        </Member>
+                        <Member Name="SAX_OFFSET" Datatype="UInt">
+                          <StartValue Informative="true">25</StartValue>
+                        </Member>
+                        <Member Name="SERRX_OFFSET" Datatype="UInt">
+                          <StartValue Informative="true">27</StartValue>
+                        </Member>
+                        <Member Name="SMX_OFFSET" Datatype="UInt">
+                          <StartValue Informative="true">29</StartValue>
+                        </Member>
+                        <Member Name="S0X_OFFSET" Datatype="UInt">
+                          <StartValue Informative="true">31</StartValue>
+                        </Member>
+                        <Member Name="S1X_OFFSET" Datatype="UInt">
+                          <StartValue Informative="true">33</StartValue>
+                        </Member>
+                      </Section>
+                    </Sections>
+                  </Member>
+                  <Member Name="GC_FLAGS" Datatype="G7_GCFlagsPlus_V6" Version="1.0">
+                    <Sections>
+                      <Section Name="None">
+                        <Member Name="COND_ED" Datatype="USInt">
+                          <StartValue Informative="true">16#E3</StartValue>
+                        </Member>
+                        <Member Name="ACK_REQ" Datatype="Bool">
+                          <StartValue Informative="true">true</StartValue>
+                        </Member>
+                        <Member Name="IL_CAT" Datatype="USInt">
+                          <StartValue Informative="true">1</StartValue>
+                        </Member>
+                        <Member Name="REACT_CAT" Datatype="USInt">
+                          <StartValue Informative="true">1</StartValue>
+                        </Member>
+                        <Member Name="WARN_CAT" Datatype="USInt">
+                          <StartValue Informative="true">2</StartValue>
+                        </Member>
+                      </Section>
+                    </Sections>
+                  </Member>
+                </Section>
+              </Sections>
+            </Member>
+            <Member Name="Trans1" Datatype="G7_TransitionPlus_V6" Version="1.0">
+              <AttributeList>
+                <BooleanAttribute Name="ExternalAccessible" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="ExternalVisible" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="SetPoint" Informative="true" SystemDefined="true">true</BooleanAttribute>
+              </AttributeList>
+              <Comment Informative="true">
+                <MultiLanguageText Lang="en-GB">Transition structure</MultiLanguageText>
+                <MultiLanguageText Lang="es-ES">Transition structure</MultiLanguageText>
+                <MultiLanguageText Lang="fr-FR">Transition structure</MultiLanguageText>
+                <MultiLanguageText Lang="pl-PL">Transition structure</MultiLanguageText>
+              </Comment>
+              <Sections>
+                <Section Name="None">
+                  <Member Name="TNO" Datatype="Int">
+                    <StartValue Informative="true">1</StartValue>
+                  </Member>
+                </Section>
+              </Sections>
+            </Member>
+            <Member Name="Step1" Datatype="G7_StepPlus_V6" Version="1.0">
+              <AttributeList>
+                <BooleanAttribute Name="ExternalAccessible" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="ExternalVisible" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="SetPoint" Informative="true" SystemDefined="true">true</BooleanAttribute>
+              </AttributeList>
+              <Comment Informative="true">
+                <MultiLanguageText Lang="en-GB">Step structure</MultiLanguageText>
+                <MultiLanguageText Lang="es-ES">Step structure</MultiLanguageText>
+                <MultiLanguageText Lang="fr-FR">Step structure</MultiLanguageText>
+                <MultiLanguageText Lang="pl-PL">Step structure</MultiLanguageText>
+              </Comment>
+              <Sections>
+                <Section Name="None">
+                  <Member Name="SNO" Datatype="Int">
+                    <StartValue Informative="true">1</StartValue>
+                  </Member>
+                  <Member Name="T_MAX" Datatype="Time">
+                    <StartValue Informative="true">T#10S</StartValue>
+                  </Member>
+                  <Member Name="T_WARN" Datatype="Time">
+                    <StartValue Informative="true">T#7S</StartValue>
+                  </Member>
+                  <Member Name="H_SV_FLT" Datatype="Byte">
+                    <StartValue Informative="true">16#04</StartValue>
+                  </Member>
+                </Section>
+              </Sections>
+            </Member>
+          </Section>
+          <Section Name="Temp" />
+          <Section Name="Constant" />
+        </Sections>
+      </Interface>
+      <Name>ZZ_P260_P4_a_clean_full_interface</Name>
+      <Namespace />
+      <Number>14</Number>
+      <ProgrammingLanguage>GRAPH</ProgrammingLanguage>
+      <SetENOAutomatically>false</SetENOAutomatically>
+    </AttributeList>
+    <ObjectList>
+      <MultilingualText ID="1" CompositionName="Comment">
+        <ObjectList>
+          <MultilingualTextItem ID="2" CompositionName="Items">
+            <AttributeList>
+              <Culture>en-GB</Culture>
+              <Text />
+            </AttributeList>
+          </MultilingualTextItem>
+          <MultilingualTextItem ID="3" CompositionName="Items">
+            <AttributeList>
+              <Culture>es-ES</Culture>
+              <Text />
+            </AttributeList>
+          </MultilingualTextItem>
+          <MultilingualTextItem ID="4" CompositionName="Items">
+            <AttributeList>
+              <Culture>fr-FR</Culture>
+              <Text />
+            </AttributeList>
+          </MultilingualTextItem>
+          <MultilingualTextItem ID="5" CompositionName="Items">
+            <AttributeList>
+              <Culture>pl-PL</Culture>
+              <Text />
+            </AttributeList>
+          </MultilingualTextItem>
+        </ObjectList>
+      </MultilingualText>
+      <SW.Blocks.CompileUnit ID="6" CompositionName="CompileUnits">
+        <AttributeList>
+          <NetworkSource>
+            <Graph xmlns="http://www.siemens.com/automation/Openness/SW/NetworkSource/Graph/v6">
+              <PreOperations>
+                <PermanentOperation ProgrammingLanguage="LAD" />
+              </PreOperations>
+              <Sequence>
+                <Title />
+                <Comment>
+                  <MultiLanguageText Lang="en-GB" />
+                  <MultiLanguageText Lang="es-ES" />
+                  <MultiLanguageText Lang="fr-FR" />
+                  <MultiLanguageText Lang="pl-PL" />
+                </Comment>
+                <Steps>
+                  <Step Number="1" Init="true" Name="Step1" MaximumStepTime="T#10S" WarningTime="T#7S">
+                    <Actions>
+                      <Action />
+                    </Actions>
+                    <Supervisions>
+                      <Supervision ProgrammingLanguage="LAD">
+                        <FlgNet>
+                          <Parts>
+                            <Part Name="SvCoil" UId="21" />
+                          </Parts>
+                          <Wires>
+                            <Wire UId="22">
+                              <Powerrail />
+                              <NameCon UId="21" Name="in" />
+                            </Wire>
+                          </Wires>
+                        </FlgNet>
+                      </Supervision>
+                    </Supervisions>
+                    <Interlocks>
+                      <Interlock ProgrammingLanguage="LAD">
+                        <FlgNet>
+                          <Parts>
+                            <Part Name="IlCoil" UId="21" />
+                          </Parts>
+                          <Wires>
+                            <Wire UId="22">
+                              <Powerrail />
+                              <NameCon UId="21" Name="in" />
+                            </Wire>
+                          </Wires>
+                        </FlgNet>
+                      </Interlock>
+                    </Interlocks>
+                  </Step>
+                </Steps>
+                <Transitions>
+                  <Transition IsMissing="false" Name="Trans1" Number="1" ProgrammingLanguage="LAD">
+                    <FlgNet>
+                      <Parts>
+                        <Part Name="TrCoil" UId="21" />
+                      </Parts>
+                      <Wires>
+                        <Wire UId="22">
+                          <Powerrail />
+                          <NameCon UId="21" Name="in" />
+                        </Wire>
+                      </Wires>
+                    </FlgNet>
+                  </Transition>
+                </Transitions>
+                <Branches />
+                <Connections>
+                  <Connection>
+                    <NodeFrom>
+                      <StepRef Number="1" />
+                    </NodeFrom>
+                    <NodeTo>
+                      <TransitionRef Number="1" />
+                    </NodeTo>
+                    <LinkType>Direct</LinkType>
+                  </Connection>
+                  <Connection>
+                    <NodeFrom>
+                      <TransitionRef Number="1" />
+                    </NodeFrom>
+                    <NodeTo>
+                      <EndConnection />
+                    </NodeTo>
+                    <LinkType>Direct</LinkType>
+                  </Connection>
+                </Connections>
+              </Sequence>
+              <PostOperations>
+                <PermanentOperation ProgrammingLanguage="LAD" />
+              </PostOperations>
+              <AlarmsSettings>
+                <AlarmSupervisionCategories>
+                  <AlarmSupervisionCategory Id="1" DisplayClass="0" />
+                  <AlarmSupervisionCategory Id="2" DisplayClass="0" />
+                  <AlarmSupervisionCategory Id="3" DisplayClass="0" />
+                  <AlarmSupervisionCategory Id="4" DisplayClass="0" />
+                  <AlarmSupervisionCategory Id="5" DisplayClass="0" />
+                  <AlarmSupervisionCategory Id="6" DisplayClass="0" />
+                  <AlarmSupervisionCategory Id="7" DisplayClass="0" />
+                  <AlarmSupervisionCategory Id="8" DisplayClass="0" />
+                </AlarmSupervisionCategories>
+                <AlarmInterlockCategory Id="1" />
+                <AlarmSubcategory1Interlock Id="0" />
+                <AlarmSubcategory2Interlock Id="0" />
+                <AlarmCategorySupervision Id="1" />
+                <AlarmSubcategory1Supervision Id="0" />
+                <AlarmSubcategory2Supervision Id="0" />
+                <AlarmWarningCategory Id="2" />
+                <AlarmSubcategory1Warning Id="0" />
+                <AlarmSubcategory2Warning Id="0" />
+              </AlarmsSettings>
+            </Graph>
+          </NetworkSource>
+          <ProgrammingLanguage>GRAPH</ProgrammingLanguage>
+        </AttributeList>
+        <ObjectList>
+          <MultilingualText ID="7" CompositionName="Comment">
+            <ObjectList>
+              <MultilingualTextItem ID="8" CompositionName="Items">
+                <AttributeList>
+                  <Culture>en-GB</Culture>
+                  <Text />
+                </AttributeList>
+              </MultilingualTextItem>
+              <MultilingualTextItem ID="9" CompositionName="Items">
+                <AttributeList>
+                  <Culture>es-ES</Culture>
+                  <Text />
+                </AttributeList>
+              </MultilingualTextItem>
+              <MultilingualTextItem ID="A" CompositionName="Items">
+                <AttributeList>
+                  <Culture>fr-FR</Culture>
+                  <Text />
+                </AttributeList>
+              </MultilingualTextItem>
+              <MultilingualTextItem ID="B" CompositionName="Items">
+                <AttributeList>
+                  <Culture>pl-PL</Culture>
+                  <Text />
+                </AttributeList>
+              </MultilingualTextItem>
+            </ObjectList>
+          </MultilingualText>
+          <MultilingualText ID="C" CompositionName="Title">
+            <ObjectList>
+              <MultilingualTextItem ID="D" CompositionName="Items">
+                <AttributeList>
+                  <Culture>en-GB</Culture>
+                  <Text />
+                </AttributeList>
+              </MultilingualTextItem>
+              <MultilingualTextItem ID="E" CompositionName="Items">
+                <AttributeList>
+                  <Culture>es-ES</Culture>
+                  <Text />
+                </AttributeList>
+              </MultilingualTextItem>
+              <MultilingualTextItem ID="F" CompositionName="Items">
+                <AttributeList>
+                  <Culture>fr-FR</Culture>
+                  <Text />
+                </AttributeList>
+              </MultilingualTextItem>
+              <MultilingualTextItem ID="10" CompositionName="Items">
+                <AttributeList>
+                  <Culture>pl-PL</Culture>
+                  <Text />
+                </AttributeList>
+              </MultilingualTextItem>
+            </ObjectList>
+          </MultilingualText>
+        </ObjectList>
+      </SW.Blocks.CompileUnit>
+      <MultilingualText ID="11" CompositionName="Title">
+        <ObjectList>
+          <MultilingualTextItem ID="12" CompositionName="Items">
+            <AttributeList>
+              <Culture>en-GB</Culture>
+              <Text />
+            </AttributeList>
+          </MultilingualTextItem>
+          <MultilingualTextItem ID="13" CompositionName="Items">
+            <AttributeList>
+              <Culture>es-ES</Culture>
+              <Text />
+            </AttributeList>
+          </MultilingualTextItem>
+          <MultilingualTextItem ID="14" CompositionName="Items">
+            <AttributeList>
+              <Culture>fr-FR</Culture>
+              <Text />
+            </AttributeList>
+          </MultilingualTextItem>
+          <MultilingualTextItem ID="15" CompositionName="Items">
+            <AttributeList>
+              <Culture>pl-PL</Culture>
+              <Text />
+            </AttributeList>
+          </MultilingualTextItem>
+        </ObjectList>
+      </MultilingualText>
+    </ObjectList>
+  </SW.Blocks.FB>
+</Document>

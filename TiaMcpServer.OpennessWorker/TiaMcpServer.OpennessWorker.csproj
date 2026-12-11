@@ -27,6 +27,7 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Openness\ObFixtures\*.xml" LogicalName="TiaMcpServer.ObFixtures.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Openness\BlockFixtures\*.xml" LogicalName="TiaMcpServer.BlockFixtures.%(Filename)%(Extension)" />
   </ItemGroup>
 
   <ItemGroup>

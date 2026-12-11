@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Document>
+  <Engineering version="V21" />
+  <SW.Blocks.FB ID="0">
+    <AttributeList>
+      <ExtensionBlockName />
+      <GraphVersion>6.0</GraphVersion>
+      <InitialValuesAcquisition>false</InitialValuesAcquisition>
+      <Interface>
+        <Sections xmlns="http://www.siemens.com/automation/Openness/SW/Interface/v5">
+          <Section Name="Base">
+            <Sections Datatype="GRAPH_BASE" Version="1.0">
+              <Section Name="Input" />
+              <Section Name="Output" />
+              <Section Name="InOut" />
+              <Section Name="Static" />
+            </Sections>
+          </Section>
+          <Section Name="Input" />
+          <Section Name="Output" />
+          <Section Name="InOut" />
+          <Section Name="Static" />
+          <Section Name="Temp" />
+          <Section Name="Constant" />
+        </Sections>
+      </Interface>
+      <Name>Block_1</Name>
+      <Namespace />
+      <Number>14</Number>
+      <ProgrammingLanguage>GRAPH</ProgrammingLanguage>
+      <SetENOAutomatically>false</SetENOAutomatically>
+    </AttributeList>
+    <ObjectList>
+      <MultilingualText ID="1" CompositionName="Comment" />
+      <SW.Blocks.CompileUnit ID="6" CompositionName="CompileUnits">
+        <AttributeList>
+          <NetworkSource>
+            <Graph xmlns="http://www.siemens.com/automation/Openness/SW/NetworkSource/Graph/v6">
+              <PreOperations>
+                <PermanentOperation ProgrammingLanguage="LAD" />
+              </PreOperations>
+              <Sequence>
+                <Title />
+                <Comment>
+                </Comment>
+                <Steps>
+                  <Step Number="1" Init="true" Name="Step1" MaximumStepTime="T#10S" WarningTime="T#7S">
+                    <Actions>
+                      <Action />
+                    </Actions>
+                  </Step>
+                </Steps>
+                <Transitions>
+                  <Transition IsMissing="false" Name="Trans1" Number="1" ProgrammingLanguage="LAD">
+                    <FlgNet>
+                      <Parts>
+                        <Part Name="TrCoil" UId="21" />
+                      </Parts>
+                      <Wires>
+                        <Wire UId="22">
+                          <Powerrail />
+                          <NameCon UId="21" Name="in" />
+                        </Wire>
+                      </Wires>
+                    </FlgNet>
+                  </Transition>
+                </Transitions>
+                <Branches />
+                <Connections>
+                  <Connection>
+                    <NodeFrom>
+                      <StepRef Number="1" />
+                    </NodeFrom>
+                    <NodeTo>
+                      <TransitionRef Number="1" />
+                    </NodeTo>
+                    <LinkType>Direct</LinkType>
+                  </Connection>
+                  <Connection>
+                    <NodeFrom>
+                      <TransitionRef Number="1" />
+                    </NodeFrom>
+                    <NodeTo>
+                      <EndConnection />
+                    </NodeTo>
+                    <LinkType>Direct</LinkType>
+                  </Connection>
+                </Connections>
+              </Sequence>
+              <PostOperations>
+                <PermanentOperation ProgrammingLanguage="LAD" />
+              </PostOperations>
+            </Graph>
+          </NetworkSource>
+          <ProgrammingLanguage>GRAPH</ProgrammingLanguage>
+        </AttributeList>
+        <ObjectList>
+          <MultilingualText ID="7" CompositionName="Comment" />
+          <MultilingualText ID="C" CompositionName="Title" />
+        </ObjectList>
+      </SW.Blocks.CompileUnit>
+      <MultilingualText ID="11" CompositionName="Title" />
+    </ObjectList>
+  </SW.Blocks.FB>
+</Document>

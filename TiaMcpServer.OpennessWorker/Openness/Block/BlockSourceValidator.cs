@@ -39,7 +39,7 @@ internal static class BlockSourceValidator
             );
         }
 
-        if (language is "SCL" or "STL" && !HasCompileUnitFor(document, language))
+        if (language is "SCL" or "STL" or "GRAPH" && !HasCompileUnitFor(document, language))
         {
             throw ValidationFailure(
                 $"Generated {blockType} {language} source must contain a compile unit."

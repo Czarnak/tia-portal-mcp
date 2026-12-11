@@ -68,14 +68,33 @@ public class BlockSourceValidatorTests
         Assert.Equal(WorkerFailureCategories.ValidationError, exception.FailureCategory);
     }
 
-    [Fact]
-    public void GraphIsRejectedForOb()
+    [Theory]
+    [InlineData("OB")]
+    [InlineData("FC")]
+    public void GraphIsRejectedOutsideFunctionBlocks(string blockType)
     {
         var exception = Assert.Throws<WorkerOperationException>(() =>
-            BlockSourceValidator.ValidateTypeLanguage("OB", "GRAPH")
+            BlockSourceValidator.ValidateTypeLanguage(blockType, "GRAPH")
         );
 
         Assert.Equal(WorkerFailureCategories.ValidationError, exception.FailureCategory);
+        Assert.Equal("GRAPH is supported only for function blocks (FB).", exception.Message);
+    }
+
+    [Fact]
+    public void Validation_requires_a_graph_compile_unit_for_a_graph_block()
+    {
+        // The pre-#260 shape: Portal refuses it with "The CompileUnit of a GRAPH block should not be empty."
+        const string withoutCompileUnit =
+            "<Document><SW.Blocks.FB><AttributeList><ProgrammingLanguage>GRAPH</ProgrammingLanguage>"
+            + "</AttributeList></SW.Blocks.FB></Document>";
+
+        var exception = Assert.Throws<WorkerOperationException>(() =>
+            BlockSourceValidator.Validate("FB", "GRAPH", withoutCompileUnit)
+        );
+
+        Assert.Equal(WorkerFailureCategories.ValidationError, exception.FailureCategory);
+        Assert.Contains("must contain a compile unit", exception.Message);
     }
 
     [Fact]

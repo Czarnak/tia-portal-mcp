@@ -209,7 +209,13 @@ at the item's execution turn.
 | `update_user_constant` | `tableName`, `name` | `plcName`, `folderPath`, `dataType`, `value` |
 | `delete_user_constant` | `tableName`, `name` | `plcName`, `folderPath` |
 
-`create_block` accepts `FB`, `FC`, `OB`, or `GlobalDB`. Applicable block types support `LAD`, `FBD`, `STL`, `SCL`, and `GRAPH`. `GRAPH` is not supported for `OB`. `STL` FB, FC and OB creation works.
+`create_block` accepts `FB`, `FC`, `OB`, or `GlobalDB`. `FB`, `FC` and `OB` support `LAD`, `FBD`, `STL` and `SCL`; `GRAPH` is supported only for `FB`. `STL` FB, FC and OB creation works.
+A new GRAPH FB is Portal's default sequence (initial step `Step1`, transition `Trans1`) with the
+full GRAPH system interface. The worker imports it from an embedded template, a reduced V21 export
+of a GRAPH FB created in the TIA UI, because Openness `CreateFB` accepts only ProDiag and Portal
+does not rebuild the GRAPH interface on import. Its creation compile reports two warnings for the
+empty step and transition. How the template was reduced and how to refresh it:
+`scripts/probes/plc-graph-create/README.md`.
 `GlobalDB` always uses `DB`; omit `language`. Request validation checks the block-type/language
 pair with the same rule the worker applies, so `dryRun` and apply both refuse an unsupported pair
 with a root `validation_error` before any item runs.

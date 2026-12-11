@@ -358,6 +358,8 @@
       Link="Block\ObFixtureStore.cs" />
     <EmbeddedResource Include="..\TiaMcpServer.OpennessWorker\Openness\ObFixtures\*.xml"
       LogicalName="TiaMcpServer.ObFixtures.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\TiaMcpServer.OpennessWorker\Openness\BlockFixtures\*.xml"
+      LogicalName="TiaMcpServer.BlockFixtures.%(Filename)%(Extension)" />
     <Compile Include="..\TiaMcpServer.OpennessWorker\Openness\Block\BlockSourceValidator.cs"
       Link="Block\BlockSourceValidator.cs" />
     <Compile Include="..\TiaMcpServer.OpennessWorker\Openness\Block\BlockWritePreflight.cs"

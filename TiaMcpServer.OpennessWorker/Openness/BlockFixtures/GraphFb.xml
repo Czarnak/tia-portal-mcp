@@ -1,0 +1,468 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Document>
+  <Engineering version="V21" />
+  <SW.Blocks.FB ID="0">
+    <AttributeList>
+      <AutoNumber>true</AutoNumber>
+      <ExtensionBlockName />
+      <GraphVersion>6.0</GraphVersion>
+      <InitialValuesAcquisition>false</InitialValuesAcquisition>
+      <Interface>
+        <Sections xmlns="http://www.siemens.com/automation/Openness/SW/Interface/v5">
+          <Section Name="Base">
+            <Sections Datatype="GRAPH_BASE" Version="1.0">
+              <Section Name="Input" />
+              <Section Name="Output" />
+              <Section Name="InOut" />
+              <Section Name="Static" />
+            </Sections>
+          </Section>
+          <Section Name="Input">
+            <Member Name="OFF_SQ" Datatype="Bool">
+              <AttributeList>
+                <BooleanAttribute Name="ExternalAccessible" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="ExternalVisible" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
+              </AttributeList>
+            </Member>
+            <Member Name="INIT_SQ" Datatype="Bool">
+              <AttributeList>
+                <BooleanAttribute Name="ExternalAccessible" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="ExternalVisible" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
+              </AttributeList>
+            </Member>
+            <Member Name="ACK_EF" Datatype="Bool">
+              <AttributeList>
+                <BooleanAttribute Name="ExternalAccessible" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="ExternalVisible" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
+              </AttributeList>
+            </Member>
+            <Member Name="S_PREV" Datatype="Bool">
+              <AttributeList>
+                <BooleanAttribute Name="ExternalAccessible" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="ExternalVisible" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
+              </AttributeList>
+            </Member>
+            <Member Name="S_NEXT" Datatype="Bool">
+              <AttributeList>
+                <BooleanAttribute Name="ExternalAccessible" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="ExternalVisible" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
+              </AttributeList>
+            </Member>
+            <Member Name="SW_AUTO" Datatype="Bool">
+              <AttributeList>
+                <BooleanAttribute Name="ExternalAccessible" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="ExternalVisible" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
+              </AttributeList>
+            </Member>
+            <Member Name="SW_TAP" Datatype="Bool">
+              <AttributeList>
+                <BooleanAttribute Name="ExternalAccessible" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="ExternalVisible" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
+              </AttributeList>
+            </Member>
+            <Member Name="SW_TOP" Datatype="Bool">
+              <AttributeList>
+                <BooleanAttribute Name="ExternalAccessible" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="ExternalVisible" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
+              </AttributeList>
+            </Member>
+            <Member Name="SW_MAN" Datatype="Bool">
+              <AttributeList>
+                <BooleanAttribute Name="ExternalAccessible" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="ExternalVisible" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
+              </AttributeList>
+            </Member>
+            <Member Name="S_SEL" Datatype="Int">
+              <AttributeList>
+                <BooleanAttribute Name="ExternalAccessible" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="ExternalVisible" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
+              </AttributeList>
+            </Member>
+            <Member Name="S_ON" Datatype="Bool">
+              <AttributeList>
+                <BooleanAttribute Name="ExternalAccessible" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="ExternalVisible" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
+              </AttributeList>
+            </Member>
+            <Member Name="S_OFF" Datatype="Bool">
+              <AttributeList>
+                <BooleanAttribute Name="ExternalAccessible" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="ExternalVisible" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
+              </AttributeList>
+            </Member>
+            <Member Name="T_PUSH" Datatype="Bool">
+              <AttributeList>
+                <BooleanAttribute Name="ExternalAccessible" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="ExternalVisible" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
+              </AttributeList>
+            </Member>
+          </Section>
+          <Section Name="Output">
+            <Member Name="S_NO" Datatype="Int">
+              <AttributeList>
+                <BooleanAttribute Name="ExternalAccessible" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="ExternalVisible" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
+              </AttributeList>
+            </Member>
+            <Member Name="S_MORE" Datatype="Bool">
+              <AttributeList>
+                <BooleanAttribute Name="ExternalAccessible" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="ExternalVisible" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
+              </AttributeList>
+            </Member>
+            <Member Name="S_ACTIVE" Datatype="Bool">
+              <AttributeList>
+                <BooleanAttribute Name="ExternalAccessible" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="ExternalVisible" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
+              </AttributeList>
+            </Member>
+            <Member Name="ERR_FLT" Datatype="Bool">
+              <AttributeList>
+                <BooleanAttribute Name="ExternalAccessible" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="ExternalVisible" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
+              </AttributeList>
+            </Member>
+            <Member Name="AUTO_ON" Datatype="Bool">
+              <AttributeList>
+                <BooleanAttribute Name="ExternalAccessible" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="ExternalVisible" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
+              </AttributeList>
+            </Member>
+            <Member Name="TAP_ON" Datatype="Bool">
+              <AttributeList>
+                <BooleanAttribute Name="ExternalAccessible" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="ExternalVisible" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
+              </AttributeList>
+            </Member>
+            <Member Name="TOP_ON" Datatype="Bool">
+              <AttributeList>
+                <BooleanAttribute Name="ExternalAccessible" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="ExternalVisible" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
+              </AttributeList>
+            </Member>
+            <Member Name="MAN_ON" Datatype="Bool">
+              <AttributeList>
+                <BooleanAttribute Name="ExternalAccessible" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="ExternalVisible" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
+              </AttributeList>
+            </Member>
+          </Section>
+          <Section Name="InOut" />
+          <Section Name="Static">
+            <Member Name="RT_DATA" Datatype="G7_RTDataPlus_V6" Version="1.0">
+              <AttributeList>
+                <BooleanAttribute Name="ExternalAccessible" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="ExternalVisible" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="SetPoint" Informative="true" SystemDefined="true">true</BooleanAttribute>
+              </AttributeList>
+              <Sections>
+                <Section Name="None">
+                  <Member Name="VERSION" Datatype="String[10]">
+                  </Member>
+                  <Member Name="S_DISPIDX" Datatype="USInt">
+                  </Member>
+                  <Member Name="T_DISPIDX" Datatype="USInt">
+                  </Member>
+                  <Member Name="MOP" Datatype="G7_MOPPlus_V6" Version="1.0">
+                    <Sections>
+                      <Section Name="None">
+                        <Member Name="AUTO" Datatype="Bool">
+                        </Member>
+                        <Member Name="LOCK" Datatype="Bool">
+                        </Member>
+                        <Member Name="SUP" Datatype="Bool">
+                        </Member>
+                        <Member Name="ACKREQ" Datatype="Bool">
+                        </Member>
+                        <Member Name="INIT" Datatype="Bool">
+                        </Member>
+                        <Member Name="SACT_DISP" Datatype="Bool">
+                        </Member>
+                      </Section>
+                    </Sections>
+                  </Member>
+                  <Member Name="SQ_FLAGS" Datatype="G7_SQFlagsPlus_V6" Version="1.0">
+                    <Sections>
+                      <Section Name="None">
+                        <Member Name="AS_MSG" Datatype="Bool">
+                        </Member>
+                      </Section>
+                    </Sections>
+                  </Member>
+                  <Member Name="PRE_CNT" Datatype="USInt">
+                  </Member>
+                  <Member Name="POST_CNT" Datatype="USInt">
+                  </Member>
+                  <Member Name="SQ_CNT" Datatype="USInt">
+                  </Member>
+                  <Member Name="S_CNT" Datatype="USInt">
+                  </Member>
+                  <Member Name="T_CNT" Datatype="USInt">
+                  </Member>
+                  <Member Name="SQ_PART_CNT" Datatype="USInt">
+                  </Member>
+                  <Member Name="MAX_TVAL" Datatype="USInt">
+                  </Member>
+                  <Member Name="MAX_SACT" Datatype="USInt">
+                  </Member>
+                  <Member Name="AS_MSG" Datatype="Byte">
+                  </Member>
+                  <Member Name="OFFSETS" Datatype="G7_OffsetsPlus_V6" Version="1.0">
+                    <Sections>
+                      <Section Name="None">
+                        <Member Name="LSTT_OFFSET" Datatype="UInt">
+                        </Member>
+                        <Member Name="ATAJ_OFFSET" Datatype="UInt">
+                        </Member>
+                        <Member Name="ATAB_OFFSET" Datatype="UInt">
+                        </Member>
+                        <Member Name="PSTT_OFFSET" Datatype="UInt">
+                        </Member>
+                        <Member Name="NSTT_OFFSET" Datatype="UInt">
+                        </Member>
+                        <Member Name="ASSJ_OFFSET" Datatype="UInt">
+                        </Member>
+                        <Member Name="ASSB_OFFSET" Datatype="UInt">
+                        </Member>
+                        <Member Name="PTTS_OFFSET" Datatype="UInt">
+                        </Member>
+                        <Member Name="NTTS_OFFSET" Datatype="UInt">
+                        </Member>
+                        <Member Name="SW_SQTS_OFFSET" Datatype="UInt">
+                        </Member>
+                        <Member Name="SWITCH_OFFSET" Datatype="UInt">
+                        </Member>
+                        <Member Name="TVX_OFFSET" Datatype="UInt">
+                        </Member>
+                        <Member Name="TTX_OFFSET" Datatype="UInt">
+                        </Member>
+                        <Member Name="TSX_OFFSET" Datatype="UInt">
+                        </Member>
+                        <Member Name="S00X_OFFSET" Datatype="UInt">
+                        </Member>
+                        <Member Name="SOFFX_OFFSET" Datatype="UInt">
+                        </Member>
+                        <Member Name="SONX_OFFSET" Datatype="UInt">
+                        </Member>
+                        <Member Name="SAX_OFFSET" Datatype="UInt">
+                        </Member>
+                        <Member Name="SERRX_OFFSET" Datatype="UInt">
+                        </Member>
+                        <Member Name="SMX_OFFSET" Datatype="UInt">
+                        </Member>
+                        <Member Name="S0X_OFFSET" Datatype="UInt">
+                        </Member>
+                        <Member Name="S1X_OFFSET" Datatype="UInt">
+                        </Member>
+                      </Section>
+                    </Sections>
+                  </Member>
+                  <Member Name="GC_FLAGS" Datatype="G7_GCFlagsPlus_V6" Version="1.0">
+                    <Sections>
+                      <Section Name="None">
+                        <Member Name="COND_ED" Datatype="USInt">
+                        </Member>
+                        <Member Name="ACK_REQ" Datatype="Bool">
+                        </Member>
+                        <Member Name="IL_CAT" Datatype="USInt">
+                        </Member>
+                        <Member Name="REACT_CAT" Datatype="USInt">
+                        </Member>
+                        <Member Name="WARN_CAT" Datatype="USInt">
+                        </Member>
+                      </Section>
+                    </Sections>
+                  </Member>
+                </Section>
+              </Sections>
+            </Member>
+            <Member Name="Trans1" Datatype="G7_TransitionPlus_V6" Version="1.0">
+              <AttributeList>
+                <BooleanAttribute Name="ExternalAccessible" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="ExternalVisible" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="SetPoint" Informative="true" SystemDefined="true">true</BooleanAttribute>
+              </AttributeList>
+              <Sections>
+                <Section Name="None">
+                  <Member Name="TNO" Datatype="Int">
+                  </Member>
+                </Section>
+              </Sections>
+            </Member>
+            <Member Name="Step1" Datatype="G7_StepPlus_V6" Version="1.0">
+              <AttributeList>
+                <BooleanAttribute Name="ExternalAccessible" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="ExternalVisible" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
+                <BooleanAttribute Name="SetPoint" Informative="true" SystemDefined="true">true</BooleanAttribute>
+              </AttributeList>
+              <Sections>
+                <Section Name="None">
+                  <Member Name="SNO" Datatype="Int">
+                  </Member>
+                  <Member Name="T_MAX" Datatype="Time">
+                  </Member>
+                  <Member Name="T_WARN" Datatype="Time">
+                  </Member>
+                  <Member Name="H_SV_FLT" Datatype="Byte">
+                  </Member>
+                </Section>
+              </Sections>
+            </Member>
+          </Section>
+          <Section Name="Temp" />
+          <Section Name="Constant" />
+        </Sections>
+      </Interface>
+      <Name>__BLOCK_NAME__</Name>
+      <Namespace />
+      <ProgrammingLanguage>GRAPH</ProgrammingLanguage>
+      <SetENOAutomatically>false</SetENOAutomatically>
+    </AttributeList>
+    <ObjectList>
+      <MultilingualText ID="1" CompositionName="Comment" />
+      <SW.Blocks.CompileUnit ID="6" CompositionName="CompileUnits">
+        <AttributeList>
+          <NetworkSource>
+            <Graph xmlns="http://www.siemens.com/automation/Openness/SW/NetworkSource/Graph/v6">
+              <PreOperations>
+                <PermanentOperation ProgrammingLanguage="LAD" />
+              </PreOperations>
+              <Sequence>
+                <Title />
+                <Comment>
+                </Comment>
+                <Steps>
+                  <Step Number="1" Init="true" Name="Step1" MaximumStepTime="T#10S" WarningTime="T#7S">
+                    <Actions>
+                      <Action />
+                    </Actions>
+                    <Supervisions>
+                      <Supervision ProgrammingLanguage="LAD">
+                        <FlgNet>
+                          <Parts>
+                            <Part Name="SvCoil" UId="21" />
+                          </Parts>
+                          <Wires>
+                            <Wire UId="22">
+                              <Powerrail />
+                              <NameCon UId="21" Name="in" />
+                            </Wire>
+                          </Wires>
+                        </FlgNet>
+                      </Supervision>
+                    </Supervisions>
+                    <Interlocks>
+                      <Interlock ProgrammingLanguage="LAD">
+                        <FlgNet>
+                          <Parts>
+                            <Part Name="IlCoil" UId="21" />
+                          </Parts>
+                          <Wires>
+                            <Wire UId="22">
+                              <Powerrail />
+                              <NameCon UId="21" Name="in" />
+                            </Wire>
+                          </Wires>
+                        </FlgNet>
+                      </Interlock>
+                    </Interlocks>
+                  </Step>
+                </Steps>
+                <Transitions>
+                  <Transition IsMissing="false" Name="Trans1" Number="1" ProgrammingLanguage="LAD">
+                    <FlgNet>
+                      <Parts>
+                        <Part Name="TrCoil" UId="21" />
+                      </Parts>
+                      <Wires>
+                        <Wire UId="22">
+                          <Powerrail />
+                          <NameCon UId="21" Name="in" />
+                        </Wire>
+                      </Wires>
+                    </FlgNet>
+                  </Transition>
+                </Transitions>
+                <Branches />
+                <Connections>
+                  <Connection>
+                    <NodeFrom>
+                      <StepRef Number="1" />
+                    </NodeFrom>
+                    <NodeTo>
+                      <TransitionRef Number="1" />
+                    </NodeTo>
+                    <LinkType>Direct</LinkType>
+                  </Connection>
+                  <Connection>
+                    <NodeFrom>
+                      <TransitionRef Number="1" />
+                    </NodeFrom>
+                    <NodeTo>
+                      <EndConnection />
+                    </NodeTo>
+                    <LinkType>Direct</LinkType>
+                  </Connection>
+                </Connections>
+              </Sequence>
+              <PostOperations>
+                <PermanentOperation ProgrammingLanguage="LAD" />
+              </PostOperations>
+              <AlarmsSettings>
+                <AlarmSupervisionCategories>
+                  <AlarmSupervisionCategory Id="1" DisplayClass="0" />
+                  <AlarmSupervisionCategory Id="2" DisplayClass="0" />
+                  <AlarmSupervisionCategory Id="3" DisplayClass="0" />
+                  <AlarmSupervisionCategory Id="4" DisplayClass="0" />
+                  <AlarmSupervisionCategory Id="5" DisplayClass="0" />
+                  <AlarmSupervisionCategory Id="6" DisplayClass="0" />
+                  <AlarmSupervisionCategory Id="7" DisplayClass="0" />
+                  <AlarmSupervisionCategory Id="8" DisplayClass="0" />
+                </AlarmSupervisionCategories>
+                <AlarmInterlockCategory Id="1" />
+                <AlarmSubcategory1Interlock Id="0" />
+                <AlarmSubcategory2Interlock Id="0" />
+                <AlarmCategorySupervision Id="1" />
+                <AlarmSubcategory1Supervision Id="0" />
+                <AlarmSubcategory2Supervision Id="0" />
+                <AlarmWarningCategory Id="2" />
+                <AlarmSubcategory1Warning Id="0" />
+                <AlarmSubcategory2Warning Id="0" />
+              </AlarmsSettings>
+            </Graph>
+          </NetworkSource>
+          <ProgrammingLanguage>GRAPH</ProgrammingLanguage>
+        </AttributeList>
+        <ObjectList>
+          <MultilingualText ID="7" CompositionName="Comment" />
+          <MultilingualText ID="C" CompositionName="Title" />
+        </ObjectList>
+      </SW.Blocks.CompileUnit>
+      <MultilingualText ID="11" CompositionName="Title" />
+    </ObjectList>
+  </SW.Blocks.FB>
+</Document>
