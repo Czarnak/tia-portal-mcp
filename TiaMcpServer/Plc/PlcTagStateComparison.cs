@@ -12,6 +12,50 @@ public sealed record PlcTagStateDifference(
 
 internal static class PlcTagStateComparison
 {
+    // STEP 7 V21 "Overview of the valid data types" and "Permissible addresses and data types of PLC tags".
+    private static readonly HashSet<string> BuiltInTypeNames = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Any",
+        "Array",
+        "Bool",
+        "Byte",
+        "Char",
+        "Counter",
+        "Date",
+        "Date_And_LTime",
+        "Date_And_Time",
+        "DInt",
+        "DT",
+        "DTL",
+        "DWord",
+        "Int",
+        "LDT",
+        "LInt",
+        "LReal",
+        "LTime",
+        "LTime_Of_Day",
+        "LTOD",
+        "LWord",
+        "Pointer",
+        "Real",
+        "S5Time",
+        "SInt",
+        "String",
+        "Struct",
+        "Time",
+        "Time_Of_Day",
+        "Timer",
+        "TOD",
+        "UDInt",
+        "UInt",
+        "ULInt",
+        "USInt",
+        "Variant",
+        "WChar",
+        "Word",
+        "WString",
+    };
+
     public static (IReadOnlyList<PlcTagStateDifference> Differences, int UnreadableCount) Compare(
         PlcOperationRequest request,
         PlcTagStateInfo before,
@@ -59,7 +103,7 @@ internal static class PlcTagStateComparison
             var expected = requested ?? previous;
             var equal = property switch
             {
-                "dataType" => string.Equals(expected, current, StringComparison.OrdinalIgnoreCase),
+                "dataType" => DataTypesEqual(expected, current),
                 "logicalAddress" => PlcAddresses.Normalize(expected)
                     == PlcAddresses.Normalize(current),
                 _ => string.Equals(expected, current, StringComparison.Ordinal),
@@ -76,6 +120,21 @@ internal static class PlcTagStateComparison
                 );
         }
     }
+
+    private static bool DataTypesEqual(string left, string right) =>
+        string.Equals(left, right, StringComparison.OrdinalIgnoreCase)
+        || MatchesQuotedUdtName(left, right)
+        || MatchesQuotedUdtName(right, left);
+
+    private static bool MatchesQuotedUdtName(string quoted, string name) =>
+        quoted.Length == name.Length + 2
+        && quoted[0] == '"'
+        && quoted[^1] == '"'
+        && quoted.AsSpan(1, name.Length).Equals(name.AsSpan(), StringComparison.OrdinalIgnoreCase)
+        && !string.IsNullOrWhiteSpace(name)
+        // Brackets and dots can be part of a type expression or namespace-qualified reference.
+        && !name.Any(c => c is '"' or '[' or ']' or '.' || char.IsControl(c))
+        && !BuiltInTypeNames.Contains(name);
 
     private static string? NonBlank(string? value) =>
         string.IsNullOrWhiteSpace(value) ? null : value;

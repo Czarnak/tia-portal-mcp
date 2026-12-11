@@ -73,6 +73,61 @@ public sealed class PlcTagStateComparisonTests
         Assert.Empty(differences);
     }
 
+    [Theory]
+    [InlineData("motorstate", "\"MotorState\"")]
+    [InlineData("\"MotorState\"", "MotorState")]
+    [InlineData("Motor State", "\"Motor State\"")]
+    public void DataTypeUdtQuotesOnly_IsNotAMismatch(string requested, string observed)
+    {
+        var request = new PlcOperationRequest { DataType = requested };
+
+        var (differences, _) = PlcTagStateComparison.Compare(
+            request,
+            State(),
+            State(type: observed)
+        );
+
+        Assert.Empty(differences);
+    }
+
+    [Fact]
+    public void UnrequestedDataTypeUdtQuotesOnly_IsNotAChange()
+    {
+        var (differences, _) = PlcTagStateComparison.Compare(
+            new PlcOperationRequest { ExternalVisible = true },
+            State(type: "MotorState"),
+            State(type: "\"MotorState\"", visible: true)
+        );
+
+        Assert.Empty(differences);
+    }
+
+    [Theory]
+    [InlineData("MotorState", "\"ConveyorState\"")]
+    [InlineData("MotorState", "\"MotorState \"")]
+    [InlineData("MotorState", "\"\"MotorState\"\"")]
+    [InlineData("\"Word\"", "Word")]
+    [InlineData("time_of_day", "\"Time_Of_Day\"")]
+    [InlineData("Cell.MotorState", "\"Cell.MotorState\"")]
+    [InlineData("Array[0..1] of MotorState", "Array[0..1] of \"MotorState\"")]
+    [InlineData("Array[0..1] of Word", "Array [0..1] of Word")]
+    [InlineData("Array[0..1] of Word", "\"Array[0..1] of Word\"")]
+    public void DataTypeSpellingDifference_IsReported(string requested, string observed)
+    {
+        var request = new PlcOperationRequest { DataType = requested };
+
+        var (differences, _) = PlcTagStateComparison.Compare(
+            request,
+            State(),
+            State(type: observed)
+        );
+
+        Assert.Equal(
+            new PlcTagStateDifference("dataType", "mismatch", requested, "Byte", observed),
+            Assert.Single(differences)
+        );
+    }
+
     [Fact]
     public void AddressCaseAndWhitespace_IsNotAMismatch()
     {
