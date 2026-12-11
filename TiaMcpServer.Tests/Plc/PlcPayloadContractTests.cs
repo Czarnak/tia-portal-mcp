@@ -193,12 +193,34 @@ public class PlcPayloadContractTests
     ) =>
         $$"""{"plcName":"P","deviceName":"D","hasOpcUaProvider":true,"referenceNamespaces":{{referenceNamespaces}},"simaticInterfaces":{{simaticInterfaces}},"serverInterfaces":{{serverInterfaces}}}""";
 
-    private static string OpcUaInventoryPayload(string messages = "[]", string plcs = "[]") =>
-        $$"""{"isComplete":true,"messages":{{messages}},"exportDirectory":"C:\\x","plcs":{{plcs}}}""";
+    private static string OpcUaInventoryPayload(
+        string messages = "[]",
+        string plcs = "[]",
+        string exportDirectory = "\"C:\\\\x\""
+    ) =>
+        $$"""{"isComplete":true,"messages":{{messages}},"exportDirectory":{{exportDirectory}},"plcs":{{plcs}}}""";
+
+    private static string OpcUaInterface(
+        string name = "\"I\"",
+        string filePath = "\"C:\\\\x\\\\I.xml\""
+    ) => $$"""{"name":{{name}},"enabled":null,"lastModified":null,"filePath":{{filePath}}}""";
 
     public static IEnumerable<object[]> NullElementOpcUaInventories() =>
         new[]
         {
+            new object[] { OpcUaInventoryPayload(exportDirectory: "null") },
+            new object[]
+            {
+                OpcUaInventoryPayload(
+                    plcs: $"[{OpcUaPlc(simaticInterfaces: $"[{OpcUaInterface(name: "null")}]")}]"
+                ),
+            },
+            new object[]
+            {
+                OpcUaInventoryPayload(
+                    plcs: $"[{OpcUaPlc(serverInterfaces: $"[{OpcUaInterface(name: "null")}]")}]"
+                ),
+            },
             new object[] { OpcUaInventoryPayload(plcs: "null") },
             new object[] { OpcUaInventoryPayload(plcs: "[null]") },
             new object[] { OpcUaInventoryPayload(messages: "null") },
@@ -249,6 +271,26 @@ public class PlcPayloadContractTests
             item.Status == OperationBatchStatus.Succeeded,
             item.Failure?.Message ?? "no failure"
         );
+    }
+
+    [Fact]
+    public void FailedOpcUaExportWithNullFilePathStillSucceeds()
+    {
+        var item = PlcPayloadContract.Project(
+            OpcUa(),
+            WorkerCallResult.Ok(
+                OpcUaInventoryPayload(
+                    messages: "[\"export failed\"]",
+                    plcs: $"[{OpcUaPlc(simaticInterfaces: $"[{OpcUaInterface(filePath: "null")}]")}]"
+                )
+            )
+        );
+
+        Assert.Equal(OperationBatchStatus.Succeeded, item.Status);
+        var exported = item.Result!.Value.GetProperty("plcs")[0].GetProperty("simaticInterfaces")[
+            0
+        ];
+        Assert.Equal(JsonValueKind.Null, exported.GetProperty("filePath").ValueKind);
     }
 
     private const string ValidTag =
