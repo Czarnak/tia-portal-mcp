@@ -154,7 +154,7 @@ Rows with generic search terms were rechecked in their domain file by hand.
 | 141 | LibMeta | LibraryMetadataReader | `LibraryMetadataReader` | docs/ARCHITECTURE.md | already-documented |
 | 142 | LibMeta | AuthorMetadataRules 255 | `AuthorMetadataRules` | docs/ARCHITECTURE.md, docs/IMPROVEMENT_LOG.md | already-documented |
 | 143 | LibMeta | set_comments/set_languages transactions; end-state | `set_languages` | docs/SupportedOperations/LIBRARY_OPERATIONS_SUMMARY.md, docs/ARCHITECTURE.md | already-documented |
-| 144 | LibMeta | comments NotSupported vs languages TargetInvocation; don't unify | `EngineeringNotSupportedException` | docs/SupportedOperations/NETWORK_OPERATIONS_SUMMARY.md, docs/SupportedOperations/HMI_OPERATIONS_SUMMARY.md | kept-in-AGENTS |
+| 144 | LibMeta | comments NotSupported vs languages TargetInvocation; don't unify | `EngineeringNotSupportedException` | docs/SupportedOperations/NETWORK_OPERATIONS_SUMMARY.md, docs/SupportedOperations/HMI_OPERATIONS_SUMMARY.md | already-documented (generic "do not unify" rule kept in AGENTS) |
 | 145 | Conv | WindowsPath ADR-0022 | `WindowsPath` | docs/ARCHITECTURE.md, docs/adr/0022-windows-path-semantics-off-windows.md | kept-in-AGENTS |
 | 146 | Conv | worker methods in Program.cs switch | `Program.cs` | docs/SupportedOperations/NETWORK_PHASE4_SUBNET_LIFECYCLE.md, docs/ARCHITECTURE.md | kept-in-AGENTS |
 | 147 | Conv | Contracts no Siemens deps | `netstandard2.0` | docs/ARCHITECTURE.md, docs/adr/records/2026-10-17-codebase-simplification-review-findings.md | kept-in-AGENTS |
