@@ -245,6 +245,8 @@
     <Compile Include="..\TiaMcpServer\Plc\PlcExecutionLedger.cs" Link="Host\Plc\PlcExecutionLedger.cs" />
     <Compile Include="..\TiaMcpServer\Plc\PlcPatchExecutionPreparation.cs" Link="Host\Plc\PlcPatchExecutionPreparation.cs" />
     <Compile Include="..\TiaMcpServer\Plc\PlcWriteModels.cs" Link="Host\Plc\PlcWriteModels.cs" />
+    <Compile Include="..\TiaMcpServer\Plc\PlcTagStateComparison.cs" Link="Host\Plc\PlcTagStateComparison.cs" />
+    <Compile Include="..\TiaMcpServer\Plc\PlcAddresses.cs" Link="Host\Plc\PlcAddresses.cs" />
     <Compile Include="..\TiaMcpServer\Plc\PlcWorkingState.cs" Link="Host\Plc\PlcWorkingState.cs" />
     <Compile Include="..\TiaMcpServer\Plc\PlcWritePlanner.cs" Link="Host\Plc\PlcWritePlanner.cs" />
     <Compile Include="..\TiaMcpServer\Plc\PlcWriteDomain.cs" Link="Host\Plc\PlcWriteDomain.cs" />

@@ -180,7 +180,7 @@ owners themselves; they only enumerate the owners beneath them. See Appendix B o
 ## PLC writes (`plc_write`)
 
 `plc_write(operations, dryRun=false)` runs up to 50 PLC software writes in caller order against one
-verified, already-open project, using write contract `3.0` (`plc_read` stays `1.0`). Its 15 operations
+verified, already-open project, using write contract `3.1` (`plc_read` stays `1.0`). Its 15 operations
 are listed below. Omitted `dryRun` or `dryRun:false` executes; `dryRun:true` returns
 `phase:preview` with effects, `dependsOn` and guards, without mutation. Actual apply prepares each current
 item directly, without descriptive planning or replanning, and returns `effects:[]`. No confirmation prompt is sent
@@ -502,10 +502,10 @@ is rejected, items before N are `applied`, item N is `engineering_rejected`, lat
 
 [Additional probes](../superpowers/acceptance/reports/inputs/2026-10-26-plc-write-collision-namespace-probes.md) demonstrated four more native rejection directions on one disposable project: creating a tag in a second table against an existing tag name, creating a user constant against that tag name, creating a tag against an existing FC name, and creating a table in an existing child folder against an existing root-table name. The reverse cross-kind directions, cross-group block duplicates and arbitrary folder layouts remain unverified. The source tag and empty tables were checked after the probes; the FC remained readable, without a before/after hash comparison. Cleanup restored the observed inventories and typed tree; unsaved edit history remained.
 
-Portal does not throw for every collision. A rename through `update_tag` to a name another tag in
-the table holds is silently ignored. The worker applies the rename first, reads `Name` back and, if
-Portal kept the old name, fails the item `postcondition_failed` before any other property is
-applied ("No other property was changed"). Review identified a separate unsupported-flag risk, not exercised live: an
+Portal can silently ignore an `update_tag` rename to a name another tag in the same table holds.
+The worker checks `Name` immediately after the rename setter. If Portal kept the old name,
+the item fails with `postcondition_failed` before any other setter runs and receives no
+verification entry. Review identified a separate unsupported-flag risk, not exercised live: an
 `update_tag` that requests an external-access flag the tag cannot take fails mid-update, after a
 rename or data-type change in the same item has already applied; there is no rollback.
 
@@ -546,10 +546,15 @@ omittable value: it is dropped whole after content diffs and before verification
 omission points to `compile_check` for fresh evidence. As with other delivery omissions, this can
 make root `success:false` while item status, verification and returned content hashes stay intact.
 
-Verification (write contract `3.0`; `plc_read` stays `1.0`) reads back only content:
+Verification in write contract `3.1` reports the following checks.
 
-- `trusted`: a completed non-content item. The Openness call returned without rejection and nothing
-  was read back. The `exists`, `absent`, `values` and `observed` checks of contract `1.0` are gone.
+- `trusted` covers a completed non-content item with no read-back check. For `update_tag`, a
+  recoverable failure of either snapshot keeps the item successful and adds the error to the
+  `trusted` message. Portal loss and non-recoverable failures still propagate.
+- `tagState` covers a completed, non-superseded `update_tag` with both property snapshots from
+  the original worker call. It reports `tagStateDifferences`, an empty list when there are no
+  differences, with `expected` and `actual` set to null. The public item result keeps its existing
+  fields.
 - `contentHash`: a completed `update_block_logic`/`patch_block_logic`/`update_type_content` item is re-exported and its
   hash reported (`contentHash` and `actual`). A failed content item whose execution evidence shows a
   possible mutation also reports the current hash, since a failed import may have committed. A refusal
@@ -561,8 +566,22 @@ Verification (write contract `3.0`; `plc_read` stays `1.0`) reads back only cont
   after uncertain dispatch, short-path (`PLC/Name`) targets retain conservative same-name/subtree
   matching within eligible owners. Superseded content gets no content check. If the later item failed
   without verification, final state is uncertain; inspect it with `plc_read`.
-- A failed non-content item has no verification entry (nothing to verify). Inspect the object with
+- A failed non-content item, including `update_tag`, has no verification entry. Inspect the object with
   `plc_read` before retrying.
+
+`tagStateDifferences` reports `newName`, `dataType`, `logicalAddress`, `externalAccessible`,
+`externalVisible` and `externalWritable` in that order. Each difference includes the property,
+`kind`, `requested`, `before` and `observed`. A `mismatch` means the observed value differs
+from the requested value. An `unrequestedChange` records a difference from the starting value
+for an omitted property and has `requested:null`. Boolean values appear as `"true"` or
+`"false"`. An unreadable flag is skipped and counted in the verification message.
+
+Names compare ordinally. Data types compare case-insensitively, with one enclosing quote pair
+treated as equivalent for a matching standalone UDT name. For built-in types, array expressions
+and qualified type references, comparison preserves spelling apart from case. Addresses compare
+after whitespace removal and uppercasing. Differences are observational and leave item status,
+verification success and root success intact. The V21 tests confirmed the access-flag side effect, spelling cases and
+collision behavior. [Issue #269 live verification](../superpowers/acceptance/reports/2026-12-11-issue-269-update-tag-readback-live-verification.md)
 
 The verification `contentHash` equals the next complete same-format `plc_read` hash and can be
 used as the next `expectedContentHash`. It cannot be computed from the submitted content: the export
@@ -604,8 +623,9 @@ yield in this order: preview content diffs, shared compile reports, failed impor
 read-back excerpts, whole read-back comparisons, aggregate verification checks, effects, then the
 existing batch fallback. Removal of excerpts records `readBack.omission`; removal of a whole
 comparison records `verification.omission`, retaining operations, `actual` and `contentHash` while
-the compact checks fit. These delivery omissions can make root `success:false` without changing
-batch item statuses or `verification.success`. The canonical delivered response and audit carry
+the compact checks fit. Aggregate verification omission removes whole checks, including any
+`tagStateDifferences`, and sets root `success:false`. These delivery omissions preserve
+batch item statuses and `verification.success`. The canonical delivered response and audit carry
 the same omissions; inspect affected objects before deciding on another write.
 
 A [scoped V21 qualification](../superpowers/acceptance/reports/2026-11-27-issue-223-readback-diff-live-verification.md)

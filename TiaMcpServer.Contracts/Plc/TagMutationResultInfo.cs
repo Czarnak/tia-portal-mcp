@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace TiaMcpServer.Contracts.Plc;
 
 public class TagMutationResultInfo
@@ -17,4 +19,13 @@ public class TagMutationResultInfo
     public string? TagName { get; set; }
 
     public string? UserConstantName { get; set; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public PlcTagStateInfo? Before { get; set; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public PlcTagStateInfo? Observed { get; set; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? ReadBackError { get; set; }
 }

@@ -12055,6 +12055,44 @@
                     "null"
                   ]
                 },
+                "tagStateDifferences": {
+                  "description": "Present only for a tagState check. Lists requested mismatches and unrequested property changes observed after update_tag.",
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "property": {
+                        "type": "string"
+                      },
+                      "kind": {
+                        "type": "string"
+                      },
+                      "requested": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "before": {
+                        "type": "string"
+                      },
+                      "observed": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "property",
+                      "kind",
+                      "requested",
+                      "before",
+                      "observed"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
                 "readBack": {
                   "description": "Present only when written PLC content was successfully re-exported and compared with the submitted execution content.",
                   "type": [

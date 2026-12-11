@@ -21,6 +21,7 @@ namespace TiaMcpServer.FakeWorker.Plc;
 /// <c>driftAtImport</c> edits block content just before an import checks its hash (a TIA UI edit);
 /// <c>driftAfterWrite</c> changes exports after an earlier mutation, exercising a dependent late replan;
 /// <c>skippedBlock</c> makes the tree walker report an unreadable block under PLC_1's program blocks.
+/// <c>failTagReadBack</c> leaves the update applied and reports an error for the final tag read.
 /// Creating the tag <c>RejectedByPortal</c>, or a block, block group or tag table whose name is taken, fails as Portal's own
 /// rejection (<c>engineering_rejected</c> with Siemens evidence): the worker no longer pre-checks those names.
 /// Creating a tag whose name the table already holds returns the live-captured Siemens document verbatim.
@@ -40,9 +41,13 @@ sealed class PlcWriteRoundtripScenario(
     string? importFailure = null,
     bool invalidImportOutcome = false,
     bool normalizeReadBackConstant = false,
-    bool transformReadBackOnCompile = false
+    bool transformReadBackOnCompile = false,
+    bool failTagReadBack = false
 )
 {
+    private const string TagReadBackError =
+        "InvalidOperationException: scripted tag read-back failure";
+
     private const string RejectedTagName = "RejectedByPortal";
 
     private static readonly StringComparer Names = StringComparer.OrdinalIgnoreCase;
@@ -926,6 +931,9 @@ sealed class PlcWriteRoundtripScenario(
             Names.Equals(t.FolderPath, folder) && Names.Equals(t.Name, request.TableName)
         );
         string? memberName = null;
+        PlcTagStateInfo? tagBefore = null;
+        PlcTagStateInfo? tagObserved = null;
+        string? tagReadBackError = null;
         switch (request.Method)
         {
             case "create_tag_table":
@@ -970,6 +978,7 @@ sealed class PlcWriteRoundtripScenario(
                     "tag"
                 );
                 Target(plc, "Tag", tag.Name, table: table);
+                tagBefore = TagState(tag);
                 MutationBoundary();
                 tag.Name = request.NewName ?? tag.Name;
                 tag.DataType = request.DataType ?? tag.DataType;
@@ -977,6 +986,12 @@ sealed class PlcWriteRoundtripScenario(
                 tag.ExternalAccessible = request.ExternalAccessible ?? tag.ExternalAccessible;
                 tag.ExternalVisible = request.ExternalVisible ?? tag.ExternalVisible;
                 tag.ExternalWritable = request.ExternalWritable ?? tag.ExternalWritable;
+                if (request.ExternalWritable is true)
+                    tag.ExternalAccessible = true;
+                if (failTagReadBack)
+                    tagReadBackError = TagReadBackError;
+                else
+                    tagObserved = TagState(tag);
                 memberName = tag.Name;
                 Target(plc, "Tag", memberName, table: table);
                 break;
@@ -1049,9 +1064,23 @@ sealed class PlcWriteRoundtripScenario(
                     ? memberName
                     : null,
                 UserConstantName = isConstant ? memberName : null,
+                Before = tagBefore,
+                Observed = tagObserved,
+                ReadBackError = tagReadBackError,
             }
         );
     }
+
+    private static PlcTagStateInfo TagState(TagInfo tag) =>
+        new()
+        {
+            Name = tag.Name,
+            DataTypeName = tag.DataType,
+            LogicalAddress = tag.LogicalAddress,
+            ExternalAccessible = tag.ExternalAccessible,
+            ExternalVisible = tag.ExternalVisible,
+            ExternalWritable = tag.ExternalWritable,
+        };
 
     private (Plc Plc, Group Group, string Block, string Path) ResolveBlock(string blockPath)
     {

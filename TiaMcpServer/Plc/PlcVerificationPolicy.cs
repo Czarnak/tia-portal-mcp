@@ -11,6 +11,8 @@ public sealed class PlcVerificationPolicy(
     PlcContentDiffBudget? budget = null
 ) : IWriteVerificationPolicy<PlcOperationRequest>
 {
+    internal const string TagState = "tagState";
+
     private readonly PlcContentDiffBudget _contentDiffBudget = budget ?? new();
     private readonly Dictionary<string, PlcReadBackEvidence> _readBack = new(
         StringComparer.Ordinal
@@ -33,7 +35,52 @@ public sealed class PlcVerificationPolicy(
         var verification = await new TrustedWriteVerifier<PlcOperationRequest>(items, policy)
             .VerifyAsync(batch)
             .ConfigureAwait(false);
-        return PlcWriteVerification.From(verification, policy._readBack);
+        var result = PlcWriteVerification.From(verification, policy._readBack);
+        if (!items.Any(item => item.Operation == "update_tag"))
+            return result;
+
+        var updates = items
+            .Where(item => item.Operation == "update_tag")
+            .ToDictionary(item => item.OperationId, StringComparer.Ordinal);
+        return result with
+        {
+            Operations = result
+                .Operations.Select(check =>
+                    check.Check == WriteVerificationChecks.Trusted
+                    && updates.TryGetValue(check.OperationId, out var item)
+                        ? VerifyTagUpdate(check, item, ledger.UpdateTagState(item))
+                        : check
+                )
+                .ToArray(),
+        };
+    }
+
+    private static PlcOperationVerification VerifyTagUpdate(
+        PlcOperationVerification check,
+        PlcOperationRequest item,
+        TagMutationResultInfo? state
+    )
+    {
+        if (state is not { Before: { } before, Observed: { } observed })
+        {
+            var error = state?.ReadBackError ?? "no read-back evidence";
+            return check with
+            {
+                Message =
+                    $"Operation '{item.OperationId}': the Openness call completed without rejection; the tag could not be read back ({error}). Inspect it with plc_read.",
+            };
+        }
+
+        var (differences, unreadableCount) = PlcTagStateComparison.Compare(item, before, observed);
+        var unreadable =
+            unreadableCount == 0 ? "" : $"; {unreadableCount} property(ies) unreadable";
+        return check with
+        {
+            Check = TagState,
+            TagStateDifferences = differences,
+            Message =
+                $"Operation '{item.OperationId}': the tag was read back after the update; {differences.Count} difference(s) from the request{unreadable}.",
+        };
     }
 
     public bool MayHaveChanged(PlcOperationRequest item, StructuredOperationItem outcome) =>

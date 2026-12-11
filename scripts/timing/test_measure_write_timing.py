@@ -65,6 +65,26 @@ class ScheduleTests(unittest.TestCase):
 
 
 class ValidateTests(unittest.TestCase):
+    def test_plc_direct_apply_has_no_preview_effects(self):
+        operation = {"operationId": "o", "operation": "update_tag"}
+        request = {"operations": [operation]}
+        document = {
+            "contractVersion": "3.1", "success": True, "error": None, "phase": "applied",
+            "effects": [], "verification": {"success": True},
+            "batch": {
+                "operationCount": 1,
+                "counts": {"failed": 0, "omitted": 0, "skipped": 0, "succeeded": 1},
+                "operations": [{**operation, "status": "succeeded"}],
+            },
+        }
+        record = {"tool": "plc_write", "phase": "applied",
+                  "items": [{**operation, "status": "succeeded", "durationMs": 1}]}
+
+        mwt.validate_write(document, record, request)
+        document["effects"] = [{}]
+        with self.assertRaises(AssertionError):
+            mwt.validate_write(document, record, request)
+
     def build_archive(self, drop_write=False, drop_read=False):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)

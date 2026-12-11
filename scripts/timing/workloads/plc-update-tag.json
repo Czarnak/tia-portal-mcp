@@ -1,0 +1,14 @@
+{
+  "update_tag": {
+    "operations": [
+      {
+        "operationId": "timed-update",
+        "operation": "update_tag",
+        "tableName": "Issue269Timing",
+        "name": "TimingBefore",
+        "dataType": "Byte",
+        "externalWritable": false
+      }
+    ]
+  }
+}

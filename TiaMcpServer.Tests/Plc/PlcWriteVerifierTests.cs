@@ -1,4 +1,6 @@
+using TiaMcpServer.Contracts.Json;
 using TiaMcpServer.Contracts.Plc;
+using TiaMcpServer.Contracts.Project;
 using TiaMcpServer.Contracts.Shared;
 using TiaMcpServer.Contracts.Worker;
 using TiaMcpServer.OperationBatches;
@@ -148,7 +150,7 @@ public sealed class PlcWriteVerifierTests
     private const string TypePath = "Station_1/Types/UDT_Settings";
 
     [Fact]
-    public async Task NonContentItemsAreTrustedWithoutAnyPostWriteRead()
+    public async Task OtherNonContentOperations_StayTrusted()
     {
         using var audit = new TempAuditDirectory();
         using var requests = new FakeWorkerRequestLog(audit.Path);
@@ -178,6 +180,7 @@ public sealed class PlcWriteVerifierTests
                 Assert.Equal("trusted", o.Check);
                 Assert.True(o.Success);
                 Assert.Contains("without rejection", o.Message);
+                Assert.Null(o.TagStateDifferences);
             }
         );
         Assert.Equal(4, verification.Operations.Count);
@@ -388,6 +391,147 @@ public sealed class PlcWriteVerifierTests
             Assert.DoesNotContain("the final state is verified there", check.Message);
         }
         Assert.Equal(before, requests.Methods().Length);
+    }
+
+    [Fact]
+    public async Task UpdateTag_CompletedItem_GetsTagStateCheck()
+    {
+        using var audit = new TempAuditDirectory();
+        using var requests = new FakeWorkerRequestLog(audit.Path);
+        using var fixture = await PlcGuardedWriteFixture.CreateAsync(audit, Scenario);
+        var update = Tag("update", "update_tag", "Start", i => i.ExternalWritable = false);
+
+        var (verification, postWrite) = await VerifyAsync(fixture, requests, mutate: true, update);
+
+        Assert.True(verification.Success);
+        var check = Assert.Single(verification.Operations);
+        Assert.Equal(("update", "tagState", true), (check.OperationId, check.Check, check.Success));
+        Assert.Null(check.Expected);
+        Assert.Null(check.Actual);
+        Assert.Empty(check.TagStateDifferences!);
+        Assert.Contains("0 difference(s)", check.Message);
+        Assert.Empty(postWrite);
+    }
+
+    [Fact]
+    public async Task UpdateTag_Superseded_StaysSuperseded()
+    {
+        using var audit = new TempAuditDirectory();
+        using var fixture = await PlcGuardedWriteFixture.CreateAsync(audit, Scenario);
+
+        var response = await fixture.RunAsync(false, Sequence("rename-use"));
+
+        Assert.True(response.Success);
+        Assert.Collection(
+            response.Verification!.Operations,
+            first =>
+            {
+                Assert.Equal("superseded", first.Check);
+                Assert.Null(first.TagStateDifferences);
+            },
+            second => Assert.Equal("tagState", second.Check)
+        );
+    }
+
+    [Fact]
+    public async Task UpdateTag_Failed_HasNoVerificationEntry()
+    {
+        using var client = new OpennessWorkerClient(new ProjectSessionBinding(null));
+        var update = Tag("update", "update_tag", "Start", i => i.NewName = "Taken");
+        var ledger = new PlcExecutionLedger();
+        var rejection = WorkerCallResult.Fail(
+            WorkerFailureCategories.PostconditionFailed,
+            "Collision."
+        );
+        ledger.Record(update, update, rejection);
+        var batch = StructuredOperationBatch.FromItems([
+            PlcPayloadContract.ProjectWrite(update, rejection),
+        ]);
+
+        var verification = await PlcVerificationPolicy.VerifyAsync(client, [update], ledger, batch);
+
+        Assert.Empty(verification.Operations);
+    }
+
+    [Fact]
+    public async Task TagStateDifferences_NeverChangeVerificationSuccess()
+    {
+        using var client = new OpennessWorkerClient(new ProjectSessionBinding(null));
+        var update = Tag("update", "update_tag", "Start", i => i.ExternalWritable = true);
+        var state = new PlcTagStateInfo
+        {
+            Name = "Start",
+            DataTypeName = "Bool",
+            LogicalAddress = "%I0.0",
+            ExternalAccessible = false,
+            ExternalVisible = false,
+            ExternalWritable = false,
+        };
+        var payload = WorkerJson.SerializePayload(
+            new TagMutationResultInfo
+            {
+                Operation = "update_tag",
+                Before = state,
+                Observed = state,
+            }
+        );
+        var ledger = new PlcExecutionLedger();
+        ledger.Record(update, update, WorkerCallResult.Ok(payload));
+
+        var verification = await PlcVerificationPolicy.VerifyAsync(
+            client,
+            [update],
+            ledger,
+            Succeeded(update)
+        );
+
+        Assert.True(verification.Success);
+        var check = Assert.Single(verification.Operations);
+        Assert.True(check.Success);
+        Assert.Equal("tagState", check.Check);
+        var difference = Assert.Single(check.TagStateDifferences!);
+        Assert.Equal(("externalWritable", "mismatch"), (difference.Property, difference.Kind));
+    }
+
+    [Fact]
+    public async Task UpdateTag_ReadBackError_StaysTrustedAndSucceeds()
+    {
+        using var audit = new TempAuditDirectory();
+        using var requests = new FakeWorkerRequestLog(audit.Path);
+        using var fixture = await PlcGuardedWriteFixture.CreateAsync(
+            audit,
+            "plc-write-update-tag-read-back-error"
+        );
+        var update = Tag("update", "update_tag", "Start", i => i.ExternalWritable = false);
+
+        var (verification, postWrite) = await VerifyAsync(fixture, requests, mutate: true, update);
+
+        Assert.True(verification.Success);
+        var check = Assert.Single(verification.Operations);
+        Assert.Equal("trusted", check.Check);
+        Assert.Contains("scripted tag read-back failure", check.Message);
+        Assert.Null(check.TagStateDifferences);
+        Assert.Empty(postWrite);
+    }
+
+    [Fact]
+    public async Task UpdateTag_MissingLedgerState_StaysTrusted()
+    {
+        using var client = new OpennessWorkerClient(new ProjectSessionBinding(null));
+        var update = Tag("update", "update_tag", "Start", i => i.ExternalWritable = false);
+
+        var verification = await PlcVerificationPolicy.VerifyAsync(
+            client,
+            [update],
+            new PlcExecutionLedger(),
+            Succeeded(update)
+        );
+
+        Assert.True(verification.Success);
+        var check = Assert.Single(verification.Operations);
+        Assert.Equal("trusted", check.Check);
+        Assert.Contains("no read-back evidence", check.Message);
+        Assert.Null(check.TagStateDifferences);
     }
 
     private static WorkerCallResult ReportedSuccess(PlcWriteExecutionTargetInfo target) =>

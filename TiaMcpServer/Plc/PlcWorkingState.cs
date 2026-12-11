@@ -762,14 +762,14 @@ internal sealed class PlcWorkingState
         List<FiredGuard> guards
     )
     {
-        var wanted = NormalizeAddress(item.LogicalAddress);
+        var wanted = PlcAddresses.Normalize(item.LogicalAddress);
         // ponytail: exact address equality; range overlap (%IW0 vs %I0.0) is not computed.
         var other = _tables
             .SelectMany(t => t.Tags.Select(tag => (Table: t, Tag: tag)))
             .FirstOrDefault(x =>
                 !ReferenceEquals(x.Tag, self)
                 && wanted.Length > 0
-                && NormalizeAddress(x.Tag.LogicalAddress) == wanted
+                && PlcAddresses.Normalize(x.Tag.LogicalAddress) == wanted
             );
         if (other.Tag is not null)
             guards.Add(
@@ -1104,10 +1104,6 @@ internal sealed class PlcWorkingState
         );
         return segments.Length == 0 ? "/" : "/" + string.Join("/", segments);
     }
-
-    private static string NormalizeAddress(string? address) =>
-        string.Concat((address ?? string.Empty).Where(c => !char.IsWhiteSpace(c)))
-            .ToUpperInvariant();
 
     private static string BlockNodeType(string blockType) =>
         blockType.ToUpperInvariant() switch

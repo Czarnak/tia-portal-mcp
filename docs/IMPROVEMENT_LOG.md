@@ -491,7 +491,9 @@ and its [live verification](superpowers/acceptance/reports/2026-10-26-plc-write-
 - **`update_tag` partial application (review finding, not exercised live).** An unsupported external-access flag can fail mid-update, after a
   rename or data-type change in the same item has applied. The rename read-back compares ordinally; if
   Portal ever normalised the case of a requested name, a case-only rename would fail
-  `postcondition_failed`.
+  `postcondition_failed`. Extend property read-back to the failure path after qualifying partial
+  setter failures. The current successful-update snapshots leave failed items without a
+  verification entry.
 - **Failed non-content items have no verification entry** in PLC, Network or HMI. Add a `not_verified`
   check only if a visible entry is wanted; inspect actual state before retrying a partial failure.
 - **Verification wording and tests.** `BlockMutationService` still logs "resolved and compiled" and
@@ -652,6 +654,8 @@ the suite becomes a problem again.
   `externalVisible` and `externalWritable`; `create_tag` rejects them. Qualify whether native V21
   creation can set them before adding support. Multilingual per-tag comment binding remains
   outside the earlier tag-scope acceptance.
+- **Property read-back for other PLC tag writes.** Qualify native behavior for `create_tag`
+  and user-constant operations before adopting the `update_tag` evidence pattern.
 - **Network reflection paths.** `NetworkDeviceConfigurator` still marks subnet and IO-system
   connection calls `UNVERIFIED SDK CALL`. Pin their supported V21 signatures and decide whether
   `deviceItemName` has a meaningful configuration use before changing that surface.

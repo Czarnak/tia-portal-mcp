@@ -528,8 +528,39 @@ namespace Siemens.Engineering.SW.Tags
 
         public void Delete() => Owner?.Items.Remove(this);
 
-        public string DataTypeName { get; set; } = "Bool";
-        public string LogicalAddress { get; set; } = "%I0.0";
+        private string dataTypeName = "Bool";
+        private string logicalAddress = "%I0.0";
+        internal Func<Exception?>? ReadDataTypeFailure { get; set; }
+        internal Action? AfterPropertyWrite { get; set; }
+        internal bool EnableAccessWhenWritable { get; set; }
+
+        public new string Name
+        {
+            get => base.Name;
+            set
+            {
+                base.Name = value;
+                AfterPropertyWrite?.Invoke();
+            }
+        }
+        public string DataTypeName
+        {
+            get => ReadDataTypeFailure?.Invoke() is { } failure ? throw failure : dataTypeName;
+            set
+            {
+                dataTypeName = value;
+                AfterPropertyWrite?.Invoke();
+            }
+        }
+        public string LogicalAddress
+        {
+            get => logicalAddress;
+            set
+            {
+                logicalAddress = value;
+                AfterPropertyWrite?.Invoke();
+            }
+        }
         private bool externalAccessible,
             externalVisible,
             externalWritable;
@@ -542,18 +573,32 @@ namespace Siemens.Engineering.SW.Tags
                 ExternalAccessibleFailure is null
                     ? externalAccessible
                     : throw ExternalAccessibleFailure;
-            set => externalAccessible = value;
+            set
+            {
+                externalAccessible = value;
+                AfterPropertyWrite?.Invoke();
+            }
         }
         public bool ExternalVisible
         {
             get => ExternalVisibleFailure is null ? externalVisible : throw ExternalVisibleFailure;
-            set => externalVisible = value;
+            set
+            {
+                externalVisible = value;
+                AfterPropertyWrite?.Invoke();
+            }
         }
         public bool ExternalWritable
         {
             get =>
                 ExternalWritableFailure is null ? externalWritable : throw ExternalWritableFailure;
-            set => externalWritable = value;
+            set
+            {
+                externalWritable = value;
+                if (value && EnableAccessWhenWritable)
+                    externalAccessible = true;
+                AfterPropertyWrite?.Invoke();
+            }
         }
     }
 

@@ -45,7 +45,7 @@ public sealed class WritePreviewOperationMatrixTests
         AssertBatchFormsAsync(
             "plc_write",
             "plc-write-roundtrip",
-            "3.0",
+            "3.1",
             McpAccessMode.ReadWrite,
             [operation],
             [operation == "patch_block_logic" ? "update_block_logic" : operation],

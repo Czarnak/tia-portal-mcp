@@ -53,6 +53,7 @@ To add one, copy [TEMPLATE.md](TEMPLATE.md) to `NNNN-<slug>.md` with the next fr
 | [0028](0028-write-preview-references.md) | Preview references restore exact write requests through normal apply | Accepted | write-safety | 2026-12-05 |  |
 | [0029](0029-content-import-native-rejections-expose-engineering-error.md) | Content-import native rejections expose a bounded engineering error | Accepted | plc | 2026-12-09 |  |
 | [0030](0030-import-compile-diagnostics-owner-and-exposure.md) | Import compile diagnostics carry compiler text, owner and object | Accepted | plc | 2026-12-11 |  |
+| [0031](0031-plc-update-tag-property-read-back.md) | PLC tag updates report property read-back | Accepted | plc | 2026-12-11 |  |
 
 `Record` links an original plan or spec kept verbatim under `records/` because it holds material no ADR carries.
 
