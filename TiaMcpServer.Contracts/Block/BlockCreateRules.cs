@@ -35,8 +35,8 @@ public static class BlockCreateRules
             return $"Unsupported programming language '{normalizedLanguage}'.";
         }
 
-        return normalizedBlockType == "OB" && normalizedLanguage == "GRAPH"
-            ? "GRAPH is not supported for organization blocks."
+        return normalizedLanguage == "GRAPH" && normalizedBlockType != "FB"
+            ? "GRAPH is supported only for function blocks (FB)."
             : null;
     }
 

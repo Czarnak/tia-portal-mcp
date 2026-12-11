@@ -7,6 +7,12 @@ namespace TiaMcpServer.OpennessWorker.Openness.Block;
 internal static class BlockSourceGenerator
 {
     private const string EngineeringVersion = "V21";
+    private const string GraphFbNameToken = "__BLOCK_NAME__";
+
+    // A GRAPH FB needs a step, a transition and the full system interface, which Portal does not
+    // rebuild on import. The template is a reduced real V21 export of a UI-created GRAPH FB; see
+    // scripts/probes/plc-graph-create/README.md for how it was reduced and how to refresh it.
+    private static readonly Lazy<string> GraphFbTemplate = new(LoadGraphFbTemplate);
 
     public static string Generate(
         string blockName,
@@ -21,6 +27,10 @@ internal static class BlockSourceGenerator
         var escapedBlockName = SecurityElement.Escape(blockName) ?? string.Empty;
         return blockType switch
         {
+            "FB" when language == "GRAPH" => GraphFbTemplate.Value.Replace(
+                GraphFbNameToken,
+                escapedBlockName
+            ),
             "FB" => GenerateFbXml(escapedBlockName, language),
             "FC" => GenerateFcXml(escapedBlockName, language),
             "OB" => GenerateObXml(escapedBlockName, language, obEventClass, obNumber),
@@ -165,6 +175,23 @@ internal static class BlockSourceGenerator
           <ProgrammingLanguage>{language}</ProgrammingLanguage>
         </AttributeList>
       </SW.Blocks.CompileUnit>";
+    }
+
+    private static string LoadGraphFbTemplate()
+    {
+        using var stream = typeof(BlockSourceGenerator).Assembly.GetManifestResourceStream(
+            "TiaMcpServer.BlockFixtures.GraphFb.xml"
+        );
+        if (stream is null)
+        {
+            throw new WorkerOperationException(
+                WorkerFailureCategories.WorkerOperationFailed,
+                "The GRAPH FB template is not embedded in the worker."
+            );
+        }
+
+        using var reader = new StreamReader(stream);
+        return reader.ReadToEnd();
     }
 
     private static WorkerOperationException ValidationFailure(string message)

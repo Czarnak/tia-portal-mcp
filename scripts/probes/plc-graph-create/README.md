@@ -34,9 +34,12 @@ FB created in the UI (default Step1/Trans1 sequence), reduced as follows:
 1. Remove `<DocumentInfo>` (creation time, installed products).
 2. Replace every `<MultilingualText ID=".." CompositionName="..">…</MultilingualText>` with its
    self-closing form, and delete every `<MultiLanguageText …>` element (project languages).
-3. Delete every element carrying `Informative="true"` (ignored on import).
+3. Delete the member `<Comment Informative="true">` and `<StartValue Informative="true">` elements
+   (ignored on import). The three `SetPoint` attributes marked `Informative` stay.
 4. Keep the full system interface, including the `SystemDefined` attributes, and the whole
    `<Graph>` network source.
+5. Replace the block name with `__BLOCK_NAME__`, drop `<Number>` and add
+   `<AutoNumber>true</AutoNumber>` as the first attribute, so Portal picks a free number.
 
 Then run P4 with the reduced file on each CPU family and require: import succeeds, the diagnostic
 compile has 0 errors, and the export after compile equals the UI-created block's export apart from
