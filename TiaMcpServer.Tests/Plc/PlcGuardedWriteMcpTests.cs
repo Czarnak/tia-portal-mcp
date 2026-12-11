@@ -245,7 +245,7 @@ public sealed class PlcGuardedWriteMcpTests
         var previewRoot = CanonicalToolDocument.Read(preview);
         Assert.False(preview.IsError == true);
         Assert.True(previewRoot.GetProperty("success").GetBoolean(), previewRoot.GetRawText());
-        Assert.Equal("3.0", previewRoot.GetProperty("contractVersion").GetString());
+        Assert.Equal("3.1", previewRoot.GetProperty("contractVersion").GetString());
         Assert.Equal("preview", previewRoot.GetProperty("phase").GetString());
         var effect = Assert
             .Single(previewRoot.GetProperty("effects").EnumerateArray())
@@ -366,7 +366,7 @@ public sealed class PlcGuardedWriteMcpTests
 
         var root = CanonicalToolDocument.Read(reply);
         Assert.False(reply.IsError == true);
-        Assert.Equal("3.0", root.GetProperty("contractVersion").GetString());
+        Assert.Equal("3.1", root.GetProperty("contractVersion").GetString());
         Assert.False(root.GetProperty("success").GetBoolean(), root.GetRawText());
         Assert.Equal(
             "succeeded",
@@ -679,6 +679,111 @@ public sealed class PlcGuardedWriteMcpTests
         Assert.Single(NetworkGuardedWriteMcpTests.AuditLines(audit.Path));
     }
 
+    [Fact]
+    public async Task PlcWrite_UpdateTag_ReportsUnrequestedChangeEndToEnd()
+    {
+        using var audit = new TempAuditDirectory();
+        await using var harness = await McpProtocolTestHarness.StartProductionSurfaceAsync(
+            McpAccessMode.ReadWrite,
+            audit.Path,
+            Scenario
+        );
+        var setup = CanonicalToolDocument.Read(
+            await harness.Client.CallToolAsync(
+                "plc_write",
+                UpdateStartTag(
+                    ("externalAccessible", false),
+                    ("externalVisible", false),
+                    ("externalWritable", false)
+                )
+            )
+        );
+        Assert.True(setup.GetProperty("success").GetBoolean(), setup.GetRawText());
+
+        var reply = await harness.Client.CallToolAsync(
+            "plc_write",
+            UpdateStartTag(
+                ("newName", "StartWord"),
+                ("dataType", "Word"),
+                ("externalWritable", true)
+            )
+        );
+
+        var root = CanonicalToolDocument.Read(reply);
+        Assert.False(reply.IsError == true);
+        Assert.True(root.GetProperty("success").GetBoolean(), root.GetRawText());
+        Assert.Equal("3.1", root.GetProperty("contractVersion").GetString());
+        var item = Assert.Single(
+            root.GetProperty("batch").GetProperty("operations").EnumerateArray()
+        );
+        Assert.Equal("succeeded", item.GetProperty("status").GetString());
+        var result = item.GetProperty("result");
+        Assert.Equal("StartWord", result.GetProperty("tagName").GetString());
+        Assert.False(result.TryGetProperty("before", out _));
+        Assert.False(result.TryGetProperty("observed", out _));
+        Assert.False(result.TryGetProperty("readBackError", out _));
+        var verification = root.GetProperty("verification");
+        Assert.True(verification.GetProperty("success").GetBoolean());
+        var check = Assert.Single(verification.GetProperty("operations").EnumerateArray());
+        Assert.Equal("tagState", check.GetProperty("check").GetString());
+        Assert.True(check.GetProperty("success").GetBoolean());
+        var difference = Assert.Single(check.GetProperty("tagStateDifferences").EnumerateArray());
+        Assert.Equal("externalAccessible", difference.GetProperty("property").GetString());
+        Assert.Equal("unrequestedChange", difference.GetProperty("kind").GetString());
+        Assert.Equal(JsonValueKind.Null, difference.GetProperty("requested").ValueKind);
+        Assert.Equal("false", difference.GetProperty("before").GetString());
+        Assert.Equal("true", difference.GetProperty("observed").GetString());
+    }
+
+    [Fact]
+    public async Task PlcWrite_UpdateTag_ReadBackErrorStillSucceedsEndToEnd()
+    {
+        using var audit = new TempAuditDirectory();
+        await using var harness = await McpProtocolTestHarness.StartProductionSurfaceAsync(
+            McpAccessMode.ReadWrite,
+            audit.Path,
+            "plc-write-update-tag-read-back-error"
+        );
+
+        var reply = await harness.Client.CallToolAsync(
+            "plc_write",
+            UpdateStartTag(("externalWritable", false))
+        );
+
+        var root = CanonicalToolDocument.Read(reply);
+        Assert.False(reply.IsError == true);
+        Assert.True(root.GetProperty("success").GetBoolean(), root.GetRawText());
+        var item = Assert.Single(
+            root.GetProperty("batch").GetProperty("operations").EnumerateArray()
+        );
+        Assert.Equal("succeeded", item.GetProperty("status").GetString());
+        Assert.False(item.GetProperty("result").TryGetProperty("readBackError", out _));
+        var verification = root.GetProperty("verification");
+        Assert.True(verification.GetProperty("success").GetBoolean());
+        var check = Assert.Single(verification.GetProperty("operations").EnumerateArray());
+        Assert.Equal("trusted", check.GetProperty("check").GetString());
+        Assert.True(check.GetProperty("success").GetBoolean());
+        Assert.Contains("scripted tag read-back failure", check.GetProperty("message").GetString());
+        Assert.False(check.TryGetProperty("tagStateDifferences", out _));
+    }
+
+    private static Dictionary<string, object?> UpdateStartTag(
+        params (string Property, object Value)[] changes
+    )
+    {
+        var update = new Dictionary<string, object?>
+        {
+            ["operationId"] = "tag",
+            ["operation"] = "update_tag",
+            ["plcName"] = "PLC_2",
+            ["tableName"] = "Default tag table",
+            ["name"] = "Start",
+        };
+        foreach (var (property, value) in changes)
+            update.Add(property, value);
+        return new() { ["operations"] = new[] { update } };
+    }
+
     // Captured live (Task 6, L1/L10: TIA Portal V21, English UI); the FakeWorker replays it verbatim.
     private const string LiveTagCollisionMessage =
         "Error when calling method 'Create' of type 'Siemens.Engineering.SW.Tags.PlcTagComposition'."
@@ -894,7 +999,7 @@ public sealed class PlcGuardedWriteMcpTests
         Assert.False(reply.IsError == true);
         Assert.True(root.GetProperty("success").GetBoolean(), root.GetRawText());
         Assert.Equal(dryRun == true ? "preview" : "applied", root.GetProperty("phase").GetString());
-        Assert.Equal("3.0", root.GetProperty("contractVersion").GetString());
+        Assert.Equal("3.1", root.GetProperty("contractVersion").GetString());
         Assert.Equal(0, prompts);
         Assert.Equal(dryRun != true, requests.Methods().Contains("create_tag"));
         Assert.Single(NetworkGuardedWriteMcpTests.AuditLines(audit.Path));

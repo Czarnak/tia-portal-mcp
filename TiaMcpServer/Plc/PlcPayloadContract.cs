@@ -151,7 +151,14 @@ public static class PlcPayloadContract
         var name = operation.Operation;
         if (TagOperations.Contains(name))
         {
-            return CanonicalJson.NormalizeWorkerPayload<TagMutationResultInfo>(payload).Element;
+            var result = DecodeTagWrite(name, payload);
+            if (name == "update_tag")
+            {
+                result.Before = null;
+                result.Observed = null;
+                result.ReadBackError = null;
+            }
+            return CanonicalJson.ToElement(result);
         }
 
         if (BlockOperations.Contains(name))
@@ -195,6 +202,40 @@ public static class PlcPayloadContract
                     $"No declared result contract for PLC write operation '{name}'."
                 );
         }
+    }
+
+    /// <exception cref="JsonException">The tag payload does not match its operation's result contract.</exception>
+    internal static TagMutationResultInfo DecodeTagWrite(string operation, string payload)
+    {
+        TagMutationResultInfo result;
+        try
+        {
+            result = CanonicalJson.DeserializeWorkerPayload<TagMutationResultInfo>(payload);
+        }
+        catch (Exception error) when (error is ArgumentException or InvalidOperationException)
+        {
+            // JsonDocument can throw these while reading malformed Unicode in a payload.
+            throw new JsonException("Invalid JSON in a PLC tag write payload.", error);
+        }
+
+        if (operation == "update_tag")
+        {
+            var hasBothStates = result.Before is not null && result.Observed is not null;
+            if (
+                hasBothStates
+                    ? result.ReadBackError is not null
+                    : string.IsNullOrWhiteSpace(result.ReadBackError)
+            )
+                throw new JsonException();
+        }
+        else if (
+            result.Before is not null
+            || result.Observed is not null
+            || result.ReadBackError is not null
+        )
+            throw new JsonException();
+
+        return result;
     }
 
     /// <exception cref="JsonException">A list or list element of the inventory is null.</exception>

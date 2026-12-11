@@ -1,3 +1,4 @@
+using System.Text.Json;
 using TiaMcpServer.Contracts.Block;
 using TiaMcpServer.Contracts.Plc;
 using TiaMcpServer.Worker;
@@ -40,6 +41,27 @@ public sealed class PlcExecutionLedger
 
     public PlcOperationRequest ExecutionItem(PlcOperationRequest item) =>
         _byId.TryGetValue(item.OperationId, out var entry) ? entry.Execution : item;
+
+    public TagMutationResultInfo? UpdateTagState(PlcOperationRequest item)
+    {
+        if (
+            item.Operation != "update_tag"
+            || !_byId.TryGetValue(item.OperationId, out var entry)
+            || entry.Requested.Operation != "update_tag"
+            || !entry.Result.Success
+            || string.IsNullOrEmpty(entry.Result.Payload)
+        )
+            return null;
+
+        try
+        {
+            return PlcPayloadContract.DecodeTagWrite(item.Operation, entry.Result.Payload);
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
 
     public IReadOnlyList<PlcOperationRequest> VerificationItems =>
         _entries

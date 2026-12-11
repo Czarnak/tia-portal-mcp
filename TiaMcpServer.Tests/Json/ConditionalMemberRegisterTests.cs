@@ -127,6 +127,8 @@ public sealed class ConditionalMemberRegisterTests
         "TagMutationResultInfo.ReadBackError",
         // Present only when written PLC content has a nonempty fresh export to compare with execution content.
         "PlcOperationVerification.ReadBack",
+        // Present only for a tagState check after both update_tag snapshots were available.
+        "PlcOperationVerification.TagStateDifferences",
         // Resolved input selected immediately before an attempted patch mutation; absent previews, denials, skipped items and failed replans.
         "WriteAuditItem.ResolvedOperation",
         // Import-outcome compile rows only, when the PLC's import target object node was located; compile_check omits it.

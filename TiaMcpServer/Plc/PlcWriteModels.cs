@@ -94,8 +94,9 @@ public sealed record PlcResolution(
 
 /// <summary>
 /// One post-write check of one attempted item. <see cref="Check"/> is <c>contentHash</c> (a content
-/// item reports its new <see cref="ContentHash"/>), <c>trusted</c> (the Openness call completed
-/// without rejection; nothing was read back) or <c>superseded</c>.
+/// item reports its new <see cref="ContentHash"/>), <c>tagState</c> (the tag properties were read
+/// before and after an update), <c>trusted</c> (the Openness call completed without rejection,
+/// without read-back evidence), or <c>superseded</c>.
 /// </summary>
 public sealed record PlcOperationVerification(
     string OperationId,
@@ -112,6 +113,12 @@ public sealed record PlcOperationVerification(
         "Present only when written PLC content was successfully re-exported and compared with the submitted execution content."
     )]
     public PlcReadBackEvidence? ReadBack { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    [Description(
+        "Present only for a tagState check. Lists requested mismatches and unrequested property changes observed after update_tag."
+    )]
+    public IReadOnlyList<PlcTagStateDifference>? TagStateDifferences { get; init; }
 }
 
 /// <summary>Selected-text comparison; side hashes are diagnostics, not concurrency hashes.</summary>

@@ -283,13 +283,9 @@ public sealed class PlcSharedCompilationPipelineTests
                 .GetProperty("compileStage")
                 .GetString()
         );
-        Assert.Equal(
-            "trusted",
-            root.GetProperty("verification")
-                .GetProperty("operations")[1]
-                .GetProperty("check")
-                .GetString()
-        );
+        var tagCheck = root.GetProperty("verification").GetProperty("operations")[1];
+        Assert.Equal("tagState", tagCheck.GetProperty("check").GetString());
+        Assert.Empty(tagCheck.GetProperty("tagStateDifferences").EnumerateArray());
     }
 
     [Theory]

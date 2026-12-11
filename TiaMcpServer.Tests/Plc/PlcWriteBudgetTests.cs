@@ -1018,9 +1018,100 @@ public sealed class PlcWriteBudgetTests
         document.Remove("compilationMode");
         document.Remove("sharedCompilations");
         Assert.Equal(
-            """{"batch":null,"contractVersion":"3.0","effects":[],"error":null,"guards":[],"omission":null,"phase":"applied","success":true,"tool":"plc_write","verification":null,"warnings":[]}""",
+            """{"batch":null,"contractVersion":"3.1","effects":[],"error":null,"guards":[],"omission":null,"phase":"applied","success":true,"tool":"plc_write","verification":null,"warnings":[]}""",
             document.ToJsonString()
         );
+    }
+
+    [Fact]
+    public void FiftyUpdateTagsWithSixDifferences_FitDefaultBudget()
+    {
+        var source = TagStateResponse(50);
+
+        var bounded = PlcWritePayloadBudget.Apply(source);
+
+        Assert.True(bounded.Success);
+        Assert.Null(bounded.Verification!.Omission);
+        Assert.Equal(50, bounded.Verification.Operations.Count);
+        Assert.All(
+            bounded.Verification.Operations,
+            check => Assert.Equal(6, check.TagStateDifferences!.Count)
+        );
+        Assert.InRange(
+            CanonicalJson.Serialize(bounded).Length,
+            1,
+            StructuredOperationBatchPayloadBudget.MaxDocumentChars
+        );
+    }
+
+    [Fact]
+    public void OmittedChecks_DropTagStateWhole()
+    {
+        var source = TagStateResponse(1);
+        var check = Assert.Single(source.Verification!.Operations);
+        var itemLimit = CanonicalJson.Serialize(check.TagStateDifferences).Length;
+
+        var bounded = PlcWritePayloadBudget.Apply(source, maxItemChars: itemLimit);
+
+        Assert.False(bounded.Success);
+        Assert.True(bounded.Verification!.Success);
+        Assert.Empty(bounded.Verification.Operations);
+        Assert.NotNull(bounded.Verification.Omission);
+        Assert.DoesNotContain("tagStateDifferences", CanonicalJson.Serialize(bounded));
+        Assert.Equal(
+            OperationBatchStatus.Succeeded,
+            Assert.Single(bounded.Batch!.Operations).Status
+        );
+    }
+
+    private static PlcGuardedWriteResponse TagStateResponse(int count)
+    {
+        PlcTagStateDifference[] differences =
+        [
+            new("newName", "mismatch", "Target", "Source", "Source"),
+            new("dataType", "mismatch", "Word", "Byte", "Byte"),
+            new("logicalAddress", "mismatch", "%MW20", "%MB10", "%MB10"),
+            new("externalAccessible", "unrequestedChange", null, "false", "true"),
+            new("externalVisible", "unrequestedChange", null, "false", "true"),
+            new("externalWritable", "mismatch", "true", "false", "false"),
+        ];
+        var checks = Enumerable
+            .Range(0, count)
+            .Select(i =>
+            {
+                var id = $"tag{i}";
+                return new PlcOperationVerification(
+                    id,
+                    true,
+                    "tagState",
+                    null,
+                    null,
+                    null,
+                    $"Operation '{id}': the tag was read back after the update; 6 difference(s) from the request."
+                )
+                {
+                    TagStateDifferences = differences,
+                };
+            })
+            .ToArray();
+        return WithDiagnostics("applied", true, null) with
+        {
+            Verification = new(true, checks, null),
+            Batch = StructuredOperationBatch.FromItems(
+                checks
+                    .Select(check => new StructuredOperationItem(
+                        check.OperationId,
+                        "update_tag",
+                        OperationBatchStatus.Succeeded,
+                        null,
+                        null,
+                        null,
+                        null,
+                        []
+                    ))
+                    .ToArray()
+            ),
+        };
     }
 
     private static PlcGuardedWriteResponse ReadBackResponse(
