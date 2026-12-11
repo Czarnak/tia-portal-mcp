@@ -27,6 +27,7 @@ The PR 5 and PR 6 safety-scope reports (2026-09-05/06) qualified token-bound sna
 
 | Date | Document |
 | --- | --- |
+| 2026-12-11 | [Import compile diagnostics carry owner, object and compiler text (#268)](acceptance/reports/2026-12-11-import-compile-diagnostics-live.md) |
 | 2026-12-10 | [Type updates succeed despite unrelated compile errors (#261), XML and source](acceptance/reports/2026-12-10-type-update-compile-independence-live.md) |
 | 2026-12-09 | [Content-import native rejections — `engineeringError` with import outcome, XML and source](acceptance/reports/2026-12-09-content-import-engineering-error-live.md) |
 | 2026-12-06 | [PR7 preview references live qualification](acceptance/reports/2026-12-06-pr7-preview-references-live-qualification.md) |

@@ -82,6 +82,10 @@ One projection budget is shared across all selected PLCs:
 - Maximum length of each description and path: 1,024 UTF-16 code units.
 - Maximum combined description/path text: 32,000 UTF-16 code units.
 
+Import outcomes use the same sanitizer and per-field and total text limits, with their own
+48,000-character serialized bound, dropped container rows and owner attribution; see
+[compile report rows](IMPORT_EXPORT_OPTIONS_SUMMARY.md#compile-report-rows).
+
 The serialized compile report is additionally kept below 60,000 characters, including JSON
 escaping. Trailing message rows may be removed to meet that bound without changing reported totals
 or identities. Each affected PLC receives one sanitized omission note in `diagnosticNotes` when
@@ -235,8 +239,10 @@ using a larger read budget, remains usable. Execution never uses a truncated exp
 declaring more than one object (a `withDependencies` read) is refused.
 Block updates import into the existing block and verify the result by re-export (the verification
 `contentHash`, below). Compilation normally runs per operation and is reported separately in
-`result.importOutcome.compileStage` and `compileReport`; eligible source batches defer only that
-compile step to shared finalization below. Compiler errors or unavailable compile evidence alone
+`result.importOutcome.compileStage` and `compileReport`, whose rows carry Portal's compiler text
+with `owner` and `object` and whose PLC entries carry `targetErrorCount`/`otherErrorCount`
+([compile report rows](IMPORT_EXPORT_OPTIONS_SUMMARY.md#compile-report-rows)); eligible source
+batches defer only that compile step to shared finalization below. Compiler errors or unavailable compile evidence alone
 do not fail a completed, verified import or skip later batch items. Import success
 does not certify that the PLC compiles. Import, final verification, and Portal-loss failures still
 fail the item. Type updates require a declaration whose name matches the target. Import/update never
@@ -425,8 +431,8 @@ typed category and native evidence. Classification uses the exception type, neve
 
 A type update succeeds when the import completed and the final read found the type and exported it.
 The whole-PLC compile that follows is informational, as for block imports: compile errors anywhere in
-the PLC, including unrelated blocks, show in `result.importOutcome.compileStage` and `compileReport`,
-do not fail the item, and do not stop later items. A refused final read fails the item with
+the PLC, including unrelated blocks, show in `result.importOutcome.compileStage` and `compileReport`
+(the type's own rows are `owner:"target"`), do not fail the item, and do not stop later items. A refused final read fails the item with
 `postcondition_failed` and carries the outcome. Preflight refusals (target, declared name, expected
 hash) carry a `not_started` outcome. The fixed summaries still read "Block import did not complete."
 or "Block source generation did not complete." for types.
