@@ -7,6 +7,26 @@ History lives in the ADRs, the acceptance reports and the archive tag; see
 are recorded in the [orchestration ledger](https://github.com/Czarnak/tia-portal-mcp/blob/docs-archive-2026-10-30/docs/superpowers/plans/2026-10-24-workstream-c-followups-orchestration.md).
 An accepted implementation does not establish unexecuted native or plant acceptance.
 
+## Open: usage evidence in delete previews (issue #271, 2026-12-11)
+
+The `plc_write` `delete_type` preview added for issue #271 lists where the type is used. A worker
+read takes the caller's `typePath`, finds the type with the resolver the delete itself uses, and
+queries that object's `CrossReferenceService`. `hmi_write` tag deletes already do the same
+(`hmi_deletes_referenced_tag`). The other deletes do not yet show usage in their preview:
+
+- **`plc_write`**: `delete_block`, `delete_block_group` (each block inside), `delete_tag_table`
+  (each tag and user constant inside), `delete_tag`, `delete_user_constant`. Use the `delete_type`
+  pattern: the worker resolves the operation's own path with its apply resolver, so the preview and
+  apply lookups cannot drift.
+- **`network_write`**: `delete_subnet`. First check whether `CrossReferenceService` reports subnet
+  users; if it does not, the connected nodes are the usage evidence.
+- **`library_write`**: `delete_type`, `delete_type_version`, `delete_master_copy`, `delete_folder`
+  report blocking instances, not where an instance is used in the project. Library UDTs have no
+  `plc_write` path, so the `typePath` route does not apply to them. Their only route is a
+  `browse_project_tree` selector sent to the existing `read_cross_references` worker method.
+- **Shared limits**: cap the cross-reference queries per call, as `HmiWritePlanner.MaxReferenceQueries`
+  does, and mark the preview incomplete rather than treating unread usage as unused.
+
 ## Open: import compile diagnostics follow-ups (issue #268, 2026-12-11)
 
 Import outcomes tag compile rows by tree shape ([ADR-0030](adr/0030-import-compile-diagnostics-owner-and-exposure.md)).
@@ -375,7 +395,7 @@ completion track closed remain in its linked acceptance report.
   `worker_operation_failed` "Another project is already open."
 - **Slowdown and worker crash with a validation error in the project (O6, unexplained).** With a
   broken tag binding in the project, every Openness call slowed sharply (one-screen `validate
-  screenItems` 172-189 s instead of about 6 s), and a 21-screen batch ended `worker_crashed` on its
+screenItems` 172-189 s instead of about 6 s), and a 21-screen batch ended `worker_crashed` on its
   second screen; run alone, that screen succeeded. Hypothesis (not established): an unfinished
   background compile.
 - **Last page keeps its snapshot.** A cursor continuation that reaches the last page leaves its
@@ -687,16 +707,17 @@ cases, four additional namespace directions and default-table delete failed `eng
   2 tags; 4 PLCs and 111 top-level tree nodes in the project; medians in ms; Inspector wall-clock not
   measured). Before = `main` at `02ffe5a`; Set C = `7445c5f`, the protocol-complete quiet run.
 
-  | Case | Root before | Root after | Item sum before | Item sum after | Remainder before | Remainder after |
-  | --- | --- | --- | --- | --- | --- | --- |
-  | T1 `create_tag` | 17,826 | 11,442 (-36%) | 5,201 | 5,178 | 12,673 | 6,264 (-51%) |
-  | T2 10 items | 137,669 | 119,732 (-13%) | 124,185 | 112,428 | 13,484 | 6,437 (-52%) |
-  | T3 `update_block_logic` | 54,933 | 55,378 (+1%) | 37,318 | 38,335 | 18,356 | 17,073 (-7%) |
-  | T4 `delete_block_group` | 18,814 | 12,017 (-36%) | 5,325 | 5,472 | 13,718 | 6,545 (-52%) |
-  | T5 T2 `dryRun` | 5,975 | 6,308 (+6%) | 0 | 0 | 5,975 | 6,308 |
+  | Case                    | Root before | Root after     | Item sum before | Item sum after | Remainder before | Remainder after |
+  | ----------------------- | ----------- | -------------- | --------------- | -------------- | ---------------- | --------------- |
+  | T1 `create_tag`         | 17,826      | 11,442 (-36%)  | 5,201           | 5,178          | 12,673           | 6,264 (-51%)    |
+  | T2 10 items             | 137,669     | 119,732 (-13%) | 124,185         | 112,428        | 13,484           | 6,437 (-52%)    |
+  | T3 `update_block_logic` | 54,933      | 55,378 (+1%)   | 37,318          | 38,335         | 18,356           | 17,073 (-7%)    |
+  | T4 `delete_block_group` | 18,814      | 12,017 (-36%)  | 5,325           | 5,472          | 13,718           | 6,545 (-52%)    |
+  | T5 T2 `dryRun`          | 5,975       | 6,308 (+6%)    | 0               | 0              | 5,975            | 6,308           |
 
   Sets A (noisy machine) and B (off-protocol replicate) are in the report as context. The remainder
   (planning plus verification) roughly halves for T1, T2 and T4; the content path (T3) is unchanged.
+
 - **Retained limits:** cross-folder duplicate tag tables untested (L2); Portal's duplicate singleton OB
   rejection unreachable through the tool (L6); an `update_tag` unsupported-flag failure can follow an
   applied rename or type change; a create into a missing parent group or folder now fails at mutation;
@@ -745,18 +766,19 @@ at its first native rejection and retains typed `appliedSettings`; native except
   and [after input](https://github.com/Czarnak/tia-portal-mcp/blob/docs-archive-2026-10-30/docs/superpowers/acceptance/reports/inputs/2026-10-29-network-write-timing-after.md)
   retain the frozen requests, project inventory and collection protocol.
 
-  | Case | Root before | Root after | Item sum before | Item sum after | Remainder before | Remainder after |
-  | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-  | N1 | 113,088 | 72,668 | 968 | 681 | 112,120 | 71,987 |
-  | N2 | 627,273 | 81,174 | 516,709 | 11,385 | 114,207 | 69,790 |
-  | N3 | 115,959 | 75,940 | 6,945 | 1,319 | 109,932 | 74,267 |
-  | N4 `dryRun` | 57,230 | 70,591 | 0 | 0 | 57,230 | 70,591 |
-  | N5 | 113,739 | 74,545 | 4,383 | 5,638 | 109,356 | 68,907 |
+  | Case        | Root before | Root after | Item sum before | Item sum after | Remainder before | Remainder after |
+  | ----------- | ----------: | ---------: | --------------: | -------------: | ---------------: | --------------: |
+  | N1          |     113,088 |     72,668 |             968 |            681 |          112,120 |          71,987 |
+  | N2          |     627,273 |     81,174 |         516,709 |         11,385 |          114,207 |          69,790 |
+  | N3          |     115,959 |     75,940 |           6,945 |          1,319 |          109,932 |          74,267 |
+  | N4 `dryRun` |      57,230 |     70,591 |               0 |              0 |           57,230 |          70,591 |
+  | N5          |     113,739 |     74,545 |           4,383 |          5,638 |          109,356 |          68,907 |
 
   Each column's median is independent; remainder is root duration minus item-duration sum for
   each sample, not a direct planning measurement. N2 root time fell 87.1%, while N4 root time
   rose 23.3% and N5 item time rose 28.6%. Cache and machine/session state were uncontrolled
   between collection windows, so these observations do not establish universal or causal gains.
+
 - **Retained limits:** a same-call connect then delete uses the initial snapshot for the delete
   guard; it does not include the new connection. Fresh duplicate-IP/PROFINET-name writes were
   accepted and public `compile_check` was silent; that tool compiles PLC software only. The
@@ -797,18 +819,19 @@ post-write reads/Validate. Callers inspect state, Validate and compile in the HM
   [after input](https://github.com/Czarnak/tia-portal-mcp/blob/docs-archive-2026-10-30/docs/superpowers/acceptance/reports/inputs/2026-10-30-hmi-write-timing-after.md) records
   that deviation, the two client changes and unchanged workload bytes. Medians are in milliseconds:
 
-  | Case | Root before | Root after | Item sum before | Item sum after | Remainder before | Remainder after |
-  | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-  | H1 | 119,492 | 12,117 | 12,775 | 6,365 | 106,717 | 5,385 |
-  | H2 | 574,416 | 128,725 | 363,268 | 69,850 | 170,527 | 34,924 |
-  | H3 | 160,490 | 33,934 | 16,995 | 6,843 | 143,325 | 28,036 |
-  | H4 `dryRun` | 95,049 | 34,542 | 0 | 0 | 95,049 | 34,542 |
-  | H5 | 142,877 | 17,824 | 16,124 | 5,862 | 126,753 | 11,962 |
+  | Case        | Root before | Root after | Item sum before | Item sum after | Remainder before | Remainder after |
+  | ----------- | ----------: | ---------: | --------------: | -------------: | ---------------: | --------------: |
+  | H1          |     119,492 |     12,117 |          12,775 |          6,365 |          106,717 |           5,385 |
+  | H2          |     574,416 |    128,725 |         363,268 |         69,850 |          170,527 |          34,924 |
+  | H3          |     160,490 |     33,934 |          16,995 |          6,843 |          143,325 |          28,036 |
+  | H4 `dryRun` |      95,049 |     34,542 |               0 |              0 |           95,049 |          34,542 |
+  | H5          |     142,877 |     17,824 |          16,124 |          5,862 |          126,753 |          11,962 |
 
   Each median is computed independently; remainder is root minus item sum per sample. Root medians
   are 63.66–89.86% lower in these observations. Three samples, variable native/cache/session state
   and the non-equivalent baseline prevent universal or isolated causal performance claims. All 107
   client calls succeed; final independent status, saved hash and installed binary hashes are unchanged.
+
 - **Retained limits:** no native O3 was detected in the captured comparisons. Broader races, Portal
   loss during HMI mutation and cleanup/transport faults were not induced. Connection-only assignment,
   the read-side error-evidence gap and optional delete-planning alarm-read removal remain open above.
