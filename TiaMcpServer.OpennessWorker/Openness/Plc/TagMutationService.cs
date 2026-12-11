@@ -4,6 +4,7 @@ using Siemens.Engineering.SW.Tags;
 using TiaMcpServer.Contracts.Paths;
 using TiaMcpServer.Contracts.Plc;
 using TiaMcpServer.Contracts.Worker;
+using TiaMcpServer.OpennessWorker.Openness.Infrastructure;
 using TiaMcpServer.OpennessWorker.Worker;
 
 namespace TiaMcpServer.OpennessWorker.Openness.Plc;
@@ -113,6 +114,7 @@ public static class TagMutationService
             actualTableName,
             actualName
         );
+        var (before, beforeError) = TryReadTagState();
 
         // A colliding native rename can return without changing Name. Check it before other setters.
         if (!string.IsNullOrWhiteSpace(newName))
@@ -165,7 +167,8 @@ public static class TagMutationService
             tag.ExternalWritable = externalWritable.Value;
         }
 
-        return Result(
+        var (observed, observedError) = TryReadTagState();
+        var result = Result(
             "update_tag",
             project,
             resolved.PlcName,
@@ -174,6 +177,56 @@ public static class TagMutationService
             actualName,
             null
         );
+        result.Before = before;
+        result.Observed = observed;
+        result.ReadBackError = beforeError ?? observedError;
+        return result;
+
+        (PlcTagStateInfo? State, string? Error) TryReadTagState()
+        {
+            try
+            {
+                return (ReadTagState(tag), null);
+            }
+            catch (Exception ex) when (PlcWriteExecutionScope.IsRecoverable(ex))
+            {
+                var error = $"{ex.GetType().Name}: {ex.Message}";
+                return (
+                    null,
+                    error.Length <= EngineeringErrorInfo.MaxMessageChars
+                        ? error
+                        : error.Substring(0, EngineeringErrorInfo.MaxMessageChars)
+                );
+            }
+        }
+    }
+
+    private static PlcTagStateInfo ReadTagState(PlcTag tag)
+    {
+        return new PlcTagStateInfo
+        {
+            Name = tag.Name,
+            DataTypeName = tag.DataTypeName,
+            LogicalAddress = tag.LogicalAddress ?? string.Empty,
+            ExternalAccessible = ReadFlag(() => tag.ExternalAccessible),
+            ExternalVisible = ReadFlag(() => tag.ExternalVisible),
+            ExternalWritable = ReadFlag(() => tag.ExternalWritable),
+        };
+
+        static bool? ReadFlag(Func<bool> read)
+        {
+            try
+            {
+                return read();
+            }
+            catch (Exception ex)
+                when (OpennessExceptions.IsRecoverablePropertyFailure(ex)
+                    && PlcWriteExecutionScope.IsRecoverable(ex)
+                )
+            {
+                return null;
+            }
+        }
     }
 
     public static TagMutationResultInfo DeleteTag(

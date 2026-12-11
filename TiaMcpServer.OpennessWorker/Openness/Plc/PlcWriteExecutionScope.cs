@@ -1,5 +1,7 @@
+using Siemens.Engineering;
 using TiaMcpServer.Contracts.Plc;
 using TiaMcpServer.Contracts.Worker;
+using TiaMcpServer.OpennessWorker.Openness.Infrastructure;
 
 namespace TiaMcpServer.OpennessWorker.Openness.Plc;
 
@@ -13,19 +15,34 @@ internal sealed class PlcWriteExecutionScope : IDisposable
     private static PlcWriteExecutionScope? _current;
 
     private readonly PlcWriteExecutionScope? _previous;
+    private readonly Func<long>? _portalDisposalRevision;
+    private readonly long? _initialDisposalRevision;
     private bool _enabled;
     private bool _possible;
     private bool _disposed;
     private PlcWriteExecutionTargetInfo? _target;
 
-    internal PlcWriteExecutionScope(string? method = null)
+    internal PlcWriteExecutionScope(
+        string? method = null,
+        Func<long>? portalDisposalRevision = null
+    )
     {
         _previous = _current;
+        _portalDisposalRevision = portalDisposalRevision;
+        _initialDisposalRevision = portalDisposalRevision?.Invoke();
         _current = this;
         EnableMethod(method);
     }
 
     internal static bool IsEnabled => _current?._enabled == true;
+
+    internal static bool IsRecoverable(Exception exception) =>
+        OpennessExceptions.IsRecoverable(exception)
+        && (
+            exception is not EngineeringException
+            || _current is not { _enabled: true, _portalDisposalRevision: { } revision } scope
+            || revision() == scope._initialDisposalRevision
+        );
 
     internal void EnableMethod(string? method) =>
         _enabled = PlcWriteExecutionMethods.Contains(method);

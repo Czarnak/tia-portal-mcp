@@ -113,7 +113,9 @@ internal static partial class Program
 
     private static WorkerResponse HandleLine(string line)
     {
-        using var plcExecution = new PlcWriteExecutionScope();
+        using var plcExecution = new PlcWriteExecutionScope(portalDisposalRevision: () =>
+            _sharedSession.PortalDisposalRevision
+        );
         using var networkExecution = NetworkWriteExecutionScope.Begin();
         using var hmiExecution = HmiWriteExecutionScope.Begin(() =>
             _sharedSession.PortalDisposalRevision
