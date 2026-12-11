@@ -82,9 +82,8 @@ public class PlcReadTools
             "list_tag_tables" =>
                 "Narrow with plcName, folderPath or tableName (one table is the narrowest), or split the batch: "
                     + $"re-run this operationId in its own {ToolName} call.",
-            "list_opcua_server_interfaces" =>
-                "Narrow with plcName, or split the batch: "
-                    + $"re-run this operationId in its own {ToolName} call.",
+            "list_opcua_server_interfaces" => "Narrow with plcName, or split the batch: "
+                + $"re-run this operationId in its own {ToolName} call.",
             _ => $"Split the batch: re-run this operationId in its own {ToolName} call.",
         };
 

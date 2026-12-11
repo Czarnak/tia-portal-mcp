@@ -235,7 +235,11 @@ public static class PlcPayloadContract
         StandalonePayloadContract.RejectNullElements(inventory.Plcs);
         foreach (var plc in inventory.Plcs)
         {
-            if (plc.ReferenceNamespaces is null || plc.SimaticInterfaces is null || plc.ServerInterfaces is null)
+            if (
+                plc.ReferenceNamespaces is null
+                || plc.SimaticInterfaces is null
+                || plc.ServerInterfaces is null
+            )
                 throw new JsonException();
             StandalonePayloadContract.RejectNullElements(plc.ReferenceNamespaces);
             StandalonePayloadContract.RejectNullElements(plc.SimaticInterfaces);

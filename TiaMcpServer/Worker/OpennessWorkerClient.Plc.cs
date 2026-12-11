@@ -204,7 +204,10 @@ public partial class OpennessWorkerClient
         );
     }
 
-    public Task<WorkerCallResult> ListOpcUaServerInterfacesAsync(string? plcName, string exportDirectory)
+    public Task<WorkerCallResult> ListOpcUaServerInterfacesAsync(
+        string? plcName,
+        string exportDirectory
+    )
     {
         return SendBoundProjectRequestAsync(
             "list_opcua_server_interfaces",
