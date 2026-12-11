@@ -416,7 +416,7 @@ public static class PlcOperationCatalog
     {
         if (operation.Operation == "create_block")
         {
-            ValidateObCreation(operation, prefix, errors);
+            ValidateBlockCreation(operation, prefix, errors);
         }
 
         if (operation.Operation == "patch_block_logic" && operation.Edits is { } edits)
@@ -441,7 +441,7 @@ public static class PlcOperationCatalog
         }
     }
 
-    private static void ValidateObCreation(
+    private static void ValidateBlockCreation(
         PlcOperationRequest operation,
         string prefix,
         List<string> errors
@@ -462,9 +462,17 @@ public static class PlcOperationCatalog
             }
         }
 
-        if (isOb && string.Equals(operation.Language, "GRAPH", StringComparison.OrdinalIgnoreCase))
+        // Shared with the worker, so dryRun refuses exactly the pairs apply refuses (#264).
+        if (!string.IsNullOrWhiteSpace(operation.BlockType))
         {
-            errors.Add($"{prefix}: language GRAPH is not supported for blockType OB.");
+            var (blockType, language) = BlockCreateRules.Normalize(
+                operation.BlockType!,
+                operation.Language
+            );
+            if (BlockCreateRules.Validate(blockType, language) is { } typeLanguageError)
+            {
+                errors.Add($"{prefix}: {typeLanguageError}");
+            }
         }
     }
 

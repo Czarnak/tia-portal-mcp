@@ -1,6 +1,7 @@
 using System.Text.Json;
 using TiaMcpServer.Contracts.Block;
 using TiaMcpServer.Contracts.Safety;
+using TiaMcpServer.Contracts.Worker;
 using TiaMcpServer.OperationBatches;
 using TiaMcpServer.Plc;
 using Xunit;
@@ -509,10 +510,47 @@ public class PlcOperationCatalogTests
 
         Assert.False(result.IsValid);
         Assert.Contains(
-            "Operation 'create_block' (operationId 'c'): language GRAPH is not supported for blockType OB.",
+            "Operation 'create_block' (operationId 'c'): GRAPH is not supported for organization blocks.",
             result.Error
         );
     }
+
+    [Theory]
+    [InlineData(
+        "GlobalDB",
+        "SCL",
+        "Block type 'GLOBALDB' uses language 'DB'; 'SCL' is not supported."
+    )]
+    [InlineData(
+        "globaldb",
+        "lad",
+        "Block type 'GLOBALDB' uses language 'DB'; 'LAD' is not supported."
+    )]
+    [InlineData("DB", "FBD", "Block type 'DB' uses language 'DB'; 'FBD' is not supported.")]
+    [InlineData("UDT", null, "Unsupported block type 'UDT'.")]
+    [InlineData("FC", "CEM", "Unsupported programming language 'CEM'.")]
+    public void CreateBlockRejectsUnsupportedTypeLanguagePair(
+        string blockType,
+        string? language,
+        string expected
+    )
+    {
+        var result = PlcOperationCatalog.ValidateWrite(new[] { CreateTyped(blockType, language) });
+
+        Assert.False(result.IsValid);
+        Assert.Equal(WorkerFailureCategories.ValidationError, result.Category);
+        Assert.Contains($"Operation 'create_block' (operationId 'c'): {expected}", result.Error);
+    }
+
+    [Theory]
+    [InlineData("GlobalDB", null)]
+    [InlineData("GlobalDB", "DB")]
+    [InlineData("fc", "scl")]
+    [InlineData("FB", null)]
+    public void CreateBlockAcceptsSupportedTypeLanguagePair(string blockType, string? language) =>
+        Assert.True(
+            PlcOperationCatalog.ValidateWrite(new[] { CreateTyped(blockType, language) }).IsValid
+        );
 
     [Fact]
     public void CreateBlockAcceptsNullObEventClassForFb() =>

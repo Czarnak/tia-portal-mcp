@@ -210,6 +210,9 @@ at the item's execution turn.
 | `delete_user_constant` | `tableName`, `name` | `plcName`, `folderPath` |
 
 `create_block` accepts `FB`, `FC`, `OB`, or `GlobalDB`. Applicable block types support `LAD`, `FBD`, `STL`, `SCL`, and `GRAPH`. `GRAPH` is not supported for `OB`. `STL` FB, FC and OB creation works.
+`GlobalDB` always uses `DB`; omit `language`. Request validation checks the block-type/language
+pair with the same rule the worker applies, so `dryRun` and apply both refuse an unsupported pair
+with a root `validation_error` before any item runs.
 
 GlobalDB creation leaves the memory layout to Portal's destination default. The generated XML
 omits the writable MemoryLayout assignment, allowing the same document in PLC-root and
