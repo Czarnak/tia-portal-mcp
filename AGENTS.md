@@ -10,7 +10,7 @@ changing code. Per-operation contracts live in the domain references linked belo
 - Do not add per-operation contracts, contract versions, tool counts, limits, error-code lists or
   history. Put behavior in `docs/SupportedOperations/` or `docs/ARCHITECTURE.md`, and decisions in
   `docs/adr/`. When a new domain appears, add one row to the domain table below.
-- `scripts/verify-docs.py` warns when this file exceeds 16 KB. Treat the warning as a prompt to move detail out.
+- `scripts/verify-docs.py` warns when this file exceeds 16 KB.
 
 ## Project overview
 
@@ -102,7 +102,7 @@ shared write contract. ([ADR-0021](docs/adr/0021-native-evidence-before-write-gu
 - Read paths never call a native mutating member (Open, Retrieve, Save, Close, Create, Delete or a
   setter).
 
-## Structured JSON contract
+## Structured JSON contract rules
 
 The contract lives in `TiaMcpServer/Json/CanonicalJson.cs`, `TiaMcpServer/Tools/StructuredToolResult.cs`
 and `TiaMcpServer/OperationBatches/StructuredOperationBatch*.cs`
@@ -125,24 +125,26 @@ and `TiaMcpServer/OperationBatches/StructuredOperationBatch*.cs`
   `TiaMcpServer.Tests/Tools/ToolOutputContractConformanceTests.cs`. A migrating tool leaves the
   register and gains a success probe and a rejection probe.
 - Response budgets: read `StructuredOperationBatchPayloadBudget.MaxItemChars` / `MaxDocumentChars`,
-  never a literal.
+  never a literal. Project-tree pages, hardware pages and the worker compile report deliberately
+  keep their own fixed limits.
 
 ## Worker and Openness code
 
 - Worker methods are dispatched by `method` in the `TiaMcpServer.OpennessWorker/Program.cs` switch,
   then registered in their domain catalog and invoker. A worker method is not automatically a
   public operation.
-- Worker method names are defined once in `TiaMcpServer.Contracts` (for example
-  `HmiReadMethods.All`/`HmiWriteMethods.All`, `LibraryReadMethods`). HMI methods are prefixed `hmi_` because
-  `OperationPolicyCatalog` is one flat namespace.
+- HMI, Library and VCI define worker method names once in `TiaMcpServer.Contracts`
+  (`HmiReadMethods`/`HmiWriteMethods`, `LibraryReadMethods`/`LibraryWriteMethods`, `VciMethods`).
+  HMI methods are prefixed `hmi_` because `OperationPolicyCatalog` is one flat namespace.
 - Content handlers use `WithEngineeringRoot` (`ProjectBase`), or `WithActiveContext` when they also
   need the Portal handle or transactions.
 - Compare live Openness objects with `object.Equals`, never `ReferenceEquals`. Cycle guards over
   live hierarchies keep `ReferenceEquals`.
-- Engineering paths (projects, libraries, archives, VCI roots, export targets, Openness
-  `FileInfo`/`DirectoryInfo` via `WindowsPath.FullNameOf`) go through
-  `TiaMcpServer.Contracts.Paths.WindowsPath`, never `System.IO.Path`. Local runtime paths (temp,
-  audit, installer) keep `System.IO.Path`. ([ADR-0022](docs/adr/0022-windows-path-semantics-off-windows.md))
+- Engineering paths, meaning any path from the MCP caller, startup options or TIA Portal (for
+  example projects, libraries, archives, VCI roots, export targets, install roots, bundle names,
+  Openness `FileInfo`/`DirectoryInfo` via `WindowsPath.FullNameOf`), go through
+  `TiaMcpServer.Contracts.Paths.WindowsPath`, never `System.IO.Path`. Local runtime paths (for
+  example temp/staging, audit, worker locator, installer) keep `System.IO.Path`. ([ADR-0022](docs/adr/0022-windows-path-semantics-off-windows.md))
 - Never pass the `DirectoryInfo` returned by `Directory.CreateDirectory` to Openness; create a new
   `DirectoryInfo(path)`.
 - Contract types live in `TiaMcpServer.Contracts` (netstandard2.0), with no Siemens dependency. The
@@ -151,8 +153,7 @@ and `TiaMcpServer/OperationBatches/StructuredOperationBatch*.cs`
 
 ## Domain references
 
-Read the domain reference before changing a domain. Contract versions, limits, error codes and
-guards are documented there, not here.
+Read the domain reference before changing a domain.
 
 | Domain | Tools | Reference | Decisions |
 | --- | --- | --- | --- |
