@@ -77,7 +77,8 @@ internal static class PlcTypeImporter
                     address,
                     format,
                     compileAllowed,
-                    warnings
+                    warnings,
+                    CompileOwner.ForType(target, targetName)
                 ),
             () => TryDeleteDirectory(stagingDirectory)
         );

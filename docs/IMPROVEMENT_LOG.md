@@ -7,6 +7,22 @@ History lives in the ADRs, the acceptance reports and the archive tag; see
 are recorded in the [orchestration ledger](https://github.com/Czarnak/tia-portal-mcp/blob/docs-archive-2026-10-30/docs/superpowers/plans/2026-10-24-workstream-c-followups-orchestration.md).
 An accepted implementation does not establish unexecuted native or plant acceptance.
 
+## Open: import compile diagnostics follow-ups (issue #268, 2026-12-11)
+
+Import outcomes tag compile rows by tree shape ([ADR-0030](adr/0030-import-compile-diagnostics-owner-and-exposure.md)).
+Two shapes are live-verified: the PLC node at the root, and a device node above it (PC-based
+controller). Unrecognized shapes leave rows untagged with null counts.
+
+- **Unprobed label shapes.** Software-unit targets (always untagged today), localized Portal UI
+  labels, F-blocks under the safety nodes, and reports covering several PLCs.
+- **Truncated walks.** Past 200 messages or the text limits the walk stops in tree order, so target
+  rows after that point are lost and the counts become null. Add target-priority traversal if this
+  shows up in practice.
+- **Possible HTML escaping.** One live response seen through the installed tool showed
+  `Project &gt; Properties` in an import-outcome description, where `compile_check` and the raw
+  local-build responses showed `>`. Not investigated; confirm whether this happened in the server
+  or only in how the client displayed it.
+
 ## Open: per-item read validation in the other batch read tools (2026-12-09)
 
 `plc_read` now fails an item with an invalid field (format, inapplicable/missing/blank field) as a

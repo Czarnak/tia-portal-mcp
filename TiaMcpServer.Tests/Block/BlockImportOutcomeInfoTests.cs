@@ -578,108 +578,143 @@ public class BlockImportOutcomeInfoTests
         );
     }
 
+    private static bool ValidateReport(CompileCheckReport report, string stage = "succeeded") =>
+        BlockImportOutcomeValidator.Validate(
+            Completed() with
+            {
+                CompileStage = stage,
+                CompileReport = report,
+            },
+            SourceFormatNames.Xml
+        );
+
+    private static CompileCheckReport AttributedReport(int messages, int descriptionLength)
+    {
+        var plc = new PlcCompileInfo
+        {
+            PlcName = "PLC_1",
+            State = "Error",
+            ErrorCount = messages,
+            TargetErrorCount = 1,
+            OtherErrorCount = messages - 1,
+        };
+        for (var index = 0; index < messages; index++)
+            plc.Messages.Add(
+                new CompileMessageInfo
+                {
+                    Description = new string('d', descriptionLength),
+                    Path = "Network 1",
+                    Severity = "Error",
+                    Owner = index == 0 ? "target" : "other",
+                    Object = "Group/Main (FC1)",
+                }
+            );
+        var report = new CompileCheckReport
+        {
+            Scope = "plc",
+            OverallState = "Error",
+            TotalErrorCount = messages,
+        };
+        report.Plcs.Add(plc);
+        return report;
+    }
+
+    [Fact]
+    public void Validate_AcceptsTheMaximumAttributedShape()
+    {
+        // 200 rows, 30,000 characters of diagnostic text, owners, objects and counts.
+        var report = AttributedReport(200, 150 - "Network 1".Length - "Group/Main (FC1)".Length);
+
+        Assert.True(ValidateReport(report, "failed"));
+    }
+
     [Fact]
     public void Validate_RejectsExcessPlcsMessagesNotesAndDecodedFields()
     {
         var report = new CompileCheckReport();
         for (var i = 0; i < 9; i++)
             report.Plcs.Add(new PlcCompileInfo { PlcName = $"PLC{i}" });
-        Assert.False(
-            BlockImportOutcomeValidator.Validate(
-                Completed() with
-                {
-                    CompileStage = "succeeded",
-                    CompileReport = report,
-                },
-                SourceFormatNames.Xml
-            )
-        );
+        Assert.False(ValidateReport(report));
 
         report.Plcs.RemoveAt(8);
         report
             .Plcs[0]
             .Messages.AddRange(
                 Enumerable
-                    .Range(0, 21)
+                    .Range(0, 201)
                     .Select(_ => new CompileMessageInfo { Description = "message" })
             );
-        Assert.False(
-            BlockImportOutcomeValidator.Validate(
-                Completed() with
-                {
-                    CompileStage = "succeeded",
-                    CompileReport = report,
-                },
-                SourceFormatNames.Xml
-            )
-        );
+        Assert.False(ValidateReport(report));
 
         report.Plcs[0].Messages.Clear();
         report.Plcs[0].DiagnosticNotes.AddRange(Enumerable.Repeat("note", 9));
-        Assert.False(
-            BlockImportOutcomeValidator.Validate(
-                Completed() with
-                {
-                    CompileStage = "succeeded",
-                    CompileReport = report,
-                },
-                SourceFormatNames.Xml
-            )
-        );
+        Assert.False(ValidateReport(report));
 
         report.Plcs[0].DiagnosticNotes.Clear();
         report.Plcs[0].PlcName = new string('x', 257);
-        Assert.False(
-            BlockImportOutcomeValidator.Validate(
-                Completed() with
-                {
-                    CompileStage = "succeeded",
-                    CompileReport = report,
-                },
-                SourceFormatNames.Xml
-            )
-        );
+        Assert.False(ValidateReport(report));
+
+        report.Plcs[0].PlcName = "PLC0";
+        report.Plcs[0].Messages.Add(new CompileMessageInfo { Description = new string('x', 1025) });
+        Assert.False(ValidateReport(report));
+        report.Plcs[0].Messages[0] = new CompileMessageInfo { Object = new string('x', 1025) };
+        Assert.False(ValidateReport(report));
     }
 
     [Fact]
-    public void Validate_RejectsCombinedDiagnosticCharactersAbove1024()
+    public void Validate_RejectsCombinedDiagnosticCharactersAbove32000()
     {
         var report = new CompileCheckReport();
         report.Plcs.Add(
             new PlcCompileInfo
             {
                 Messages = Enumerable
-                    .Range(0, 5)
-                    .Select(_ => new CompileMessageInfo { Description = new string('x', 205) })
+                    .Range(0, 40)
+                    .Select(_ => new CompileMessageInfo { Description = new string('x', 801) })
                     .ToList(),
             }
         );
-        Assert.False(
-            BlockImportOutcomeValidator.Validate(
-                Completed() with
-                {
-                    CompileStage = "succeeded",
-                    CompileReport = report,
-                },
-                SourceFormatNames.Xml
-            )
-        );
+        Assert.False(ValidateReport(report));
     }
 
     [Fact]
-    public void Validate_RejectsEscapeExpandedOutcomeAbove12000SerializedCharacters()
+    public void Validate_RejectsEscapeExpandedOutcomeAbove48000SerializedCharacters()
     {
         var report = new CompileCheckReport();
-        for (var i = 0; i < 8; i++)
-            report.Plcs.Add(
-                new PlcCompileInfo
-                {
-                    PlcName = new string('"', 256),
-                    DeviceName = new string('"', 256),
-                }
-            );
+        var plc = new PlcCompileInfo();
+        for (var i = 0; i < 200; i++)
+            plc.Messages.Add(new CompileMessageInfo { Description = new string('"', 150) });
+        report.Plcs.Add(plc);
         var outcome = Completed() with { CompileStage = "succeeded", CompileReport = report };
-        Assert.True(JsonSerializer.Serialize(outcome, TiaJson.Presentation).Length > 12_000);
+        Assert.True(JsonSerializer.Serialize(outcome, TiaJson.Presentation).Length > 48_000);
         Assert.False(BlockImportOutcomeValidator.Validate(outcome, SourceFormatNames.Xml));
+    }
+
+    [Theory]
+    [InlineData("owner")]
+    [InlineData("negative")]
+    [InlineData("target-only")]
+    [InlineData("other-only")]
+    public void Validate_RejectsMalformedOwnerEvidence(string violation)
+    {
+        var report = AttributedReport(2, 10);
+        var plc = report.Plcs[0];
+        switch (violation)
+        {
+            case "owner":
+                plc.Messages[0].Owner = "Target";
+                break;
+            case "negative":
+                plc.OtherErrorCount = -1;
+                break;
+            case "target-only":
+                plc.OtherErrorCount = null;
+                break;
+            default:
+                plc.TargetErrorCount = null;
+                break;
+        }
+
+        Assert.False(ValidateReport(report, "failed"));
     }
 }

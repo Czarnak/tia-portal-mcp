@@ -1010,6 +1010,7 @@ while ((line = Console.In.ReadLine()) is not null)
         case "block-outcome-missing-failure":
         case "block-outcome-invalid":
         case "block-outcome-oversized":
+        case "block-outcome-attributed":
         case "block-outcome-preimport-validation":
         case "block-outcome-preimport-access":
         case "block-outcome-preimport-no-project":

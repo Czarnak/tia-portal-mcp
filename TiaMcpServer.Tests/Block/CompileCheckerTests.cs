@@ -53,6 +53,77 @@ public class CompileCheckerTests
     }
 
     [Fact]
+    public void CompileObservedAttributesRowsToTheOwnerAndCompileCheckDoesNot()
+    {
+        // Catches: owner/counts not threaded from CompileObserved to the PLC info, or leaking
+        // into compile_check.
+        CompilerResult Result() =>
+            new CompilerResult
+            {
+                State = CompilerResultState.Error,
+                ErrorCount = 1,
+                Messages =
+                {
+                    new CompilerResultMessage
+                    {
+                        Description = "",
+                        Path = "PLC_DP",
+                        Messages =
+                        {
+                            new CompilerResultMessage
+                            {
+                                Description = "",
+                                Path = "Program blocks",
+                                Messages =
+                                {
+                                    new CompilerResultMessage
+                                    {
+                                        Description = "",
+                                        Path = "Main (FC1)",
+                                        Messages =
+                                        {
+                                            new CompilerResultMessage
+                                            {
+                                                Description = "Expression expected.",
+                                                Path = "Network 1",
+                                                State = CompilerResultState.Error,
+                                            },
+                                        },
+                                    },
+                                },
+                            },
+                        },
+                    },
+                },
+            };
+        var owner = new CompileOwner(
+            "PLC_DP",
+            Array.Empty<string>(),
+            "Main",
+            CompileOwnerKind.Block
+        );
+
+        var observed = CompileChecker.CompileObserved(
+            ProjectWithCompiler(Result()),
+            "PLC_DP",
+            null,
+            owner
+        );
+        var checkedReport = CompileChecker.Compile(ProjectWithCompiler(Result()), "PLC_DP", null);
+
+        var plc = Assert.Single(observed.Report!.Plcs);
+        var row = Assert.Single(plc.Messages);
+        Assert.Equal("target", row.Owner);
+        Assert.Equal("Main (FC1)", row.Object);
+        Assert.Equal(1, plc.TargetErrorCount);
+        Assert.Equal(0, plc.OtherErrorCount);
+        var checkedPlc = Assert.Single(checkedReport.Plcs);
+        Assert.Equal(4, checkedPlc.Messages.Count);
+        Assert.All(checkedPlc.Messages, m => Assert.Null(m.Owner));
+        Assert.Null(checkedPlc.TargetErrorCount);
+    }
+
+    [Fact]
     public void Compile_ProjectsNestedMessagesInParentFirstOrder()
     {
         // Catches the production mapper dropping descendants beneath a blank compiler header.
@@ -208,8 +279,9 @@ public class CompileCheckerTests
             result.Messages.Add(
                 new CompilerResultMessage
                 {
-                    Description = new string('\u0001', 500),
-                    Path = new string('\u0001', 500),
+                    // '<' is not a control character but the default encoder escapes it to six characters.
+                    Description = new string('<', 500),
+                    Path = new string('<', 500),
                     State = CompilerResultState.Error,
                 }
             );
@@ -640,7 +712,7 @@ public class CompileCheckerTests
                 .BlockGroup.Blocks.Items.Add(new FC { Name = "Main" });
         }
 
-        var observed = CompileChecker.CompileObserved(project, null, blockPath);
+        var observed = CompileChecker.CompileObserved(project, null, blockPath, owner: null);
 
         Assert.Null(observed.Report);
         Assert.False(observed.TargetSelectionAvailable);

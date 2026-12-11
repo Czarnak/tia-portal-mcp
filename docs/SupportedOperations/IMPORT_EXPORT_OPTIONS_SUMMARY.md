@@ -66,8 +66,9 @@ Import success is independent of that subsequent compilation: a completed succes
 successful final read remains a succeeded item when compilation reports errors or is unavailable.
 Its `result.importOutcome.compileStage` and `compileReport` retain the separate compile result, and
 later batch items continue. Successful import does not mean the PLC compiles. Actual import or final
-verification failures still fail the item; observed Portal loss remains `portal_lost`. Compiler
-descriptions in the import outcome remain sanitized; use `compile_check` for compiler messages.
+verification failures still fail the item; observed Portal loss remains `portal_lost`. The outcome
+carries Portal's compiler text, attributed to the written object where it can be recognized; see
+[compile report rows](#compile-report-rows).
 For deferred imports, the root `compilationMode` is `"shared-per-plc"` and `sharedCompilations`
 contains the informational compile results after the mutation loop, before content verification.
 Per-operation calls use `"per-operation"` and `sharedCompilations:null`; shared previews and
@@ -100,7 +101,7 @@ The object uses these fields and closed values:
 | `targetMutationCommitted` | Nullable Boolean. `false` proves refusal before the target import/generation call; `true` means that call returned normally; `null` means commitment is unknown after invocation started or transport became ambiguous. Presence evidence alone never determines this field. |
 | `compileStage` | `not_started`, `deferred`, `succeeded`, `failed`, or `unavailable`. `deferred` appears only for a completed source import selected for shared compilation and supplies no per-item compile evidence. Warning-only reports are `succeeded`. For per-operation observations, `unavailable` is based on structured target/session/invocation evidence and takes precedence over `failed`, which takes precedence over `succeeded`. |
 | `compileReport` | A nullable bounded copy of the whole aggregate compile report. It is null for deferred compilation, when compilation did not start, and may be null when no report could be established; a partial report is retained when available. Full aggregate error/warning totals are preserved even when detail is omitted. |
-| `compileDetailsOmitted` | `true` when any PLC, message, note, or string detail was omitted or shortened by the bounded projection. |
+| `compileDetailsOmitted` | `true` when any PLC, message, note, or string detail was omitted, shortened or sanitized by the bounded projection; `false` for a complete report. |
 | `finalReadStage` | `not_started`, `succeeded`, or `unavailable`. |
 | `targetPresent` | Nullable Boolean. It is `true` or `false` when the independent fresh resolver establishes presence or absence, and null only when resolution itself is unavailable or unreliable. A later export/read failure can leave `finalReadStage=unavailable` while preserving `targetPresent=true`. Presence does not imply import commitment. |
 | `contentRelation` | Always `unknown` in this contract. The final export is not claimed to equal either the requested content or the prior content. |
@@ -115,10 +116,36 @@ the open engineering session, plant-accepted, or made byte-equivalent to the req
 
 Compile evidence aggregates the existing selected scope: the exact block target when `blockPath`
 is supplied, the named PLC when only `plcName` is supplied, or all discovered PLCs in deterministic
-order otherwise. The outcome retains at most 8 PLC entries, 20 message rows, 8 diagnostic notes,
-256 decoded characters per string, and 1,024 decoded diagnostic characters across message text,
-paths, and notes. The complete serialized `blockImportOutcome` is limited to 12,000 UTF-16
-characters, including JSON escape expansion and metadata.
+order otherwise. The outcome retains at most 8 PLC entries, 200 message rows and 8 diagnostic
+notes. Compiler text (description, path, object, notes) uses the `compile_check` limits: 1,024
+characters per field and 32,000 across the report; other metadata strings are cut at 256. The
+complete serialized outcome stays under 48,000 UTF-16 characters, including JSON escape expansion,
+which fits the 60,000-character item budget floor. When it would not fit, the lowest-ranked rows
+are removed first, then notes, metadata and PLC entries.
+
+#### Compile report rows
+
+Compiler text passes the same sanitizer as `compile_check`: worker staging names and drive or UNC
+paths become `[removed]`, control characters become spaces, and project labels stay. In an import
+outcome (not in `compile_check` or `sharedCompilations`), container rows with an empty description
+are dropped and each kept row may carry two conditional members:
+
+| Member | Meaning |
+|---|---|
+| `object` | The nearest object label with its user-group chain below the category, for example `Group/Sub/Name (FC1)` or `Folder/Name (UDT)`. Absent for rows outside an object (summary, safety and consistency rows). |
+| `owner` | `target` for rows inside the written object's own node, `other` for every other kept row. Absent when that node was not recognized. |
+
+Each PLC entry adds `targetErrorCount` (error rows owned by the target) and `otherErrorCount`
+(error rows owned by other objects, excluding the summary row). Both are null when the target was
+not recognized or the walk was truncated, and they are not changed by later size trimming. Rows
+are ranked target errors and warnings, other errors and warnings, target information, rest;
+without a recognized target, errors and warnings come first.
+
+The written object is recognized structurally: the PLC node (at the root, or below a root node
+labelled with the PLC's device name), the UI-language category, the target's exact user-group
+chain, then `Name (FC1)`-style labels for blocks or `Name (UDT)` for types. Software-unit targets
+are never tagged, and unrecognized tree shapes leave rows untagged rather than marking them
+`other`. See [ADR-0030](../adr/0030-import-compile-diagnostics-owner-and-exposure.md).
 
 The sequential call remains non-atomic. Processing stops at the first failed item and later items
 are marked `skipped`; the server does not retry, roll back, compensate, save, or download.

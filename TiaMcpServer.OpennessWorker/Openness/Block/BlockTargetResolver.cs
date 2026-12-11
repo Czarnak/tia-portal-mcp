@@ -56,7 +56,9 @@ internal static class BlockTargetResolver
                 PlcWriteExecutionScope.IsEnabled ? owner.PlcName : null,
                 PlcWriteExecutionScope.IsEnabled
                     ? CanonicalGroupPath(owner.RootBlocksPath, path.ResolvedFolderNames)
-                    : null
+                    : null,
+                PlcWriteExecutionScope.IsEnabled ? path.ResolvedFolderNames : null,
+                owner.SoftwareUnitName is not null
             );
         }
 
@@ -99,7 +101,9 @@ internal static class BlockTargetResolver
                 PlcWriteExecutionScope.IsEnabled ? owner.PlcName : null,
                 PlcWriteExecutionScope.IsEnabled
                     ? CanonicalGroupPath(owner.RootBlocksPath, path.ResolvedFolderNames)
-                    : null
+                    : null,
+                PlcWriteExecutionScope.IsEnabled ? path.ResolvedFolderNames : null,
+                owner.SoftwareUnitName is not null
             );
         }
 
@@ -280,6 +284,9 @@ internal static class BlockTargetResolver
         var block = group.Blocks.Find(blockName);
         if (block is not null)
         {
+            var groupNames = PlcWriteExecutionScope.IsEnabled
+                ? ancestors.Select(ancestor => ancestor.Name).ToArray()
+                : null;
             matches.Add(
                 new ResolvedBlockTarget(
                     owner.ExternalSourceGroup,
@@ -288,12 +295,11 @@ internal static class BlockTargetResolver
                     blockName,
                     deviceName,
                     PlcWriteExecutionScope.IsEnabled ? owner.PlcName : null,
-                    PlcWriteExecutionScope.IsEnabled
-                        ? CanonicalGroupPath(
-                            owner.RootBlocksPath,
-                            ancestors.Select(ancestor => ancestor.Name)
-                        )
-                        : null
+                    groupNames is null
+                        ? null
+                        : CanonicalGroupPath(owner.RootBlocksPath, groupNames),
+                    groupNames,
+                    owner.SoftwareUnitName is not null
                 )
             );
         }
@@ -364,12 +370,16 @@ internal sealed class ResolvedBlockTarget
         string documentName,
         string? deviceName = null,
         string? plcName = null,
-        string? canonicalGroupPath = null
+        string? canonicalGroupPath = null,
+        IReadOnlyList<string>? groupNames = null,
+        bool isSoftwareUnit = false
     )
     {
         ExternalSourceGroup = externalSourceGroup;
         Group = group;
         Block = block;
+        GroupNames = groupNames;
+        IsSoftwareUnit = isSoftwareUnit;
         DocumentName = documentName;
         DeviceName = deviceName;
         PlcName = plcName;
@@ -395,6 +405,12 @@ internal sealed class ResolvedBlockTarget
     public string? PlcName { get; }
 
     public string? CanonicalGroupPath { get; }
+
+    /// <summary>User-group names below the root block group, as resolved; null outside a PLC write execution.</summary>
+    public IReadOnlyList<string>? GroupNames { get; }
+
+    /// <summary>True when the block lives in a software unit rather than the PLC itself.</summary>
+    public bool IsSoftwareUnit { get; }
 
     /// <summary>
     /// GenerateBlocksFromSource targets a PlcBlockUserGroup; the root PlcBlockSystemGroup is not

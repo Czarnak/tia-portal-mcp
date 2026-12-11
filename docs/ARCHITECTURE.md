@@ -1386,7 +1386,15 @@ decides success from the import and the final read, so unrelated compile errors 
 exceptions; the coordinator rethrows a fatal observation failure after cleanup. The host requires
 worker capability `typed-type-import-outcome-v1` and validates the outcome like a block outcome.
 Compile scopes are unchanged: source block imports and type updates compile the selected PLC, and XML
-block imports compile only the block, so they do not report broken dependents. The exporters also retain local
+block imports compile only the block, so they do not report broken dependents. Block and type imports pass
+a `CompileOwner` (PLC name, exact user-group chain, object name and kind, from names resolved before the
+import; null for software units) to `CompileChecker.CompileObserved`. `CompileReportProjection.Flatten` in
+observation mode keeps a label stack, treats a root node labelled with the compiled PLC's `deviceName`
+above the PLC node as a device frame, tags the target subtree `target` and other kept rows `other`, adds
+`object`, drops container rows, ranks rows and counts errors; an unrecognized target leaves rows untagged
+with null counts. `BlockImportOutcomeProjection` copies the text through the shared
+`CompileDiagnosticSanitizer` under fixed limits (48,000 serialized), and the host validator enforces the
+same caps ([ADR-0030](adr/0030-import-compile-diagnostics-owner-and-exposure.md)). The exporters also retain local
 `worker_operation_failed` wrapping without `EngineeringError`. Portal silently ignores an `update_tag`
 rename to a colliding name, so `TagMutationService.UpdateTag` applies the rename first, reads
 `Name` back and throws `postcondition_failed` before any other property changes.

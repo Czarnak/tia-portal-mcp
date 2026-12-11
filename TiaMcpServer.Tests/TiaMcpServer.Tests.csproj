@@ -342,6 +342,10 @@
       Link="Block\BlockCompileObservation.cs" />
     <Compile Include="..\TiaMcpServer.OpennessWorker\Openness\Block\BlockImportOutcomeProjection.cs"
       Link="Block\BlockImportOutcomeProjection.cs" />
+    <Compile Include="..\TiaMcpServer.OpennessWorker\Openness\Block\CompileDiagnosticSanitizer.cs"
+      Link="Block\CompileDiagnosticSanitizer.cs" />
+    <Compile Include="..\TiaMcpServer.OpennessWorker\Openness\Block\CompileOwner.cs"
+      Link="Block\CompileOwner.cs" />
     <Compile Include="..\TiaMcpServer.OpennessWorker\Openness\Block\BlockImportDiagnosticSanitizer.cs"
       Link="Block\BlockImportDiagnosticSanitizer.cs" />
     <Compile Include="..\TiaMcpServer.OpennessWorker\Openness\Block\BlockImportCoordinator.cs"

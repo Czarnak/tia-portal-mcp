@@ -163,6 +163,124 @@ public sealed class PlcWriteBudgetTests
         );
     }
 
+    // A worker-projected outcome at its 48,000-character bound (#268).
+    private static BlockImportOutcomeInfo MaximalProjectedOutcome()
+    {
+        var report = new CompileCheckReport
+        {
+            Scope = "plc",
+            OverallState = "Error",
+            TotalErrorCount = 200,
+        };
+        for (var plcIndex = 0; plcIndex < 8; plcIndex++)
+        {
+            var plc = new TiaMcpServer.Contracts.Plc.PlcCompileInfo
+            {
+                PlcName = "PLC_" + plcIndex,
+                State = "Error",
+                ErrorCount = plcIndex == 0 ? 200 : 0,
+            };
+            for (var index = 0; index < 25; index++)
+                plc.Messages.Add(
+                    new CompileMessageInfo
+                    {
+                        Description = new string('x', 150),
+                        Path = "Network 1",
+                        Severity = "Error",
+                        Owner = "other",
+                        Object = "Group/Helper (FC2)",
+                    }
+                );
+            report.Plcs.Add(plc);
+        }
+        return TiaMcpServer.OpennessWorker.Openness.Block.BlockImportOutcomeProjection.Project(
+            new BlockImportOutcomeInfo
+            {
+                ImportStage = "completed",
+                ImportResultState = "success",
+                TargetMutationCommitted = true,
+                CompileStage = "failed",
+                CompileReport = report,
+                FinalReadStage = "succeeded",
+                TargetPresent = true,
+                ContentRelation = "unknown",
+                TemporarySourceState = "not_applicable",
+            }
+        );
+    }
+
+    [Fact]
+    public void MaximalImportOutcomeFitsTheDefaultItemBudgetInASucceededTypeResult()
+    {
+        // Catches: the worker's outcome bound leaving no room for the enclosing type result.
+        var outcome = MaximalProjectedOutcome();
+        Assert.InRange(CanonicalJson.Serialize(outcome).Length, 40_000, 48_000);
+        var typePath = "PLC_1/Types/" + new string('g', 1_000) + "/" + new string('t', 128);
+        var result = new PlcTypeImportResult(
+            true,
+            "update_type_content",
+            typePath,
+            new string('t', 128),
+            "source",
+            true,
+            0,
+            outcome
+        );
+        var item = new StructuredOperationItem(
+            "type",
+            "update_type_content",
+            OperationBatchStatus.Succeeded,
+            CanonicalJson.ToElement(result),
+            null,
+            null,
+            null,
+            Array.Empty<string>()
+        );
+        var response = FailedImportResponse(
+            new StructuredOperationFailure(WorkerFailureCategories.WorkerOperationFailed, "x")
+        ) with
+        {
+            Success = true,
+            Batch = StructuredOperationBatch.FromItems(new[] { item }),
+        };
+
+        var bounded = PlcWritePayloadBudget.Apply(
+            response,
+            maxItemChars: StructuredOperationBatchPayloadBudget.DefaultItemChars
+        );
+
+        var delivered = Assert.Single(bounded.Batch!.Operations);
+        Assert.NotNull(delivered.Result);
+        Assert.Null(delivered.Omission);
+        Assert.Null(bounded.Omission);
+    }
+
+    [Fact]
+    public void MaximalImportOutcomeOnAFailedItemWithMaximalEngineeringErrorFollowsOmitOutcome()
+    {
+        var engineeringError = new EngineeringErrorInfo
+        {
+            Type = "EngineeringTargetInvocationException",
+            Message = new string('m', 4_000),
+        };
+        var response = FailedImportResponse(
+            new StructuredOperationFailure(
+                WorkerFailureCategories.EngineeringRejected,
+                "TIA Portal rejected the operation.",
+                MaximalProjectedOutcome(),
+                engineeringError
+            )
+        );
+
+        var bounded = PlcWritePayloadBudget.Apply(response, maxDocumentChars: 20_000);
+
+        var item = Assert.Single(bounded.Batch!.Operations);
+        Assert.Equal(engineeringError, item.Failure!.EngineeringError);
+        Assert.Null(item.Failure.BlockImportOutcome);
+        Assert.NotNull(item.Omission);
+        Assert.True(CanonicalJson.Serialize(bounded).Length <= 20_000);
+    }
+
     [Fact]
     public void FailureImportOutcomeOmittedWholeBeforeDocumentOverflow()
     {

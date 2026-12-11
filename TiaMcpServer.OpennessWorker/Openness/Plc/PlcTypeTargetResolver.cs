@@ -49,7 +49,9 @@ internal static class PlcTypeTargetResolver
                 address.TypeName,
                 resolvedPlc.DeviceName,
                 canonicalPlcName,
-                CanonicalGroupPath(owner.RootTypesPath, path.FolderNames)
+                CanonicalGroupPath(owner.RootTypesPath, path.FolderNames),
+                path.FolderNames,
+                owner.IsSoftwareUnit
             );
         }
 
@@ -97,7 +99,9 @@ internal static class PlcTypeTargetResolver
                 address.TypeName,
                 resolvedPlc.DeviceName,
                 canonicalPlcName,
-                CanonicalGroupPath(owner.RootTypesPath, path.FolderNames)
+                CanonicalGroupPath(owner.RootTypesPath, path.FolderNames),
+                path.FolderNames,
+                owner.IsSoftwareUnit
             );
         }
 
@@ -140,7 +144,8 @@ internal static class PlcTypeTargetResolver
             return new TypeOwner(
                 plcSoftware.TypeGroup,
                 plcSoftware.ExternalSourceGroup,
-                canonicalPlcName is null ? null : canonicalPlcName + "/Types"
+                canonicalPlcName is null ? null : canonicalPlcName + "/Types",
+                isSoftwareUnit: false
             );
         }
 
@@ -148,7 +153,8 @@ internal static class PlcTypeTargetResolver
         return new TypeOwner(
             unit.TypeGroup,
             unit.ExternalSourceGroup,
-            canonicalPlcName is null ? null : canonicalPlcName + "/Units/" + unit.Name + "/Types"
+            canonicalPlcName is null ? null : canonicalPlcName + "/Units/" + unit.Name + "/Types",
+            isSoftwareUnit: true
         );
     }
 
@@ -252,7 +258,8 @@ internal static class PlcTypeTargetResolver
         yield return new TypeOwner(
             plcSoftware.TypeGroup,
             plcSoftware.ExternalSourceGroup,
-            canonicalPlcName is null ? null : canonicalPlcName + "/Types"
+            canonicalPlcName is null ? null : canonicalPlcName + "/Types",
+            isSoftwareUnit: false
         );
 
         PlcUnitProvider? unitProvider = plcSoftware.GetService<PlcUnitProvider>();
@@ -268,7 +275,8 @@ internal static class PlcTypeTargetResolver
                 unit.ExternalSourceGroup,
                 canonicalPlcName is null
                     ? null
-                    : canonicalPlcName + "/Units/" + unit.Name + "/Types"
+                    : canonicalPlcName + "/Units/" + unit.Name + "/Types",
+                isSoftwareUnit: true
             );
         }
     }
@@ -286,6 +294,9 @@ internal static class PlcTypeTargetResolver
         var type = group.Types.Find(typeName);
         if (type is not null)
         {
+            var groupNames = owner.RootTypesPath is null
+                ? null
+                : ancestors.Select(ancestor => ancestor.Name).ToArray();
             matches.Add(
                 new ResolvedTypeTarget(
                     owner.ExternalSourceGroup,
@@ -294,12 +305,9 @@ internal static class PlcTypeTargetResolver
                     typeName,
                     deviceName,
                     canonicalPlcName,
-                    owner.RootTypesPath is null
-                        ? null
-                        : CanonicalGroupPath(
-                            owner.RootTypesPath,
-                            ancestors.Select(ancestor => ancestor.Name)
-                        )
+                    groupNames is null ? null : CanonicalGroupPath(owner.RootTypesPath, groupNames),
+                    groupNames,
+                    owner.IsSoftwareUnit
                 )
             );
         }
@@ -329,12 +337,14 @@ internal static class PlcTypeTargetResolver
         public TypeOwner(
             PlcTypeGroup rootTypeGroup,
             PlcExternalSourceSystemGroup externalSourceGroup,
-            string? rootTypesPath
+            string? rootTypesPath,
+            bool isSoftwareUnit
         )
         {
             RootTypeGroup = rootTypeGroup;
             ExternalSourceGroup = externalSourceGroup;
             RootTypesPath = rootTypesPath;
+            IsSoftwareUnit = isSoftwareUnit;
         }
 
         public PlcTypeGroup RootTypeGroup { get; }
@@ -342,6 +352,8 @@ internal static class PlcTypeTargetResolver
         public PlcExternalSourceSystemGroup ExternalSourceGroup { get; }
 
         public string? RootTypesPath { get; }
+
+        public bool IsSoftwareUnit { get; }
     }
 }
 
@@ -354,12 +366,16 @@ internal sealed class ResolvedTypeTarget
         string documentName,
         string? deviceName = null,
         string? plcName = null,
-        string? canonicalGroupPath = null
+        string? canonicalGroupPath = null,
+        IReadOnlyList<string>? groupNames = null,
+        bool isSoftwareUnit = false
     )
     {
         ExternalSourceGroup = externalSourceGroup;
         Group = group;
         Type = type;
+        GroupNames = groupNames;
+        IsSoftwareUnit = isSoftwareUnit;
         DocumentName = documentName;
         DeviceName = deviceName;
         PlcName = plcName;
@@ -385,6 +401,12 @@ internal sealed class ResolvedTypeTarget
     public string? PlcName { get; }
 
     public string? CanonicalGroupPath { get; }
+
+    /// <summary>User-group names below the root type group, as resolved; null when no PLC name was recorded.</summary>
+    public IReadOnlyList<string>? GroupNames { get; }
+
+    /// <summary>True when the type lives in a software unit rather than the PLC itself.</summary>
+    public bool IsSoftwareUnit { get; }
 
     /// <summary>
     /// GenerateBlocksFromSource targets a PlcTypeUserGroup; the root PlcTypeSystemGroup is not one.
