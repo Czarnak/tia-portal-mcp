@@ -173,9 +173,9 @@ public class PlcPayloadContractTests
     }
 
     [Theory]
-    [InlineData("""{"isComplete":true,"messages":null,"plcs":[]}""")]
+    [InlineData("""{"isComplete":true,"messages":null,"exportDirectory":"C:\\x","plcs":[]}""")]
     [InlineData(
-        """{"isComplete":true,"messages":[],"plcs":[{"plcName":"P","deviceName":"D","hasOpcUaProvider":false,"referenceNamespaces":null,"simaticInterfaces":[],"serverInterfaces":[]}]}"""
+        """{"isComplete":true,"messages":[],"exportDirectory":"C:\\x","plcs":[{"plcName":"P","deviceName":"D","hasOpcUaProvider":false,"referenceNamespaces":null,"simaticInterfaces":[],"serverInterfaces":[]}]}"""
     )]
     public void MalformedOpcUaInventoryIsProtocolErrorWithoutEcho(string payload)
     {
@@ -184,6 +184,71 @@ public class PlcPayloadContractTests
         Assert.Equal(OperationBatchStatus.Failed, item.Status);
         Assert.Null(item.Result);
         Assert.Equal(WorkerFailureCategories.ProtocolError, item.Failure!.Category);
+    }
+
+    private static string OpcUaPlc(
+        string referenceNamespaces = "[]",
+        string simaticInterfaces = "[]",
+        string serverInterfaces = "[]"
+    ) =>
+        $$"""{"plcName":"P","deviceName":"D","hasOpcUaProvider":true,"referenceNamespaces":{{referenceNamespaces}},"simaticInterfaces":{{simaticInterfaces}},"serverInterfaces":{{serverInterfaces}}}""";
+
+    private static string OpcUaInventoryPayload(string messages = "[]", string plcs = "[]") =>
+        $$"""{"isComplete":true,"messages":{{messages}},"exportDirectory":"C:\\x","plcs":{{plcs}}}""";
+
+    public static IEnumerable<object[]> NullElementOpcUaInventories() =>
+        new[]
+        {
+            new object[] { OpcUaInventoryPayload(plcs: "null") },
+            new object[] { OpcUaInventoryPayload(plcs: "[null]") },
+            new object[] { OpcUaInventoryPayload(messages: "null") },
+            new object[] { OpcUaInventoryPayload(messages: "[null]") },
+            new object[]
+            {
+                OpcUaInventoryPayload(plcs: $"[{OpcUaPlc(referenceNamespaces: "null")}]"),
+            },
+            new object[]
+            {
+                OpcUaInventoryPayload(plcs: $"[{OpcUaPlc(referenceNamespaces: "[null]")}]"),
+            },
+            new object[]
+            {
+                OpcUaInventoryPayload(plcs: $"[{OpcUaPlc(simaticInterfaces: "null")}]"),
+            },
+            new object[]
+            {
+                OpcUaInventoryPayload(plcs: $"[{OpcUaPlc(simaticInterfaces: "[null]")}]"),
+            },
+            new object[] { OpcUaInventoryPayload(plcs: $"[{OpcUaPlc(serverInterfaces: "null")}]") },
+            new object[]
+            {
+                OpcUaInventoryPayload(plcs: $"[{OpcUaPlc(serverInterfaces: "[null]")}]"),
+            },
+        };
+
+    [Theory]
+    [MemberData(nameof(NullElementOpcUaInventories))]
+    public void NullOpcUaInventoryElementsAreProtocolErrorWithoutEcho(string payload)
+    {
+        var item = PlcPayloadContract.Project(OpcUa(), WorkerCallResult.Ok(payload));
+
+        Assert.Equal(OperationBatchStatus.Failed, item.Status);
+        Assert.Null(item.Result);
+        Assert.Equal(WorkerFailureCategories.ProtocolError, item.Failure!.Category);
+        Assert.DoesNotContain("null", item.Failure.Message);
+    }
+
+    [Fact]
+    public void OpcUaInventoryFixtureIsValid()
+    {
+        var item = PlcPayloadContract.Project(
+            OpcUa(),
+            WorkerCallResult.Ok(OpcUaInventoryPayload(plcs: $"[{OpcUaPlc()}]"))
+        );
+        Assert.True(
+            item.Status == OperationBatchStatus.Succeeded,
+            item.Failure?.Message ?? "no failure"
+        );
     }
 
     private const string ValidTag =

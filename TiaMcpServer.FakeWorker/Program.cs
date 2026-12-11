@@ -1235,6 +1235,35 @@ while ((line = Console.In.ReadLine()) is not null)
                             }
                         )
                     ),
+                    "list_opcua_server_interfaces" => Success(
+                        WorkerJson.SerializePayload(
+                            new PlcOpcUaServerInterfaceInventoryInfo
+                            {
+                                Plcs =
+                                {
+                                    new PlcOpcUaServerInterfacePlcInfo
+                                    {
+                                        PlcName = "PLC_1",
+                                        DeviceName = "PLC_1_Device",
+                                        HasOpcUaProvider = true,
+                                        SimaticInterfaces =
+                                        {
+                                            new PlcOpcUaServerInterfaceExportInfo
+                                            {
+                                                Name = "MIS_PLC_1",
+                                                FilePath = Path.Combine(
+                                                    // Echoes the forwarded export directory so the host test can see it reached the worker.
+                                                    ReadField(line, "opcUaExportDirectory")
+                                                        ?? string.Empty,
+                                                    "MIS_PLC_1.xml"
+                                                ),
+                                            },
+                                        },
+                                    },
+                                },
+                            }
+                        )
+                    ),
                     _ =>
                         $$"""{"success":false,"error":"unexpected plc read method '{{ReadMethod(line)}}'"}""",
                 }

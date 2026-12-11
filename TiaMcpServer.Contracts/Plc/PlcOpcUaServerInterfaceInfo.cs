@@ -3,7 +3,8 @@ namespace TiaMcpServer.Contracts.Plc;
 /// <summary>
 /// Result of <c>list_opcua_server_interfaces</c>: every PLC selected by <c>plcName</c> (all PLCs
 /// when omitted), with its SIMATIC and user-configured OPC UA server interfaces exported as
-/// NodeSet XML under <c>exportDirectory</c>. The SIMATIC interface is not surfaced by
+/// NodeSet XML under a fresh subfolder of the caller's <c>exportDirectory</c> (see
+/// <see cref="ExportDirectory"/>). The SIMATIC interface is not surfaced by
 /// <c>browse_project_tree</c> or any other <c>plc_read</c> operation, so this is the only way to
 /// inspect its current node set through this server. Read/export-only: OPC UA server
 /// configuration, communication groups, access control and role mapping are neither read nor
@@ -16,6 +17,14 @@ public sealed class PlcOpcUaServerInterfaceInventoryInfo
 
     /// <summary>One entry per PLC, device item or interface that could not be read or exported.</summary>
     public List<string> Messages { get; set; } = new();
+
+    /// <summary>
+    /// The fresh, newly created subfolder of the caller's <c>exportDirectory</c> that this call's
+    /// files were written under; never an existing folder, and nothing under it is ever deleted or
+    /// overwritten. Each <see cref="PlcOpcUaServerInterfaceExportInfo.FilePath"/> is a descendant of
+    /// this path.
+    /// </summary>
+    public string ExportDirectory { get; set; } = string.Empty;
 
     public List<PlcOpcUaServerInterfacePlcInfo> Plcs { get; set; } = new();
 }
@@ -54,6 +63,11 @@ public sealed class PlcOpcUaServerInterfaceExportInfo
 
     public DateTime? LastModified { get; set; }
 
-    /// <summary>Absolute path of the exported NodeSet XML file under the requested exportDirectory.</summary>
-    public string FilePath { get; set; } = string.Empty;
+    /// <summary>
+    /// Absolute path of the exported NodeSet XML file, under the inventory's
+    /// <see cref="PlcOpcUaServerInterfaceInventoryInfo.ExportDirectory"/>; null when the export
+    /// failed (see the inventory's messages) — the file then either does not exist or belongs to
+    /// an earlier, unrelated attempt and must not be read.
+    /// </summary>
+    public string? FilePath { get; set; }
 }

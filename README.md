@@ -30,7 +30,7 @@ reuse the exact request with current validation and confirmation. See [Apply fro
 
 ### PLC reads and cross-references
 
-- `plc_read` - run up to 50 PLC read operations in one call: `get_block_content`, `get_type_content` and `list_tag_tables`. Each item carries a unique `operationId`, an `operation` name, and that operation's parameters. Items run independently, so a failing item does not stop the others. Results are structured JSON with `contractVersion` `1.0`; a value over the value budget (60,000 characters by default) is omitted whole with narrowing guidance, never cut.
+- `plc_read` - run up to 50 PLC read operations in one call: `get_block_content`, `get_type_content`, `list_tag_tables` and `list_opcua_server_interfaces`. Each item carries a unique `operationId`, an `operation` name, and that operation's parameters. Items run independently, so a failing item does not stop the others. Results are structured JSON with `contractVersion` `1.0`; a value over the value budget (60,000 characters by default) is omitted whole with narrowing guidance, never cut.
 - `read_cross_references` - read the cross-references of one project-tree target (a block, type, tag, constant, or a PLC, software unit or folder swept over every owner beneath it). Arguments: `target`, `filter`, `maxResults`. Both reads are available in every access mode and act on the bound project only; they never open or switch a project, and without a verified binding they fail closed with `binding_conflict` (call `bind_project` first).
 
 ### HMI reads and writes
@@ -67,7 +67,7 @@ Content writes (`update_block_logic`, `update_type_content`) take the document a
 
 Every operation result may carry a `warnings` array — non-fatal degradation notes captured from the TIA Openness worker. A populated `warnings` array means the payload may be partial.
 
-Available `plc_read` operations: `get_block_content`, `get_type_content`, and `list_tag_tables`.
+Available `plc_read` operations: `get_block_content`, `get_type_content`, `list_tag_tables`, and `list_opcua_server_interfaces` (exports each PLC's OPC UA server interfaces, including the SIMATIC interface, as NodeSet XML; see the [PLC operations reference](https://github.com/Czarnak/tia-portal-mcp/blob/main/docs/SupportedOperations/PLC_OPERATIONS_SUMMARY.md)).
 
 `get_block_content` / `update_block_logic` and `get_type_content` / `update_type_content` accept a `format` field. `format=source` is available for global data blocks, PLC data types, and SCL-language FB/FC/OB. Every other block language stays on `format=xml`.
 

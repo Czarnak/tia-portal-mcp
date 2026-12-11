@@ -1,6 +1,7 @@
 using Siemens.Engineering;
 using Siemens.Engineering.SW;
 using Siemens.Engineering.SW.OpcUa;
+using TiaMcpServer.Contracts.Paths;
 using TiaMcpServer.Contracts.Plc;
 using TiaMcpServer.Contracts.Worker;
 using TiaMcpServer.OpennessWorker.Worker;
@@ -20,9 +21,11 @@ public static class OpcUaServerInterfaceReader
 {
     /// <summary>
     /// Reads the OPC UA server interface inventory of every PLC selected by <paramref name="plcName"/>
-    /// (all PLCs when null), exporting each interface's NodeSet XML under
-    /// <paramref name="exportDirectory"/> (created if missing; the host has already validated it as
-    /// an absolute, non-root, non-traversing local directory). Mirrors
+    /// (all PLCs when null), exporting each interface's NodeSet XML under a fresh, GUID-named
+    /// subfolder of <paramref name="exportDirectory"/> (the host has already validated it as an
+    /// absolute, non-root, non-traversing local directory) — one subfolder per PLC, and within it
+    /// one subfolder per interface kind, so nothing is ever deleted or overwritten and two PLCs or
+    /// kinds with the same interface name never collide. Mirrors
     /// <see cref="TagTableReader.ReadInventory"/>: never skips a PLC or interface silently, only
     /// adds a message and keeps going.
     /// </summary>
@@ -32,9 +35,13 @@ public static class OpcUaServerInterfaceReader
         string exportDirectory
     )
     {
-        Directory.CreateDirectory(exportDirectory);
+        var callDirectory = WindowsPath.Combine(exportDirectory, Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(callDirectory);
 
-        var inventory = new PlcOpcUaServerInterfaceInventoryInfo();
+        var inventory = new PlcOpcUaServerInterfaceInventoryInfo
+        {
+            ExportDirectory = callDirectory,
+        };
         foreach (
             var discovered in PlcSoftwareLocator.FindEveryPlc(project, plcName, inventory.Messages)
         )
@@ -47,7 +54,7 @@ public static class OpcUaServerInterfaceReader
 
             try
             {
-                ReadOne(discovered.Software, exportDirectory, plcInfo, inventory.Messages);
+                ReadOne(discovered.Software, callDirectory, plcInfo, inventory.Messages);
             }
             catch (EngineeringException ex)
             {
@@ -74,7 +81,7 @@ public static class OpcUaServerInterfaceReader
 
     private static void ReadOne(
         PlcSoftware plc,
-        string exportDirectory,
+        string callDirectory,
         PlcOpcUaServerInterfacePlcInfo plcInfo,
         List<string> messages
     )
@@ -89,12 +96,14 @@ public static class OpcUaServerInterfaceReader
 
         plcInfo.HasOpcUaProvider = true;
         var group = provider.CommunicationGroup.ServerInterfaceGroup;
+        var plcDirectory = WindowsPath.Combine(callDirectory, SanitizeFileName(plc.Name));
 
         foreach (var reference in group.ReferenceNamespaces)
         {
-            plcInfo.ReferenceNamespaces.Add(reference?.ToString() ?? string.Empty);
+            plcInfo.ReferenceNamespaces.Add(reference?.Name ?? string.Empty);
         }
 
+        var simaticDirectory = WindowsPath.Combine(plcDirectory, "simatic");
         foreach (SimaticInterface simatic in group.SimaticInterfaces)
         {
             plcInfo.SimaticInterfaces.Add(
@@ -103,13 +112,14 @@ public static class OpcUaServerInterfaceReader
                     enabled: null,
                     lastModified: null,
                     simatic.Export,
-                    exportDirectory,
+                    simaticDirectory,
                     plc.Name,
                     messages
                 )
             );
         }
 
+        var serverDirectory = WindowsPath.Combine(plcDirectory, "server");
         foreach (ServerInterface server in group.ServerInterfaces)
         {
             bool? enabled = null;
@@ -142,7 +152,7 @@ public static class OpcUaServerInterfaceReader
                     enabled,
                     lastModified,
                     server.Export,
-                    exportDirectory,
+                    serverDirectory,
                     plc.Name,
                     messages
                 )
@@ -155,22 +165,34 @@ public static class OpcUaServerInterfaceReader
         bool? enabled,
         DateTime? lastModified,
         Action<FileInfo> export,
-        string exportDirectory,
+        string kindDirectory,
         string plcName,
         List<string> messages
     )
     {
-        var file = new FileInfo(Path.Combine(exportDirectory, SanitizeFileName(name) + ".xml"));
+        var file = new FileInfo(
+            WindowsPath.Combine(kindDirectory, SanitizeFileName(name) + ".xml")
+        );
+        string? filePath = null;
         try
         {
-            if (file.Exists)
-            {
-                file.Delete();
-            }
-
+            Directory.CreateDirectory(kindDirectory);
             export(file);
+            filePath = WindowsPath.RequiredFullNameOf(file);
         }
         catch (EngineeringException ex)
+        {
+            messages.Add(
+                $"OPC UA interface '{name}' of PLC '{plcName}' could not be exported: {ex.Message}"
+            );
+        }
+        catch (IOException ex)
+        {
+            messages.Add(
+                $"OPC UA interface '{name}' of PLC '{plcName}' could not be exported: {ex.Message}"
+            );
+        }
+        catch (UnauthorizedAccessException ex)
         {
             messages.Add(
                 $"OPC UA interface '{name}' of PLC '{plcName}' could not be exported: {ex.Message}"
@@ -182,17 +204,61 @@ public static class OpcUaServerInterfaceReader
             Name = name,
             Enabled = enabled,
             LastModified = lastModified,
-            FilePath = file.FullName,
+            FilePath = filePath,
         };
     }
 
+    /// <summary>
+    /// Windows-safe file name: invalid characters replaced, a reserved device name (<c>CON</c>,
+    /// <c>NUL</c>, <c>COM1</c>, ...) and a trailing dot or space suffixed, and an otherwise-empty
+    /// result replaced outright — all of which Windows itself rejects or silently strips.
+    /// </summary>
     private static string SanitizeFileName(string name)
     {
-        foreach (var invalid in Path.GetInvalidFileNameChars())
+        foreach (var invalid in WindowsPath.GetInvalidFileNameChars())
         {
             name = name.Replace(invalid, '_');
         }
 
-        return name;
+        name = name.TrimEnd('.', ' ');
+        if (name.Length == 0)
+        {
+            name = "_";
+        }
+
+        var stem = name;
+        var dot = name.IndexOf('.');
+        if (dot >= 0)
+        {
+            stem = name[..dot];
+        }
+
+        return ReservedDeviceNames.Contains(stem.ToUpperInvariant()) ? "_" + name : name;
     }
+
+    private static readonly HashSet<string> ReservedDeviceNames = new(StringComparer.Ordinal)
+    {
+        "CON",
+        "PRN",
+        "AUX",
+        "NUL",
+        "COM1",
+        "COM2",
+        "COM3",
+        "COM4",
+        "COM5",
+        "COM6",
+        "COM7",
+        "COM8",
+        "COM9",
+        "LPT1",
+        "LPT2",
+        "LPT3",
+        "LPT4",
+        "LPT5",
+        "LPT6",
+        "LPT7",
+        "LPT8",
+        "LPT9",
+    };
 }
