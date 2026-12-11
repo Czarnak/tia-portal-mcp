@@ -344,7 +344,7 @@ internal sealed class PlcWorkingState
                             new Block(
                                 address.BlockName,
                                 BlockNodeType(item.BlockType!),
-                                item.BlockType == "GlobalDB" ? "DB" : item.Language ?? "LAD",
+                                BlockCreateRules.Normalize(item.BlockType!, item.Language).Language,
                                 false,
                                 IsOb(item) ? PlanObNumber(ObClass(item)) : null
                             )

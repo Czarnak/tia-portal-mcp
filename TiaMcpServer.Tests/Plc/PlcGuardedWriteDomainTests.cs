@@ -107,6 +107,35 @@ public sealed class PlcGuardedWriteDomainTests
         Assert.Equal(before, requests.Methods().Length);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task UnsupportedCreateBlockLanguage_IsRefusedAlikeByPreviewAndApply(bool dryRun)
+    {
+        using var audit = new TempAuditDirectory();
+        using var requests = new FakeWorkerRequestLog(audit.Path);
+        using var fixture = await PlcGuardedWriteFixture.CreateAsync(audit, Roundtrip);
+        var dataBlock = new PlcOperationRequest
+        {
+            OperationId = "lang",
+            Operation = "create_block",
+            BlockPath = "PLC_2/T_DBX",
+            BlockType = "GlobalDB",
+            Language = "SCL",
+        };
+
+        var raw = await fixture.RunRawAsync(dryRun, CreateTag("before", "Before"), dataBlock);
+
+        var response = Document(raw);
+        Assert.True(raw.IsError);
+        Assert.Equal("error", response.Phase);
+        Assert.Null(response.PreviewId);
+        Assert.Equal(WorkerFailureCategories.ValidationError, response.Error!.Category);
+        Assert.Contains("uses language 'DB'; 'SCL' is not supported", response.Error.Message);
+        Assert.DoesNotContain("create_tag", requests.Methods());
+        Assert.DoesNotContain("create_block", requests.Methods());
+    }
+
     [Fact]
     public async Task PortalRejectionOfItemTwo_IsTypedWithSiemensEvidence_AndTextEqualsStructured()
     {

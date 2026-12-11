@@ -57,10 +57,7 @@ internal static class BlockWritePreflight
             throw ValidationFailure("Block type is required.");
         }
 
-        var normalizedType = blockType.ToUpperInvariant();
-        var normalizedLanguage = (
-            language ?? DefaultLanguageFor(normalizedType)
-        ).ToUpperInvariant();
+        var (normalizedType, normalizedLanguage) = BlockCreateRules.Normalize(blockType, language);
         BlockSourceValidator.ValidateTypeLanguage(normalizedType, normalizedLanguage);
 
         var address = ParseAddress(blockPath);
@@ -82,11 +79,6 @@ internal static class BlockWritePreflight
         {
             throw ValidationFailure("Block path is invalid: " + exception.Message);
         }
-    }
-
-    private static string DefaultLanguageFor(string normalizedBlockType)
-    {
-        return normalizedBlockType is "GLOBALDB" or "DB" ? "DB" : "LAD";
     }
 
     private static WorkerOperationException ValidationFailure(string message)

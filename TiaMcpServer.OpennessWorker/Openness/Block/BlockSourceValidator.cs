@@ -1,4 +1,5 @@
 using System.Xml.Linq;
+using TiaMcpServer.Contracts.Block;
 using TiaMcpServer.Contracts.Worker;
 using TiaMcpServer.OpennessWorker.Worker;
 
@@ -48,32 +49,9 @@ internal static class BlockSourceValidator
 
     internal static void ValidateTypeLanguage(string blockType, string language)
     {
-        if (blockType is "GLOBALDB" or "DB")
+        if (BlockCreateRules.Validate(blockType, language) is { } error)
         {
-            if (language != "DB")
-            {
-                throw ValidationFailure(
-                    $"Block type '{blockType}' uses language 'DB'; '{language}' is not supported. "
-                        + "Omit the language parameter for data blocks."
-                );
-            }
-
-            return;
-        }
-
-        if (blockType is not ("FB" or "FC" or "OB"))
-        {
-            throw ValidationFailure($"Unsupported block type '{blockType}'.");
-        }
-
-        if (language is not ("LAD" or "FBD" or "STL" or "SCL" or "GRAPH"))
-        {
-            throw ValidationFailure($"Unsupported programming language '{language}'.");
-        }
-
-        if (blockType == "OB" && language == "GRAPH")
-        {
-            throw ValidationFailure("GRAPH is not supported for organization blocks.");
+            throw ValidationFailure(error);
         }
     }
 
