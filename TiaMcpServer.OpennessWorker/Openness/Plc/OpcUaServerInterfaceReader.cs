@@ -230,7 +230,7 @@ public static class OpcUaServerInterfaceReader
         var dot = name.IndexOf('.');
         if (dot >= 0)
         {
-            stem = name[..dot];
+            stem = name.Substring(0, dot);
         }
 
         return ReservedDeviceNames.Contains(stem.ToUpperInvariant()) ? "_" + name : name;
