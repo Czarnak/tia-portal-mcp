@@ -53,10 +53,13 @@ public class PlcReadToolsTests
         var root = CanonicalToolDocument.Read(result);
         var item = root.GetProperty("batch").GetProperty("operations")[0];
         Assert.Equal("succeeded", item.GetProperty("status").GetString());
-        var plc = item.GetProperty("result").GetProperty("plcs")[0];
+        var inventory = item.GetProperty("result");
+        var callDirectory = Path.Combine(exportDirectory, "fake-call");
+        Assert.Equal(callDirectory, inventory.GetProperty("exportDirectory").GetString());
+        var plc = inventory.GetProperty("plcs")[0];
         Assert.True(plc.GetProperty("hasOpcUaProvider").GetBoolean());
         Assert.Equal(
-            Path.Combine(exportDirectory, "MIS_PLC_1.xml"),
+            Path.Combine(callDirectory, "PLC_1", "simatic", "MIS_PLC_1.xml"),
             plc.GetProperty("simaticInterfaces")[0].GetProperty("filePath").GetString()
         );
     }

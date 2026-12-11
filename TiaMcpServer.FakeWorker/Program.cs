@@ -1239,6 +1239,11 @@ while ((line = Console.In.ReadLine()) is not null)
                         WorkerJson.SerializePayload(
                             new PlcOpcUaServerInterfaceInventoryInfo
                             {
+                                // Echoes the forwarded export directory so the host test can see it reached the worker.
+                                ExportDirectory = Path.Combine(
+                                    ReadField(line, "opcUaExportDirectory") ?? string.Empty,
+                                    "fake-call"
+                                ),
                                 Plcs =
                                 {
                                     new PlcOpcUaServerInterfacePlcInfo
@@ -1252,9 +1257,11 @@ while ((line = Console.In.ReadLine()) is not null)
                                             {
                                                 Name = "MIS_PLC_1",
                                                 FilePath = Path.Combine(
-                                                    // Echoes the forwarded export directory so the host test can see it reached the worker.
                                                     ReadField(line, "opcUaExportDirectory")
                                                         ?? string.Empty,
+                                                    "fake-call",
+                                                    "PLC_1",
+                                                    "simatic",
                                                     "MIS_PLC_1.xml"
                                                 ),
                                             },
