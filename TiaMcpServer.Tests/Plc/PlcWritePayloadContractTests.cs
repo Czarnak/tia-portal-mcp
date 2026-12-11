@@ -3,6 +3,7 @@ using TiaMcpServer.Contracts.Block;
 using TiaMcpServer.Contracts.Json;
 using TiaMcpServer.Contracts.Plc;
 using TiaMcpServer.Contracts.Worker;
+using TiaMcpServer.Json;
 using TiaMcpServer.OperationBatches;
 using TiaMcpServer.Plc;
 using TiaMcpServer.Worker;
@@ -58,6 +59,73 @@ public class PlcWritePayloadContractTests
         Assert.Equal("Start", result.GetProperty("tagName").GetString());
         Assert.Equal(JsonValueKind.Null, result.GetProperty("userConstantName").ValueKind);
         Assert.Equal("w", Assert.Single(item.Warnings));
+    }
+
+    [Fact]
+    public void TagMutationResult_WithTagState_RoundTrips()
+    {
+        var result = new TagMutationResultInfo
+        {
+            Operation = "update_tag",
+            Before = new PlcTagStateInfo
+            {
+                Name = "Start",
+                DataTypeName = "Byte",
+                LogicalAddress = "%MB10",
+                ExternalAccessible = false,
+                ExternalVisible = false,
+                ExternalWritable = false,
+            },
+            Observed = new PlcTagStateInfo
+            {
+                Name = "StartWord",
+                DataTypeName = "Word",
+                LogicalAddress = "%MW10",
+                ExternalAccessible = true,
+                ExternalVisible = false,
+                ExternalWritable = true,
+            },
+        };
+        var payload = WorkerJson.SerializePayload(result);
+
+        var decoded = CanonicalJson.DeserializeWorkerPayload<TagMutationResultInfo>(payload);
+
+        Assert.Equal(result.Operation, decoded.Operation);
+        Assert.Equal(
+            WorkerJson.SerializePayload(result.Before),
+            WorkerJson.SerializePayload(decoded.Before)
+        );
+        Assert.Equal(
+            WorkerJson.SerializePayload(result.Observed),
+            WorkerJson.SerializePayload(decoded.Observed)
+        );
+    }
+
+    [Fact]
+    public void TagMutationResult_NullTagState_IsOmitted()
+    {
+        var payload = WorkerJson.SerializePayload(
+            new TagMutationResultInfo { Operation = "create_tag" }
+        );
+        using var document = JsonDocument.Parse(payload);
+
+        Assert.False(document.RootElement.TryGetProperty("before", out _));
+        Assert.False(document.RootElement.TryGetProperty("observed", out _));
+        Assert.False(document.RootElement.TryGetProperty("readBackError", out _));
+    }
+
+    [Fact]
+    public void TagState_NullFlag_IsOmitted()
+    {
+        var payload = WorkerJson.SerializePayload(new PlcTagStateInfo { ExternalWritable = false });
+        using var document = JsonDocument.Parse(payload);
+
+        Assert.False(document.RootElement.TryGetProperty("externalAccessible", out _));
+        Assert.False(document.RootElement.TryGetProperty("externalVisible", out _));
+        Assert.False(document.RootElement.GetProperty("externalWritable").GetBoolean());
+        var decoded = CanonicalJson.DeserializeWorkerPayload<PlcTagStateInfo>(payload);
+        Assert.Null(decoded.ExternalAccessible);
+        Assert.Null(decoded.ExternalVisible);
     }
 
     [Theory]

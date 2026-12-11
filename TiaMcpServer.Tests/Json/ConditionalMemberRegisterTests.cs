@@ -116,6 +116,15 @@ public sealed class ConditionalMemberRegisterTests
         "CrossReferenceSelectorInfo.Hmi",
         // Supplied only on public patch requests; absent for other operations and normalized execution requests.
         "PlcOperationRequest.Edits",
+        // Tag-state flags appear when the property could be read from Portal.
+        "PlcTagStateInfo.ExternalAccessible",
+        "PlcTagStateInfo.ExternalVisible",
+        "PlcTagStateInfo.ExternalWritable",
+        // update_tag worker payload only, when the corresponding before or after state was read.
+        "TagMutationResultInfo.Before",
+        "TagMutationResultInfo.Observed",
+        // update_tag worker payload only, when a recoverable read error leaves a state unavailable.
+        "TagMutationResultInfo.ReadBackError",
         // Present only when written PLC content has a nonempty fresh export to compare with execution content.
         "PlcOperationVerification.ReadBack",
         // Resolved input selected immediately before an attempted patch mutation; absent previews, denials, skipped items and failed replans.
