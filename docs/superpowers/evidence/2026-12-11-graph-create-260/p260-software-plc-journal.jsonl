@@ -1,0 +1,9 @@
+{"event":"ready","utc":"2026-12-11T18:05:37.4680795Z","projectPathSha256":"ec8cc124f228548bb43a2c739e1b08a7d75d0f0d92c28ea08e78b952fa64d958","plc":"Software_PLC","group":"","blockCountBefore":569}
+{"event":"case-start","utc":"2026-12-11T18:05:37.5042170Z","caseId":"P1","nativeCall":"CreateFB(name, true, 1, ProgrammingLanguage.GRAPH)","blockName":"ZZ_P260_P1_CreateFB"}
+{"event":"native-outcome","utc":"2026-12-11T18:05:38.2549950Z","caseId":"P1","outcome":{"ok":false,"error":{"type":"Siemens.Engineering.EngineeringTargetInvocationException","message":"Error when calling method \u0027Create\u0027 of type \u0027Siemens.Engineering.SW.Blocks.PlcBlockComposition\u0027.\r\n\r\nThe action \"Create block\" only supports the programming language \u0027ProDiag\u0027.","inner":null}}}
+{"event":"postcondition","utc":"2026-12-11T18:05:38.2641370Z","caseId":"P1","exists":false,"state":null}
+{"event":"case-skipped","utc":"2026-12-11T18:05:38.2641370Z","caseId":"P2","reason":"P1 produced no export to import."}
+{"event":"case-start","utc":"2026-12-11T18:05:38.2685193Z","caseId":"P3","nativeCall":"Blocks.Import(current generator GRAPH FB XML, ImportOptions.None)","blockName":"ZZ_P260_P3_Generator"}
+{"event":"native-outcome","utc":"2026-12-11T18:05:39.4340061Z","caseId":"P3","outcome":{"ok":false,"error":{"type":"Siemens.Engineering.EngineeringTargetInvocationException","message":"Error when calling method \u0027Import\u0027 of type \u0027Siemens.Engineering.SW.Blocks.PlcBlockComposition\u0027.\r\n\r\nThe CompileUnit of a GRAPH block should not be empty.","inner":null}}}
+{"event":"postcondition","utc":"2026-12-11T18:05:39.4404509Z","caseId":"P3","exists":false,"state":null}
+{"event":"final","utc":"2026-12-11T18:05:41.6644572Z","inventoryRestored":true,"added":[],"removed":[],"confirmations":[],"projectSaved":false}
