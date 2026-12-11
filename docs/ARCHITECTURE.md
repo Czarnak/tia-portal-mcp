@@ -1428,10 +1428,15 @@ still compiles committed selectors unless the first failed item reports `portal_
 `skipped`. Existing cancellation gates can leave deferred imports uncompiled, requiring an explicit
 `compile_check`; no cancellation token, rollback or replay is added to the domain.
 
-Verification (`TrustedWriteVerifier` with `PlcVerificationPolicy`, PLC write contract `3.0`) reads back content only: `contentHash` for a
-content item (one re-export, whose hash cannot be predicted because the export carries a generated
-id), `trusted` for every other completed item, and `superseded` for an item a later item changed
-again or may have changed after an attempted failure; a failed non-content item has no entry and leaves final state unverified, requiring `plc_read`. Canonical execution keys match actual owner/path. After uncertain dispatch without identity,
+Verification (`TrustedWriteVerifier` with `PlcVerificationPolicy`) uses PLC write contract `3.1`.
+Content items can report `contentHash` from one re-export. Its generated id makes the hash
+unpredictable. Completed `update_tag` items can report `tagState` using property snapshots from
+the same worker call. The snapshots support an observational difference list and are removed
+from the public item result. A recoverable snapshot failure yields `trusted` with a diagnostic.
+Other completed items without read-back are `trusted`. An item a later attempt changed or may
+have changed is `superseded`, and a failed non-content item has no entry. See
+[ADR-0031](adr/0031-plc-update-tag-property-read-back.md) for the scope of tag read-back.
+Canonical execution keys match actual owner/path. After uncertain dispatch without identity,
 selector aliases, omitted owners and short paths retain conservative eligible-owner/name/subtree
 matching. Confirmed no-mutation refusals cannot supersede earlier success regardless of category.
 
@@ -1578,9 +1583,13 @@ are `trusted`, and failed items without one have no entry. Skipped items have no
 `{operationId,success,check,expected,actual,message}`; success is the conjunction of entries.
 
 `PlcVerificationPolicy` uses execution-derived object/container keys and retains content re-export
-hash read-back, excluding confirmed preparation/no-dispatch failures. `PlcWriteDomain` maps shared `contentHash` entries back to its unchanged public content
-hash members. `NetworkVerificationPolicy` has no read-back. Its configure key includes the
-case-normalized device name, interface path names/positions and ordinal raw node ID; optional type
+hash read-back, excluding confirmed preparation/no-dispatch failures. It projects `tagState`
+only from a completed `update_tag` entry that the shared verifier marked `trusted`. The typed
+worker snapshots come from the execution ledger and require no follow-up worker call. Differences
+leave item status, verification success and root success intact. `PlcWriteDomain` maps shared
+`contentHash` entries to its public content hash members. `NetworkVerificationPolicy` has no
+read-back. Its configure key includes the case-normalized device name, interface path
+names/positions and ordinal raw node ID; optional type
 evidence does not change identity. Update/delete share the ordinal subnet key; a create has no
 pre-call subnet key. `HmiVerificationPolicy` also has no read-back and uses flat effect keys as
 described in §7a. `VciVerificationPolicy` has no read-back and uses one case-insensitive workspace
