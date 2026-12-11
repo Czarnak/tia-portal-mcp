@@ -32,6 +32,10 @@ public static class PlcWorkerInvoker
                     tableName: operation.TableName,
                     folderPath: operation.FolderPath
                 ),
+                "list_opcua_server_interfaces" => client.ListOpcUaServerInterfacesAsync(
+                    operation.PlcName,
+                    operation.ExportDirectory!
+                ),
                 _ => Task.FromResult(
                     WorkerCallResult.Fail(
                         WorkerFailureCategories.ValidationError,

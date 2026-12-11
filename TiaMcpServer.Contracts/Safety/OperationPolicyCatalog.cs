@@ -132,6 +132,10 @@ public static class OperationPolicyCatalog
             // TemporaryExport (read-only safe, temporary files with cleanup)
             ["get_block_content"] = OperationCapability.TemporaryExport,
             ["get_type_content"] = OperationCapability.TemporaryExport,
+            // Unlike the two above, the exported NodeSet XML files persist at the caller-supplied
+            // exportDirectory rather than being cleaned up by the worker; no TIA project data is
+            // mutated, so TemporaryExport (allowed in read-only mode) is still the closest fit.
+            ["list_opcua_server_interfaces"] = OperationCapability.TemporaryExport,
 
             // Compile (NOT read-only safe)
             ["compile_check"] = OperationCapability.Compile,

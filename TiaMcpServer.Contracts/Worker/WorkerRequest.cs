@@ -176,6 +176,13 @@ public class WorkerRequest
     /// <summary>Forwarded by: update_tag ONLY. create_tag does not forward it.</summary>
     public bool? ExternalWritable { get; set; }
 
+    /// <summary>
+    /// Forwarded by: list_opcua_server_interfaces ONLY. Absolute local directory the worker
+    /// exports each PLC's OPC UA server interface NodeSet XML into; validated by the host
+    /// (<c>VciPathPolicy.ValidateRoot</c>) before the request is sent.
+    /// </summary>
+    public string? OpcUaExportDirectory { get; set; }
+
     #endregion
 
     #region Project tree, catalog, and cross-references

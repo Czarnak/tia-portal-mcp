@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Add `list_opcua_server_interfaces` to `plc_read`: exports each PLC's SIMATIC and user-configured
+  OPC UA server interface(s) as NodeSet XML under a required, validated `exportDirectory`. This is
+  the only way to inspect the SIMATIC interface's current node set through this server — it has no
+  project-tree node and is not surfaced by `browse_project_tree` or any other `plc_read` operation.
+  Read/export-only; PLC reads remain contract `1.0`.
 - All mutation tools can apply an exact preview through a short-lived `previewId` while repeating
   current execution checks. Library writes use contract `2.1`.
 - All mutation tools now separate descriptive preview from nonprompting apply while retaining lifecycle confirmation and required execution checks. Project lifecycle writes use contract `2.0`.

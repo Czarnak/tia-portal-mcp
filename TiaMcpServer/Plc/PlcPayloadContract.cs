@@ -110,6 +110,7 @@ public static class PlcPayloadContract
                 Content(operation, payload, warnings)
             ),
             "list_tag_tables" => Inventory(payload),
+            "list_opcua_server_interfaces" => OpcUaInventory(payload),
             _ => throw new JsonException(
                 $"No declared result contract for PLC operation '{operation.Operation}'."
             ),
@@ -218,6 +219,27 @@ public static class PlcPayloadContract
                 StandalonePayloadContract.RejectNullElements(table.Tags);
                 StandalonePayloadContract.RejectNullElements(table.UserConstants);
             }
+        }
+
+        return element;
+    }
+
+    /// <exception cref="JsonException">A list or list element of the inventory is null.</exception>
+    private static JsonElement OpcUaInventory(string payload)
+    {
+        var (inventory, _, element) =
+            CanonicalJson.NormalizeWorkerPayload<PlcOpcUaServerInterfaceInventoryInfo>(payload);
+        if (inventory.Messages is null || inventory.Plcs is null)
+            throw new JsonException();
+        StandalonePayloadContract.RejectNullElements(inventory.Messages);
+        StandalonePayloadContract.RejectNullElements(inventory.Plcs);
+        foreach (var plc in inventory.Plcs)
+        {
+            if (plc.ReferenceNamespaces is null || plc.SimaticInterfaces is null || plc.ServerInterfaces is null)
+                throw new JsonException();
+            StandalonePayloadContract.RejectNullElements(plc.ReferenceNamespaces);
+            StandalonePayloadContract.RejectNullElements(plc.SimaticInterfaces);
+            StandalonePayloadContract.RejectNullElements(plc.ServerInterfaces);
         }
 
         return element;

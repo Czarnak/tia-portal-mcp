@@ -247,6 +247,29 @@ internal static partial class Program
             );
         }
 
+        public static WorkerResponse ListOpcUaServerInterfaces(WorkerRequest request)
+        {
+            if (string.IsNullOrWhiteSpace(request.OpcUaExportDirectory))
+            {
+                throw new WorkerOperationException(
+                    WorkerFailureCategories.ValidationError,
+                    "OpcUaExportDirectory is required."
+                );
+            }
+
+            return WithEngineeringRoot(
+                request,
+                project =>
+                    Success(
+                        OpcUaServerInterfaceReader.ReadInventory(
+                            project,
+                            request.PlcName,
+                            request.OpcUaExportDirectory!
+                        )
+                    )
+            );
+        }
+
         public static WorkerResponse CompileCheck(WorkerRequest request)
         {
             return WithEngineeringRoot(

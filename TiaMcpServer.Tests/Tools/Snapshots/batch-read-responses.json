@@ -16,7 +16,7 @@
       "contractVersion": "1.0",
       "error": {
         "category": "validation_error",
-        "message": "Unknown operation 'unknown' for operationId 'bad'. Valid read operations: get_block_content, get_type_content, list_tag_tables."
+        "message": "Unknown operation 'unknown' for operationId 'bad'. Valid read operations: get_block_content, get_type_content, list_tag_tables, list_opcua_server_interfaces."
       },
       "success": false,
       "tool": "plc_read",

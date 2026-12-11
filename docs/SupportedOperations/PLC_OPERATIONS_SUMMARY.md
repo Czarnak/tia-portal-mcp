@@ -8,6 +8,7 @@
 | `plc_read` | `get_block_content` | Required `blockPath`; optional `format`, `withDependencies` | Reads an existing block as XML/SimaticML (default) or an eligible external source. See [IMPORT_EXPORT_OPTIONS_SUMMARY.md](IMPORT_EXPORT_OPTIONS_SUMMARY.md). |
 | `plc_read` | `get_type_content` | Required `typePath`; optional `format`, `withDependencies` | Reads an existing PLC type as `.udt` source (default) or XML/SimaticML. |
 | `plc_read` | `list_tag_tables` | Optional `plcName`, `folderPath`, `tableName` | Lists PLC tag tables and the exposed tag and constant information. |
+| `plc_read` | `list_opcua_server_interfaces` | Required `exportDirectory`; optional `plcName` | Exports each PLC's OPC UA server interface(s), including the SIMATIC interface that no other read operation surfaces, as NodeSet XML under `exportDirectory`. |
 | `read_cross_references` | `read_cross_references` | Required `target`; optional `filter`, `maxResults` | Reads the cross-references of one project-tree target. Filters are `AllObjects`, `ObjectsWithReferences` (default), `ObjectsWithoutReferences`, and `UnusedObjects`. |
 | `compile_check` | `compile_check` | Optional `plcName`, `blockPath` | Compiles the PLC or selected block scope and returns compiler messages. |
 
@@ -45,6 +46,18 @@ rejection before anything ran.
   and `folderPath` the tables directly in one folder (written as the inventory emits it, `/` or
   `/Line/Cell`); both are case-insensitive and combine with `plcName`. A narrowing that matches no
   table fails the item with `target_not_found`, unless part of the tree was unreadable.
+- `list_opcua_server_interfaces` returns `{ isComplete, messages, plcs[] }`, each PLC naming its
+  software and device, `hasOpcUaProvider` (false, not an error, when no OPC UA server is configured
+  for that PLC), `referenceNamespaces[]`, and `simaticInterfaces[]`/`serverInterfaces[]` of
+  `{ name, enabled, lastModified, filePath }`. The SIMATIC interface has no `enabled` flag of its own
+  (`null`) and is not reachable through `browse_project_tree` or any other `plc_read` operation — this
+  is the only way to inspect its current node set. `exportDirectory` is a required absolute local
+  directory (created if missing; rejected as `validation_error` when it is a drive root, the user
+  profile root, contains `..`, or otherwise fails the same root checks as `vci_write`'s workspace
+  root); every exported file's path is served back as `filePath`, read the files directly rather than
+  through this tool. An omitted `plcName` reads every PLC. This covers reading/exporting the current
+  node set only: OPC UA server configuration, communication groups, access control and role mapping
+  remain unsupported (see "Current limits" below).
 - Content tools are gated on the verified binding and may also read Portal-scope global libraries of the bound Portal; with no verified binding (a configured `--project` is grounded by status first) they fail closed with `binding_conflict`; call `bind_project` first.
   An unbound call returns one root error, never per-item failures. Reads never bind, switch or open a project.
 
@@ -670,5 +683,5 @@ The current surface does not provide:
 - Software Unit lifecycle or administration operations; block operations within existing Software Units are supported. Safety units, safety administration, safety signatures, and safety validation are not provided.
 - PLC alarms, alarm classes, alarm text lists, ProDiag supervision, or supervision import/export.
 - Technology objects, motion-control objects, watch tables, or force tables.
-- OPC UA server configuration, communication groups, access control, or role mapping.
+- OPC UA server configuration, communication groups, access control, or role mapping. Reading/exporting the current node set is supported (see below); configuring it is not.
 - System blocks, know-how protection workflows, webserver pages, block fingerprints, or loadable files.
