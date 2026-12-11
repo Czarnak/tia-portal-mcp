@@ -306,7 +306,9 @@ public static class CompileChecker
             message => message.Messages,
             budget,
             owner,
-            observation
+            observation,
+            plc.PlcName,
+            plc.DeviceName
         );
         plc.Messages = projection.Messages;
         plc.TargetErrorCount = projection.TargetErrorCount;

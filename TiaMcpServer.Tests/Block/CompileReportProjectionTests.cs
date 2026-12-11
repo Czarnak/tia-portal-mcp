@@ -1156,9 +1156,84 @@ public class CompileReportProjectionTests
         string description
     ) => projection.Messages.Single(m => m.Description == description);
 
+    [Fact]
+    public void ObservationAcceptsDeviceFrameAbovePlc()
+    {
+        // Catches: a PC-based controller whose report adds the device node above the PLC node
+        // (observed live) leaving the target unlocated and the category inside `object`.
+        var roots = new[]
+        {
+            Node(
+                "IPC_1",
+                "",
+                "Error",
+                Tree(
+                    Groups(
+                        Node("Main (FC1)", "", "Error", Node("Network 1", "e", "Error")),
+                        "Group",
+                        "Sub"
+                    ),
+                    Node("Helper (FB2)", "", "Error", Node("Network 1", "f", "Error"))
+                )[0]
+            ),
+            Summary(),
+        };
+
+        var projection = Observe(roots, MainOwner, plcName: "PLC_1", deviceName: "IPC_1");
+
+        Assert.Equal("target", Row(projection, "e").Owner);
+        Assert.Equal("Group/Sub/Main (FC1)", Row(projection, "e").Object);
+        Assert.Equal("other", Row(projection, "f").Owner);
+        Assert.Equal("Helper (FB2)", Row(projection, "f").Object);
+        Assert.Equal(1, projection.TargetErrorCount);
+        Assert.Equal(1, projection.OtherErrorCount);
+    }
+
+    [Fact]
+    public void ObservationKeepsPlcRootWhenDeviceSharesPlcName()
+    {
+        // Catches: a device named like its PLC shifting the frame of a PLC-rooted tree.
+        var roots = Tree(
+            Groups(Node("Main (FC1)", "", "Error", Node("Network 1", "e", "Error")), "Group", "Sub")
+        );
+
+        var projection = Observe(roots, MainOwner, plcName: "PLC_1", deviceName: "PLC_1");
+
+        Assert.Equal("target", Row(projection, "e").Owner);
+        Assert.Equal("Group/Sub/Main (FC1)", Row(projection, "e").Object);
+    }
+
+    [Fact]
+    public void ObservationLeavesUnknownFrameUntagged()
+    {
+        // Catches: guessing a frame for a depth-1 node that is not the compiled device.
+        var roots = new[]
+        {
+            Node(
+                "Something",
+                "",
+                "Error",
+                Tree(
+                    Groups(
+                        Node("Main (FC1)", "", "Error", Node("Network 1", "e", "Error")),
+                        "Group",
+                        "Sub"
+                    )
+                )[0]
+            ),
+        };
+
+        var projection = Observe(roots, MainOwner, plcName: "PLC_1", deviceName: "IPC_1");
+
+        Assert.Null(Row(projection, "e").Owner);
+        Assert.Null(projection.TargetErrorCount);
+    }
+
     private static CompileReportProjection.Projection Observe(
         IEnumerable<Message> roots,
-        CompileOwner? owner
+        CompileOwner? owner,
+        string? plcName = null,
+        string? deviceName = null
     ) =>
         CompileReportProjection.Flatten(
             roots,
@@ -1168,7 +1243,9 @@ public class CompileReportProjectionTests
             m => m.Children,
             new CompileReportProjection.Budget(),
             owner,
-            observation: true
+            observation: true,
+            plcName,
+            deviceName
         );
 
     private static CompileReportProjection.Projection Flatten(

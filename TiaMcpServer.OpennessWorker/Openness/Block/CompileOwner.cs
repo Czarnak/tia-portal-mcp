@@ -77,19 +77,26 @@ internal sealed class CompileOwner
 
     /// <summary>
     /// True when <paramref name="labels"/> (the label stack from depth 1 to the node) denotes the
-    /// target object node.
+    /// target object node; the PLC node is at index <paramref name="frame"/> (1 below a device
+    /// node).
     /// </summary>
-    internal bool IsTargetNode(IReadOnlyList<string?> labels)
+    internal bool IsTargetNode(IReadOnlyList<string?> labels, int frame = 0)
     {
         var depth = labels.Count;
         if (
-            depth != GroupChain.Count + 3
-            || !string.Equals(labels[0], PlcName, StringComparison.Ordinal)
+            depth != frame + GroupChain.Count + 3
+            || !string.Equals(labels[frame], PlcName, StringComparison.Ordinal)
         )
             return false;
         for (var index = 0; index < GroupChain.Count; index++)
         {
-            if (!string.Equals(labels[index + 2], GroupChain[index], StringComparison.Ordinal))
+            if (
+                !string.Equals(
+                    labels[frame + index + 2],
+                    GroupChain[index],
+                    StringComparison.Ordinal
+                )
+            )
                 return false;
         }
 

@@ -74,6 +74,9 @@ internal static class CompileReportProjection
     /// (<c>compile_check</c>) every node is a row in tree order. With it true (import outcomes),
     /// container rows (empty description) are dropped, each row carries its object label, rows
     /// are owner-tagged when <paramref name="owner"/>'s object node is found, and rows are ranked.
+    /// The PLC node is at depth 1, or at depth 2 below a depth-1 node labelled
+    /// <paramref name="deviceName"/> when the depth-2 label is <paramref name="plcName"/> (a
+    /// PC-based controller's report); target and object matching start at that PLC node.
     /// </summary>
     public static Projection Flatten<TMessage>(
         IEnumerable<TMessage> roots,
@@ -83,7 +86,9 @@ internal static class CompileReportProjection
         Func<TMessage, IEnumerable<TMessage>> readChildren,
         Budget budget,
         CompileOwner? owner,
-        bool observation
+        bool observation,
+        string? plcName = null,
+        string? deviceName = null
     )
     {
         var projection = new Projection();
@@ -120,7 +125,12 @@ internal static class CompileReportProjection
                     var path = ReadText(readPath, message);
                     labels.RemoveRange(depth - 1, labels.Count - (depth - 1));
                     labels.Add(path);
-                    if (observation && targetDepth == 0 && owner?.IsTargetNode(labels) == true)
+                    var frame = DeviceFrame(labels);
+                    if (
+                        observation
+                        && targetDepth == 0
+                        && owner?.IsTargetNode(labels, frame) == true
+                    )
                     {
                         targetDepth = depth;
                         targetLocated = true;
@@ -137,7 +147,7 @@ internal static class CompileReportProjection
                         };
                         if (observation)
                         {
-                            var objectLabel = ObjectOf(labels);
+                            var objectLabel = ObjectOf(labels, frame);
                             row.Object = objectLabel is null
                                 ? null
                                 : budget.TakeText(Sanitize(objectLabel), projection);
@@ -171,6 +181,16 @@ internal static class CompileReportProjection
             return true;
         }
 
+        // 1 when the depth-1 node is the compiled device above the PLC node, else 0.
+        int DeviceFrame(List<string?> stack) =>
+            stack.Count >= 2
+            && deviceName != null
+            && plcName != null
+            && string.Equals(stack[0], deviceName, StringComparison.Ordinal)
+            && string.Equals(stack[1], plcName, StringComparison.Ordinal)
+                ? 1
+                : 0;
+
         string Sanitize(string text)
         {
             var sanitized = CompileDiagnosticSanitizer.Sanitize(text, out var removed);
@@ -193,14 +213,15 @@ internal static class CompileReportProjection
         }
     }
 
-    // The first object-label node below the category (depth 3 or deeper) with the user-group
-    // labels above it; null outside any object node (summary, safety, consistency rows).
-    private static string? ObjectOf(List<string?> labels)
+    // The first object-label node below the category (two levels below the PLC node) with the
+    // user-group labels above it; null outside any object node (summary, safety, consistency).
+    private static string? ObjectOf(List<string?> labels, int frame)
     {
-        for (var index = 2; index < labels.Count; index++)
+        var start = frame + 2;
+        for (var index = start; index < labels.Count; index++)
         {
             if (CompileObjectLabel.IsObjectLabel(labels[index]))
-                return string.Join("/", labels.GetRange(2, index - 1));
+                return string.Join("/", labels.GetRange(start, index - start + 1));
         }
         return null;
     }
