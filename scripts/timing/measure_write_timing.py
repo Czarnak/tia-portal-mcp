@@ -148,8 +148,11 @@ def validate_write(document, record, args):
     count = len(args['operations'])
     identities = [(item['operationId'], item['operation']) for item in args['operations']]
     assert [(item['operationId'], item['operation']) for item in record['items']] == identities
-    assert len(document['effects']) == count
-    if args.get('dryRun', False):
+    preview = args.get('dryRun', False)
+    plc_direct_apply = (not preview and record['tool'] == 'plc_write'
+                        and document['contractVersion'].startswith('3.'))
+    assert len(document['effects']) == (0 if plc_direct_apply else count)
+    if preview:
         assert document['phase'] == record['phase'] == 'preview'
         assert document['batch'] is None and document['verification'] is None
         assert all(item['durationMs'] is None and item['status'] == 'skipped' for item in record['items'])
