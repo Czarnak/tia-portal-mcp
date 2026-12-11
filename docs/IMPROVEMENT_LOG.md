@@ -18,10 +18,6 @@ controller). Unrecognized shapes leave rows untagged with null counts.
 - **Truncated walks.** Past 200 messages or the text limits the walk stops in tree order, so target
   rows after that point are lost and the counts become null. Add target-priority traversal if this
   shows up in practice.
-- **Possible HTML escaping.** One live response seen through the installed tool showed
-  `Project &gt; Properties` in an import-outcome description, where `compile_check` and the raw
-  local-build responses showed `>`. Not investigated; confirm whether this happened in the server
-  or only in how the client displayed it.
 
 ## Open: per-item read validation in the other batch read tools (2026-12-09)
 
