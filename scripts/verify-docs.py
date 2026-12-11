@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Docs checker: relative links resolve, every docs/ markdown file is reachable from docs/README.md,
 archive-tag permalinks resolve, and docs/superpowers holds no unapproved transient files on main.
+An AGENTS.md larger than AGENTS_MAX_BYTES (UTF-8) is reported as a warning only.
 
 Usage: python scripts/verify-docs.py [--repo DIR] [--archive-tag TAG] [--fail-on-transient]
 Exit code 1 when any error is found. Standard library only.
@@ -17,6 +18,8 @@ INLINE = re.compile(r"\[(?:[^\[\]]|\[[^\]]*\])*\]\(\s*(<[^>]*>|[^()\s]*(?:\([^()
 CODE_SPAN = re.compile(r"`[^`\n]*`")
 FENCE = re.compile(r"^\s{0,3}(```+|~~~+)")
 INDEX = "docs/README.md"
+AGENTS = "AGENTS.md"
+AGENTS_MAX_BYTES = 16384
 
 
 def listed(repo, *pathspec):
@@ -94,6 +97,10 @@ def check(repo, archive_tag, fail_on_transient):
     for rel in docs:
         if rel.startswith("docs/") and not rel.startswith(TRANSIENT_DIRS) and rel not in reachable:
             errors.append(f"{rel}: not reachable from {INDEX}")
+    agents = os.path.join(repo, AGENTS)
+    if os.path.isfile(agents) and os.path.getsize(agents) > AGENTS_MAX_BYTES:
+        size = os.path.getsize(agents)
+        warnings.append(f"{AGENTS}: {size} bytes exceeds {AGENTS_MAX_BYTES}; move contract detail to docs/")
     return errors, warnings
 
 

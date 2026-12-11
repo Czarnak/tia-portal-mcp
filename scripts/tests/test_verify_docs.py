@@ -63,6 +63,18 @@ class VerifyDocsTests(unittest.TestCase):
         })
         self.assertEqual(verify_docs.check(repo, "", False), ([], []))
 
+    def test_oversized_agents_file_is_a_warning(self):
+        # 8,193 two-byte characters: 16,386 UTF-8 bytes, so the limit is measured in bytes, not characters.
+        repo = self.make_repo({"docs/README.md": "none\n", "AGENTS.md": "\u00e9" * 8193})
+        errors, warnings = verify_docs.check(repo, "", True)
+        self.assertIn("AGENTS.md: 16386 bytes exceeds 16384; move contract detail to docs/", warnings)
+        self.assertFalse([e for e in errors if "AGENTS.md" in e])
+
+    def test_agents_file_at_limit_is_accepted(self):
+        repo = self.make_repo({"docs/README.md": "none\n", "AGENTS.md": "a" * 16384})
+        errors, warnings = verify_docs.check(repo, "", True)
+        self.assertFalse([m for m in errors + warnings if "AGENTS.md" in m])
+
     def test_transient_file_warns_then_fails_on_request(self):
         repo = self.make_repo({"docs/README.md": "none\n", "docs/superpowers/plans/p.md": "x\n"})
         self.assertEqual(verify_docs.check(repo, "", False)[1], ["docs/superpowers/plans/p.md: transient working file present"])
