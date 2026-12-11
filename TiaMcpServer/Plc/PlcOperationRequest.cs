@@ -114,7 +114,7 @@ public sealed class PlcOperationRequest : IOperationBatchItem
     public string? BlockType { get; set; }
 
     [Description(
-        "Programming language for create_block (FB/FC/OB only). Valid values: LAD, FBD, STL, SCL, GRAPH. Defaults to LAD. Omit for blockType=GlobalDB, which always uses DB."
+        "Programming language for create_block (FB/FC/OB only). Valid values: LAD, FBD, STL, SCL, GRAPH (FB only). Defaults to LAD. Omit for blockType=GlobalDB, which always uses DB."
     )]
     public string? Language { get; set; }
 
