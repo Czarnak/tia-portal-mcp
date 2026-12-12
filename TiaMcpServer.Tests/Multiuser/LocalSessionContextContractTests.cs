@@ -45,7 +45,7 @@ public sealed class LocalSessionContextContractTests
             .Describe(kind)
             .Select(c => (c.Operation, c.Applicability))
             .ToList();
-        Assert.Equal(59, expected.Count);
+        Assert.Equal(60, expected.Count);
         Assert.Equal(expected, actual);
     }
 
@@ -453,7 +453,11 @@ public sealed class LocalSessionContextContractTests
             .ToHashSet(StringComparer.Ordinal);
 
         Assert.Subset(
-            publicTools.Concat(projectItems).ToHashSet(StringComparer.Ordinal),
+            // The worker is registered before the create_type host operation.
+            publicTools
+                .Concat(projectItems)
+                .Append("create_type")
+                .ToHashSet(StringComparer.Ordinal),
             advertised
         );
         Assert.DoesNotContain("search_equipment_catalog", advertised); // independent hardware-catalog query

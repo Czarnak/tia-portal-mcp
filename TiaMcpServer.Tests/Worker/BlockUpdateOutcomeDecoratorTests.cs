@@ -1,4 +1,5 @@
 using TiaMcpServer.Contracts.Block;
+using TiaMcpServer.Contracts.Safety;
 using TiaMcpServer.Contracts.Worker;
 using TiaMcpServer.OpennessWorker.Openness.Block;
 using TiaMcpServer.OpennessWorker.Worker;
@@ -10,6 +11,24 @@ public sealed class BlockUpdateOutcomeDecoratorTests
 {
     private const string ControlledWarning =
         "Project state may have changed; inspect the project before retrying.";
+
+    [Fact]
+    public void CreateType_AccessDenialCarriesNotStartedSourceOutcome()
+    {
+        var denial = Assert.IsType<WorkerResponse>(
+            WorkerOperationAuthorization.Authorize(McpAccessMode.ReadOnly, "create_type")
+        );
+        var response = BlockUpdateOutcomeDecorator.Decorate(
+            denial,
+            BlockUpdateOutcomeDecorator.NormalizeFormatOrNull(null, SourceFormatNames.Source),
+            importerEntered: false
+        );
+
+        Assert.Equal(WorkerFailureCategories.AccessDenied, response.FailureCategory);
+        Assert.Equal("not_started", response.BlockImportOutcome!.ImportStage);
+        Assert.Equal("not_created", response.BlockImportOutcome.TemporarySourceState);
+        Assert.False(response.BlockImportOutcome.TargetMutationCommitted);
+    }
 
     [Theory]
     [InlineData(null, SourceFormatNames.Xml, SourceFormatNames.Xml)]

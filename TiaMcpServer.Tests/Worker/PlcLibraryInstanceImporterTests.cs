@@ -1076,10 +1076,13 @@ public sealed class PlcLibraryInstanceImporterTests
             if (IsType)
                 TypeResult = PlcTypeImporter.Import(
                     Project,
-                    targetPath,
-                    content,
-                    route == "source" ? "source" : "xml",
-                    suppliedHash
+                    new PlcTypeImportRequest(
+                        targetPath,
+                        content,
+                        route == "source" ? "source" : "xml",
+                        suppliedHash,
+                        PlcTypeImportMode.Update
+                    )
                 );
             else
                 BlockImporter.Import(

@@ -66,6 +66,7 @@ public class AccessModeTierTests
     [InlineData("compile_check", true)]
     [InlineData("update_tag", true)]
     [InlineData("update_type_content", true)]
+    [InlineData("create_type", true)]
     [InlineData("open_project", true)]
     [InlineData("create_project", true)]
     [InlineData("save_project", true)]

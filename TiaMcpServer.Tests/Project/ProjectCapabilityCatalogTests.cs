@@ -7,6 +7,16 @@ namespace TiaMcpServer.Tests.Project;
 public sealed class ProjectCapabilityCatalogTests
 {
     [Theory]
+    [InlineData(ProjectContainerKinds.StandaloneProject, true)]
+    [InlineData(ProjectContainerKinds.LocalSession, true)]
+    [InlineData(ProjectContainerKinds.ServerProject, false)]
+    public void CreateTypeIsProjectContent(string container, bool supported)
+    {
+        Assert.Equal("create_type", ProjectCapabilityCatalog.OperationFor("create_type"));
+        Assert.Equal(supported, ProjectCapabilityCatalog.Supports(container, "create_type"));
+    }
+
+    [Theory]
     [InlineData(
         ProjectContainerKinds.StandaloneProject,
         true,

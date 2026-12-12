@@ -29,7 +29,8 @@ internal static class PlcTypeSourcePreflight
         string format,
         SourceObjectKind expectedKind,
         out string declaredName,
-        out string? error
+        out string? error,
+        bool requireSingleXmlType = false
     )
     {
         declaredName = string.Empty;
@@ -41,7 +42,7 @@ internal static class PlcTypeSourcePreflight
         }
 
         return string.Equals(format, SourceFormatNames.Xml, StringComparison.Ordinal)
-            ? TryReadFromXml(content, out declaredName, out error)
+            ? TryReadFromXml(content, out declaredName, out error, requireSingleXmlType)
             : TryReadFromSource(content, expectedKind, out declaredName, out error);
     }
 
@@ -93,7 +94,12 @@ internal static class PlcTypeSourcePreflight
         return true;
     }
 
-    private static bool TryReadFromXml(string content, out string declaredName, out string? error)
+    private static bool TryReadFromXml(
+        string content,
+        out string declaredName,
+        out string? error,
+        bool requireSingleType
+    )
     {
         declaredName = string.Empty;
 
@@ -107,6 +113,9 @@ internal static class PlcTypeSourcePreflight
             error = $"The submitted document is not well-formed XML: {ex.Message}";
             return false;
         }
+
+        if (requireSingleType)
+            return TryReadSingleXmlTypeName(document, out declaredName, out error);
 
         var name = document
             .Descendants()
@@ -122,6 +131,43 @@ internal static class PlcTypeSourcePreflight
         }
 
         declaredName = name!;
+        error = null;
+        return true;
+    }
+
+    private static bool TryReadSingleXmlTypeName(
+        XDocument document,
+        out string declaredName,
+        out string? error
+    )
+    {
+        declaredName = string.Empty;
+        var types = document
+            .Descendants()
+            .Where(element => element.Name.LocalName == "SW.Types.PlcStruct")
+            .Take(2)
+            .ToArray();
+        if (types.Length != 1)
+        {
+            error = "create_type requires Simatic ML with exactly one PLC data type declaration.";
+            return false;
+        }
+
+        var names = types[0]
+            .Elements()
+            .Where(element => element.Name.LocalName == "AttributeList")
+            .Elements()
+            .Where(element => element.Name.LocalName == "Name")
+            .Take(2)
+            .ToArray();
+        if (names.Length != 1 || string.IsNullOrWhiteSpace(names[0].Value))
+        {
+            error =
+                "The PLC data type declaration must supply exactly one name in its attribute list.";
+            return false;
+        }
+
+        declaredName = names[0].Value.Trim();
         error = null;
         return true;
     }

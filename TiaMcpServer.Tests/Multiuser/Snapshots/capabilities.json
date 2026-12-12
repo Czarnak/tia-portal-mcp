@@ -137,6 +137,10 @@
       "applicability": "projectContent"
     },
     {
+      "operation": "create_type",
+      "applicability": "projectContent"
+    },
+    {
       "operation": "create_tag_table",
       "applicability": "projectContent"
     },
@@ -375,6 +379,10 @@
       "applicability": "projectContent"
     },
     {
+      "operation": "create_type",
+      "applicability": "projectContent"
+    },
+    {
       "operation": "create_tag_table",
       "applicability": "projectContent"
     },
@@ -610,6 +618,10 @@
     },
     {
       "operation": "update_type_content",
+      "applicability": "notYetDelivered"
+    },
+    {
+      "operation": "create_type",
       "applicability": "notYetDelivered"
     },
     {
