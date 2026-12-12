@@ -81,4 +81,41 @@ public sealed class PlcTypeCreateDeleteSourceContractTests
         );
         SourcePins.Contains("\"create_type\" => PlcWorkerDispatch.CreateType(request)", program);
     }
+
+    [Fact]
+    public void PlcTypeDelete_ResolvesAndMarksPossibleBeforeNativeDelete()
+    {
+        var source = SourcePins.Read(
+            "TiaMcpServer.OpennessWorker",
+            "Openness",
+            "Plc",
+            "PlcTypeMutationService.cs"
+        );
+        SourcePins.Ordered(
+            source,
+            "PlcTypeAddress.Parse(typePath)",
+            "PlcTypeTargetResolver.ResolveForExport(",
+            "CaptureExecutionTarget(",
+            "PlcWriteExecutionScope.MarkPossible()",
+            "type.Delete()"
+        );
+    }
+
+    [Fact]
+    public void PlcTypeDelete_DispatchRequiresPathAndUsesEngineeringRoot()
+    {
+        var program = SourcePins.Read("TiaMcpServer.OpennessWorker", "Program.cs");
+        SourcePins.Contains("\"delete_type\" => PlcWorkerDispatch.DeleteType(request)", program);
+        var dispatch = SourcePins.Member(
+            SourcePins.Read("TiaMcpServer.OpennessWorker", "Program.PlcDispatch.cs"),
+            "public static WorkerResponse DeleteType(WorkerRequest request)"
+        );
+        SourcePins.Ordered(
+            dispatch,
+            "string.IsNullOrWhiteSpace(request.TypePath)",
+            "WorkerFailureCategories.ValidationError",
+            "WithEngineeringRoot(",
+            "PlcTypeMutationService.DeleteType(project, request.TypePath!)"
+        );
+    }
 }

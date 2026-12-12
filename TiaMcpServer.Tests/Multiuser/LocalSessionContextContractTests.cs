@@ -45,7 +45,7 @@ public sealed class LocalSessionContextContractTests
             .Describe(kind)
             .Select(c => (c.Operation, c.Applicability))
             .ToList();
-        Assert.Equal(60, expected.Count);
+        Assert.Equal(61, expected.Count);
         Assert.Equal(expected, actual);
     }
 
@@ -453,10 +453,11 @@ public sealed class LocalSessionContextContractTests
             .ToHashSet(StringComparer.Ordinal);
 
         Assert.Subset(
-            // The worker is registered before the create_type host operation.
+            // The worker methods are registered before the corresponding host operations.
             publicTools
                 .Concat(projectItems)
                 .Append("create_type")
+                .Append("delete_type")
                 .ToHashSet(StringComparer.Ordinal),
             advertised
         );

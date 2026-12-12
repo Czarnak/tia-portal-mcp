@@ -142,7 +142,7 @@ internal static class PlcTypeImporter
         }
 
         var targetName = creating ? address.TypeName : target.Type!.Name;
-        CaptureExecutionTarget(target, targetName);
+        target.CaptureExecutionTarget(targetName);
 
         // 3. Refuse if the submitted document declares a different object.
         if (
@@ -349,7 +349,7 @@ internal static class PlcTypeImporter
             );
         }
 
-        CaptureExecutionTarget(current, targetName);
+        current.CaptureExecutionTarget(targetName);
         return current;
     }
 
@@ -403,24 +403,6 @@ internal static class PlcTypeImporter
             WorkerFailureCategories.StateChanged,
             BlockImportDiagnosticSanitizer.TypeStaleTargetRefusal
         );
-
-    private static void CaptureExecutionTarget(ResolvedTypeTarget target, string targetName)
-    {
-        if (!PlcWriteExecutionScope.IsEnabled)
-            return;
-        PlcWriteExecutionScope.SetTarget(
-            new PlcWriteExecutionTargetInfo
-            {
-                Kind = "Type",
-                DeviceName = target.DeviceName ?? string.Empty,
-                PlcName = target.PlcName ?? string.Empty,
-                Name = targetName,
-                TypePath = target.CanonicalGroupPath is null
-                    ? null
-                    : target.CanonicalGroupPath + "/" + targetName,
-            }
-        );
-    }
 
     /// <summary>
     /// Removes the XML staging directory, if one was created. Cleanup never replaces the import's

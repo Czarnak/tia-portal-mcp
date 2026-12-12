@@ -25,11 +25,16 @@ namespace TiaMcpServer.OpennessWorker.Openness.Plc;
 /// </summary>
 internal static class PlcTypeTargetResolver
 {
-    public static ResolvedTypeTarget ResolveForExport(ProjectBase project, PlcTypeAddress address)
+    public static ResolvedTypeTarget ResolveForExport(
+        ProjectBase project,
+        PlcTypeAddress address,
+        bool includeCanonicalIdentity = false
+    )
     {
         var resolvedPlc = PlcSoftwareLocator.FindUnique(project, address.PlcName);
         var plcSoftware = resolvedPlc.Software;
-        var canonicalPlcName = PlcWriteExecutionScope.IsEnabled ? plcSoftware.Name : null;
+        var canonicalPlcName =
+            includeCanonicalIdentity || PlcWriteExecutionScope.IsEnabled ? plcSoftware.Name : null;
 
         if (address.IsDeterministic)
         {
@@ -425,4 +430,22 @@ internal sealed class ResolvedTypeTarget
     /// required.
     /// </summary>
     public PlcTypeUserGroup? UserGroup => Group as PlcTypeUserGroup;
+
+    public void CaptureExecutionTarget(string targetName)
+    {
+        if (!PlcWriteExecutionScope.IsEnabled)
+            return;
+        PlcWriteExecutionScope.SetTarget(
+            new PlcWriteExecutionTargetInfo
+            {
+                Kind = "Type",
+                DeviceName = DeviceName ?? string.Empty,
+                PlcName = PlcName ?? string.Empty,
+                Name = targetName,
+                TypePath = CanonicalGroupPath is null
+                    ? null
+                    : CanonicalGroupPath + "/" + targetName,
+            }
+        );
+    }
 }

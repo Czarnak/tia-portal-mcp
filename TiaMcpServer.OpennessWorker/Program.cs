@@ -246,6 +246,7 @@ internal static partial class Program
                 "get_type_content" => PlcWorkerDispatch.GetTypeContent(request),
                 "update_type_content" => PlcWorkerDispatch.UpdateTypeContent(request),
                 "create_type" => PlcWorkerDispatch.CreateType(request),
+                "delete_type" => PlcWorkerDispatch.DeleteType(request),
                 "list_tag_tables" => PlcWorkerDispatch.ListTagTables(request),
                 "list_opcua_server_interfaces" => PlcWorkerDispatch.ListOpcUaServerInterfaces(
                     request

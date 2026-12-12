@@ -10,10 +10,12 @@ public sealed class ProjectCapabilityCatalogTests
     [InlineData(ProjectContainerKinds.StandaloneProject, true)]
     [InlineData(ProjectContainerKinds.LocalSession, true)]
     [InlineData(ProjectContainerKinds.ServerProject, false)]
-    public void CreateTypeIsProjectContent(string container, bool supported)
+    public void PlcTypeWritesAreProjectContent(string container, bool supported)
     {
         Assert.Equal("create_type", ProjectCapabilityCatalog.OperationFor("create_type"));
         Assert.Equal(supported, ProjectCapabilityCatalog.Supports(container, "create_type"));
+        Assert.Equal("delete_type", ProjectCapabilityCatalog.OperationFor("delete_type"));
+        Assert.Equal(supported, ProjectCapabilityCatalog.Supports(container, "delete_type"));
     }
 
     [Theory]

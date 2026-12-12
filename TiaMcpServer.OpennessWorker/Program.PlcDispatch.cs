@@ -147,6 +147,22 @@ internal static partial class Program
         public static WorkerResponse CreateType(WorkerRequest request) =>
             ImportTypeContent(request, PlcTypeImportMode.Create);
 
+        public static WorkerResponse DeleteType(WorkerRequest request)
+        {
+            if (string.IsNullOrWhiteSpace(request.TypePath))
+            {
+                throw new WorkerOperationException(
+                    WorkerFailureCategories.ValidationError,
+                    "TypePath is required."
+                );
+            }
+
+            return WithEngineeringRoot(
+                request,
+                project => Success(PlcTypeMutationService.DeleteType(project, request.TypePath!))
+            );
+        }
+
         public static WorkerResponse UpdateTypeContent(WorkerRequest request) =>
             ImportTypeContent(request, PlcTypeImportMode.Update);
 
