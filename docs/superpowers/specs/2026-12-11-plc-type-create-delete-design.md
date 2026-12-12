@@ -1,6 +1,7 @@
 # plc_write create_type / delete_type (issue #271) — design
 
-Status: draft for review, 2026-12-11. Branch `feat/plc-type-create-delete-271`.
+Status: draft for review, 2026-12-11. Task 0 native probes run 2026-12-12 (results below).
+Branch `feat/plc-type-create-delete-271`.
 
 ## Goal
 
@@ -36,7 +37,8 @@ Rules shared by both:
   `PLC/Units/Unit/Types/[folder/...]/Name`. A bare name is a `validation_error` for `create_type`
   (there is nothing to find yet); `delete_type` accepts the legacy bare name like
   `update_type_content` does, resolved by the same resolver.
-- Collisions, references and library linkage are Portal's call ([ADR-0012](../../adr/0012-portal-as-rejection-authority.md),
+- References and library linkage are Portal's call, and so are name collisions except the one
+  source-generation case below ([ADR-0012](../../adr/0012-portal-as-rejection-authority.md),
   [ADR-0021](../../adr/0021-native-evidence-before-write-guards.md)). A native refusal surfaces as
   the usual attempted failure (`engineering_rejected` with `engineeringError`, ADR-0029).
 
@@ -46,17 +48,24 @@ Rules shared by both:
 - The document must declare one type whose name equals the path leaf, ordinal compare (existing
   `PlcTypeSourcePreflight.TryReadDeclaredName`, which already refuses a source declaring more than
   one object). A mismatch is `validation_error`.
-- A type already at the requested path is refused before mutation, `validation_error`. This is a
-  target-identity protection (AGENTS.md: shared write contract), not a native-behavior guard.
-  Source generation has no target and replaces an existing type of the declared name; that is
-  exactly how `update_type_content` updates today. Without the refusal a create would quietly
-  become an update. Probe P2 records the native behavior for the create path.
+- `format: source` only: a type of the declared name anywhere in the owning software scope (the
+  PLC's own Types tree, or the unit's) is refused before mutation, `validation_error` naming the
+  existing path. Source generation replaces that type in place, in whatever folder it sits, and
+  creates nothing at the requested path (P2, P3): a silent failure to perform the requested
+  operation that also rewrites an unrelated type. The check walks only the owning scope's type
+  folders in the worker (one `Types.Find` per folder); a name in the other scope (PLC vs unit) is
+  already refused natively (P3).
+- `format: xml` gets no existence check: `Types.Import(file, ImportOptions.None)` refuses an
+  existing name natively, at the same path and in any other folder of the CPU (P3, P4).
 - No `expectedContentHash`: there is no prior content to be stale against.
 
 `delete_type`:
 
 - A missing type is `target_not_found`, in the preview and at apply.
 - Preview fires the new info guard `plc_deletes_type` and lists the type's users in the effect.
+- Portal deletes a used type and leaves its users inconsistent (P6); it deletes a Committed
+  library-linked instance, leaving the library version with no instance, and refuses an InWork
+  one natively (P7, `engineering_rejected`). No blocking guard.
 
 ## Worker design
 
@@ -68,15 +77,15 @@ and the stale-target recheck differ; staging, `ExternalSourceScope`, the invocat
 cleanup warnings, postcondition observation, shared compilation (#238) and the outcome decorator
 are reused unchanged.
 
-| Step                       | Update (today)                               | Create                                                             |
-| -------------------------- | -------------------------------------------- | ------------------------------------------------------------------ |
-| Resolve                    | `ResolveForImport`, type must exist          | `ResolveForImport` on a deterministic address, type must be absent |
-| Declared name              | equals existing type's name                  | equals `address.TypeName`                                          |
-| Hash precondition          | `RequireContentHash`                         | skipped                                                            |
-| Recheck before native call | same type, group, source group, name         | still absent, same group and source group                          |
-| XML import                 | `Types.Import(file, ImportOptions.Override)` | `Types.Import(file, ImportOptions.None)` (P4)                      |
-| Source generation          | `GenerateBlocksFromSource(group, None)`      | same                                                               |
-| Result `Operation`         | `update_type_content`                        | `create_type`                                                      |
+| Step                       | Update (today)                               | Create                                                                                                      |
+| -------------------------- | -------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Resolve                    | `ResolveForImport`, type must exist          | `ResolveForImport` on a deterministic address, type must be absent; source: name absent in the owning scope |
+| Declared name              | equals existing type's name                  | equals `address.TypeName`                                                                                   |
+| Hash precondition          | `RequireContentHash`                         | skipped                                                                                                     |
+| Recheck before native call | same type, group, source group, name         | still absent (source: in the scope), same group and source group                                            |
+| XML import                 | `Types.Import(file, ImportOptions.Override)` | `Types.Import(file, ImportOptions.None)`: Portal refuses an existing name (P3, P4)                          |
+| Source generation          | `GenerateBlocksFromSource(group, None)`      | same                                                                                                        |
+| Result `Operation`         | `update_type_content`                        | `create_type`                                                                                               |
 
 `RequireCurrentTarget` splits into `RequireExistingTarget` / `RequireAbsentTarget`; both keep
 `StateChanged` for a moved or appeared target. `CaptureExecutionTarget` is unchanged (it records
@@ -136,7 +145,10 @@ the `ValidateGroupPath` check `GroupPathOperations` applies to `create_block`.
   at most `MaxReferenceQueries` per call (shared constant with `HmiWritePlanner`, 200). Over the cap,
   or with incomplete report counters, the evidence is incomplete and `plc_state_unverifiable` fires,
   as HMI does. `target_not_found` from the worker is the item's error.
-- Only locations with `ReferenceType == "UsedBy"` count. `PlcRemoval` gains
+- A user is a reference under the type's own top-level source with at least one location of
+  `ReferenceType` `UsedBy` or `TypeInstance` (P8: an FB interface member is `UsedBy`; a global DB
+  member and a nested UDT member are `TypeInstance`). The HMI rule (`UsedBy` only) would miss two
+  of three users. Child sources are the type's own members and are not users. `PlcRemoval` gains
   `References: IReadOnlyList<PlcReference>` (`Name`, `TypeName`, `Path`), the HMI shape.
 - Guard `plc_deletes_type`, `Info`: "Deleting type 'X' removes it; N objects use it and are left
   inconsistent; the effect lists them." With zero users: "Deleting type 'X' removes it."
@@ -166,33 +178,44 @@ read-back) is pre-existing; removing it is out of scope and noted as a follow-up
 
 ## Native evidence first (Task 0, ADR-0021)
 
-Run against a disposable project before implementation is accepted. Record native return or
-exception separately from fresh postconditions.
+Run 2026-12-12 on a disposable V21 project (S7-1500 PLC with one software unit) with the standalone
+probe `scripts/probes/plc-type-create-delete/`: production-identical native calls, owned
+`ZZ_P271_` objects, a refuse-all confirmation handler, cleanup in `finally`, never saved. Journal:
+`docs/superpowers/evidence/2026-12-12-plc-type-create-delete/run2.jsonl`. Inventory was restored
+exactly, no confirmation was raised, and every temporary external source node was removed.
 
-| Probe | Question                                                                                                             |
-| ----- | -------------------------------------------------------------------------------------------------------------------- |
-| P1    | Source and XML create into the Types root, a subfolder and a software unit: type lands in the named folder?          |
-| P2    | Source generation of a name that already exists at that path: silent replace? (confirms the target-identity refusal) |
-| P3    | Same name exists in a different folder of the same PLC: Portal rejects, moves or replaces? Source and XML.           |
-| P4    | XML `ImportOptions.None` against an existing name: does Portal throw?                                                |
-| P5    | Delete a plain UDT: native return, then absent?                                                                      |
-| P6    | Delete a UDT used by a GlobalDB, an FB interface and another UDT: allowed? State of the users afterwards.            |
-| P7    | Delete a committed and an in-work library-linked UDT: native result and linkage afterwards.                          |
-| P8    | `GetCrossReferences` on a UDT from P6, compiled and uncompiled: are all three users reported as `UsedBy`?            |
+| Probe | Native call                                                           | Native outcome                                                                      | Fresh postcondition                                                              |
+| ----- | --------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| P1    | Source and XML create: PLC Types root, a user folder, the unit root   | returned (6/6)                                                                      | each type in the requested folder, members as sent                               |
+| P2    | Source over an existing name at the same path (root, user folder)     | returned (2/2)                                                                      | same type, content replaced: an update, not a create                             |
+| P3    | Source, name exists in another folder of the PLC (both directions)    | returned (2/2)                                                                      | other folder's type replaced in place; nothing at the requested path             |
+| P3    | XML `None`, name exists in another folder (both directions)           | `EngineeringTargetInvocationException`: name already exists in this CPU             | existing type unchanged                                                          |
+| P3    | Source, name exists in the other scope (PLC ↔ unit)                   | `EngineeringTargetInvocationException`: already contained in another software unit  | existing type unchanged                                                          |
+| P4    | XML `None` over an existing name at the same path (root, user folder) | `EngineeringTargetInvocationException`: composition already contains Name/Namespace | existing type unchanged                                                          |
+| P5    | `PlcType.Delete()`, unused, unlinked                                  | returned                                                                            | absent                                                                           |
+| P6    | `PlcType.Delete()`, used by a UDT member, a global DB, an FB input    | returned                                                                            | absent; all three users inconsistent, compile: data type no longer exists        |
+| P7    | `PlcType.Delete()`, Committed library-linked instance                 | returned                                                                            | absent; library version 0.0.1 Committed stays with 0 instances                   |
+| P7    | `PlcType.Delete()`, InWork library-linked instance                    | `EngineeringTargetInvocationException` (no detail text)                             | instance still present and linked InWork                                         |
+| P8    | `CrossReferenceService.GetCrossReferences(AllObjects)` on the type    | returned, uncompiled and compiled alike                                             | 3 users: FB `UsedBy`; DB and nested UDT `TypeInstance`; members as child sources |
 
-If P3 shows a silent replace or move, that is a demonstrated silent failure and justifies a scoped
-guard on `create_type`; otherwise no guard. P6/P7 results only inform the guard text: no blocking
-guard is added for references or linkage.
+Conclusions: P2/P3 source is a demonstrated silent failure (the requested create does not happen
+and an unrelated type is rewritten), so the scoped source-route check above is justified; the XML
+route and the cross-scope case are refused natively and get nothing. P6/P7 add no blocking guard.
+P8 makes cross-references usable on uncompiled projects and sets the user rule to `UsedBy` or
+`TypeInstance`. Side finding: an inconsistent UDT cannot be exported, so the probe compiled before
+every member read; production already compiles before its postcondition export.
 
 ## Tests (offline)
 
 - Catalog: fields, deterministic-path rule, format default, operation count 17.
 - Policy and capability: both writes are project mutations in `read-write`/`full`, denied in
   `read-only`; `get_type_usage` is a read mapped through `OperationFor`.
-- Worker source contracts (`SourcePins`): create preflight refuses an existing type before the
-  importer is entered; XML create uses `ImportOptions.None`; delete calls `MarkPossible` before
+- Worker source contracts (`SourcePins`): source create refuses a name existing anywhere in the
+  owning scope before the source node is registered, XML create has no existence check and uses
+  `ImportOptions.None`; delete calls `MarkPossible` before
   `Delete`; `get_type_usage` resolves through `PlcTypeTargetResolver`.
-- Planner: delete preview with 0, n and capped references; incomplete report fires
+- Planner: delete preview with 0, n and capped references; `UsedBy` and `TypeInstance` count,
+  `Uses` and child member sources do not; incomplete report fires
   `plc_state_unverifiable`; `target_not_found` propagates; create-then-delete in one call makes no
   worker read.
 - FakeWorker round trip for both operations and the usage read; payload contract decode and reject.

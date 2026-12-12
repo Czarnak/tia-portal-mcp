@@ -26,6 +26,9 @@ queries that object's `CrossReferenceService`. `hmi_write` tag deletes already d
   `browse_project_tree` selector sent to the existing `read_cross_references` worker method.
 - **Shared limits**: cap the cross-reference queries per call, as `HmiWritePlanner.MaxReferenceQueries`
   does, and mark the preview incomplete rather than treating unread usage as unused.
+- **Which references count**: probe each object kind first. For a UDT, an FB interface member is
+  reported as `UsedBy` but a global DB member and a nested UDT member as `TypeInstance`; the HMI
+  rule (`UsedBy` only) would miss them.
 
 ## Open: import compile diagnostics follow-ups (issue #268, 2026-12-11)
 
