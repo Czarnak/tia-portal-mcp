@@ -19,6 +19,7 @@ public class PlcGuardDefinitionsTests
             {
                 [PlcGuardDefinitions.StateUnverifiable] = WriteGuardSeverities.Block,
                 [PlcGuardDefinitions.DeletesBlock] = WriteGuardSeverities.Info,
+                ["plc_deletes_type"] = WriteGuardSeverities.Info,
                 [PlcGuardDefinitions.DeletesGroupContents] = WriteGuardSeverities.Info,
                 [PlcGuardDefinitions.DeletesTableContents] = WriteGuardSeverities.Info,
                 [PlcGuardDefinitions.AddressOverlap] = WriteGuardSeverities.Info,

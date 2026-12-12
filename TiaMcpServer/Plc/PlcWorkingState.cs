@@ -52,6 +52,8 @@ internal sealed class PlcWorkingState
         public bool Hidden { get; } = hidden;
     }
 
+    private sealed record TypeTouch(string TypePath, string OperationId, bool Created);
+
     private static readonly StringComparer Names = PlcNameRules.Comparer;
     private readonly string _plc;
     private readonly string? _device;
@@ -65,6 +67,7 @@ internal sealed class PlcWorkingState
     private readonly Dictionary<string, (int Sequence, string OperationId)> _touches = new(
         StringComparer.Ordinal
     );
+    private readonly List<TypeTouch> _typeTouches = new();
     private int _sequence;
 
     private PlcWorkingState(
@@ -383,12 +386,21 @@ internal sealed class PlcWorkingState
                 foreach (var b in DescendantBlocks(doomed))
                     Touch(CpuKey(b.Block.Name), item);
                 break;
+            case "create_type":
+            case "delete_type":
+                _typeTouches.Add(
+                    new(item.TypePath!, item.OperationId, item.Operation == "create_type")
+                );
+                break;
         }
     }
 
     /// <summary>The latest earlier item that created, deleted or renamed the target or a container it needs.</summary>
     public string? LastTouchedBy(PlcTargetIdentity target)
     {
+        if (target is { Kind: "Type", TypePath: { } typePath })
+            return LastTypeTouch(typePath)?.OperationId;
+
         IEnumerable<string> keys = target.Kind switch
         {
             PlcNameRules.Tag or PlcNameRules.UserConstant => new[]
@@ -408,6 +420,11 @@ internal sealed class PlcWorkingState
             .Select(t => t.OperationId)
             .FirstOrDefault();
     }
+
+    public bool CreatedInCall(string typePath) => LastTypeTouch(typePath) is { Created: true };
+
+    private TypeTouch? LastTypeTouch(string typePath) =>
+        _typeTouches.FindLast(touch => PlcTypeKey.SameType(touch.TypePath, typePath));
 
     private PlcWriteEffect ResolveEffect(PlcOperationRequest item, List<FiredGuard> guards)
     {
@@ -732,7 +749,8 @@ internal sealed class PlcWorkingState
                     item,
                     new("Type", _plc, _device, null, null, address.TypeName, null, path),
                     changes,
-                    null
+                    null,
+                    item.Operation == "delete_type" ? new(0, 0, [], [], null, null) : null
                 );
             }
             default:

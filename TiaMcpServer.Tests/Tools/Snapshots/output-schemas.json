@@ -11420,6 +11420,60 @@
                         "string",
                         "null"
                       ]
+                    },
+                    "users": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "default": null,
+                      "properties": {
+                        "total": {
+                          "type": "integer"
+                        },
+                        "complete": {
+                          "type": "boolean"
+                        },
+                        "listed": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": "string"
+                              },
+                              "typeName": {
+                                "type": "string"
+                              },
+                              "path": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "referenceTypes": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            "required": [
+                              "name",
+                              "typeName",
+                              "path",
+                              "referenceTypes"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "total",
+                        "complete",
+                        "listed"
+                      ],
+                      "additionalProperties": false
                     }
                   },
                   "required": [

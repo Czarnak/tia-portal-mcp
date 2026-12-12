@@ -1,5 +1,6 @@
 using System.Text.Json;
 using TiaMcpServer.Contracts.Block;
+using TiaMcpServer.Contracts.CrossReferences;
 using TiaMcpServer.Contracts.Json;
 using TiaMcpServer.Contracts.Network;
 using TiaMcpServer.Contracts.Plc;
@@ -93,6 +94,7 @@ sealed class PlcWriteRoundtripScenario(
                         or "browse_project_tree_v3_snapshot"
                         or "get_block_content"
                         or "get_type_content"
+                        or "read_cross_references"
                         or "read_hardware_config"
                         or "compile_check"
                     );
@@ -225,6 +227,7 @@ sealed class PlcWriteRoundtripScenario(
             "browse_project_tree_v3_snapshot" => Tree(request, fallbackProjectPath),
             "get_block_content" => Export(request),
             "get_type_content" => ExportType(request),
+            "read_cross_references" => ReadTypeReferences(request),
             "update_block_logic" => UpdateBlock(request),
             "update_type_content" or "create_type" => ImportType(request),
             "delete_type" => DeleteType(request),
@@ -800,6 +803,62 @@ sealed class PlcWriteRoundtripScenario(
             }
         );
     }
+
+    private string ReadTypeReferences(WorkerRequest request)
+    {
+        if (request.CrossReferenceSelector is not { PlcType: { } selector } target)
+            return Throw<string>(
+                WorkerFailureCategories.InvalidSelector,
+                "Expected a PLC type selector."
+            );
+        var (plc, type) = ResolveType(selector.TypePath);
+        CrossReferenceTargetInfo[] references = Names.Equals(type, "UDT_Settings")
+            ?
+            [
+                TypeUser("FB_Motor", "FB", $"{plc.Software}/Blocks/Motors/FB_Motor", "UsedBy"),
+                TypeUser("DB_Settings", "DB", $"{plc.Software}/Blocks/DB_Settings", "TypeInstance"),
+                TypeUser("UDT_Recipe", "Type", $"{plc.Software}/Types/UDT_Recipe", "TypeInstance"),
+            ]
+            : [];
+        return Ok(
+            new CrossReferenceReport
+            {
+                Target = target,
+                Filter = request.CrossReferenceFilter ?? CrossReferenceFilterNames.Default,
+                IsComplete = true,
+                OwnerQueryCount = 1,
+                SuccessfulOwnerQueryCount = 1,
+                TotalSourceCount = 1,
+                TotalReferenceCount = references.Length,
+                TotalLocationCount = references.Length,
+                Sources =
+                [
+                    new()
+                    {
+                        Name = type,
+                        TypeName = "Type",
+                        Path = $"{plc.Software}/Types/{type}",
+                        Device = plc.Device,
+                        References = references.ToList(),
+                    },
+                ],
+            }
+        );
+    }
+
+    private static CrossReferenceTargetInfo TypeUser(
+        string name,
+        string type,
+        string path,
+        string referenceType
+    ) =>
+        new()
+        {
+            Name = name,
+            TypeName = type,
+            Path = path,
+            Locations = [new() { Access = "Declaration", ReferenceType = referenceType }],
+        };
 
     private string BlockWrite(WorkerRequest request)
     {

@@ -11,6 +11,38 @@ public class PlcWorkingStateTests
     private const string Device = "Station_1";
     private const string Plc = "PLC_1";
 
+    [Fact]
+    public void TypeTouchesMatchCaseAndBareNamesButDistinguishPlcAliasesAndUnits()
+    {
+        var state = PlcWorkingState.Create(Inventory(), inventoryComplete: true, tree: null);
+        state.Apply(
+            new()
+            {
+                OperationId = "create",
+                Operation = "create_type",
+                TypePath = "PLC_1/Units/UnitA/Types/Folder/T",
+            }
+        );
+        string? LastTouched(string path)
+        {
+            var resolution = state.Resolve(
+                new()
+                {
+                    OperationId = "delete",
+                    Operation = "delete_type",
+                    TypePath = path,
+                }
+            );
+            Assert.Null(resolution.Error);
+            return state.LastTouchedBy(resolution.Effect!.Target);
+        }
+
+        Assert.Equal("create", LastTouched("plc_1/Units/unita/Types/folder/t"));
+        Assert.Equal("create", LastTouched("t"));
+        Assert.Null(LastTouched("Station_1/Units/UnitA/Types/Folder/T"));
+        Assert.Null(LastTouched("PLC_1/Units/UnitB/Types/Folder/T"));
+    }
+
     private static PlcTagInventoryPlcInfo Inventory() =>
         new()
         {

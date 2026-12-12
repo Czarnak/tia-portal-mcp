@@ -23,6 +23,7 @@ internal static class ScriptedWorkerHost
         ["lifecycle-identity"] = StatusScenarios.LifecycleIdentity,
         ["write-safety-lease"] = StatusScenarios.WriteSafetyLease,
         ["hmi-planner"] = PlannerScenarios.HmiPlanner,
+        ["plc-planner"] = PlannerScenarios.PlcPlanner,
         ["vci-planner"] = PlannerScenarios.VciPlanner,
         ["vci-domain"] = PlannerScenarios.VciDomain,
         ["library-planner"] = PlannerScenarios.LibraryPlanner,

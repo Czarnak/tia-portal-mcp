@@ -131,6 +131,8 @@ public sealed class ConditionalMemberRegisterTests
         "PlcOperationVerification.ReadBack",
         // Present only for a tagState check after both update_tag snapshots were available.
         "PlcOperationVerification.TagStateDifferences",
+        // Type delete previews include users only when a cross-reference report or in-call evidence is available.
+        "PlcRemoval.Users",
         // Resolved input selected immediately before an attempted patch mutation; absent previews, denials, skipped items and failed replans.
         "WriteAuditItem.ResolvedOperation",
         // Import-outcome compile rows only, when the PLC's import target object node was located; compile_check omits it.
@@ -155,6 +157,7 @@ public sealed class ConditionalMemberRegisterTests
             .Append(typeof(TiaMcpServer.Library.LibraryWriteEffect))
             .Append(typeof(TiaMcpServer.Plc.PlcOperationRequest))
             .Append(typeof(TiaMcpServer.Plc.PlcOperationVerification))
+            .Append(typeof(TiaMcpServer.Plc.PlcRemoval))
             .Append(typeof(TiaMcpServer.Safety.Pipeline.WriteAuditItem))
             .SelectMany(type =>
                 type.GetProperties(
