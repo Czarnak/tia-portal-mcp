@@ -50,7 +50,7 @@ public static class PlcWriteExecutionContract
                 "create_block" or "delete_block" or "update_block_logic" or "patch_block_logic" =>
                     "Block",
                 "create_block_group" or "delete_block_group" => "BlockGroup",
-                "update_type_content" => "Type",
+                "update_type_content" or "create_type" or "delete_type" => "Type",
                 _ => null,
             }
         );

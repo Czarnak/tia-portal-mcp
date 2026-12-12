@@ -21,7 +21,7 @@ public sealed class PlcTypeDeleteTests
         var (project, plc) = CreateProject();
         var type = AddType(plc.TypeGroup, "TypeA");
         var refusal = new EngineeringTargetInvocationException("Delete refused.");
-        using var scope = new PlcWriteExecutionScope("update_type_content");
+        using var scope = new PlcWriteExecutionScope("delete_type");
         type.DeleteAction = () =>
         {
             var execution = Assert.IsType<PlcWriteExecutionInfo>(scope.Snapshot());
@@ -49,7 +49,7 @@ public sealed class PlcTypeDeleteTests
         var (project, plc) = CreateProject();
         var other = AddType(plc.TypeGroup, "Other");
         other.DeleteAction = () => throw new InvalidOperationException("Unexpected delete.");
-        using var scope = new PlcWriteExecutionScope("update_type_content");
+        using var scope = new PlcWriteExecutionScope("delete_type");
 
         var failure = Assert.Throws<WorkerOperationException>(() =>
             PlcTypeMutationService.DeleteType(project, "PLC/Types/Missing")
@@ -87,7 +87,7 @@ public sealed class PlcTypeDeleteTests
         plc.UnitProvider = new PlcUnitProvider();
         plc.UnitProvider.UnitGroup.Units.Items.Add(unit);
         var unitType = AddType(unit.TypeGroup, "TypeA");
-        using var scope = new PlcWriteExecutionScope("update_type_content");
+        using var scope = new PlcWriteExecutionScope("delete_type");
 
         var result = PlcTypeMutationService.DeleteType(project, "Station/Units/UnitA/Types/TypeA");
 

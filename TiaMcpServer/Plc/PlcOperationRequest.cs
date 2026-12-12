@@ -15,7 +15,7 @@ public sealed class PlcOperationRequest : IOperationBatchItem
     public string OperationId { get; set; } = string.Empty;
 
     [Description(
-        "PLC operation to run. Reads (plc_read): get_block_content, get_type_content, list_tag_tables, list_opcua_server_interfaces. Writes (plc_write): update_block_logic, patch_block_logic, update_type_content, create_tag_table, delete_tag_table, create_tag, update_tag, delete_tag, create_user_constant, update_user_constant, delete_user_constant, create_block, delete_block, create_block_group, delete_block_group."
+        "PLC operation to run. Reads (plc_read): get_block_content, get_type_content, list_tag_tables, list_opcua_server_interfaces. Writes (plc_write): update_block_logic, patch_block_logic, update_type_content, create_type, delete_type, create_tag_table, delete_tag_table, create_tag, update_tag, delete_tag, create_user_constant, update_user_constant, delete_user_constant, create_block, delete_block, create_block_group, delete_block_group."
     )]
     public string Operation { get; set; } = string.Empty;
 
@@ -25,12 +25,12 @@ public sealed class PlcOperationRequest : IOperationBatchItem
     public string? BlockPath { get; set; }
 
     [Description(
-        "PLC data type path, e.g. PLC_1/Types/AnalogInputSettings. Required by get_type_content and update_type_content."
+        "Required by get_type_content, update_type_content, create_type and delete_type. For create_type, use PLC/Types/[folder/...]/Name or PLC/Units/Unit/Types/[folder/...]/Name."
     )]
     public string? TypePath { get; set; }
 
     [Description(
-        "Document format. Valid values: source, xml. Content writes require expectedContentHash in the same format. Block reads, update_block_logic and patch_block_logic default to xml; type reads/writes default to source. Block source export is supported for global data blocks and SCL-language FB/FC/OB. XML patch anchors match only the authoritative .xml document."
+        "Document format. Valid values: source, xml. When expectedContentHash is required, it must be in the same format. Block reads, update_block_logic and patch_block_logic default to xml; type content operations default to source. Block source export is supported for global data blocks and SCL-language FB/FC/OB. XML patch anchors match only the authoritative .xml document."
     )]
     public string? Format { get; set; }
 
@@ -55,7 +55,7 @@ public sealed class PlcOperationRequest : IOperationBatchItem
     public string? FolderPath { get; set; }
 
     [Description(
-        "Full replacement document for update_block_logic (Simatic ML XML or external source) or update_type_content (external source or Simatic ML XML), in the write format. Required by both."
+        "Full Simatic ML XML or external-source document in the write format. Required by update_block_logic, update_type_content and create_type."
     )]
     public string? Content { get; set; }
 

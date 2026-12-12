@@ -62,7 +62,8 @@ public static class PlcWorkerInvoker
         return op.Operation switch
         {
             "update_block_logic" => InvokeUpdateBlockLogic(client, op, deferCompilation),
-            "update_type_content" => InvokeUpdateTypeContent(client, op),
+            "update_type_content" or "create_type" => InvokeTypeContent(client, op),
+            "delete_type" => client.DeleteTypeAsync(op.TypePath!),
             "create_tag_table" => client.CreateTagTableAsync(
                 op.PlcName,
                 op.TableName!,
@@ -154,18 +155,23 @@ public static class PlcWorkerInvoker
             )
             : FormatRejected(error!);
 
-    private static Task<WorkerCallResult> InvokeUpdateTypeContent(
+    private static Task<WorkerCallResult> InvokeTypeContent(
         OpennessWorkerClient client,
         PlcOperationRequest op
-    ) =>
-        PlcFormatNames.TryNormalize(op.Operation, op.Format, out var format, out var error)
-            ? client.UpdateTypeContentAsync(
+    )
+    {
+        if (!PlcFormatNames.TryNormalize(op.Operation, op.Format, out var format, out var error))
+            return FormatRejected(error!);
+
+        return op.Operation == "create_type"
+            ? client.CreateTypeAsync(op.TypePath!, op.Content!, format)
+            : client.UpdateTypeContentAsync(
                 op.TypePath!,
                 op.Content!,
                 format: format,
                 expectedContentHash: op.ExpectedContentHash
-            )
-            : FormatRejected(error!);
+            );
+    }
 
     /// <summary>
     /// A content import rejected before any worker call: the import never started, and the caller

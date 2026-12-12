@@ -1058,7 +1058,7 @@ while ((line = Console.In.ReadLine()) is not null)
                             "unavailable"
                         )
                     )
-                : ReadMethod(line) == "update_type_content"
+                : ReadMethod(line) is "update_type_content" or "create_type"
                     ? BlockOutcomeResponse(
                         true,
                         null,

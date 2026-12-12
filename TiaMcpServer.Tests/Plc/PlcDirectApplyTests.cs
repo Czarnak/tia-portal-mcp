@@ -61,6 +61,7 @@ public sealed class PlcDirectApplyTests
         Assert.Equal(auditCount + 1, NetworkGuardedWriteMcpTests.AuditLines(audit.Path).Count());
         Assert.DoesNotContain("list_tag_tables", requests.Methods().Skip(before));
         Assert.DoesNotContain("browse_project_tree_v3_snapshot", requests.Methods().Skip(before));
+        Assert.DoesNotContain("read_cross_references", requests.Methods().Skip(before));
     }
 
     [Fact]
@@ -346,6 +347,19 @@ public sealed class PlcDirectApplyTests
                 OperationId = "write",
                 Operation = operation,
                 BlockPath = "Station_1/Blocks/Motors",
+            },
+            "create_type" => new()
+            {
+                OperationId = "write",
+                Operation = operation,
+                TypePath = "Station_1/Types/UDT_Fresh",
+                Content = "TYPE \"UDT_Fresh\"\nSTRUCT\n    Enabled : Bool;\nEND_STRUCT;\nEND_TYPE",
+            },
+            "delete_type" => new()
+            {
+                OperationId = "write",
+                Operation = operation,
+                TypePath = "Station_1/Types/UDT_Settings",
             },
             _ => throw new InvalidOperationException(
                 $"Missing direct-apply request for {operation}."

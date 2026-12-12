@@ -709,13 +709,29 @@ internal sealed class PlcWorkingState
                     new(0, 0, blocks, groups, null, null)
                 );
             }
+            case "create_type":
+            case "delete_type":
             case "update_type_content":
             {
                 var address = PlcTypeAddress.Parse(item.TypePath!);
+                var path =
+                    item.Operation == "create_type" ? address.ToDisplayPath() : item.TypePath;
+                var changes =
+                    item.Operation == "create_type"
+                        ? new PlcFieldChange[]
+                        {
+                            new("name", null, address.TypeName),
+                            new(
+                                "format",
+                                null,
+                                PlcFormatNames.Normalize(item.Operation, item.Format)
+                            ),
+                        }
+                        : Array.Empty<PlcFieldChange>();
                 return Effect(
                     item,
-                    new("Type", _plc, _device, null, null, address.TypeName, null, item.TypePath),
-                    Array.Empty<PlcFieldChange>(),
+                    new("Type", _plc, _device, null, null, address.TypeName, null, path),
+                    changes,
                     null
                 );
             }

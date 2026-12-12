@@ -154,11 +154,40 @@ public partial class OpennessWorkerClient
     /// Writes a PLC data type's exported source. Mirrors <see cref="UpdateBlockLogicAsync"/>,
     /// including the typed import outcome check; an omitted format defaults to source.
     /// </summary>
-    public async Task<WorkerCallResult> UpdateTypeContentAsync(
+    public Task<WorkerCallResult> UpdateTypeContentAsync(
         string typePath,
         string sourceContent,
         string? format,
         string? expectedContentHash = null
+    ) =>
+        WriteTypeContentAsync(
+            "update_type_content",
+            typePath,
+            sourceContent,
+            format,
+            expectedContentHash
+        );
+
+    public Task<WorkerCallResult> CreateTypeAsync(
+        string typePath,
+        string content,
+        string? format
+    ) => WriteTypeContentAsync("create_type", typePath, content, format, expectedContentHash: null);
+
+    public Task<WorkerCallResult> DeleteTypeAsync(string typePath) =>
+        SendBoundProjectRequestAsync(
+            "delete_type",
+            null,
+            request => request.TypePath = typePath,
+            string.Empty
+        );
+
+    private async Task<WorkerCallResult> WriteTypeContentAsync(
+        string method,
+        string typePath,
+        string content,
+        string? format,
+        string? expectedContentHash
     )
     {
         var hasNormalizedFormat = SourceFormatNames.TryNormalize(
@@ -169,12 +198,12 @@ public partial class OpennessWorkerClient
         );
 
         var result = await SendBoundProjectRequestAsync(
-                "update_type_content",
+                method,
                 null,
                 request =>
                 {
                     request.TypePath = typePath;
-                    request.Content = sourceContent;
+                    request.Content = content;
                     request.ExpectedContentHash = expectedContentHash;
                     request.Format = format;
                 },

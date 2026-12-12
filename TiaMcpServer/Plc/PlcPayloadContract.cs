@@ -168,9 +168,14 @@ public static class PlcPayloadContract
 
         switch (name)
         {
+            case "delete_type":
+                return CanonicalJson
+                    .NormalizeWorkerPayload<PlcTypeMutationResultInfo>(payload)
+                    .Element;
+            case "create_type":
             case "update_type_content":
             {
-                // A completed type update carries the same typed outcome as a block import.
+                // A completed type import carries the same typed outcome as a block import.
                 var typeOutcome = workerResult.BlockImportOutcome ?? throw new JsonException();
                 var (info, _, _) = CanonicalJson.NormalizeWorkerPayload<PlcTypeImportResultInfo>(
                     payload

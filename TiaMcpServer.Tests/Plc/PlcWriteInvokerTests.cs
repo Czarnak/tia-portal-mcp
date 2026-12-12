@@ -200,6 +200,38 @@ public sealed class PlcWriteInvokerTests
         Assert.Equal("__sentinel_content__", echoed.RootElement.GetProperty("content").GetString());
     }
 
+    [Theory]
+    [InlineData("create_type")]
+    [InlineData("delete_type")]
+    public async Task DispatchesTypeMutationToMatchingWorkerMethod(string operation)
+    {
+        const string typePath = "PLC/Types/UDT";
+        var binding = new ProjectSessionBinding(null);
+        using var client = FakeWorkerClients.Create(McpAccessMode.Full, binding: binding);
+        await FakeWorkerBinding.BindVerifiedAsync(client, binding, "echo");
+
+        var result = await PlcWorkerInvoker.InvokeWriteAsync(
+            client,
+            new()
+            {
+                OperationId = "type",
+                Operation = operation,
+                TypePath = typePath,
+                Content = operation == "create_type" ? "TYPE UDT" : null,
+            }
+        );
+
+        Assert.True(result.Success, result.Error);
+        using var echoed = JsonDocument.Parse(result.Payload);
+        Assert.Equal(operation, echoed.RootElement.GetProperty("method").GetString());
+        Assert.Equal(typePath, echoed.RootElement.GetProperty("typePath").GetString());
+        if (operation == "create_type")
+        {
+            Assert.Equal("source", echoed.RootElement.GetProperty("format").GetString());
+            Assert.NotNull(result.BlockImportOutcome);
+        }
+    }
+
     [Fact]
     public async Task InvalidFormatIsValidationErrorWithNotSentOutcome()
     {

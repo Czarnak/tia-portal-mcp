@@ -50,6 +50,8 @@ public sealed class PlcWriteExecutionContractTests
     [InlineData("create_block_group", "BlockGroup")]
     [InlineData("delete_block_group", "BlockGroup")]
     [InlineData("update_type_content", "Type")]
+    [InlineData("create_type", "Type")]
+    [InlineData("delete_type", "Type")]
     public void EachPublicOperationRequiresItsOwnCanonicalTargetKind(string operation, string kind)
     {
         var result = WorkerCallResult.Ok("retained") with { PlcWriteExecution = Evidence(kind) };

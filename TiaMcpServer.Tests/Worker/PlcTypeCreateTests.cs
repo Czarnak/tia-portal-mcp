@@ -33,7 +33,7 @@ public sealed class PlcTypeCreateTests
         var fixture = new Fixture();
         var group = anotherFolder ? fixture.Folder : fixture.Plc.TypeGroup;
         group.Types.Items.Add(new PlcType { Name = existingName });
-        using var scope = BeginExecutionScope();
+        using var scope = new PlcWriteExecutionScope("create_type");
 
         var failure = Assert.Throws<WorkerOperationException>(() => fixture.Create());
 
@@ -105,7 +105,7 @@ public sealed class PlcTypeCreateTests
             fixture.Folder.Types.Items.Add(new PlcType { Name = "Widget" });
             return source;
         };
-        using var scope = new PlcWriteExecutionScope("update_type_content");
+        using var scope = new PlcWriteExecutionScope("create_type");
 
         var failure = Assert.Throws<WorkerOperationException>(() => fixture.Create());
 
@@ -215,7 +215,7 @@ public sealed class PlcTypeCreateTests
         var unit = group == fixture.Unit.TypeGroup;
         var sources = unit ? fixture.Unit.ExternalSourceGroup : fixture.Plc.ExternalSourceGroup;
         fixture.ConfigureImport(group, sources);
-        using var scope = new PlcWriteExecutionScope("update_type_content");
+        using var scope = new PlcWriteExecutionScope("create_type");
 
         var (info, result) = fixture.Create(path, format);
 
@@ -267,10 +267,6 @@ public sealed class PlcTypeCreateTests
         Assert.Equal("not_started", failure.BlockImportOutcome!.ImportStage);
         Assert.Empty(fixture.Plc.ExternalSourceGroup.ExternalSources.CreateFromFileCalls);
     }
-
-    // At the worker-only implementation step, enable the execution cache through an existing
-    // PLC write. The create method joins the execution register with its host operation.
-    private static PlcWriteExecutionScope BeginExecutionScope() => new("update_type_content");
 
     private sealed class SuccessCompiler : ICompilable
     {

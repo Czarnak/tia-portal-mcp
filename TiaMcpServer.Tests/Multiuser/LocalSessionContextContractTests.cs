@@ -453,12 +453,7 @@ public sealed class LocalSessionContextContractTests
             .ToHashSet(StringComparer.Ordinal);
 
         Assert.Subset(
-            // The worker methods are registered before the corresponding host operations.
-            publicTools
-                .Concat(projectItems)
-                .Append("create_type")
-                .Append("delete_type")
-                .ToHashSet(StringComparer.Ordinal),
+            publicTools.Concat(projectItems).ToHashSet(StringComparer.Ordinal),
             advertised
         );
         Assert.DoesNotContain("search_equipment_catalog", advertised); // independent hardware-catalog query

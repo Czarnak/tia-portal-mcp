@@ -309,23 +309,25 @@ public class PlcWritePayloadContractTests
         Assert.Equal(JsonValueKind.Null, item.Result.Value.GetProperty("obEventClass").ValueKind);
     }
 
-    [Fact]
-    public void TypeImportDecodesTyped()
+    [Theory]
+    [InlineData("update_type_content", true)]
+    [InlineData("create_type", false)]
+    public void TypeImportDecodesTyped(string operation, bool projectNodeRemoved)
     {
         var payload = WorkerJson.SerializePayload(
             new PlcTypeImportResultInfo
             {
-                Operation = "update_type_content",
+                Operation = operation,
                 TypePath = "PLC_1/Types/T",
                 TypeName = "T",
                 Format = "source",
-                ProjectNodeRemoved = true,
+                ProjectNodeRemoved = projectNodeRemoved,
                 GeneratedObjectCount = 1,
             }
         );
 
         var item = PlcPayloadContract.ProjectWrite(
-            Op("update_type_content"),
+            Op(operation),
             WorkerCallResult.Ok(payload) with
             {
                 BlockImportOutcome = Outcome(),
@@ -334,21 +336,25 @@ public class PlcWritePayloadContractTests
 
         Assert.Equal(OperationBatchStatus.Succeeded, item.Status);
         var json = item.Result!.Value;
+        Assert.Equal(operation, json.GetProperty("operation").GetString());
         Assert.Equal(1, json.GetProperty("generatedObjectCount").GetInt32());
         Assert.Equal("T", json.GetProperty("typeName").GetString());
+        Assert.Equal(projectNodeRemoved, json.GetProperty("projectNodeRemoved").GetBoolean());
         Assert.Equal(
             "completed",
             json.GetProperty("importOutcome").GetProperty("importStage").GetString()
         );
     }
 
-    [Fact]
-    public void TypeImportSuccessWithoutOutcomeIsProtocolError()
+    [Theory]
+    [InlineData("update_type_content")]
+    [InlineData("create_type")]
+    public void TypeImportSuccessWithoutOutcomeIsProtocolError(string operation)
     {
         var payload = WorkerJson.SerializePayload(
             new PlcTypeImportResultInfo
             {
-                Operation = "update_type_content",
+                Operation = operation,
                 TypePath = "PLC_1/Types/T",
                 TypeName = "T",
                 Format = "source",
@@ -358,13 +364,37 @@ public class PlcWritePayloadContractTests
         );
 
         var item = PlcPayloadContract.ProjectWrite(
-            Op("update_type_content"),
+            Op(operation),
             WorkerCallResult.Ok(payload),
             _ => { }
         );
 
         Assert.Equal(OperationBatchStatus.Failed, item.Status);
         Assert.Equal(WorkerFailureCategories.ProtocolError, item.Failure!.Category);
+    }
+
+    [Fact]
+    public void TypeDeleteDecodesTyped()
+    {
+        var payload = WorkerJson.SerializePayload(
+            new PlcTypeMutationResultInfo
+            {
+                Success = true,
+                Operation = "delete_type",
+                PlcName = "PLC_1",
+                TypePath = "PLC_1/Types/T",
+                TypeName = "T",
+            }
+        );
+
+        var item = PlcPayloadContract.ProjectWrite(Op("delete_type"), WorkerCallResult.Ok(payload));
+
+        Assert.Equal(OperationBatchStatus.Succeeded, item.Status);
+        var json = item.Result!.Value;
+        Assert.Equal("delete_type", json.GetProperty("operation").GetString());
+        Assert.Equal("PLC_1/Types/T", json.GetProperty("typePath").GetString());
+        Assert.Equal("T", json.GetProperty("typeName").GetString());
+        Assert.Equal("PLC_1", json.GetProperty("plcName").GetString());
     }
 
     [Fact]
@@ -399,13 +429,18 @@ public class PlcWritePayloadContractTests
         """{"success":true,"operation":"create_block","projectPath":null,"plcName":"P","blockPath":"P/B","blockType":"OB","language":"SCL","obEventClass":"ProgramCycle"}"""
     )]
     [InlineData("update_type_content", """{"success":true}""")]
+    [InlineData("create_type", """{"success":true,"secret":"leak-me"}""")]
+    [InlineData("delete_type", """{"success":true,"secret":"leak-me"}""")]
     public void MissingMemberIsProtocolErrorWithoutEcho(string operation, string payload)
     {
         var diagnostics = new List<string>();
 
         var item = PlcPayloadContract.ProjectWrite(
             Op(operation),
-            WorkerCallResult.Ok(payload),
+            WorkerCallResult.Ok(payload) with
+            {
+                BlockImportOutcome = operation == "create_type" ? Outcome() : null,
+            },
             diagnostics.Add
         );
 
