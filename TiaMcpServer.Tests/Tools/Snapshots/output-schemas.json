@@ -12738,6 +12738,17 @@
                         "type": "string"
                       }
                     }
+                  },
+                  "plcType": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "properties": {
+                      "typePath": {
+                        "type": "string"
+                      }
+                    }
                   }
                 }
               },

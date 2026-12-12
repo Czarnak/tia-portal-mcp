@@ -15,6 +15,7 @@ using TiaMcpServer.OpennessWorker.Openness.CrossReferences;
 using TiaMcpServer.OpennessWorker.Openness.Project;
 using TiaMcpServer.OpennessWorker.Worker;
 using TiaMcpServer.Tests.Hmi;
+using TiaMcpServer.Tests.TestSupport;
 using Xunit;
 
 namespace TiaMcpServer.Tests.Block;
@@ -311,6 +312,123 @@ public class CrossReferenceTargetResolverTests
         Assert.Equal(WorkerFailureCategories.TargetNotFound, error.FailureCategory);
         Assert.Contains("UDT member paths are not supported", error.Message);
     }
+
+    [Fact]
+    public void PlcTypeSelector_WithPath_IsInvalidSelector()
+    {
+        var (project, _) = Fixture();
+        var selector = Selector((ProjectTreeNodeTypes.Device, "Station_1"));
+        selector.PlcType = new CrossReferencePlcTypeSelectorInfo { TypePath = "Motor" };
+
+        var error = Assert.Throws<WorkerOperationException>(() =>
+            CrossReferenceTargetResolver.Resolve(project, selector)
+        );
+
+        Assert.Equal(WorkerFailureCategories.InvalidSelector, error.FailureCategory);
+    }
+
+    [Fact]
+    public void PlcTypeSelector_WithMember_IsInvalidSelector()
+    {
+        var (project, _) = Fixture();
+        var selector = TypeSelector("Motor");
+        selector.Member = new CrossReferenceMemberSelectorInfo
+        {
+            Kind = CrossReferenceMemberKinds.Tag,
+            Name = "Start",
+        };
+
+        var error = Assert.Throws<WorkerOperationException>(() =>
+            CrossReferenceTargetResolver.Resolve(project, selector)
+        );
+
+        Assert.Equal(WorkerFailureCategories.InvalidSelector, error.FailureCategory);
+    }
+
+    [Fact]
+    public void PlcTypeSelector_WithHmi_IsInvalidSelector()
+    {
+        var (project, _) = Fixture();
+        var selector = Hmi("HMI_RT_1", "Start");
+        selector.PlcType = new CrossReferencePlcTypeSelectorInfo { TypePath = "Motor" };
+
+        var error = Assert.Throws<WorkerOperationException>(() =>
+            CrossReferenceTargetResolver.Resolve(project, selector)
+        );
+
+        Assert.Equal(WorkerFailureCategories.InvalidSelector, error.FailureCategory);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData("PLC_1//Motor")]
+    public void PlcTypeSelector_BlankOrMalformedTypePath_IsValidationError(string typePath)
+    {
+        var (project, _) = Fixture();
+
+        var error = Assert.Throws<WorkerOperationException>(() =>
+            CrossReferenceTargetResolver.Resolve(project, TypeSelector(typePath))
+        );
+
+        Assert.Equal(WorkerFailureCategories.ValidationError, error.FailureCategory);
+    }
+
+    [Fact]
+    public void PlcTypeSelector_RoutesBeforePathResolution()
+    {
+        var source = SourcePins.Read(
+            "TiaMcpServer.OpennessWorker",
+            "Openness",
+            "CrossReferences",
+            "CrossReferenceTargetResolver.cs"
+        );
+        var resolve = SourcePins.Member(
+            source,
+            "public static ResolvedCrossReferenceTarget Resolve("
+        );
+        var resolvePlcType = SourcePins.Member(
+            source,
+            "private static ResolvedCrossReferenceTarget ResolvePlcType("
+        );
+
+        SourcePins.Ordered(resolve, "selector?.PlcType", "return ResolvePlcType(", "var path =");
+        SourcePins.Contains("PlcTypeTargetResolver.ResolveForExport(", resolvePlcType);
+    }
+
+    [Fact]
+    public void PlcTypeSelector_SetsTopLevelOnly()
+    {
+        var (project, plc) = Fixture();
+        var type = Leaf(new PlcType(), "Motor");
+        plc.TypeGroup.Types.Items.Add(type);
+        var selector = TypeSelector("PLC_1/Types/Motor");
+
+        var target = CrossReferenceTargetResolver.Resolve(project, selector);
+
+        Assert.Same(selector, target.Canonical);
+        Assert.Same(type.CrossReferenceService, target.LeafService);
+        Assert.Null(target.Container);
+        Assert.True(target.TopLevelOnly);
+    }
+
+    [Theory]
+    [InlineData("Missing", WorkerFailureCategories.TargetNotFound)]
+    [InlineData("NoService", WorkerFailureCategories.TargetKindUnsupported)]
+    public void PlcTypeSelector_ClassifiesMissingTypeOrService(string name, string expected)
+    {
+        var (project, plc) = Fixture();
+        plc.TypeGroup.Types.Items.Add(new PlcType { Name = "NoService" });
+
+        var error = Assert.Throws<WorkerOperationException>(() =>
+            CrossReferenceTargetResolver.Resolve(project, TypeSelector(name))
+        );
+
+        Assert.Equal(expected, error.FailureCategory);
+    }
+
+    private static CrossReferenceSelectorInfo TypeSelector(string typePath) =>
+        new() { PlcType = new CrossReferencePlcTypeSelectorInfo { TypePath = typePath } };
 
     private static CrossReferenceSelectorInfo Hmi(string hmiName, string tagName) =>
         new()

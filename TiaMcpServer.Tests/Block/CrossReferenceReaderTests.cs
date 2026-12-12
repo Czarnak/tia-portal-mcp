@@ -62,6 +62,59 @@ public class CrossReferenceReaderTests
     }
 
     [Fact]
+    public void Read_PlcTypeSelectorSkipsChildSourcesAndTreeSelectorRetainsThem()
+    {
+        var (project, plc) = Fixture();
+        var service = Service("Motor");
+        var root = service.Result.Sources.Items[0];
+        root.References.Items.Add(new ReferenceObject { Name = "DirectUser" });
+        var child = new SourceObject { Name = "Member" };
+        child.References.Items.Add(new ReferenceObject { Name = "MemberUser" });
+        root.Children.Items.Add(child);
+        plc.TypeGroup.Name = "PLC data types";
+        plc.TypeGroup.Types.Items.Add(
+            new PlcType { Name = "Motor", CrossReferenceService = service }
+        );
+
+        var typeTarget = new CrossReferenceSelectorInfo
+        {
+            PlcType = new CrossReferencePlcTypeSelectorInfo { TypePath = "PLC_DP/Types/Motor" },
+        };
+        var typeReport = CrossReferenceReader.Read(
+            project,
+            typeTarget,
+            CrossReferenceFilterNames.AllObjects
+        );
+        var treeTarget = Path(
+            (ProjectTreeNodeTypes.Device, "Station_1"),
+            (ProjectTreeNodeTypes.PlcSoftware, "PLC_DP"),
+            (ProjectTreeNodeTypes.TypeFolder, "PLC data types"),
+            (ProjectTreeNodeTypes.Type, "Motor")
+        );
+        var treeReport = CrossReferenceReader.Read(
+            project,
+            treeTarget,
+            CrossReferenceFilterNames.AllObjects
+        );
+
+        var typeSource = Assert.Single(typeReport.Sources);
+        Assert.Same(typeTarget, typeReport.Target);
+        Assert.Equal("DirectUser", Assert.Single(typeSource.References).Name);
+        Assert.Empty(typeSource.Children);
+        Assert.Equal(1, typeReport.TotalSourceCount);
+        Assert.Equal(1, typeReport.TotalReferenceCount);
+        Assert.True(typeReport.IsComplete);
+
+        var treeSource = Assert.Single(treeReport.Sources);
+        var treeChild = Assert.Single(treeSource.Children);
+        Assert.Equal("Member", treeChild.Name);
+        Assert.Equal("MemberUser", Assert.Single(treeChild.References).Name);
+        Assert.Equal(2, treeReport.TotalSourceCount);
+        Assert.Equal(2, treeReport.TotalReferenceCount);
+        Assert.True(treeReport.IsComplete);
+    }
+
+    [Fact]
     public void Read_QueriesEveryOwnerAcrossGroupsAndUnits()
     {
         var (project, plc) = Fixture();

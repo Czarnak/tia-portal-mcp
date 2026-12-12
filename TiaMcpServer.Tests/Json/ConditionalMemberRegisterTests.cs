@@ -114,6 +114,8 @@ public sealed class ConditionalMemberRegisterTests
         "HmiPage.NextCursor",
         // read_cross_references: present only on a provisional HMI tag selector; path selectors omit it.
         "CrossReferenceSelectorInfo.Hmi",
+        // read_cross_references: present only on an internal PLC data type selector.
+        "CrossReferenceSelectorInfo.PlcType",
         // Supplied only on public patch requests; absent for other operations and normalized execution requests.
         "PlcOperationRequest.Edits",
         // Tag-state flags appear when the property could be read from Portal.
