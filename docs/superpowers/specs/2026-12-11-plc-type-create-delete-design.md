@@ -16,6 +16,9 @@ without a pre-existing library type or master copy. `plc_write` grows from 15 to
 | D2  | The `delete_type` dry run lists where the type is used (cross-references). Other deletes get the same later: logged in `docs/IMPROVEMENT_LOG.md`.                                                                                                                       |
 | D3  | The dry run reaches cross-references with the caller's `typePath`: the worker finds the type with the resolver `delete_type` uses at apply and queries that object's `CrossReferenceService`. Library UDTs can only use the tree-selector route; logged for the future. |
 | D5  | No new worker method: the existing `read_cross_references` worker method gains a `PlcType { TypePath }` target variant beside `Hmi`, so dispatch, capability, policy, client, budgets and payload decoding are reused.                                                  |
+| D6  | The type target form reads the type's own source only: the worker skips member child sources, so member accesses are never serialized, sent or decoded. No flag; the form is internal.                                                                                  |
+| D7  | Every reference on the type's own source counts as a user, listed with its reference types. Nothing is dropped silently.                                                                                                                                                |
+| D8  | The existence and scope checks on `create_type` apply to the source route only. XML goes straight to `Types.Import(None)`, and Portal's refusal surfaces as `engineering_rejected` (P3, P4).                                                                            |
 
 ## Non-goals
 
@@ -54,8 +57,8 @@ Rules shared by both:
   existing path. Source generation replaces that type in place, in whatever folder it sits, and
   creates nothing at the requested path (P2, P3): a silent failure to perform the requested
   operation that also rewrites an unrelated type. The check walks only the owning scope's type
-  folders in the worker (one `Types.Find` per folder); a name in the other scope (PLC vs unit) is
-  already refused natively (P3).
+  folders in the worker and compares names with `OrdinalIgnoreCase`, because Portal's case rule
+  was not probed. A name in the other scope (PLC vs unit) is already refused natively (P3).
 - `format: xml` gets no existence check: `Types.Import(file, ImportOptions.None)` refuses an
   existing name natively, at the same path and in any other folder of the CPU (P3, P4).
 - No `expectedContentHash`: there is no prior content to be stale against.
@@ -78,15 +81,15 @@ and the stale-target recheck differ; staging, `ExternalSourceScope`, the invocat
 cleanup warnings, postcondition observation, shared compilation (#238) and the outcome decorator
 are reused unchanged.
 
-| Step                       | Update (today)                               | Create                                                                                                      |
-| -------------------------- | -------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Resolve                    | `ResolveForImport`, type must exist          | `ResolveForImport` on a deterministic address, type must be absent; source: name absent in the owning scope |
-| Declared name              | equals existing type's name                  | equals `address.TypeName`                                                                                   |
-| Hash precondition          | `RequireContentHash`                         | skipped                                                                                                     |
-| Recheck before native call | same type, group, source group, name         | still absent (source: in the scope), same group and source group                                            |
-| XML import                 | `Types.Import(file, ImportOptions.Override)` | `Types.Import(file, ImportOptions.None)`: Portal refuses an existing name (P3, P4)                          |
-| Source generation          | `GenerateBlocksFromSource(group, None)`      | same                                                                                                        |
-| Result `Operation`         | `update_type_content`                        | `create_type`                                                                                               |
+| Step                       | Update (today)                               | Create                                                                                      |
+| -------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| Resolve                    | `ResolveForImport`, type must exist          | `ResolveForImport` on a deterministic address; source only: name absent in the owning scope |
+| Declared name              | equals existing type's name                  | equals `address.TypeName`                                                                   |
+| Hash precondition          | `RequireContentHash`                         | skipped                                                                                     |
+| Recheck before native call | same type, group, source group, name         | source: still absent in the scope, same group and source group                              |
+| XML import                 | `Types.Import(file, ImportOptions.Override)` | `Types.Import(file, ImportOptions.None)`: Portal refuses an existing name (P3, P4)          |
+| Source generation          | `GenerateBlocksFromSource(group, None)`      | same                                                                                        |
+| Result `Operation`         | `update_type_content`                        | `create_type`                                                                               |
 
 `RequireCurrentTarget` splits into `RequireExistingTarget` / `RequireAbsentTarget`; both keep
 `StateChanged` for a moved or appeared target. `CaptureExecutionTarget` is unchanged (it records
@@ -113,17 +116,19 @@ was added (`CrossReferenceSelectorInfo.Hmi`, `HmiWritePlanner.ReadReferences`).
 - Worker: `CrossReferenceTargetResolver.Resolve` checks `PlcType` first, as it checks `Hmi`:
   `PlcTypeAddress.Parse` → `PlcTypeTargetResolver.ResolveForExport` (the `delete_type` apply
   resolver, so preview and apply find the same object) → a leaf target with the type's
-  `CrossReferenceService`. `CrossReferenceReader.Read` then runs its existing `QueryService` path
-  unchanged. A selector carrying more than one target form is `invalid_selector`; a type without
-  the service is `target_kind_unsupported`; a missing type keeps `target_not_found`.
-- `report.Target` echoes the canonical selector with the resolved type's path.
+  `CrossReferenceService`. `CrossReferenceReader.Read` then runs its existing `QueryService` path.
+  The target is marked top-level-only, so `ReadSource` skips the member child sources (D6). A
+  selector carrying more than one target form is `invalid_selector`; a malformed path is
+  `validation_error`; a type without the service is `target_kind_unsupported`; a missing type
+  keeps `target_not_found`.
+- `report.Target` echoes the caller's selector, as the HMI form does.
 - Host: `PlcWritePlanner` calls `OpennessWorkerClient.ReadCrossReferencesAsync` with
   `filter: AllObjects`, `maxResults: null`, and decodes with `CrossReferencePayloadContract.Decode`.
 - Public `read_cross_references` keeps its input schema: the type form is not exposed to callers.
-  Its worker path accepts the form, which is the only coupling.
+  Its output schema gains an optional `target.plcType`, as it gained `hmi`.
 - Shared helper: the report walk in `HmiWritePlanner.ReadReferences` moves to one host helper
-  parameterized by which reference types count (HMI `UsedBy`; type `UsedBy`, `TypeInstance`),
-  used by both planners and by the logged follow-up deletes.
+  parameterized by which reference types count (HMI `UsedBy`; type: all, D7), used by both
+  planners and by the logged follow-up deletes.
 
 ### Registration
 
@@ -152,20 +157,28 @@ the `ValidateGroupPath` check `GroupPathOperations` applies to `create_block`.
 - `PlcWorkingState.NeedsTree` is unchanged: neither operation reads the project tree.
 - `create_type` effect: target `Type` at the planned path, changes `name: null → leaf` and
   `format`. No export read, no content diff.
-- `delete_type` resolution, in `PlcWritePlanner`: one `read_cross_references` per `delete_type` item,
-  at most `MaxReferenceQueries` per call (shared constant with `HmiWritePlanner`, 200). Over the cap,
-  or with incomplete report counters, the evidence is incomplete and `plc_state_unverifiable` fires,
-  as HMI does. `target_not_found` from the worker is the item's error.
-- A user is a reference under the type's own top-level source with at least one location of
-  `ReferenceType` `UsedBy` or `TypeInstance` (P8: an FB interface member is `UsedBy`; a global DB
-  member and a nested UDT member are `TypeInstance`). The HMI rule (`UsedBy` only) would miss two
-  of three users. Child sources are the type's own members and are not users. `PlcRemoval` gains
-  `References: IReadOnlyList<PlcReference>` (`Name`, `TypeName`, `Path`), the HMI shape.
-- Guard `plc_deletes_type`, `Info`: "Deleting type 'X' removes it; N objects use it and are left
-  inconsistent; the effect lists them." With zero users: "Deleting type 'X' removes it."
-- In-call dependencies: `create_type` then `update_type_content`/`delete_type` on the same path
-  carry `dependsOn`, and the delete preview does not call the worker for a type created earlier in
-  the same call (it is absent in the project; its usage is empty by construction).
+- `delete_type` resolution, in `PlcWritePlanner`: one `read_cross_references` per `delete_type` item.
+  No cap is needed: a call holds at most 50 items. Failures follow `CheckExport`: `target_not_found`
+  and `target_ambiguous` are the item's error; any other worker failure, or incomplete report
+  counters, fires `plc_state_unverifiable`, as HMI does.
+- A user is any reference under the type's own top-level source (D7), listed with the distinct
+  reference types of its locations. P8 saw an FB interface member as `UsedBy` and a global DB
+  member and a nested UDT member as `TypeInstance`; the HMI rule (`UsedBy` only) would have
+  missed two of three, and unprobed shapes may use other types. `PlcRemoval` gains
+  `Users: PlcTypeUsers?` (`Total`, `Complete`, `Listed`, at most 50 `PlcReference` entries of
+  `Name`, `TypeName`, `Path`, `ReferenceTypes`). It is omitted when null, so other removals are
+  unchanged, and the cap keeps the effect inside the response budget.
+- Guard `plc_deletes_type`, `Info`: "Deleting type 'X' removes it; N objects reference it directly
+  and are left inconsistent; the effect lists them." Incomplete evidence says "at least N". With
+  zero users: "Deleting type 'X' removes it."
+- In-call dependencies use the ledger's same-type rule: deterministic paths compare unit, folders
+  and name; a bare name compares the leaf. A `delete_type` after a `create_type` of the same type
+  carries `dependsOn` and makes no worker read, because the type is absent in the project and its
+  usage is empty by construction. Catalog validation refuses, as it does for blocks, an
+  `update_type_content` of a type created earlier in the call (no content hash can exist), a
+  second create, and a second delete. The ledger refuses the update case at apply too, which
+  catches aliases.
+- Apply never plans (`PlansBeforeApply` is false), so the usage read is dry-run only.
 
 ### Verification and ledger
 
@@ -177,12 +190,15 @@ the `ValidateGroupPath` check `GroupPathOperations` applies to `create_block`.
 
 ## Cost per call
 
-| Path                  | Worker calls                                | Project tree | Export                   | Compile                        |
-| --------------------- | ------------------------------------------- | ------------ | ------------------------ | ------------------------------ |
-| `create_type` dry run | 0 (inventory only)                          | no           | no                       | no                             |
-| `create_type` apply   | 1 + 1 read-back export                      | no           | 1 in worker, 1 read-back | shared per call, evidence only |
-| `delete_type` dry run | 1 `read_cross_references` per item (capped) | no           | no                       | no                             |
-| `delete_type` apply   | 1                                           | no           | no                       | no                             |
+| Path                  | Worker calls                       | Project tree | Export                   | Compile                        |
+| --------------------- | ---------------------------------- | ------------ | ------------------------ | ------------------------------ |
+| `create_type` dry run | 0 (inventory only)                 | no           | no                       | no                             |
+| `create_type` apply   | 1 + 1 read-back export             | no           | 1 in worker, 1 read-back | shared per call, evidence only |
+| `delete_type` dry run | 1 `read_cross_references` per item | no           | no                       | no                             |
+| `delete_type` apply   | 1                                  | no           | no                       | no                             |
+
+The usage read's payload grows with the number of objects that reference the type directly,
+not with member accesses (D6). The host decodes it once and keeps at most 50 entries.
 
 The double export on `create_type`/`update_type_content` (worker postcondition plus host
 read-back) is pre-existing; removing it is out of scope and noted as a follow-up.
@@ -212,8 +228,8 @@ exactly, no confirmation was raised, and every temporary external source node wa
 Conclusions: P2/P3 source is a demonstrated silent failure (the requested create does not happen
 and an unrelated type is rewritten), so the scoped source-route check above is justified; the XML
 route and the cross-scope case are refused natively and get nothing. P6/P7 add no blocking guard.
-P8 makes cross-references usable on uncompiled projects and sets the user rule to `UsedBy` or
-`TypeInstance`. Side finding: an inconsistent UDT cannot be exported, so the probe compiled before
+P8 makes cross-references usable on uncompiled projects and shows that `UsedBy` alone misses
+users. D7 therefore counts every reference type. Side finding: an inconsistent UDT cannot be exported, so the probe compiled before
 every member read; production already compiles before its postcondition export.
 
 ## Tests (offline)
@@ -227,10 +243,13 @@ every member read; production already compiles before its postcondition export.
   resolves through `PlcTypeTargetResolver.ResolveForExport`.
 - Target resolver: `PlcType` alone resolves to a leaf; `PlcType` with `Path`, `Member` or `Hmi`
   is `invalid_selector`; conditional-member register lists `CrossReferenceSelectorInfo.PlcType`.
-- Planner: delete preview with 0, n and capped references; `UsedBy` and `TypeInstance` count,
-  `Uses` and child member sources do not; incomplete report fires
+- Worker behaviour on the Siemens doubles: collision before and after source registration,
+  case variants, `ImportOptions` per mode, refused and missing deletes.
+- Planner: delete preview with 0, n and more than 50 users (list capped, effect kept); every
+  reference type counts; incomplete report and other worker failures fire
   `plc_state_unverifiable`; `target_not_found` propagates; create-then-delete in one call makes no
-  worker read.
+  worker read and carries `dependsOn`; create-then-update, double create and double delete are
+  `validation_error`.
 - FakeWorker round trip for both operations and the type-target usage read; payload contract decode
   and reject.
 - HMI planner behavior unchanged after the shared report-walk helper is extracted.
