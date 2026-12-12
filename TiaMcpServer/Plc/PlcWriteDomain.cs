@@ -86,11 +86,15 @@ public sealed class PlcWriteDomain(OpennessWorkerClient client)
 
     public async Task<WorkerCallResult> MutateAsync(PlcOperationRequest item)
     {
-        if (_ledger.EarlierCreatedBlock(item) is { } created)
+        if ((_ledger.EarlierCreatedBlock(item) ?? _ledger.EarlierCreatedType(item)) is { } created)
         {
+            var message =
+                created.Kind == "Type"
+                    ? "a PLC data type created earlier in this call cannot be replaced. Read the created type before a separate content write."
+                    : "a block created earlier in this call cannot be replaced or patched. Read the created block before a separate content write.";
             var refusal = PlcWriteExecutionContract.PreparationFailure(
                 WorkerFailureCategories.ValidationError,
-                $"Operation '{item.OperationId}': a block created earlier in this call cannot be replaced or patched. Read the created block before a separate content write.",
+                $"Operation '{item.OperationId}': {message}",
                 created
             );
             _ledger.Record(item, item, refusal);

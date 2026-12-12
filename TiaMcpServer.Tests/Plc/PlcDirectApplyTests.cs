@@ -64,6 +64,102 @@ public sealed class PlcDirectApplyTests
         Assert.DoesNotContain("read_cross_references", requests.Methods().Skip(before));
     }
 
+    [Theory]
+    [InlineData("create_type")]
+    [InlineData("delete_type")]
+    public async Task ReadOnlyDeniesTypeWriteBeforeWorkerDispatch(string operation)
+    {
+        using var audit = new TempAuditDirectory();
+        using var requests = new FakeWorkerRequestLog(audit.Path);
+        using var fixture = await PlcGuardedWriteFixture.CreateAsync(
+            audit,
+            "plc-write-roundtrip",
+            McpAccessMode.ReadOnly
+        );
+        var item = await RequestAsync(fixture.Client, operation, _ => Task.CompletedTask);
+        var start = requests.Methods().Length;
+
+        var response = await fixture.RunAsync(false, item);
+
+        Assert.Equal("error", response.Phase);
+        Assert.Equal(WorkerFailureCategories.AccessDenied, response.Error!.Category);
+        Assert.Equal(start, requests.Methods().Length);
+    }
+
+    [Fact]
+    public async Task UpdateType_AfterCreateViaAlias_RefusedAtApply()
+    {
+        using var audit = new TempAuditDirectory();
+        using var requests = new FakeWorkerRequestLog(audit.Path);
+        using var fixture = await PlcGuardedWriteFixture.CreateAsync(audit, "plc-write-roundtrip");
+        var create = await RequestAsync(fixture.Client, "create_type", _ => Task.CompletedTask);
+        var update = new PlcOperationRequest
+        {
+            OperationId = "update",
+            Operation = "update_type_content",
+            TypePath = "PLC_1/Types/UDT_Fresh",
+            ExpectedContentHash = ContentHashRules.Compute("source", create.Content!),
+            Content = create.Content!,
+        };
+
+        var response = await fixture.RunAsync(false, create, update);
+
+        Assert.Equal("applied", response.Phase);
+        Assert.Null(response.Error);
+        Assert.False(response.Success);
+        Assert.Equal(
+            new[] { "succeeded", "failed" },
+            response.Batch!.Operations.Select(item => item.Status)
+        );
+        var failure = response.Batch.Operations[1].Failure!;
+        Assert.Equal(WorkerFailureCategories.ValidationError, failure.Category);
+        Assert.Contains("created earlier in this call", failure.Message);
+        Assert.DoesNotContain("update_type_content", requests.Methods());
+        Assert.Equal("contentHash", Assert.Single(response.Verification!.Operations).Check);
+    }
+
+    [Fact]
+    public async Task InWorkTypeDeletionApplyReachesWorkerInsteadOfLibraryGuard()
+    {
+        using var audit = new TempAuditDirectory();
+        using var requests = new FakeWorkerRequestLog(audit.Path);
+        using var fixture = await PlcGuardedWriteFixture.CreateAsync(audit, "plc-write-roundtrip");
+        const string typePath = "Station_1/Types/UDT_InWork";
+        var seeded = await fixture.RunAsync(
+            false,
+            new PlcOperationRequest
+            {
+                OperationId = "create",
+                Operation = "create_type",
+                TypePath = typePath,
+                Content = "TYPE \"UDT_InWork\"\nSTRUCT\n    Enabled : Bool;\nEND_STRUCT;\nEND_TYPE",
+            }
+        );
+        Assert.True(seeded.Success);
+        var start = requests.Methods().Length;
+
+        var response = await fixture.RunAsync(
+            false,
+            new PlcOperationRequest
+            {
+                OperationId = "delete",
+                Operation = "delete_type",
+                TypePath = typePath,
+            }
+        );
+
+        Assert.Equal("applied", response.Phase);
+        Assert.False(response.Success);
+        Assert.Empty(response.Guards);
+        var item = Assert.Single(response.Batch!.Operations);
+        Assert.Equal(WorkerFailureCategories.EngineeringRejected, item.Failure!.Category);
+        var methods = requests.Methods().Skip(start).ToArray();
+        Assert.Single(methods, method => method == "delete_type");
+        Assert.DoesNotContain("inspect_plc_write_target", methods);
+        Assert.DoesNotContain("read_cross_references", methods);
+        Assert.True((await fixture.Client.GetTypeContentAsync(typePath, format: "source")).Success);
+    }
+
     [Fact]
     public async Task Preview_StillDescribesDependentEffectsWithoutMutation()
     {

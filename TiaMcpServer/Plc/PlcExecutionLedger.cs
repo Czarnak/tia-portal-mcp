@@ -81,6 +81,15 @@ public sealed class PlcExecutionLedger
                 ?.Target
             : null;
 
+    /// <summary>A freshly created type cannot be replaced in the same call, including through aliases.</summary>
+    public PlcWriteExecutionTargetInfo? EarlierCreatedType(PlcOperationRequest item) =>
+        item.Operation == "update_type_content"
+            ? _entries
+                .Where(entry => entry.Requested.Operation == "create_type" && entry.Result.Success)
+                .FirstOrDefault(entry => entry.Target is not null && MatchesRequest(item, entry))
+                ?.Target
+            : null;
+
     public IReadOnlyList<string> ObjectKeys(PlcOperationRequest item, bool asLater)
     {
         if (!_byId.TryGetValue(item.OperationId, out var entry))

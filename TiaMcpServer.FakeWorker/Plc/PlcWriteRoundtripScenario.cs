@@ -789,6 +789,8 @@ sealed class PlcWriteRoundtripScenario(
         var path = $"{plc.Software}/Types/{type}";
         Target(plc, "Type", type, typePath: path);
         MutationBoundary();
+        if (Names.Equals(type, "UDT_InWork"))
+            throw PortalRejection("The type is linked to an InWork library version.");
         plc.Types.Remove(type);
         _content.Remove(Key(path, SourceFormatNames.Source));
         _content.Remove(Key(path, SourceFormatNames.Xml));
@@ -798,7 +800,7 @@ sealed class PlcWriteRoundtripScenario(
                 Success = true,
                 Operation = request.Method,
                 PlcName = plc.Software,
-                TypePath = path,
+                TypePath = request.TypePath!,
                 TypeName = type,
             }
         );

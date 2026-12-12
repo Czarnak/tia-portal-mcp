@@ -147,6 +147,75 @@ public sealed class PlcWriteVerifierTests
         Assert.Equal(new[] { "get_type_content" }, postWrite);
     }
 
+    [Fact]
+    public async Task CreateTypeReExportsExactlyOnceAndDeleteTypeHasNoReadBack()
+    {
+        using var audit = new TempAuditDirectory();
+        using var requests = new FakeWorkerRequestLog(audit.Path);
+        using var fixture = await PlcGuardedWriteFixture.CreateAsync(audit, Scenario);
+        var create = new PlcOperationRequest
+        {
+            OperationId = "create",
+            Operation = "create_type",
+            TypePath = "Station_1/Types/UDT_Fresh",
+            Content = "TYPE \"UDT_Fresh\"\nSTRUCT\n    Enabled : Bool;\nEND_STRUCT;\nEND_TYPE",
+        };
+        var delete = new PlcOperationRequest
+        {
+            OperationId = "delete",
+            Operation = "delete_type",
+            TypePath = create.TypePath,
+        };
+
+        var (created, createReads) = await VerifyAsync(fixture, requests, mutate: true, create);
+        var (deleted, deleteReads) = await VerifyAsync(fixture, requests, mutate: true, delete);
+
+        Assert.True(created.Success);
+        var createCheck = Assert.Single(created.Operations);
+        Assert.Equal("contentHash", createCheck.Check);
+        Assert.Equal(ContentHashRules.Compute("source", create.Content!), createCheck.ContentHash);
+        Assert.Equal(new[] { "get_type_content" }, createReads);
+        Assert.True(deleted.Success);
+        Assert.Equal("trusted", Assert.Single(deleted.Operations).Check);
+        Assert.Empty(deleteReads);
+    }
+
+    [Fact]
+    public async Task CreateThenDeleteSkipsSupersededTypeReadBack()
+    {
+        using var audit = new TempAuditDirectory();
+        using var requests = new FakeWorkerRequestLog(audit.Path);
+        using var fixture = await PlcGuardedWriteFixture.CreateAsync(audit, Scenario);
+        var create = new PlcOperationRequest
+        {
+            OperationId = "create",
+            Operation = "create_type",
+            TypePath = "Station_1/Types/UDT_Fresh",
+            Content = "TYPE \"UDT_Fresh\"\nSTRUCT\n    Enabled : Bool;\nEND_STRUCT;\nEND_TYPE",
+        };
+        var delete = new PlcOperationRequest
+        {
+            OperationId = "delete",
+            Operation = "delete_type",
+            TypePath = "Station_1/UDT_Fresh",
+        };
+
+        var (verification, reads) = await VerifyAsync(
+            fixture,
+            requests,
+            mutate: true,
+            create,
+            delete
+        );
+
+        Assert.True(verification.Success);
+        Assert.Equal(
+            new[] { "superseded", "trusted" },
+            verification.Operations.Select(check => check.Check)
+        );
+        Assert.Empty(reads);
+    }
+
     private const string TypePath = "Station_1/Types/UDT_Settings";
 
     [Fact]
