@@ -10,11 +10,12 @@ without a pre-existing library type or master copy. `plc_write` grows from 15 to
 
 ## Decisions taken
 
-| ID  | Decision                                                                                                                                                                                                                                                                                      |
-| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| D1  | `create_type` is content-based: `typePath` + `content`, `format` `source` (default) or `xml`. One native call.                                                                                                                                                                                |
-| D2  | The `delete_type` dry run lists where the type is used (cross-references). Other deletes get the same later: logged in `docs/IMPROVEMENT_LOG.md`.                                                                                                                                             |
-| D3  | The dry run reaches cross-references through a new worker read that takes the caller's `typePath`, finds the type with the resolver `delete_type` uses at apply, and queries that object's `CrossReferenceService`. Library UDTs can only use the tree-selector route; logged for the future. |
+| ID  | Decision                                                                                                                                                                                                                                                                |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| D1  | `create_type` is content-based: `typePath` + `content`, `format` `source` (default) or `xml`. One native call.                                                                                                                                                          |
+| D2  | The `delete_type` dry run lists where the type is used (cross-references). Other deletes get the same later: logged in `docs/IMPROVEMENT_LOG.md`.                                                                                                                       |
+| D3  | The dry run reaches cross-references with the caller's `typePath`: the worker finds the type with the resolver `delete_type` uses at apply and queries that object's `CrossReferenceService`. Library UDTs can only use the tree-selector route; logged for the future. |
+| D5  | No new worker method: the existing `read_cross_references` worker method gains a `PlcType { TypePath }` target variant beside `Hmi`, so dispatch, capability, policy, client, budgets and payload decoding are reused.                                                  |
 
 ## Non-goals
 
@@ -26,10 +27,10 @@ without a pre-existing library type or master copy. `plc_write` grows from 15 to
 
 ## Public contract
 
-| Operation     | Required              | Optional | Preview reads               | Apply worker calls |
-| ------------- | --------------------- | -------- | --------------------------- | ------------------ |
-| `create_type` | `typePath`, `content` | `format` | none                        | 1 (`create_type`)  |
-| `delete_type` | `typePath`            | —        | 1 `get_type_usage` per item | 1 (`delete_type`)  |
+| Operation     | Required              | Optional | Preview reads                      | Apply worker calls |
+| ------------- | --------------------- | -------- | ---------------------------------- | ------------------ |
+| `create_type` | `typePath`, `content` | `format` | none                               | 1 (`create_type`)  |
+| `delete_type` | `typePath`            | —        | 1 `read_cross_references` per item | 1 (`delete_type`)  |
 
 Rules shared by both:
 
@@ -102,23 +103,33 @@ New `Openness/Plc/PlcTypeMutationService.cs`, shaped like `BlockMutationService.
 (`operation`, `typePath`, `typeName`, `plcName`). No postcondition beyond the native return, like
 `delete_block`.
 
-### get_type_usage — preview read
+### Usage read — `read_cross_references` with a type target
 
-- Request: `typePath`, `filter` fixed to `AllObjects`, `maxResults` from the call budget.
-- Worker: `PlcTypeTargetResolver.ResolveForExport` → the `PlcType` object →
-  `CrossReferenceReader.ReadOwner(project, owner, filter, maxResults)`, a new entry point beside
-  `Read(selector, …)` that skips `CrossReferenceTargetResolver` and runs the existing
-  `QueryOwner` path. `report.Target` is filled from the resolved type, not a selector.
-- Payload: the existing `CrossReferenceReport` contract (decoded with
-  `CrossReferencePayloadContract`), so budgets and completeness counters are shared with
-  `read_cross_references`.
-- It is a worker method, not a public `plc_read` operation.
+The existing worker method is reused; only its target gains a third form, the way the HMI tag form
+was added (`CrossReferenceSelectorInfo.Hmi`, `HmiWritePlanner.ReadReferences`).
+
+- Contract: `CrossReferenceSelectorInfo.PlcType` (`CrossReferencePlcTypeSelectorInfo { TypePath }`),
+  `[JsonIgnore(WhenWritingNull)]` like `Hmi`, registered in `ConditionalMemberRegisterTests`.
+- Worker: `CrossReferenceTargetResolver.Resolve` checks `PlcType` first, as it checks `Hmi`:
+  `PlcTypeAddress.Parse` → `PlcTypeTargetResolver.ResolveForExport` (the `delete_type` apply
+  resolver, so preview and apply find the same object) → a leaf target with the type's
+  `CrossReferenceService`. `CrossReferenceReader.Read` then runs its existing `QueryService` path
+  unchanged. A selector carrying more than one target form is `invalid_selector`; a type without
+  the service is `target_kind_unsupported`; a missing type keeps `target_not_found`.
+- `report.Target` echoes the canonical selector with the resolved type's path.
+- Host: `PlcWritePlanner` calls `OpennessWorkerClient.ReadCrossReferencesAsync` with
+  `filter: AllObjects`, `maxResults: null`, and decodes with `CrossReferencePayloadContract.Decode`.
+- Public `read_cross_references` keeps its input schema: the type form is not exposed to callers.
+  Its worker path accepts the form, which is the only coupling.
+- Shared helper: the report walk in `HmiWritePlanner.ReadReferences` moves to one host helper
+  parameterized by which reference types count (HMI `UsedBy`; type `UsedBy`, `TypeInstance`),
+  used by both planners and by the logged follow-up deletes.
 
 ### Registration
 
-`get_type_usage` (read), `create_type` and `delete_type` (project mutations) are added to the
-`Program.cs` switch, `ProjectCapabilityCatalog.OperationFor`, `OperationPolicyCatalog` and the PLC
-worker invoker. `engineering_rejected` classification follows automatically from the
+`create_type` and `delete_type` (project mutations) are added to the `Program.cs` switch,
+`ProjectCapabilityCatalog.OperationFor`, `OperationPolicyCatalog` and the PLC worker invoker. The
+usage read needs no registration: `read_cross_references` is already mapped (`Observe`). `engineering_rejected` classification follows automatically from the
 `ProjectMutation` capability (`WorkerExecution.Classify`).
 
 ## Host design
@@ -141,7 +152,7 @@ the `ValidateGroupPath` check `GroupPathOperations` applies to `create_block`.
 - `PlcWorkingState.NeedsTree` is unchanged: neither operation reads the project tree.
 - `create_type` effect: target `Type` at the planned path, changes `name: null → leaf` and
   `format`. No export read, no content diff.
-- `delete_type` resolution, in `PlcWritePlanner`: one `get_type_usage` per `delete_type` item,
+- `delete_type` resolution, in `PlcWritePlanner`: one `read_cross_references` per `delete_type` item,
   at most `MaxReferenceQueries` per call (shared constant with `HmiWritePlanner`, 200). Over the cap,
   or with incomplete report counters, the evidence is incomplete and `plc_state_unverifiable` fires,
   as HMI does. `target_not_found` from the worker is the item's error.
@@ -166,12 +177,12 @@ the `ValidateGroupPath` check `GroupPathOperations` applies to `create_block`.
 
 ## Cost per call
 
-| Path                  | Worker calls                         | Project tree | Export                   | Compile                        |
-| --------------------- | ------------------------------------ | ------------ | ------------------------ | ------------------------------ |
-| `create_type` dry run | 0 (inventory only)                   | no           | no                       | no                             |
-| `create_type` apply   | 1 + 1 read-back export               | no           | 1 in worker, 1 read-back | shared per call, evidence only |
-| `delete_type` dry run | 1 `get_type_usage` per item (capped) | no           | no                       | no                             |
-| `delete_type` apply   | 1                                    | no           | no                       | no                             |
+| Path                  | Worker calls                                | Project tree | Export                   | Compile                        |
+| --------------------- | ------------------------------------------- | ------------ | ------------------------ | ------------------------------ |
+| `create_type` dry run | 0 (inventory only)                          | no           | no                       | no                             |
+| `create_type` apply   | 1 + 1 read-back export                      | no           | 1 in worker, 1 read-back | shared per call, evidence only |
+| `delete_type` dry run | 1 `read_cross_references` per item (capped) | no           | no                       | no                             |
+| `delete_type` apply   | 1                                           | no           | no                       | no                             |
 
 The double export on `create_type`/`update_type_content` (worker postcondition plus host
 read-back) is pre-existing; removing it is out of scope and noted as a follow-up.
@@ -209,16 +220,20 @@ every member read; production already compiles before its postcondition export.
 
 - Catalog: fields, deterministic-path rule, format default, operation count 17.
 - Policy and capability: both writes are project mutations in `read-write`/`full`, denied in
-  `read-only`; `get_type_usage` is a read mapped through `OperationFor`.
+  `read-only`.
 - Worker source contracts (`SourcePins`): source create refuses a name existing anywhere in the
   owning scope before the source node is registered, XML create has no existence check and uses
-  `ImportOptions.None`; delete calls `MarkPossible` before
-  `Delete`; `get_type_usage` resolves through `PlcTypeTargetResolver`.
+  `ImportOptions.None`; delete calls `MarkPossible` before `Delete`; the `PlcType` target form
+  resolves through `PlcTypeTargetResolver.ResolveForExport`.
+- Target resolver: `PlcType` alone resolves to a leaf; `PlcType` with `Path`, `Member` or `Hmi`
+  is `invalid_selector`; conditional-member register lists `CrossReferenceSelectorInfo.PlcType`.
 - Planner: delete preview with 0, n and capped references; `UsedBy` and `TypeInstance` count,
   `Uses` and child member sources do not; incomplete report fires
   `plc_state_unverifiable`; `target_not_found` propagates; create-then-delete in one call makes no
   worker read.
-- FakeWorker round trip for both operations and the usage read; payload contract decode and reject.
+- FakeWorker round trip for both operations and the type-target usage read; payload contract decode
+  and reject.
+- HMI planner behavior unchanged after the shared report-walk helper is extracted.
 - Read-back: `create_type` gets a `contentHash`.
 
 ## Documentation (last task, after live acceptance)
