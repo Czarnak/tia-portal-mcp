@@ -163,41 +163,35 @@ internal sealed class WritePreviewArgumentsTool : DelegatingMcpServerTool
         return true;
     }
 
+    /// <summary>
+    /// Adds <c>previewId</c> to a flat object schema. The two call forms are stated in the
+    /// description and enforced by <see cref="CheckReference"/> and the strict direct binding:
+    /// a top-level oneOf/anyOf/allOf makes Claude Code drop the tool (issue #288).
+    /// </summary>
     private static Tool AddReferenceSchema(Tool tool)
     {
         var document = JsonSerializer.SerializeToNode(tool, McpJsonUtilities.DefaultOptions)!;
         var schema = document["inputSchema"]!.AsObject();
+        var directRequired = schema["required"]
+            ?.AsArray()
+            .Select(name => $"'{name!.GetValue<string>()}'")
+            .ToArray();
+        schema.Remove("required");
+
+        var directForm = directRequired is { Length: > 0 }
+            ? $"Without it, the direct arguments apply and {string.Join(", ", directRequired)} {(directRequired.Length == 1 ? "is" : "are")} required."
+            : "Without it, the direct arguments apply.";
         schema["properties"]![PreviewIdKey] = new JsonObject
         {
             ["type"] = "string",
             ["description"] =
-                "Apply using the ID from a preview of this same write tool. Unavailable or consumed IDs return validation_error; run a fresh preview.",
+                "Apply using the ID from a preview of this same write tool. Send it alone, with 'dryRun' omitted or false. "
+                + directForm
+                + " Unavailable or consumed IDs return validation_error; run a fresh preview.",
             ["pattern"] = "^wp1_[A-Za-z0-9_-]{43}$",
             ["minLength"] = PreviewIdLength,
             ["maxLength"] = PreviewIdLength,
         };
-
-        var direct = new JsonObject
-        {
-            ["not"] = new JsonObject { ["required"] = new JsonArray(PreviewIdKey) },
-        };
-        if (schema["required"] is { } required)
-        {
-            direct["required"] = required.DeepClone();
-            schema.Remove("required");
-        }
-
-        var reference = new JsonObject
-        {
-            ["required"] = new JsonArray(PreviewIdKey),
-            ["properties"] = new JsonObject
-            {
-                [PreviewIdKey] = new JsonObject(),
-                [DryRunKey] = new JsonObject { ["const"] = false },
-            },
-            ["additionalProperties"] = false,
-        };
-        schema["oneOf"] = new JsonArray(direct, reference);
         return document.Deserialize<Tool>(McpJsonUtilities.DefaultOptions)!;
     }
 }

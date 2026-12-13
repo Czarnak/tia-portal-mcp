@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Fix write and lifecycle tools missing from Claude Code in `read-write` and `full` mode since
+  4.6.0 (#288). Their input schemas no longer use a top-level `oneOf`, which the Anthropic API
+  rejects; the server still refuses `previewId` combined with direct arguments.
 - Raise the PLC write contract to `3.1`. A successful `update_tag` can report `tagState`
   differences for values Portal changed, including unrequested changes to external-access flags.
 - Add `list_opcua_server_interfaces` to `plc_read`: exports each PLC's SIMATIC and user-configured
