@@ -496,7 +496,7 @@ directories and remove them in `finally` blocks.
 
 ## 7. Batch and network execution
 
-`PlcOperationCatalog` owns the PLC read operations and the 15 public `plc_write` operations,
+`PlcOperationCatalog` owns the PLC read operations and the 17 public `plc_write` operations,
 sharing one `PlcOperationRequest` between read and write. `PlcWorkerInvoker` handles the resolved
 execution requests; a public patch is normalized to `update_block_logic` before reaching it.
 `NetworkOperationCatalog` and `NetworkWorkerInvoker` own the nine dedicated network
@@ -1299,7 +1299,7 @@ cleanup and automatic opener replay remain absent.
 
 ### PLC writes (`plc_write`)
 
-`PlcWriteDomain` uses `ConfirmsEveryCall=false` and `PlansBeforeApply=false`. All 15 operations
+`PlcWriteDomain` uses `ConfirmsEveryCall=false` and `PlansBeforeApply=false`. All 17 operations
 prepare and execute each current item without descriptive planning or replanning. Actual apply
 returns `effects:[]`; confirmation is `none` in read-write and `policy` in full. Request, access,
 binding, current target/owner, representation, fresh hash and cleanup protections remain. TIA
@@ -1312,6 +1312,7 @@ field changes, consequences and content diffs. Their descriptive guards are prev
 | --- | --- | --- |
 | `plc_state_unverifiable` | block | Incomplete inventory, target, old-value, deletion or export evidence |
 | `plc_deletes_block` | info | Removed block/content |
+| `plc_deletes_type` | info | Removed type and direct users left inconsistent |
 | `plc_deletes_group_contents` | info | Removed blocks/groups |
 | `plc_deletes_table_contents` | info | Removed tags/constants |
 | `plc_address_overlap` | info | An already-used logical address (exact string match) |
@@ -1320,6 +1321,13 @@ field changes, consequences and content diffs. Their descriptive guards are prev
 Actual apply collects no consequence inventory or old constant value merely to describe effects.
 Worker old-value/descendant readability gates are removed; inability to establish current selected
 target/owner uniqueness still fails the contract. Shared partial-write warnings remain.
+
+A type deletion preview resolves the type with the worker's apply resolver. The internal type
+selector uses `read_cross_references` with `AllObjects` and queries the type's top-level source.
+The planner records all reported reference types and caps the displayed users at 50. Incomplete
+usage evidence triggers `plc_state_unverifiable`. If an earlier item creates the type, the planner
+derives zero users and a dependency from the in-call state. Type creation previews use the
+requested path and format without a worker read.
 
 The singleton-OB host/worker vetoes are removed under
 [ADR-0021](adr/0021-native-evidence-before-write-guards.md). The
@@ -1371,11 +1379,14 @@ carries `EngineeringError` alongside the typed partial outcome; the message stay
 summary, and `BlockUpdateOutcomeDecorator` and the portal-loss re-check preserve both. Pre-target
 refusals and post-import observation failures remain `worker_operation_failed` without
 `EngineeringError` ([ADR-0029](adr/0029-content-import-native-rejections-expose-engineering-error.md)).
-Type-content imports (`update_type_content`) use the same coordinator through
+Type-content imports (`create_type` and `update_type_content`) use the same coordinator through
 `BlockImportCoordinator.ExecuteDirect`. `PlcTypeImporter` runs its preflight (resolve, declared name,
-expected hash) under `ExecuteWithPreTargetOutcome`, so a refusal carries a `not_started` outcome, and
+expected hash for update) under `ExecuteWithPreTargetOutcome`, so a refusal carries a `not_started` outcome, and
 brackets the native `Types.Import`/`GenerateBlocksFromSource` call with the invocation boundary, so a
 recoverable native exception carries `EngineeringError` and the typed outcome like a block import.
+Source creation checks the owning PLC or software unit for a matching name before and after source
+registration because native generation can silently replace the existing type. XML creation uses
+`ImportOptions.None` and leaves collision handling to Portal.
 After a returned call, `PlcTypePostconditionVerifier.Observe` compiles the whole selected PLC as an
 observation only and then reads the type back (fresh resolve and export in the import format). A type
 is inconsistent right after `Types.Import` or source generation: Portal refuses its XML export until a
@@ -1385,7 +1396,7 @@ decides success from the import and the final read, so unrelated compile errors 
 `compileStage`/`compileReport` without failing the item. The observer catches only recoverable
 exceptions; the coordinator rethrows a fatal observation failure after cleanup. The host requires
 worker capability `typed-type-import-outcome-v1` and validates the outcome like a block outcome.
-Compile scopes are unchanged: source block imports and type updates compile the selected PLC, and XML
+Source block imports and type imports compile the selected PLC, and XML
 block imports compile only the block, so they do not report broken dependents. Block and type imports pass
 a `CompileOwner` (PLC name, exact user-group chain, object name and kind, from names resolved before the
 import; null for software units) to `CompileChecker.CompileObserved`. `CompileReportProjection.Flatten` in

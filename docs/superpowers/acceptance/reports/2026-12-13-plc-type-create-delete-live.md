@@ -63,7 +63,9 @@ All seven listed direct users were returned with complete usage evidence. The pr
 
 Before the structured tag was created, the native I/O inventory checked two declared tag ranges and 302 hardware address ranges and identified a disjoint 16-byte reservation. The created synthetic tag returned the expected address and UDT. The public preview verified the tag as a direct user. Native post-delete consistency and compile evidence cover the other six direct users. Each was inconsistent, and each object's scoped compile returned `Error` with one missing-data-type diagnostic.
 
-Native setup verified that each library test type had exactly one linked PLC instance of version 0.0.1 in its intended Committed or InWork state. Separate native observation after the public deletes found that the Committed version still existed with zero instances. The InWork version still existed with one instance. The earlier direct Openness probe established the untreated native source overwrite, XML duplicate refusal, and linked and referenced deletions. The outcomes above are from the public guarded route and its separate follow-up observations.
+Native setup verified that each library test type had exactly one linked PLC instance of version 0.0.1 in its intended Committed or InWork state. Separate native observation after the public deletes found that the Committed version still existed with zero instances. The InWork version still existed with one instance. The [native observation receipts](inputs/2026-12-13-plc-type-native-observations.jsonl) retain the setup and follow-up fields.
+
+The earlier direct Openness probe established the untreated native source overwrite, XML duplicate refusal, and linked and referenced deletions. Its [selected native receipts](inputs/2026-12-12-plc-type-native-probe.jsonl) record each native call and its fresh postcondition separately.
 
 ## Timing
 

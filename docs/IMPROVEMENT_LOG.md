@@ -9,9 +9,8 @@ An accepted implementation does not establish unexecuted native or plant accepta
 
 ## Open: usage evidence in delete previews (issue #271, 2026-12-11)
 
-The `plc_write` `delete_type` preview added for issue #271 lists where the type is used. A worker
-read takes the caller's `typePath`, finds the type with the resolver the delete itself uses, and
-queries that object's `CrossReferenceService`. `hmi_write` tag deletes already do the same
+Done for `plc_write delete_type` in issue #271. The preview resolves the type from the caller's
+`typePath` with the apply resolver and reads its `CrossReferenceService`. `hmi_write` tag deletes already do the same
 (`hmi_deletes_referenced_tag`). The other deletes do not yet show usage in their preview:
 
 - **`plc_write`**: `delete_block`, `delete_block_group` (each block inside), `delete_tag_table`
@@ -29,6 +28,14 @@ queries that object's `CrossReferenceService`. `hmi_write` tag deletes already d
 - **Which references count**: probe each object kind first. For a UDT, an FB interface member is
   reported as `UsedBy` but a global DB member and a nested UDT member as `TypeInstance`; the HMI
   rule (`UsedBy` only) would miss them.
+
+## Open: remove the second type-content export after write
+
+`create_type` and `update_type_content` export once in the worker to observe the import
+postcondition and again for the host's ordered write verification. Investigate reusing the first
+export when the execution ledger proves later items could not have changed that target. Preserve
+verification of possible mutations and fresh read-back when an earlier export cannot establish
+the final state.
 
 ## Open: import compile diagnostics follow-ups (issue #268, 2026-12-11)
 

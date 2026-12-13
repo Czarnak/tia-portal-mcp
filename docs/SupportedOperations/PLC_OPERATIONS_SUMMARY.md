@@ -180,7 +180,7 @@ owners themselves; they only enumerate the owners beneath them. See Appendix B o
 ## PLC writes (`plc_write`)
 
 `plc_write(operations, dryRun=false)` runs up to 50 PLC software writes in caller order against one
-verified, already-open project, using write contract `3.1` (`plc_read` stays `1.0`). Its 15 operations
+verified, already-open project, using write contract `3.1` (`plc_read` stays `1.0`). Its 17 operations
 are listed below. Omitted `dryRun` or `dryRun:false` executes; `dryRun:true` returns
 `phase:preview` with effects, `dependsOn` and guards, without mutation. Actual apply prepares each current
 item directly, without descriptive planning or replanning, and returns `effects:[]`. No confirmation prompt is sent
@@ -198,6 +198,8 @@ at the item's execution turn.
 | `update_block_logic` | `blockPath`, `content`, `expectedContentHash` | `format` (`xml` by default; `source` for global DBs and SCL blocks) |
 | `patch_block_logic` | `blockPath`, `expectedContentHash`, nonempty `edits: [{oldText,newText}]` | `format` (`xml` by default; `source` for eligible blocks) |
 | `update_type_content` | `typePath`, `content`, `expectedContentHash` | `format` (`source` by default) |
+| `create_type` | `typePath`, `content` | `format` (`source` by default) |
+| `delete_type` | `typePath` | — |
 | `create_block` | `blockPath`, `blockType` | `language`, `obEventClass` |
 | `delete_block` | `blockPath` | — |
 | `create_block_group` / `delete_block_group` | `blockPath` | — |
@@ -251,6 +253,39 @@ two-segment `PLC/Name` (the PLC root group); a one-segment path is `validation_e
 `update_block_logic`, `patch_block_logic` and `delete_block` resolve the block uniquely across the PLC, so a missing block
 is `target_not_found`. The PLC itself is resolved uniquely across every device, including grouped
 devices; several matches are `target_ambiguous`.
+
+### PLC data type creation and deletion
+
+`create_type` takes one complete PLC data type document and a deterministic path. Use
+`PLC/Types/[folder/...]/Name` for a PLC type or `PLC/Units/Unit/Types/[folder/...]/Name` for a
+software-unit type. The folder must exist. The default format is `source`, which takes one type
+declaration. XML takes one SimaticML `SW.Types.PlcStruct`. In either format, the declared name must
+match the path leaf exactly, including case. A bare name or a mismatched declared name returns
+`validation_error`. A missing folder returns `target_not_found`. The request takes no
+`expectedContentHash`.
+
+For source creation, the worker checks the whole Types tree of the owning PLC or software unit for
+the declared name, ignoring case. TIA Portal source generation can silently replace that type in
+its existing folder and leave the requested destination empty. The worker refuses a name already
+present with `validation_error` and rechecks after source registration. XML creation uses
+`ImportOptions.None`, so Portal decides whether to accept the import. The
+[live acceptance report](../superpowers/acceptance/reports/2026-12-13-plc-type-create-delete-live.md)
+records the native call evidence and the public collision outcomes.
+
+`delete_type` accepts a deterministic path or a legacy name, with an optional PLC qualifier. A
+missing target returns `target_not_found`. A name with multiple matches returns `target_ambiguous`.
+The `plc_deletes_type` preview guard describes the consequences. Its effect's `removal.users`
+contains `total`, `complete` and up to 50 entries in `listed`. Each entry includes the user name,
+type, path when available and distinct reference types. The preview reads the type's direct
+cross-references once, counting all reported reference types. Incomplete evidence blocks the
+preview with `plc_state_unverifiable`. Apply calls Portal directly. The live tests observed that
+deleting a used type can leave its users inconsistent. Portal deleted a Committed-linked instance
+and refused an InWork-linked instance with `engineering_rejected`.
+
+When a delete follows a create of the same type in one preview, `dependsOn` lists the create and
+the effect reports zero users without a cross-reference read. A create preview describes the
+requested path and format without checking the destination. Refresh content with `plc_read`
+before updating a created type in a later call.
 
 ### Content writes
 
@@ -396,6 +431,7 @@ selected-target uniqueness still fails; an unrelated descriptive getter does not
 |---|---|---|
 | `plc_state_unverifiable` | block | The preview cannot establish its inventory, target, old-value, deletion or export evidence. Unreadable evidence is never treated as empty. |
 | `plc_deletes_block` | info | `delete_block` removes the block and its content. |
+| `plc_deletes_type` | info | `delete_type` removes the type. The preview effect lists direct users and their reported reference types. |
 | `plc_deletes_group_contents` | info | `delete_block_group` removes every block and group inside it; the preview effect lists them. |
 | `plc_deletes_table_contents` | info | `delete_tag_table` removes its tags and user constants. |
 | `plc_address_overlap` | info | The requested logical address is already used by another tag; TIA Portal allows the overlap. |
@@ -555,8 +591,9 @@ Verification in write contract `3.1` reports the following checks.
   the original worker call. It reports `tagStateDifferences`, an empty list when there are no
   differences, with `expected` and `actual` set to null. The public item result keeps its existing
   fields.
-- `contentHash`: a completed `update_block_logic`/`patch_block_logic`/`update_type_content` item is re-exported and its
-  hash reported (`contentHash` and `actual`). A failed content item whose execution evidence shows a
+- `contentHash`: a completed `update_block_logic`, `patch_block_logic`, `create_type` or
+  `update_type_content` item is re-exported and its hash reported (`contentHash` and `actual`).
+  A failed content item whose execution evidence shows a
   possible mutation also reports the current hash, since a failed import may have committed. A refusal
   confirmed before any native mutation receives no content read-back: a host preparation refusal, and
   also a worker refusal such as a stale `expectedContentHash` (`state_changed`) or a declared-name
@@ -668,7 +705,7 @@ of public-response budgets; inspect dispatch and outcome evidence separately.
   races and fatal paths remain outside that native matrix; being unqualified does not itself justify a guard.
 - Block-content imports (`update_block_logic`, also used by patches) report a recoverable native
   import/generation rejection with shared classification, `engineeringError` and the typed partial
-  outcome, as described [above](#failures-from-tia-portal). Type-content imports (`update_type_content`)
+  outcome, as described [above](#failures-from-tia-portal). Type-content imports (`create_type` and `update_type_content`)
   report the same way; their whole-PLC compile is informational, and only a refused final read reports
   `postcondition_failed`. The known block import-observation catches that can hide fatal Portal loss
   remain an open improvement-log follow-up.

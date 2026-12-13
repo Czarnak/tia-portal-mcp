@@ -1,0 +1,24 @@
+{"nativePhase":"setup","event":"plc-preflight","primaryState":"Offline","secondaryState":"Offline"}
+{"nativePhase":"setup","event":"fixture-tag-address-inventory","reservedBytes":16,"plcTagRanges":2,"hardwareRanges":302,"overlapFree":true}
+{"nativePhase":"setup","event":"fixture-unit-created","fixture":"second-unit"}
+{"nativePhase":"setup","event":"fixture-setup","fixture":"three qualified dependency shapes","outcome":{"ok":true,"errorType":null,"compile":null}}
+{"nativePhase":"setup","event":"fixture-setup","fixture":"Array-of-UDT and FC dependencies","outcome":{"ok":true,"errorType":null,"compile":null}}
+{"nativePhase":"setup","event":"fixture-tag-created","fixture":"structured-io-tag","typeMatchesFixture":true}
+{"nativePhase":"setup","event":"fixture-setup","fixture":"structured I/O PLC tag dependency","outcome":{"ok":true,"errorType":null,"compile":null}}
+{"nativePhase":"setup","event":"fixture-setup","fixture":"unit-local UDT user","outcome":{"ok":true,"errorType":null,"compile":null}}
+{"nativePhase":"setup","event":"fixture-setup","fixture":"bare-name ambiguity across two PLCs","outcome":{"ok":true,"errorType":null,"compile":null}}
+{"nativePhase":"setup","event":"library-state","phase":"before","fixture":"Committed","state":{"libraryTypeExists":true,"versions":[{"version":"0.0.1","state":"Committed","instancesInPlc":1}]}}
+{"nativePhase":"setup","event":"library-state","phase":"before","fixture":"InWork","state":{"libraryTypeExists":true,"versions":[{"version":"0.0.1","state":"InWork","instancesInPlc":1}]}}
+{"nativePhase":"setup","event":"fixture-setup","fixture":"library-linked types","outcome":{"ok":true,"errorType":null,"compile":null}}
+{"nativePhase":"observe","event":"plc-preflight","primaryState":"Offline","secondaryState":"Offline"}
+{"nativePhase":"observe","event":"library-postcondition","fixture":"Committed","state":{"libraryTypeExists":true,"versions":[{"version":"0.0.1","state":"Committed","instancesInPlc":0}]}}
+{"nativePhase":"observe","event":"library-postcondition","fixture":"InWork","state":{"libraryTypeExists":true,"versions":[{"version":"0.0.1","state":"InWork","instancesInPlc":1}]}}
+{"nativePhase":"observe","event":"user-postcondition","fixture":"Nested","isConsistent":false,"outcome":{"ok":true,"errorType":null,"compile":{"state":"Error","errorCount":1,"warningCount":0}}}
+{"nativePhase":"observe","event":"user-postcondition","fixture":"Array","isConsistent":false,"outcome":{"ok":true,"errorType":null,"compile":{"state":"Error","errorCount":1,"warningCount":0}}}
+{"nativePhase":"observe","event":"user-postcondition","fixture":"Db","isConsistent":false,"outcome":{"ok":true,"errorType":null,"compile":{"state":"Error","errorCount":1,"warningCount":0}}}
+{"nativePhase":"observe","event":"user-postcondition","fixture":"Fb","isConsistent":false,"outcome":{"ok":true,"errorType":null,"compile":{"state":"Error","errorCount":1,"warningCount":0}}}
+{"nativePhase":"observe","event":"user-postcondition","fixture":"Fc","isConsistent":false,"outcome":{"ok":true,"errorType":null,"compile":{"state":"Error","errorCount":1,"warningCount":0}}}
+{"nativePhase":"observe","event":"user-postcondition","fixture":"UnitNested","isConsistent":false,"outcome":{"ok":true,"errorType":null,"compile":{"state":"Error","errorCount":1,"warningCount":0}}}
+{"nativePhase":"cleanup","event":"plc-preflight","primaryState":"Offline","secondaryState":"Offline"}
+{"nativePhase":"cleanup","event":"fixture-unit-removed","fixture":"second-unit"}
+{"nativePhase":"cleanup","event":"final","inventoryRestored":true,"projectSaved":false,"addedCount":0,"removedCount":0,"confirmationCount":0}
