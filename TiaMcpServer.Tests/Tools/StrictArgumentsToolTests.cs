@@ -284,39 +284,32 @@ public sealed class StrictArgumentsToolTests
         foreach (var tool in exposed)
         {
             var schema = tool.InputSchema;
+            Assert.Equal("object", schema.GetProperty("type").GetString());
             Assert.False(schema.GetProperty("additionalProperties").GetBoolean());
             Assert.False(schema.TryGetProperty("required", out _));
-            var alternatives = schema.GetProperty("oneOf").EnumerateArray().ToArray();
-            Assert.Equal(2, alternatives.Length);
-            var direct = alternatives[0];
-            Assert.Equal(
-                "previewId",
-                Assert
-                    .Single(direct.GetProperty("not").GetProperty("required").EnumerateArray())
-                    .GetString()
-            );
+            Assert.False(schema.TryGetProperty("oneOf", out _));
+            var description = schema
+                .GetProperty("properties")
+                .GetProperty("previewId")
+                .GetProperty("description")
+                .GetString()!;
+            Assert.Contains("Send it alone, with 'dryRun' omitted or false.", description);
             if (tool.Name.EndsWith("_write", StringComparison.Ordinal))
-                Assert.Equal(
-                    "operations",
-                    Assert.Single(direct.GetProperty("required").EnumerateArray()).GetString()
-                );
+                Assert.Contains("'operations' is required", description);
             if (tool.Name == "open_project")
-                Assert.Equal(
-                    "projectPath",
-                    Assert.Single(direct.GetProperty("required").EnumerateArray()).GetString()
-                );
+                Assert.Contains("'projectPath' is required", description);
             if (tool.Name is "save_project" or "close_project")
-                Assert.False(direct.TryGetProperty("required", out _));
-            var reference = alternatives[1];
-            Assert.False(reference.GetProperty("additionalProperties").GetBoolean());
-            Assert.Equal(
-                "previewId",
-                Assert.Single(reference.GetProperty("required").EnumerateArray()).GetString()
-            );
-            var properties = reference.GetProperty("properties");
-            Assert.False(properties.GetProperty("dryRun").GetProperty("const").GetBoolean());
-            Assert.Equal(2, properties.EnumerateObject().Count());
+                Assert.DoesNotContain("required", description);
         }
+    }
+
+    [Fact]
+    public async Task DirectFormThroughThePreviewWrapper_StillRequiresItsArguments()
+    {
+        await using var harness = await StartPreviewAsync(new PreviewInvocationFixture());
+        var result = await CallPreviewAsync(harness, "{}");
+        Assert.True(result.IsError);
+        Assert.Contains("missing required argument 'values'", Text(result));
     }
 
     private const string PreviewId = "wp1_0123456789abcdefghijklmnopqrstuvwxyzABCDEF_";
