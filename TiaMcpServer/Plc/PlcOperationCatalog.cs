@@ -52,6 +52,8 @@ public static class PlcOperationCatalog
             new[] { "typePath", "content", "expectedContentHash" },
             new[] { "format" }
         ),
+        ["create_type"] = Write(new[] { "typePath", "content" }, new[] { "format" }),
+        ["delete_type"] = Write(new[] { "typePath" }, Array.Empty<string>()),
         ["create_tag_table"] = Write(new[] { "tableName" }, new[] { "plcName", "folderPath" }),
         ["delete_tag_table"] = Write(new[] { "tableName" }, new[] { "plcName", "folderPath" }),
         ["create_tag"] = Write(
@@ -398,7 +400,13 @@ public static class PlcOperationCatalog
         {
             try
             {
-                _ = PlcTypeAddress.Parse(operation.TypePath);
+                var address = PlcTypeAddress.Parse(operation.TypePath);
+                if (operation.Operation == "create_type" && !address.IsDeterministic)
+                {
+                    errors.Add(
+                        $"{prefix}: create_type requires a deterministic typePath ('PLC/Types/.../TypeName' or 'PLC/Units/Unit/Types/.../TypeName')."
+                    );
+                }
             }
             catch (ArgumentException exception)
             {
@@ -546,6 +554,52 @@ public static class PlcOperationCatalog
                     $"Operation '{operation.Operation}' (operationId '{operation.OperationId}'): block '{operation.BlockPath}' "
                         + "is created earlier in this call, so no content hash can exist for it. Read it after the call."
                 );
+            }
+        }
+
+        ValidateTypeWriteCall(operations, errors);
+    }
+
+    private static void ValidateTypeWriteCall(
+        IReadOnlyList<PlcOperationRequest> operations,
+        List<string> errors
+    )
+    {
+        var typeMutations = new List<PlcOperationRequest>();
+        foreach (var operation in operations)
+        {
+            var typePath = operation.TypePath;
+            if (string.IsNullOrWhiteSpace(typePath))
+                continue;
+
+            var prefix =
+                $"Operation '{operation.Operation}' (operationId '{operation.OperationId}'): type '{typePath}'";
+            bool SameType(PlcOperationRequest earlier) =>
+                PlcTypeKey.SameType(earlier.TypePath!, typePath);
+
+            switch (operation.Operation)
+            {
+                case "update_type_content":
+                    if (
+                        typeMutations.Exists(earlier =>
+                            earlier.Operation == "create_type" && SameType(earlier)
+                        )
+                    )
+                    {
+                        errors.Add(
+                            $"{prefix} is created earlier in this call, so no content hash can exist for it. Read it after the call."
+                        );
+                    }
+                    break;
+                case "create_type":
+                case "delete_type":
+                    if (typeMutations.FindLast(SameType)?.Operation == operation.Operation)
+                    {
+                        var action = operation.Operation == "create_type" ? "created" : "deleted";
+                        errors.Add($"{prefix} is {action} earlier in this call.");
+                    }
+                    typeMutations.Add(operation);
+                    break;
             }
         }
     }

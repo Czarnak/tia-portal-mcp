@@ -24,6 +24,7 @@
     <Compile Include="..\TiaMcpServer.OpennessWorker\Openness\Block\BlockImporter.cs" Link="Block\BlockImporter.cs" />
     <Compile Include="..\TiaMcpServer.OpennessWorker\Openness\Plc\PlcTypeExporter.cs" Link="Plc\PlcTypeExporter.cs" />
     <Compile Include="..\TiaMcpServer.OpennessWorker\Openness\Plc\PlcTypeImporter.cs" Link="Plc\PlcTypeImporter.cs" />
+    <Compile Include="..\TiaMcpServer.OpennessWorker\Openness\Plc\PlcTypeMutationService.cs" Link="Plc\PlcTypeMutationService.cs" />
     <Compile Include="..\TiaMcpServer.OpennessWorker\Openness\Plc\PlcTypePostconditionVerifier.cs" Link="Plc\PlcTypePostconditionVerifier.cs" />
     <Compile Include="..\TiaMcpServer.OpennessWorker\Openness\Plc\ExternalSourceScope.cs" Link="Plc\ExternalSourceScope.cs" />
     <Compile Include="..\TiaMcpServer.OpennessWorker\Openness\Plc\PlcWriteExecutionScope.cs" Link="Plc\PlcWriteExecutionScope.cs" />
@@ -235,6 +236,7 @@
     <Compile Include="..\TiaMcpServer\Plc\PlcFormatNames.cs" Link="Host\Plc\PlcFormatNames.cs" />
     <Compile Include="..\TiaMcpServer\Plc\PlcOperationCatalog.cs" Link="Host\Plc\PlcOperationCatalog.cs" />
     <Compile Include="..\TiaMcpServer\Plc\PlcOperationRequest.cs" Link="Host\Plc\PlcOperationRequest.cs" />
+    <Compile Include="..\TiaMcpServer\Plc\PlcTypeKey.cs" Link="Host\Plc\PlcTypeKey.cs" />
     <Compile Include="..\TiaMcpServer\Plc\PlcTextEdit.cs" Link="Host\Plc\PlcTextEdit.cs" />
     <Compile Include="..\TiaMcpServer\Plc\PlcPayloadContract.cs" Link="Host\Plc\PlcPayloadContract.cs" />
     <Compile Include="..\TiaMcpServer\Plc\PlcReadTools.cs" Link="Host\Plc\PlcReadTools.cs" />
@@ -258,6 +260,7 @@
     <Compile Include="..\TiaMcpServer\CrossReferences\CrossReferencePayloadContract.cs" Link="Host\CrossReferences\CrossReferencePayloadContract.cs" />
     <Compile Include="..\TiaMcpServer\CrossReferences\CrossReferenceReadTools.cs" Link="Host\CrossReferences\CrossReferenceReadTools.cs" />
     <Compile Include="..\TiaMcpServer\CrossReferences\CrossReferenceTarget.cs" Link="Host\CrossReferences\CrossReferenceTarget.cs" />
+    <Compile Include="..\TiaMcpServer\CrossReferences\CrossReferenceUsers.cs" Link="Host\CrossReferences\CrossReferenceUsers.cs" />
     <Compile Include="..\TiaMcpServer\Network\NetworkOperationRequest.cs"
       Link="Host\Network\NetworkOperationRequest.cs" />
     <Compile Include="..\TiaMcpServer\Network\NetworkGuardedWriteModels.cs" Link="Host\Network\NetworkGuardedWriteModels.cs" />

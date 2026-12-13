@@ -5,8 +5,8 @@ namespace TiaMcpServer.Contracts.CrossReferences;
 
 /// <summary>
 /// Cross-reference target: a <c>browse_project_tree</c> selector path, optionally narrowed to a
-/// member the tree does not model (a tag or constant under a <c>TagTable</c> path), or, provisionally,
-/// one Unified HMI tag (<see cref="Hmi"/>, with an empty <see cref="Path"/>).
+/// member the tree does not model (a tag or constant under a <c>TagTable</c> path), one Unified HMI
+/// tag (<see cref="Hmi"/>), or one PLC data type (<see cref="PlcType"/>).
 /// </summary>
 public class CrossReferenceSelectorInfo
 {
@@ -18,6 +18,10 @@ public class CrossReferenceSelectorInfo
     /// <summary>Present only on a provisional HMI tag selector; path selectors omit it.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public CrossReferenceHmiSelectorInfo? Hmi { get; set; }
+
+    /// <summary>Present only on an internal PLC data type selector.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public CrossReferencePlcTypeSelectorInfo? PlcType { get; set; }
 }
 
 public class CrossReferenceMemberSelectorInfo
@@ -34,4 +38,9 @@ public class CrossReferenceHmiSelectorInfo
     public string HmiName { get; set; } = string.Empty;
 
     public string TagName { get; set; } = string.Empty;
+}
+
+public class CrossReferencePlcTypeSelectorInfo
+{
+    public string TypePath { get; set; } = string.Empty;
 }

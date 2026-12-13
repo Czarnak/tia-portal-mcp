@@ -1,5 +1,6 @@
 using System.Text.Json;
 using TiaMcpServer.Contracts.Block;
+using TiaMcpServer.Contracts.CrossReferences;
 using TiaMcpServer.Contracts.Json;
 using TiaMcpServer.Contracts.Network;
 using TiaMcpServer.Contracts.Plc;
@@ -67,7 +68,7 @@ sealed class PlcWriteRoundtripScenario(
         public string Device { get; } = device;
         public List<TagTableInfo> Tables { get; } = new();
         public Group Root { get; } = new("Program blocks");
-        public List<string> Types { get; } = new();
+        public HashSet<string> Types { get; } = new(Names);
     }
 
     private readonly List<Plc> _plcs = Fixture();
@@ -93,6 +94,7 @@ sealed class PlcWriteRoundtripScenario(
                         or "browse_project_tree_v3_snapshot"
                         or "get_block_content"
                         or "get_type_content"
+                        or "read_cross_references"
                         or "read_hardware_config"
                         or "compile_check"
                     );
@@ -105,7 +107,8 @@ sealed class PlcWriteRoundtripScenario(
             var outcome =
                 ex.BlockImportOutcome
                 ?? (
-                    request.Method is not ("update_block_logic" or "update_type_content")
+                    request.Method
+                        is not ("update_block_logic" or "update_type_content" or "create_type")
                         ? null
                         : new BlockImportOutcomeInfo
                         {
@@ -140,6 +143,8 @@ sealed class PlcWriteRoundtripScenario(
         method
             is "update_block_logic"
                 or "update_type_content"
+                or "create_type"
+                or "delete_type"
                 or "create_block"
                 or "delete_block"
                 or "create_block_group"
@@ -222,8 +227,10 @@ sealed class PlcWriteRoundtripScenario(
             "browse_project_tree_v3_snapshot" => Tree(request, fallbackProjectPath),
             "get_block_content" => Export(request),
             "get_type_content" => ExportType(request),
+            "read_cross_references" => ReadTypeReferences(request),
             "update_block_logic" => UpdateBlock(request),
-            "update_type_content" => UpdateType(request),
+            "update_type_content" or "create_type" => ImportType(request),
+            "delete_type" => DeleteType(request),
             "compile_check" => Compile(request),
             "create_block" or "delete_block" or "create_block_group" or "delete_block_group" =>
                 BlockWrite(request),
@@ -724,14 +731,28 @@ sealed class PlcWriteRoundtripScenario(
         return Ok(report);
     }
 
-    private string UpdateType(WorkerRequest request)
+    private string ImportType(WorkerRequest request)
     {
-        var (plc, type) = ResolveType(request.TypePath!);
         var format = request.Format ?? SourceFormatNames.Source;
+        var create = request.Method == "create_type";
+        var (plc, type) = create
+            ? ResolveTypeCreation(request.TypePath!)
+            : ResolveType(request.TypePath!);
         var path = $"{plc.Software}/Types/{type}";
         Target(plc, "Type", type, typePath: path);
-        RequireHash(request, format, Content(plc, path, format));
+        if (!create)
+            RequireHash(request, format, Content(plc, path, format));
+        if (create && format == SourceFormatNames.Source && plc.Types.Contains(type))
+            Throw(
+                WorkerFailureCategories.ValidationError,
+                $"PLC data type '{type}' already exists."
+            );
         MutationBoundary();
+        if (create && !plc.Types.Add(type))
+            throw PortalRejection(
+                $"PLC data type '{type}' already exists.",
+                RejectedImportOutcome(format)
+            );
         _content[Key(path, format)] = request.Content!;
         return JsonSerializer.Serialize(
             new WorkerResponse
@@ -740,7 +761,7 @@ sealed class PlcWriteRoundtripScenario(
                 Payload = WorkerJson.SerializePayload(
                     new PlcTypeImportResultInfo
                     {
-                        Operation = "update_type_content",
+                        Operation = request.Method,
                         TypePath = request.TypePath!,
                         TypeName = type,
                         Format = format,
@@ -761,6 +782,85 @@ sealed class PlcWriteRoundtripScenario(
             WorkerJson.Envelope
         );
     }
+
+    private string DeleteType(WorkerRequest request)
+    {
+        var (plc, type) = ResolveType(request.TypePath!);
+        var path = $"{plc.Software}/Types/{type}";
+        Target(plc, "Type", type, typePath: path);
+        MutationBoundary();
+        if (Names.Equals(type, "UDT_InWork"))
+            throw PortalRejection("The type is linked to an InWork library version.");
+        plc.Types.Remove(type);
+        _content.Remove(Key(path, SourceFormatNames.Source));
+        _content.Remove(Key(path, SourceFormatNames.Xml));
+        return Ok(
+            new PlcTypeMutationResultInfo
+            {
+                Success = true,
+                Operation = request.Method,
+                PlcName = plc.Software,
+                TypePath = request.TypePath!,
+                TypeName = type,
+            }
+        );
+    }
+
+    private string ReadTypeReferences(WorkerRequest request)
+    {
+        if (request.CrossReferenceSelector is not { PlcType: { } selector } target)
+            return Throw<string>(
+                WorkerFailureCategories.InvalidSelector,
+                "Expected a PLC type selector."
+            );
+        var (plc, type) = ResolveType(selector.TypePath);
+        CrossReferenceTargetInfo[] references = Names.Equals(type, "UDT_Settings")
+            ?
+            [
+                TypeUser("FB_Motor", "FB", $"{plc.Software}/Blocks/Motors/FB_Motor", "UsedBy"),
+                TypeUser("DB_Settings", "DB", $"{plc.Software}/Blocks/DB_Settings", "TypeInstance"),
+                TypeUser("UDT_Recipe", "Type", $"{plc.Software}/Types/UDT_Recipe", "TypeInstance"),
+            ]
+            : [];
+        return Ok(
+            new CrossReferenceReport
+            {
+                Target = target,
+                Filter = request.CrossReferenceFilter ?? CrossReferenceFilterNames.Default,
+                IsComplete = true,
+                OwnerQueryCount = 1,
+                SuccessfulOwnerQueryCount = 1,
+                TotalSourceCount = 1,
+                TotalReferenceCount = references.Length,
+                TotalLocationCount = references.Length,
+                Sources =
+                [
+                    new()
+                    {
+                        Name = type,
+                        TypeName = "Type",
+                        Path = $"{plc.Software}/Types/{type}",
+                        Device = plc.Device,
+                        References = references.ToList(),
+                    },
+                ],
+            }
+        );
+    }
+
+    private static CrossReferenceTargetInfo TypeUser(
+        string name,
+        string type,
+        string path,
+        string referenceType
+    ) =>
+        new()
+        {
+            Name = name,
+            TypeName = type,
+            Path = path,
+            Locations = [new() { Access = "Declaration", ReferenceType = referenceType }],
+        };
 
     private string BlockWrite(WorkerRequest request)
     {
@@ -1127,6 +1227,23 @@ sealed class PlcWriteRoundtripScenario(
                     .Groups.Where(g => !g.IsSystem)
                     .SelectMany(g => UserBlocks(g, folders.Append(g.Name).ToList()))
             );
+
+    private (Plc Plc, string Type) ResolveTypeCreation(string typePath)
+    {
+        var address = PlcTypeAddress.Parse(typePath);
+        if (!address.IsDeterministic)
+            Throw(
+                WorkerFailureCategories.ValidationError,
+                "Type creation requires a deterministic path."
+            );
+        var plc = FindPlc(address.PlcName);
+        if (address.UsesSoftwareUnit || address.FolderPath.Count != 0)
+            Throw(
+                WorkerFailureCategories.TargetNotFound,
+                "The fixture has only root PLC type groups."
+            );
+        return (plc, address.TypeName);
+    }
 
     private (Plc Plc, string Type) ResolveType(string typePath)
     {

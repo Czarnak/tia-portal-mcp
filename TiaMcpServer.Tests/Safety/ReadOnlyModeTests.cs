@@ -247,6 +247,8 @@ public class ReadOnlyModeTests
     [InlineData("unknown-operation", true)]
     [InlineData("get_type_content_unrecognized", true)]
     [InlineData("update_type_content", true)]
+    [InlineData("create_type", true)]
+    [InlineData("delete_type", true)]
     [InlineData("", true)]
     public void ExpectedSessionIdentityPolicy_IsFailClosed(string operation, bool expected)
     {
@@ -287,6 +289,8 @@ public class ReadOnlyModeTests
     [InlineData("update_block_logic")]
     [InlineData("patch_block_logic")]
     [InlineData("update_type_content")]
+    [InlineData("create_type")]
+    [InlineData("delete_type")]
     [InlineData("get_type_content_unrecognized")]
     [InlineData("create_block")]
     [InlineData("delete_block")]

@@ -1,6 +1,7 @@
 using System.Text;
 using Siemens.Engineering;
 using Siemens.Engineering.SW.ExternalSources;
+using Siemens.Engineering.SW.Types;
 using TiaMcpServer.Contracts.Block;
 using TiaMcpServer.Contracts.Plc;
 using TiaMcpServer.Contracts.Worker;
@@ -9,40 +10,44 @@ using TiaMcpServer.OpennessWorker.Worker;
 
 namespace TiaMcpServer.OpennessWorker.Openness.Plc;
 
-/// <summary>
-/// Updates one existing PlcType from Siemens external-source text (.udt) or Simatic ML.
-///
-/// <para>
-/// Strictly an update. Two refusals come before any project mutation: the type must already exist,
-/// and the name the submitted document declares must match the type the path resolved to. Openness'
-/// GenerateBlocksFromSource has no notion of a target object — it creates whatever the source
-/// declares — so without those refusals a typo in the path would silently add a stray type instead
-/// of failing.
-/// </para>
-/// </summary>
+public enum PlcTypeImportMode
+{
+    Update,
+    Create,
+}
+
+public sealed record PlcTypeImportRequest(
+    string TypePath,
+    string Content,
+    string Format,
+    string? ExpectedContentHash,
+    PlcTypeImportMode Mode
+);
+
+/// <summary>Creates or updates one PLC data type from external-source text or Simatic ML.</summary>
 internal static class PlcTypeImporter
 {
     public static (PlcTypeImportResultInfo Info, BlockImportResult Result) Import(
         ProjectBase project,
-        string typePath,
-        string sourceContent,
-        string format,
-        string? expectedContentHash = null
+        PlcTypeImportRequest request
     )
     {
         if (project is null)
             throw new ArgumentNullException(nameof(project));
-        if (sourceContent is null)
-            throw new ArgumentNullException(nameof(sourceContent));
+        if (request is null)
+            throw new ArgumentNullException(nameof(request));
+        if (request.Content is null)
+            throw new ArgumentNullException(nameof(request.Content));
 
-        var isXml = string.Equals(format, SourceFormatNames.Xml, StringComparison.Ordinal);
+        var isXml = string.Equals(request.Format, SourceFormatNames.Xml, StringComparison.Ordinal);
+        var creating = request.Mode == PlcTypeImportMode.Create;
         // A refusal here changed nothing, so it carries a not-started outcome.
         var (address, target, targetName) = BlockImportCoordinator.ExecuteWithPreTargetOutcome(
-            () => Preflight(project, typePath, sourceContent, format, expectedContentHash),
+            () => Preflight(project, request, isXml, creating),
             sourceApplicable: !isXml
         );
 
-        // 4/5. Apply the document, then observe it. Success is judged by the import boundary and
+        // Apply the document, then observe it. Success is judged by the import boundary and
         // the final read; the whole-PLC compile is evidence only (#261).
         var warnings = new List<string>();
         var applied = new ImportOutcome(projectNodeRemoved: isXml, generatedObjectCount: 0);
@@ -57,7 +62,7 @@ internal static class PlcTypeImporter
                         address,
                         target,
                         targetName,
-                        sourceContent,
+                        request,
                         boundary,
                         directory => stagingDirectory = directory
                     )
@@ -66,7 +71,7 @@ internal static class PlcTypeImporter
                         address,
                         target,
                         targetName,
-                        sourceContent,
+                        request,
                         boundary,
                         sourceTracker,
                         warnings
@@ -75,7 +80,7 @@ internal static class PlcTypeImporter
                 PlcTypePostconditionVerifier.Observe(
                     project,
                     address,
-                    format,
+                    request.Format,
                     compileAllowed,
                     warnings,
                     CompileOwner.ForType(target, targetName)
@@ -85,10 +90,10 @@ internal static class PlcTypeImporter
 
         var info = new PlcTypeImportResultInfo
         {
-            Operation = "update_type_content",
+            Operation = creating ? "create_type" : "update_type_content",
             TypePath = address.ToDisplayPath(),
             TypeName = targetName,
-            Format = format,
+            Format = request.Format,
             ProjectNodeRemoved = applied.ProjectNodeRemoved,
             GeneratedObjectCount = applied.GeneratedObjectCount,
         };
@@ -97,18 +102,37 @@ internal static class PlcTypeImporter
 
     private static (PlcTypeAddress Address, ResolvedTypeTarget Target, string TargetName) Preflight(
         ProjectBase project,
-        string typePath,
-        string sourceContent,
-        string format,
-        string? expectedContentHash
+        PlcTypeImportRequest request,
+        bool isXml,
+        bool creating
     )
     {
-        // 1. Parse the path and resolve the target.
-        var address = PlcTypeAddress.Parse(typePath);
-        var target = PlcTypeTargetResolver.ResolveForImport(project, address);
+        PlcTypeAddress address;
+        try
+        {
+            address = PlcTypeAddress.Parse(request.TypePath);
+        }
+        catch (ArgumentException exception) when (creating)
+        {
+            throw new WorkerOperationException(
+                WorkerFailureCategories.ValidationError,
+                exception.Message
+            );
+        }
+        if (creating && !address.IsDeterministic)
+        {
+            throw new WorkerOperationException(
+                WorkerFailureCategories.ValidationError,
+                "create_type requires a deterministic type path."
+            );
+        }
 
-        // 2. Refuse if the type does not exist. This is an update, never an upsert.
-        if (target.Type is null)
+        var target = PlcTypeTargetResolver.ResolveForImport(
+            project,
+            address,
+            resolveExisting: !creating
+        );
+        if (!creating && target.Type is null)
         {
             throw new WorkerOperationException(
                 WorkerFailureCategories.TargetNotFound,
@@ -117,17 +141,18 @@ internal static class PlcTypeImporter
             );
         }
 
-        var targetName = target.Type.Name;
-        CaptureExecutionTarget(target, targetName);
+        var targetName = creating ? address.TypeName : target.Type!.Name;
+        target.CaptureExecutionTarget(targetName);
 
         // 3. Refuse if the submitted document declares a different object.
         if (
             !PlcTypeSourcePreflight.TryReadDeclaredName(
-                sourceContent,
-                format,
+                request.Content,
+                request.Format,
                 SourceObjectKind.Type,
                 out var declaredName,
-                out var preflightError
+                out var preflightError,
+                requireSingleXmlType: creating
             )
         )
         {
@@ -141,22 +166,53 @@ internal static class PlcTypeImporter
         {
             throw new WorkerOperationException(
                 WorkerFailureCategories.ValidationError,
-                $"The submitted document declares '{declaredName}' but '{address.ToDisplayPath()}' "
-                    + $"resolves to the PLC data type '{targetName}'. update_type_content never renames "
-                    + $"and never creates: submit a document declaring '{targetName}', or address the "
-                    + "type the document actually declares."
+                $"The submitted document declares '{declaredName}', but '{address.ToDisplayPath()}' "
+                    + $"requires a document declaring '{targetName}'."
             );
         }
 
-        // 3b. The document the write was planned against must still be the current one. Checked
-        // before anything is imported, in the write's own format.
-        PlcWritePreconditions.RequireContentHash(
-            expectedContentHash,
-            format,
-            PlcTypeExporter.Export(project, typePath, format)
-        );
+        if (!creating)
+        {
+            PlcWritePreconditions.RequireContentHash(
+                request.ExpectedContentHash,
+                request.Format,
+                PlcTypeExporter.Export(project, request.TypePath, request.Format)
+            );
+        }
+        else if (!isXml)
+        {
+            // Source generation can silently replace a matching type in another folder.
+            if (FindInScope(target.ScopeTypeGroup, targetName) is { } existingPath)
+            {
+                var scopePath = address.UsesSoftwareUnit
+                    ? $"{address.PlcName}/Units/{address.UnitName}/Types"
+                    : $"{address.PlcName}/Types";
+                throw new WorkerOperationException(
+                    WorkerFailureCategories.ValidationError,
+                    BlockImportDiagnosticSanitizer.TypeSourceCollision(
+                        scopePath + "/" + existingPath
+                    )
+                );
+            }
+        }
 
         return (address, target, targetName);
+    }
+
+    private static string? FindInScope(PlcTypeGroup root, string name)
+    {
+        foreach (PlcType type in root.Types)
+        {
+            var actualName = type.Name;
+            if (string.Equals(actualName, name, StringComparison.OrdinalIgnoreCase))
+                return actualName;
+        }
+        foreach (PlcTypeUserGroup child in root.Groups)
+        {
+            if (FindInScope(child, name) is { } nestedPath)
+                return child.Name + "/" + nestedPath;
+        }
+        return null;
     }
 
     /// <summary>
@@ -168,12 +224,15 @@ internal static class PlcTypeImporter
         PlcTypeAddress address,
         ResolvedTypeTarget expectedTarget,
         string targetName,
-        string sourceContent,
+        PlcTypeImportRequest request,
         BlockImportInvocationBoundary boundary,
         Action<string> stagingCreated
     )
     {
-        var target = RequireCurrentTarget(project, address, expectedTarget, targetName);
+        var creating = request.Mode == PlcTypeImportMode.Create;
+        var target = creating
+            ? expectedTarget
+            : RequireExistingTarget(project, address, expectedTarget, targetName);
         var stagingDirectory = Path.Combine(
             Path.GetTempPath(),
             "tia-mcp-type-import-" + Guid.NewGuid().ToString("N")
@@ -181,12 +240,20 @@ internal static class PlcTypeImporter
         stagingCreated(stagingDirectory);
         Directory.CreateDirectory(stagingDirectory);
 
-        var path = Path.Combine(stagingDirectory, target.DocumentName + ".xml");
-        File.WriteAllText(path, sourceContent, Encoding.UTF8);
+        var path = Path.Combine(
+            stagingDirectory,
+            creating ? "type.xml" : target.DocumentName + ".xml"
+        );
+        File.WriteAllText(path, request.Content, Encoding.UTF8);
 
-        target = RequireCurrentTarget(project, address, expectedTarget, targetName);
+        target = creating
+            ? RequireCreateGroup(project, address, expectedTarget)
+            : RequireExistingTarget(project, address, expectedTarget, targetName);
         boundary.BeforeSiemensCall();
-        var imported = target.Group.Types.Import(new FileInfo(path), ImportOptions.Override);
+        var imported = target.Group.Types.Import(
+            new FileInfo(path),
+            creating ? ImportOptions.None : ImportOptions.Override
+        );
         boundary.AfterSiemensCallReturned();
         boundary.RecordReturnedResult(BlockImportReturnedState.Success);
         return new ImportOutcome(projectNodeRemoved: true, imported?.Count ?? 0);
@@ -203,7 +270,7 @@ internal static class PlcTypeImporter
         PlcTypeAddress address,
         ResolvedTypeTarget expectedTarget,
         string targetName,
-        string sourceContent,
+        PlcTypeImportRequest request,
         BlockImportInvocationBoundary boundary,
         BlockSourceArtifactTracker sourceTracker,
         List<string> warnings
@@ -212,11 +279,14 @@ internal static class PlcTypeImporter
         // target.ExternalSourceGroup, not one re-derived from the type: for a type inside a
         // software unit this is the unit's own group, and registering under the top-level PLC
         // instead would generate a stray type there and leave the real one untouched.
-        var target = RequireCurrentTarget(project, address, expectedTarget, targetName);
+        var creating = request.Mode == PlcTypeImportMode.Create;
+        var target = creating
+            ? RequireCreateGroup(project, address, expectedTarget)
+            : RequireExistingTarget(project, address, expectedTarget, targetName);
         var scope = ExternalSourceScope.Create(
             target.ExternalSourceGroup,
-            targetName + ".udt",
-            sourceContent,
+            creating ? "type.udt" : targetName + ".udt",
+            request.Content,
             sourceTracker
         );
 
@@ -225,7 +295,9 @@ internal static class PlcTypeImporter
         try
         {
             target = scope.RecheckAfterRegistration(() =>
-                RequireCurrentTarget(project, address, expectedTarget, targetName)
+                creating
+                    ? RequireAbsentTarget(project, address, expectedTarget, targetName)
+                    : RequireExistingTarget(project, address, expectedTarget, targetName)
             );
             boundary.BeforeSiemensCall();
             generated = target.UserGroup is not null
@@ -248,7 +320,7 @@ internal static class PlcTypeImporter
         return new ImportOutcome(scope.ProjectNodeRemoved, generated?.Count ?? 0);
     }
 
-    private static ResolvedTypeTarget RequireCurrentTarget(
+    private static ResolvedTypeTarget RequireExistingTarget(
         ProjectBase project,
         PlcTypeAddress address,
         ResolvedTypeTarget expectedTarget,
@@ -277,27 +349,60 @@ internal static class PlcTypeImporter
             );
         }
 
-        CaptureExecutionTarget(current, targetName);
+        current.CaptureExecutionTarget(targetName);
         return current;
     }
 
-    private static void CaptureExecutionTarget(ResolvedTypeTarget target, string targetName)
+    private static ResolvedTypeTarget RequireAbsentTarget(
+        ProjectBase project,
+        PlcTypeAddress address,
+        ResolvedTypeTarget expectedTarget,
+        string targetName
+    )
     {
-        if (!PlcWriteExecutionScope.IsEnabled)
-            return;
-        PlcWriteExecutionScope.SetTarget(
-            new PlcWriteExecutionTargetInfo
-            {
-                Kind = "Type",
-                DeviceName = target.DeviceName ?? string.Empty,
-                PlcName = target.PlcName ?? string.Empty,
-                Name = targetName,
-                TypePath = target.CanonicalGroupPath is null
-                    ? null
-                    : target.CanonicalGroupPath + "/" + targetName,
-            }
-        );
+        var current = RequireCreateGroup(project, address, expectedTarget);
+        if (FindInScope(current.ScopeTypeGroup, targetName) is not null)
+            throw CreateTargetChanged();
+        return current;
     }
+
+    private static ResolvedTypeTarget RequireCreateGroup(
+        ProjectBase project,
+        PlcTypeAddress address,
+        ResolvedTypeTarget expectedTarget
+    )
+    {
+        ResolvedTypeTarget current;
+        try
+        {
+            current = PlcTypeTargetResolver.ResolveForImport(
+                project,
+                address,
+                resolveExisting: false
+            );
+        }
+        catch (WorkerOperationException exception)
+            when (exception.FailureCategory
+                    is WorkerFailureCategories.TargetNotFound
+                        or WorkerFailureCategories.TargetAmbiguous
+            )
+        {
+            throw CreateTargetChanged();
+        }
+        if (
+            !object.Equals(current.Group, expectedTarget.Group)
+            || !object.Equals(current.ScopeTypeGroup, expectedTarget.ScopeTypeGroup)
+            || !object.Equals(current.ExternalSourceGroup, expectedTarget.ExternalSourceGroup)
+        )
+            throw CreateTargetChanged();
+        return current;
+    }
+
+    private static WorkerOperationException CreateTargetChanged() =>
+        new(
+            WorkerFailureCategories.StateChanged,
+            BlockImportDiagnosticSanitizer.TypeStaleTargetRefusal
+        );
 
     /// <summary>
     /// Removes the XML staging directory, if one was created. Cleanup never replaces the import's

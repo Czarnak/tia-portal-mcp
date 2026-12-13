@@ -1,7 +1,10 @@
+using System.Text.Json;
 using TiaMcpServer.Contracts.Block;
+using TiaMcpServer.Contracts.CrossReferences;
 using TiaMcpServer.Contracts.Plc;
 using TiaMcpServer.Contracts.Project;
 using TiaMcpServer.Contracts.Worker;
+using TiaMcpServer.CrossReferences;
 using TiaMcpServer.Json;
 using TiaMcpServer.ProjectTree;
 using TiaMcpServer.Safety.Pipeline;
@@ -24,7 +27,8 @@ public sealed record PlcWriteReplanResult(
 /// <summary>
 /// Describes plc_write previews from public reads only, each at most once per call: the tag inventory
 /// (which also resolves the PLC), the project tree of a PLC only when one of its items needs it
-/// (<see cref="PlcWorkingState.NeedsTree"/>) and one export per content item. Earlier items are
+/// (<see cref="PlcWorkingState.NeedsTree"/>), one export per content item and one cross-reference
+/// read per type delete when the type did not come from an earlier item. Earlier items are
 /// applied to a simulated state so later preview items carry <c>DependsOn</c>. Actual apply does
 /// not use this planner or its replan helper; the execution domain resolves current items directly.
 /// </summary>
@@ -199,6 +203,9 @@ public sealed class PlcWritePlanner(OpennessWorkerClient client)
         if (resolution.Error is not null)
             return Fail(resolution.Error);
         var effect = resolution.Effect!;
+        if (item.Operation == "delete_type")
+            return await ResolveTypeUsageAsync(item, state, effect, resolution.Guards)
+                .ConfigureAwait(false);
         if (item.Operation is not ("update_block_logic" or "update_type_content"))
             return new ItemOutcome(
                 state,
@@ -209,6 +216,138 @@ public sealed class PlcWritePlanner(OpennessWorkerClient client)
             );
         return await ResolveContentAsync(item, state, effect, resolution.Guards, budget)
             .ConfigureAwait(false);
+    }
+
+    private async Task<ItemOutcome> ResolveTypeUsageAsync(
+        PlcOperationRequest item,
+        PlcWorkingState state,
+        PlcWriteEffect effect,
+        IReadOnlyList<FiredGuard> guards
+    )
+    {
+        var typePath = item.TypePath!;
+        if (state.CreatedInCall(typePath))
+            return DescribeTypeDeletion(item, state, effect, guards, new(0, true, []));
+
+        var read = await client
+            .ReadCrossReferencesAsync(
+                selector: new() { PlcType = new() { TypePath = typePath } },
+                filter: CrossReferenceFilterNames.AllObjects,
+                maxResults: null
+            )
+            .ConfigureAwait(false);
+        if (!read.Success)
+        {
+            if (
+                read.FailureCategory
+                is WorkerFailureCategories.TargetNotFound
+                    or WorkerFailureCategories.TargetAmbiguous
+            )
+                return Fail(
+                    new(read.FailureCategory!, $"Operation '{item.OperationId}': {read.Error}")
+                );
+
+            var unverifiable = new FiredGuard(
+                PlcGuardDefinitions.StateUnverifiable,
+                item.OperationId,
+                $"Operation '{item.OperationId}': references to type '{typePath}' could not be read ({read.Error})."
+            );
+            return new ItemOutcome(state, effect, guards.Append(unverifiable).ToArray(), [], null);
+        }
+
+        CrossReferenceReport report;
+        try
+        {
+            report = CrossReferencePayloadContract.Decode(read);
+            if (
+                report.Target
+                    is not {
+                        PlcType.TypePath: var reportedPath,
+                        Path.Count: 0,
+                        Hmi: null,
+                        Member: null,
+                    }
+                || !string.Equals(reportedPath, typePath, StringComparison.Ordinal)
+                || report.Filter != CrossReferenceFilterNames.AllObjects
+                || report.OwnerQueryCount != 1
+                || report.SuccessfulOwnerQueryCount is not (0 or 1)
+            )
+                throw new JsonException();
+        }
+        catch (Exception error)
+            when (error is JsonException or ArgumentException or InvalidOperationException)
+        {
+            return Fail(
+                new(
+                    WorkerFailureCategories.ProtocolError,
+                    $"Operation '{item.OperationId}': type references did not match their typed payload contract."
+                )
+            );
+        }
+
+        var (users, complete) = CrossReferenceUsers.Collect(
+            report,
+            referenceTypes: null,
+            includeChildSources: false
+        );
+        var listed = users
+            .Take(PlcTypeUsers.MaxListed)
+            .Select(user => new PlcReference(
+                user.Name,
+                user.TypeName,
+                user.Path,
+                user.ReferenceTypes
+            ))
+            .ToArray();
+        return DescribeTypeDeletion(
+            item,
+            state,
+            effect,
+            guards,
+            new(users.Count, complete, listed)
+        );
+    }
+
+    private static ItemOutcome DescribeTypeDeletion(
+        PlcOperationRequest item,
+        PlcWorkingState state,
+        PlcWriteEffect effect,
+        IReadOnlyList<FiredGuard> guards,
+        PlcTypeUsers users
+    )
+    {
+        var message = $"Operation '{item.OperationId}': Deleting type '{item.TypePath}' removes it";
+        if (users.Total > 0)
+        {
+            var qualifier = users.Complete ? string.Empty : "at least ";
+            message +=
+                $"; {qualifier}{users.Total} objects reference it directly and are left inconsistent; the effect lists them";
+        }
+        var deletion = new FiredGuard(
+            PlcGuardDefinitions.DeletesType,
+            item.OperationId,
+            message + "."
+        );
+        var fired = guards.Append(deletion);
+        if (!users.Complete)
+            fired = fired.Append(
+                new FiredGuard(
+                    PlcGuardDefinitions.StateUnverifiable,
+                    item.OperationId,
+                    $"Operation '{item.OperationId}': the cross-reference report for type '{item.TypePath}' is incomplete."
+                )
+            );
+
+        return new ItemOutcome(
+            state,
+            effect with
+            {
+                Removes = effect.Removes! with { Users = users },
+            },
+            fired.ToArray(),
+            [],
+            null
+        );
     }
 
     private async Task<ItemOutcome> ResolvePatchAsync(

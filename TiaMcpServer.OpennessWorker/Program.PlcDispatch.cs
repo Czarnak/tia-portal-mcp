@@ -4,6 +4,7 @@ using TiaMcpServer.Contracts.Json;
 using TiaMcpServer.Contracts.Plc;
 using TiaMcpServer.Contracts.Worker;
 using TiaMcpServer.OpennessWorker.Openness.Block;
+using TiaMcpServer.OpennessWorker.Openness.Infrastructure;
 using TiaMcpServer.OpennessWorker.Openness.Plc;
 using TiaMcpServer.OpennessWorker.Worker;
 
@@ -143,7 +144,32 @@ internal static partial class Program
             );
         }
 
-        public static WorkerResponse UpdateTypeContent(WorkerRequest request)
+        public static WorkerResponse CreateType(WorkerRequest request) =>
+            ImportTypeContent(request, PlcTypeImportMode.Create);
+
+        public static WorkerResponse DeleteType(WorkerRequest request)
+        {
+            if (string.IsNullOrWhiteSpace(request.TypePath))
+            {
+                throw new WorkerOperationException(
+                    WorkerFailureCategories.ValidationError,
+                    "TypePath is required."
+                );
+            }
+
+            return WithEngineeringRoot(
+                request,
+                project => Success(PlcTypeMutationService.DeleteType(project, request.TypePath!))
+            );
+        }
+
+        public static WorkerResponse UpdateTypeContent(WorkerRequest request) =>
+            ImportTypeContent(request, PlcTypeImportMode.Update);
+
+        private static WorkerResponse ImportTypeContent(
+            WorkerRequest request,
+            PlcTypeImportMode mode
+        )
         {
             var normalizedFormat = BlockUpdateOutcomeDecorator.NormalizeFormatOrNull(
                 request.Format,
@@ -177,10 +203,15 @@ internal static partial class Program
                         importerEntered = true;
                         var (info, result) = PlcTypeImporter.Import(
                             project,
-                            request.TypePath!,
-                            request.Content!,
-                            normalizedFormat,
-                            request.ExpectedContentHash
+                            new PlcTypeImportRequest(
+                                request.TypePath!,
+                                request.Content!,
+                                normalizedFormat,
+                                mode == PlcTypeImportMode.Update
+                                    ? request.ExpectedContentHash
+                                    : null,
+                                mode
+                            )
                         );
                         return RawPayload(
                             WorkerJson.SerializePayload(info),
@@ -205,7 +236,7 @@ internal static partial class Program
                     importerEntered
                 );
             }
-            catch (Exception exception)
+            catch (Exception exception) when (OpennessExceptions.IsRecoverable(exception))
             {
                 return BlockUpdateOutcomeDecorator.Decorate(
                     exception,

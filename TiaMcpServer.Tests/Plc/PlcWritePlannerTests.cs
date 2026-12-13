@@ -1,7 +1,13 @@
+using System.Reflection;
+using System.Text.Json;
 using TiaMcpServer.Contracts.Block;
+using TiaMcpServer.Contracts.CrossReferences;
+using TiaMcpServer.Contracts.Json;
+using TiaMcpServer.Contracts.Plc;
 using TiaMcpServer.Contracts.Project;
 using TiaMcpServer.Contracts.Safety;
 using TiaMcpServer.Contracts.Worker;
+using TiaMcpServer.Json;
 using TiaMcpServer.Plc;
 using TiaMcpServer.Safety;
 using TiaMcpServer.Safety.Pipeline;
@@ -57,6 +63,441 @@ public class PlcWritePlannerTests
 
     private const string Inventory = "list_tag_tables";
     private const string TreeRead = "browse_project_tree_v3_snapshot";
+    private const string ReadReferences = "read_cross_references";
+    private const string TypePath = "Station_1/Types/Folder/T";
+    private const string TypeDeleteGuard = "plc_deletes_type";
+
+    private static PlcOperationRequest TypeItem(
+        string id,
+        string operation,
+        string path = TypePath
+    ) =>
+        new()
+        {
+            OperationId = id,
+            Operation = operation,
+            TypePath = path,
+        };
+
+    [Fact]
+    public async Task CreateType_Effect_PlannedPathNoReads()
+    {
+        using var fixture = await TypePreviewFixture.Create();
+        var result = await fixture.Plan(TypeItem("create", "create_type"));
+
+        var effect = OnlyEffect(result);
+        Assert.Equal("Type", effect.Target.Kind);
+        Assert.Equal(TypePath, effect.Target.TypePath);
+        Assert.Equal(
+            new[]
+            {
+                new PlcFieldChange("name", null, "T"),
+                new PlcFieldChange("format", null, "source"),
+            },
+            effect.Changes
+        );
+        Assert.Null(effect.ContentDiff);
+        Assert.Equal(new[] { Inventory }, fixture.Requests.Select(r => r.Method));
+    }
+
+    [Fact]
+    public async Task DeleteType_NoUsers_InfoGuardOnly()
+    {
+        using var fixture = await TypePreviewFixture.Create();
+        var result = await fixture.Plan(TypeItem("delete", "delete_type"));
+
+        var users = Users(OnlyEffect(result));
+        Assert.True(users.GetProperty("complete").GetBoolean());
+        Assert.Equal(0, users.GetProperty("total").GetInt32());
+        Assert.Empty(users.GetProperty("listed").EnumerateArray());
+        var guard = Assert.Single(result.Guards["delete"]);
+        Assert.Equal(TypeDeleteGuard, guard.Id);
+        Assert.EndsWith($"Deleting type '{TypePath}' removes it.", guard.Message);
+        Assert.Equal(new[] { Inventory, ReadReferences }, fixture.Requests.Select(r => r.Method));
+        var read = fixture.Requests[1];
+        Assert.Equal(TypePath, read.CrossReferenceSelector!.PlcType!.TypePath);
+        Assert.Equal(CrossReferenceFilterNames.AllObjects, read.CrossReferenceFilter);
+        Assert.Null(read.MaxResults);
+    }
+
+    [Fact]
+    public async Task DeleteType_ThreeUsers_ListedInRemoval()
+    {
+        var report = References(
+            User("InputBlock", "FB", "UsedBy"),
+            User("GlobalData", "DB", "TypeInstance"),
+            User("OuterType", "UDT", "TypeInstance")
+        );
+        report.Sources[0].Children =
+        [
+            new() { References = [User("MemberAccess", "FC", "UsedBy")] },
+        ];
+        using var fixture = await TypePreviewFixture.Create(report);
+        var result = await fixture.Plan(TypeItem("delete", "delete_type"));
+
+        var users = Users(OnlyEffect(result));
+        Assert.True(users.GetProperty("complete").GetBoolean());
+        Assert.Equal(3, users.GetProperty("total").GetInt32());
+        var rows = users.GetProperty("listed").EnumerateArray().ToArray();
+        Assert.Equal(
+            new[] { "InputBlock", "GlobalData", "OuterType" },
+            rows.Select(row => row.GetProperty("name").GetString())
+        );
+        Assert.Equal(
+            new[] { "UsedBy", "TypeInstance", "TypeInstance" },
+            rows.Select(row => row.GetProperty("referenceTypes")[0].GetString())
+        );
+        Assert.Equal("FB", rows[0].GetProperty("typeName").GetString());
+        Assert.Equal("PLC_1/InputBlock", rows[0].GetProperty("path").GetString());
+        Assert.Contains(
+            "3 objects reference it directly and are left inconsistent",
+            Assert.Single(result.Guards["delete"]).Message
+        );
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public async Task DeleteType_Incomplete_FiresStateUnverifiable_AtLeastWording(
+        int successfulQueries
+    )
+    {
+        var report = References(User("GlobalData", "DB", "TypeInstance"));
+        report.IsComplete = false;
+        report.SuccessfulOwnerQueryCount = successfulQueries;
+        using var fixture = await TypePreviewFixture.Create(report);
+        var result = await fixture.Plan(TypeItem("delete", "delete_type"));
+
+        var users = Users(OnlyEffect(result));
+        Assert.False(users.GetProperty("complete").GetBoolean());
+        Assert.Equal(1, users.GetProperty("total").GetInt32());
+        Assert.Contains(
+            result.Guards["delete"],
+            guard => guard.Id == PlcGuardDefinitions.StateUnverifiable
+        );
+        var info = Assert.Single(result.Guards["delete"], guard => guard.Id == TypeDeleteGuard);
+        Assert.Contains("at least 1", info.Message);
+    }
+
+    [Theory]
+    [InlineData(WorkerFailureCategories.TargetNotFound)]
+    [InlineData(WorkerFailureCategories.TargetAmbiguous)]
+    public async Task DeleteType_TargetNotFoundOrAmbiguous_IsItemError(string category)
+    {
+        using var fixture = await TypePreviewFixture.Create(failureCategory: category);
+        var result = await fixture.Plan(TypeItem("delete", "delete_type"));
+
+        Assert.False(result.Plan.Success);
+        Assert.Equal(category, result.Plan.Error!.Category);
+        Assert.Contains("Operation 'delete'", result.Plan.Error.Message);
+    }
+
+    [Fact]
+    public async Task DeleteType_OtherWorkerFailure_FiresStateUnverifiable()
+    {
+        using var fixture = await TypePreviewFixture.Create(
+            failureCategory: WorkerFailureCategories.WorkerOperationFailed
+        );
+        var result = await fixture.Plan(TypeItem("delete", "delete_type"));
+
+        var effect = OnlyEffect(result);
+        Assert.False(CanonicalJson.ToElement(effect.Removes!).TryGetProperty("users", out _));
+        Assert.Equal(
+            PlcGuardDefinitions.StateUnverifiable,
+            Assert.Single(result.Guards["delete"]).Id
+        );
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task DeleteType_InvalidCrossReferencePayload_IsProtocolError(
+        bool malformedProperty
+    )
+    {
+        var report = WorkerJson.SerializePayload(References());
+        var raw = malformedProperty
+            ? """{"\uD800":"secret",""" + report[1..]
+            : """{"private":"secret"}""";
+        using var fixture = await TypePreviewFixture.Create(rawReferences: raw);
+        var result = await fixture.Plan(TypeItem("delete", "delete_type"));
+
+        Assert.False(result.Plan.Success);
+        Assert.Equal(WorkerFailureCategories.ProtocolError, result.Plan.Error!.Category);
+        Assert.DoesNotContain("secret", result.Plan.Error.Message);
+    }
+
+    [Theory]
+    [InlineData("target")]
+    [InlineData("selector")]
+    [InlineData("filter")]
+    [InlineData("zero-owner")]
+    [InlineData("excess-success")]
+    public async Task DeleteType_CrossReferenceReportDoesNotMatchQuery_IsProtocolError(
+        string mismatch
+    )
+    {
+        var report = References();
+        switch (mismatch)
+        {
+            case "target":
+                report.Target.PlcType!.TypePath = "Station_1/Types/Folder/Other";
+                break;
+            case "selector":
+                report.Target.Hmi = new() { HmiName = "H", TagName = "T" };
+                break;
+            case "filter":
+                report.Filter = CrossReferenceFilterNames.ObjectsWithReferences;
+                break;
+            case "zero-owner":
+                report.OwnerQueryCount = 0;
+                report.SuccessfulOwnerQueryCount = 0;
+                break;
+            case "excess-success":
+                report.SuccessfulOwnerQueryCount = 2;
+                break;
+        }
+        using var fixture = await TypePreviewFixture.Create(report);
+        var result = await fixture.Plan(TypeItem("delete", "delete_type"));
+
+        Assert.False(result.Plan.Success);
+        Assert.Equal(WorkerFailureCategories.ProtocolError, result.Plan.Error!.Category);
+        Assert.DoesNotContain("Other", result.Plan.Error.Message);
+    }
+
+    [Theory]
+    [InlineData(TypePath)]
+    [InlineData("t")]
+    public async Task CreateThenDelete_SameCall_NoWorkerRead_DependsOnCreate(string deletePath)
+    {
+        using var fixture = await TypePreviewFixture.Create();
+        var result = await fixture.Plan(
+            TypeItem("create", "create_type"),
+            TypeItem("delete", "delete_type", deletePath)
+        );
+
+        Assert.True(result.Plan.Success, result.Plan.Error?.Message);
+        var effect = result.Plan.Items[1].Effect!;
+        Assert.Equal("create", effect.DependsOn);
+        Assert.Equal(0, Users(effect).GetProperty("total").GetInt32());
+        Assert.Equal(TypeDeleteGuard, Assert.Single(result.Guards["delete"]).Id);
+        Assert.Equal(new[] { Inventory }, fixture.Requests.Select(r => r.Method));
+    }
+
+    [Fact]
+    public async Task CreateDeleteCreateDelete_SecondDeleteReadsNoWorker()
+    {
+        using var fixture = await TypePreviewFixture.Create();
+        var result = await fixture.Plan(
+            TypeItem("first-create", "create_type"),
+            TypeItem("first-delete", "delete_type"),
+            TypeItem("second-create", "create_type"),
+            TypeItem("second-delete", "delete_type")
+        );
+
+        Assert.True(result.Plan.Success, result.Plan.Error?.Message);
+        Assert.Equal("first-create", result.Plan.Items[1].Effect!.DependsOn);
+        Assert.Equal("first-delete", result.Plan.Items[2].Effect!.DependsOn);
+        Assert.Equal("second-create", result.Plan.Items[3].Effect!.DependsOn);
+        Assert.Equal(new[] { Inventory }, fixture.Requests.Select(r => r.Method));
+    }
+
+    [Fact]
+    public async Task DeleteType_ManyUsers_ListCapped_EffectKept()
+    {
+        using var fixture = await TypePreviewFixture.Create(
+            References(
+                Enumerable.Range(1, 300).Select(i => User($"User{i}", "FB", "UsedBy")).ToArray()
+            )
+        );
+        var result = await fixture.Plan(TypeItem("delete", "delete_type"));
+        var response = new PlcGuardedWriteResponse(
+            "plc_write",
+            PlcWriteContractVersion.Current,
+            "preview",
+            true,
+            null,
+            [],
+            [],
+            [new("delete", OnlyEffect(result), null)],
+            null,
+            null,
+            "per-operation",
+            null,
+            null
+        );
+
+        var bounded = PlcWritePayloadBudget.Apply(response);
+
+        Assert.True(bounded.Success);
+        var users = Users(Assert.Single(bounded.Effects).Effect!);
+        Assert.Equal(300, users.GetProperty("total").GetInt32());
+        Assert.Equal(50, users.GetProperty("listed").GetArrayLength());
+    }
+
+    [Fact]
+    public async Task DeleteBlock_Effect_HasNoUsersKey()
+    {
+        using var client = await FakeWorkerClients.CreateBoundAsync(Scenario);
+        var result = await new PlcWritePlanner(client).PlanAsync([
+            Blocks("delete", "delete_block", "Station_1/Blocks/Locked"),
+        ]);
+
+        Assert.False(
+            CanonicalJson.ToElement(OnlyEffect(result).Removes!).TryGetProperty("users", out _)
+        );
+    }
+
+    private static PlcWriteEffect OnlyEffect(PlcWritePlanResult result)
+    {
+        Assert.True(result.Plan.Success, result.Plan.Error?.Message);
+        return Assert.Single(result.Plan.Items).Effect!;
+    }
+
+    private static JsonElement Users(PlcWriteEffect effect) =>
+        CanonicalJson.ToElement(effect.Removes!).GetProperty("users");
+
+    private static CrossReferenceTargetInfo User(string name, string kind, string referenceType) =>
+        new()
+        {
+            Name = name,
+            TypeName = kind,
+            Path = $"PLC_1/{name}",
+            Locations = [new() { Access = "Read", ReferenceType = referenceType }],
+        };
+
+    private static CrossReferenceReport References(params CrossReferenceTargetInfo[] users) =>
+        new()
+        {
+            Target = new() { PlcType = new() { TypePath = TypePath } },
+            Filter = CrossReferenceFilterNames.AllObjects,
+            IsComplete = true,
+            OwnerQueryCount = 1,
+            SuccessfulOwnerQueryCount = 1,
+            TotalSourceCount = 1,
+            TotalReferenceCount = users.Length,
+            TotalLocationCount = users.Length,
+            Sources = [new() { Name = "T", References = users.ToList() }],
+        };
+
+    private sealed class TypePreviewFixture : IDisposable
+    {
+        private readonly TempAuditDirectory directory = new();
+        private readonly ProjectSessionBinding binding = new(null);
+        private readonly OpennessWorkerClient client;
+        private readonly WorkerSessionIdentity identity;
+
+        private TypePreviewFixture()
+        {
+            Directory.CreateDirectory(directory.Path);
+            client = new(binding);
+            identity = new()
+            {
+                WorkerSessionId = "plc-planner",
+                SessionGeneration = 1,
+                PortalProcessId = 4242,
+                ProjectPath = Path.Combine(directory.Path, "fixture.ap21"),
+            };
+            Write(
+                "hello",
+                new()
+                {
+                    Success = true,
+                    ProtocolVersion = WorkerProtocol.Version,
+                    Capabilities = WorkerProtocol.RequiredCapabilities.ToList(),
+                }
+            );
+            Write("status", Reply("{}"));
+            Write(
+                "inventory",
+                Reply(
+                    WorkerJson.SerializePayload(
+                        new PlcTagInventoryInfo
+                        {
+                            Plcs = [new() { PlcName = "PLC_1", DeviceName = "Station_1" }],
+                        }
+                    )
+                )
+            );
+            var transport = ScriptedWorker.CreateTransport(
+                "plc-planner",
+                directory.Path,
+                TimeSpan.FromSeconds(15)
+            );
+            typeof(OpennessWorkerClient)
+                .GetField("_transport", BindingFlags.NonPublic | BindingFlags.Instance)!
+                .SetValue(client, transport);
+        }
+
+        public static async Task<TypePreviewFixture> Create(
+            CrossReferenceReport? report = null,
+            string? failureCategory = null,
+            string? rawReferences = null
+        )
+        {
+            var fixture = new TypePreviewFixture();
+            try
+            {
+                fixture.Write(
+                    "references",
+                    fixture.Reply(
+                        rawReferences ?? WorkerJson.SerializePayload(report ?? References()),
+                        failureCategory
+                    )
+                );
+                var status = await fixture.client.GetProjectStatusAsync(null);
+                Assert.True(status.Success, status.Error);
+                Assert.True(
+                    fixture.binding.BindVerified(
+                        status.SessionIdentity!,
+                        forceRebind: false,
+                        out var error
+                    ),
+                    error
+                );
+                return fixture;
+            }
+            catch
+            {
+                fixture.Dispose();
+                throw;
+            }
+        }
+
+        public WorkerRequest[] Requests =>
+            File.ReadLines(Path.Combine(directory.Path, "requests"))
+                .Select(line =>
+                    JsonSerializer.Deserialize<WorkerRequest>(line, WorkerJson.Request)!
+                )
+                .Where(request => request.Method is not ("hello" or "get_project_status"))
+                .ToArray();
+
+        public Task<PlcWritePlanResult> Plan(params PlcOperationRequest[] items) =>
+            new PlcWritePlanner(client).PlanAsync(items);
+
+        private WorkerResponse Reply(string payload, string? failureCategory = null) =>
+            new()
+            {
+                Success = failureCategory is null,
+                FailureCategory = failureCategory,
+                Error = failureCategory is null ? null : "Fixture references could not be read",
+                Payload = failureCategory is null ? payload : null,
+                SessionIdentity = identity,
+                ResolvedProjectPath = identity.ProjectPath,
+            };
+
+        private void Write(string file, WorkerResponse response) =>
+            File.WriteAllText(
+                Path.Combine(directory.Path, file),
+                JsonSerializer.Serialize(response, WorkerJson.Envelope)
+            );
+
+        public void Dispose()
+        {
+            client.Dispose();
+            directory.Dispose();
+        }
+    }
 
     private static PlcOperationRequest Blocks(
         string id,

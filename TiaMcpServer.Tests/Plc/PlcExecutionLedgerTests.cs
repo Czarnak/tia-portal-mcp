@@ -284,6 +284,35 @@ public sealed class PlcExecutionLedgerTests
         );
     }
 
+    [Theory]
+    [InlineData("delete_type", "Station/Types/Group/UDT", true)]
+    [InlineData("delete_type", "Station/UDT", true)]
+    [InlineData("delete_type", "UDT", true)]
+    [InlineData("delete_type", "Other/UDT", false)]
+    [InlineData("delete_type", "Station/Types/Other/UDT", false)]
+    [InlineData("create_type", "Station/Types/Group/UDT", true)]
+    public void UncertainTypeWriteMatchesEarlierCanonicalTargets(
+        string operation,
+        string path,
+        bool matches
+    )
+    {
+        var ledger = new PlcExecutionLedger();
+        var create = Type("create", "create_type", "Runtime/Types/Group/UDT");
+        var uncertain = Type("uncertain", operation, path);
+        Record(ledger, create, TypeTarget("Runtime/Types/Group/UDT"));
+        ledger.Record(
+            uncertain,
+            uncertain,
+            WorkerCallResult.Fail(WorkerFailureCategories.WorkerTimeout, "Uncertain") with
+            {
+                DispatchState = WorkerDispatchState.Sent,
+            }
+        );
+
+        Assert.Equal(matches, Supersedes(ledger, create, uncertain));
+    }
+
     [Fact]
     public void EarlierCreationUsesActualReturnedNameRatherThanRequestedSpelling()
     {
@@ -472,6 +501,24 @@ public sealed class PlcExecutionLedgerTests
             OperationId = id,
             Operation = operation,
             BlockPath = path,
+        };
+
+    private static PlcOperationRequest Type(string id, string operation, string path) =>
+        new()
+        {
+            OperationId = id,
+            Operation = operation,
+            TypePath = path,
+        };
+
+    private static PlcWriteExecutionTargetInfo TypeTarget(string path) =>
+        new()
+        {
+            Kind = "Type",
+            DeviceName = "Station",
+            PlcName = "Runtime",
+            Name = path.Split('/')[^1],
+            TypePath = path,
         };
 
     private static PlcOperationRequest Member(

@@ -620,6 +620,109 @@ public class PlcOperationCatalogTests
         Assert.Contains("missing required field(s): content, expectedContentHash", result.Error);
     }
 
+    private static PlcOperationRequest CreateType(string id, string path) =>
+        new()
+        {
+            OperationId = id,
+            Operation = "create_type",
+            TypePath = path,
+            Content = "TYPE T",
+        };
+
+    private static PlcOperationRequest DeleteType(string id, string path) =>
+        new()
+        {
+            OperationId = id,
+            Operation = "delete_type",
+            TypePath = path,
+        };
+
+    [Theory]
+    [InlineData("T")]
+    [InlineData("PLC/T")]
+    public void CreateType_BareName_IsValidationError(string path)
+    {
+        var result = PlcOperationCatalog.ValidateWrite([CreateType("create", path)]);
+
+        Assert.False(result.IsValid);
+        Assert.Equal(WorkerFailureCategories.ValidationError, result.Category);
+        Assert.Contains("deterministic", result.Error);
+    }
+
+    [Theory]
+    [InlineData("T")]
+    [InlineData("PLC/T")]
+    public void DeleteType_BareName_IsAccepted(string path) =>
+        Assert.True(PlcOperationCatalog.ValidateWrite([DeleteType("delete", path)]).IsValid);
+
+    [Fact]
+    public void CreateType_DefaultFormatIsSource() =>
+        Assert.Equal(SourceFormatNames.Source, PlcFormatNames.Normalize("create_type", null));
+
+    [Theory]
+    [InlineData("PLC/Types/Folder/T")]
+    [InlineData("t")]
+    public void UpdateType_AfterCreateSameCall_IsValidationError(string updatePath)
+    {
+        var update = new PlcOperationRequest
+        {
+            OperationId = "update",
+            Operation = "update_type_content",
+            TypePath = updatePath,
+            Content = "replacement content",
+            ExpectedContentHash = SourceHash,
+        };
+
+        var result = PlcOperationCatalog.ValidateWrite([
+            CreateType("create", "PLC/Types/Folder/T"),
+            update,
+        ]);
+
+        Assert.False(result.IsValid);
+        Assert.Equal(WorkerFailureCategories.ValidationError, result.Category);
+        Assert.Contains("no content hash can exist for it", result.Error);
+    }
+
+    [Fact]
+    public void CreateType_Twice_IsValidationError()
+    {
+        var result = PlcOperationCatalog.ValidateWrite([
+            CreateType("first", "PLC/Types/T"),
+            CreateType("second", "plc/types/t"),
+        ]);
+
+        Assert.False(result.IsValid);
+        Assert.Equal(WorkerFailureCategories.ValidationError, result.Category);
+        Assert.Contains("created earlier in this call", result.Error);
+    }
+
+    [Fact]
+    public void DeleteType_Twice_IsValidationError()
+    {
+        var result = PlcOperationCatalog.ValidateWrite([
+            DeleteType("first", "PLC/Types/T"),
+            DeleteType("second", "T"),
+        ]);
+
+        Assert.False(result.IsValid);
+        Assert.Equal(WorkerFailureCategories.ValidationError, result.Category);
+        Assert.Contains("deleted earlier in this call", result.Error);
+    }
+
+    [Theory]
+    [InlineData("PLC/Types/T")]
+    [InlineData("T")]
+    public void CreateDeleteCreate_SameType_IsAccepted(string deletePath) =>
+        Assert.True(
+            PlcOperationCatalog
+                .ValidateWrite([
+                    CreateType("first", "PLC/Types/T"),
+                    DeleteType("delete", deletePath),
+                    CreateType("second", "PLC/Types/T"),
+                ])
+                .IsValid
+        );
+
     [Fact]
     public void RejectsHashFormatMismatch()
     {
@@ -820,12 +923,14 @@ public class PlcOperationCatalogTests
             new[] { "typePath", "content", "expectedContentHash" },
             new[] { "format" }
         ),
+        ("create_type", new[] { "typePath", "content" }, new[] { "format" }),
+        ("delete_type", new[] { "typePath" }, Array.Empty<string>()),
     };
 
     [Fact]
     public void WriteSpecsMatchTheDedicatedCatalogFieldSets()
     {
-        Assert.Equal(15, ExpectedWriteFields.Length);
+        Assert.Equal(17, ExpectedWriteFields.Length);
         foreach (var (name, expectedRequired, expectedOptional) in ExpectedWriteFields)
         {
             Assert.True(
@@ -836,7 +941,7 @@ public class PlcOperationCatalogTests
             Assert.Equal(expectedOptional.OrderBy(x => x), optional.OrderBy(x => x));
         }
 
-        Assert.Equal(15, PlcOperationCatalog.WriteOperationNames.Count);
+        Assert.Equal(17, PlcOperationCatalog.WriteOperationNames.Count);
         Assert.Equal(
             ExpectedWriteFields.Select(e => e.Name).OrderBy(x => x),
             PlcOperationCatalog.WriteOperationNames.OrderBy(x => x)

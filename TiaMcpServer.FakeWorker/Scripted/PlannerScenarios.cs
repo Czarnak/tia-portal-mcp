@@ -56,6 +56,20 @@ internal static class PlannerScenarios
         return 0;
     }
 
+    /// <summary>PLC inventory and type reference replies use separate files; requests are logged.</summary>
+    public static int PlcPlanner(ScriptedContext context) =>
+        AnswerFromFiles(
+            context,
+            logRequests: true,
+            (method, _) =>
+                method switch
+                {
+                    "list_tag_tables" => "inventory",
+                    "read_cross_references" => "references",
+                    _ => "status",
+                }
+        );
+
     /// <summary><c>hello</c>, <c>plan</c> for <c>vci_plan</c>, otherwise <c>status</c>; requests logged.</summary>
     public static int VciPlanner(ScriptedContext context) =>
         AnswerFromFiles(

@@ -66,6 +66,8 @@ public class AccessModeTierTests
     [InlineData("compile_check", true)]
     [InlineData("update_tag", true)]
     [InlineData("update_type_content", true)]
+    [InlineData("create_type", true)]
+    [InlineData("delete_type", true)]
     [InlineData("open_project", true)]
     [InlineData("create_project", true)]
     [InlineData("save_project", true)]
@@ -80,6 +82,13 @@ public class AccessModeTierTests
         Assert.Equal(allowed, OperationPolicyCatalog.IsAllowed(McpAccessMode.ReadWrite, operation));
         Assert.True(OperationPolicyCatalog.IsAllowed(Full, operation));
     }
+
+    [Fact]
+    public void DeleteTypeIsProjectMutation() =>
+        Assert.Equal(
+            OperationCapability.ProjectMutation,
+            OperationPolicyCatalog.GetCapability("delete_type")
+        );
 
     [Fact]
     public void UnknownOperations_AndInvalidModes_AreDenied()

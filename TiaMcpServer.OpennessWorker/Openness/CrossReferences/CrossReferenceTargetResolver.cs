@@ -8,6 +8,7 @@ using Siemens.Engineering.SW.Tags;
 using Siemens.Engineering.SW.Types;
 using Siemens.Engineering.SW.Units;
 using TiaMcpServer.Contracts.CrossReferences;
+using TiaMcpServer.Contracts.Plc;
 using TiaMcpServer.Contracts.Project;
 using TiaMcpServer.Contracts.Worker;
 using TiaMcpServer.OpennessWorker.Openness.Hmi;
@@ -27,20 +28,24 @@ public sealed class ResolvedCrossReferenceTarget
     public ResolvedCrossReferenceTarget(
         CrossReferenceSelectorInfo canonical,
         CrossReferenceService? leafService,
-        object? container
+        object? container,
+        bool topLevelOnly = false
     )
     {
         Canonical = canonical;
         LeafService = leafService;
         Container = container;
+        TopLevelOnly = topLevelOnly;
     }
 
-    /// <summary>The selector with every name spelled as the project spells it.</summary>
+    /// <summary>The canonical tree path or the original HMI or PLC type selector.</summary>
     public CrossReferenceSelectorInfo Canonical { get; }
 
     public CrossReferenceService? LeafService { get; }
 
     public object? Container { get; }
+
+    public bool TopLevelOnly { get; }
 }
 
 /// <summary>
@@ -56,6 +61,8 @@ public static class CrossReferenceTargetResolver
         CrossReferenceSelectorInfo selector
     )
     {
+        if (selector?.PlcType is { } plcType)
+            return ResolvePlcType(project, selector, plcType);
         if (selector?.Hmi is { } hmi)
             return ResolveHmiTag(project, selector, hmi);
 
@@ -114,6 +121,36 @@ public static class CrossReferenceTargetResolver
             : new ResolvedCrossReferenceTarget(canonical, null, current);
     }
 
+    private static ResolvedCrossReferenceTarget ResolvePlcType(
+        ProjectBase project,
+        CrossReferenceSelectorInfo selector,
+        CrossReferencePlcTypeSelectorInfo plcType
+    )
+    {
+        if (
+            selector.Path is { Count: > 0 }
+            || selector.Member is not null
+            || selector.Hmi is not null
+        )
+            throw Invalid("A PLC data type selector must be the only cross-reference target.");
+
+        PlcTypeAddress address;
+        try
+        {
+            address = PlcTypeAddress.Parse(plcType.TypePath);
+        }
+        catch (ArgumentException exception)
+        {
+            throw new WorkerOperationException(
+                WorkerFailureCategories.ValidationError,
+                "PLC data type path is invalid: " + exception.Message
+            );
+        }
+
+        var target = PlcTypeTargetResolver.ResolveForExport(project, address);
+        return Leaf(selector, target.Type!, topLevelOnly: true);
+    }
+
     // Provisional HMI tag selector (spec §5): the canonical identity echoes the caller's selector.
     private static ResolvedCrossReferenceTarget ResolveHmiTag(
         ProjectBase project,
@@ -143,7 +180,8 @@ public static class CrossReferenceTargetResolver
 
     private static ResolvedCrossReferenceTarget Leaf(
         CrossReferenceSelectorInfo canonical,
-        IEngineeringServiceProvider owner
+        IEngineeringServiceProvider owner,
+        bool topLevelOnly = false
     )
     {
         CrossReferenceService? service;
@@ -164,7 +202,7 @@ public static class CrossReferenceTargetResolver
                 WorkerFailureCategories.TargetKindUnsupported,
                 "The selected target does not provide cross-references."
             )
-            : new ResolvedCrossReferenceTarget(canonical, service, null);
+            : new ResolvedCrossReferenceTarget(canonical, service, null, topLevelOnly);
     }
 
     private static Candidate MatchOne(List<Candidate> candidates, string nodeType, string name)

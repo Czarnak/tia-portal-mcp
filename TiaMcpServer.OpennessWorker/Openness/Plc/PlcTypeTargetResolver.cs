@@ -25,11 +25,16 @@ namespace TiaMcpServer.OpennessWorker.Openness.Plc;
 /// </summary>
 internal static class PlcTypeTargetResolver
 {
-    public static ResolvedTypeTarget ResolveForExport(ProjectBase project, PlcTypeAddress address)
+    public static ResolvedTypeTarget ResolveForExport(
+        ProjectBase project,
+        PlcTypeAddress address,
+        bool includeCanonicalIdentity = false
+    )
     {
         var resolvedPlc = PlcSoftwareLocator.FindUnique(project, address.PlcName);
         var plcSoftware = resolvedPlc.Software;
-        var canonicalPlcName = PlcWriteExecutionScope.IsEnabled ? plcSoftware.Name : null;
+        var canonicalPlcName =
+            includeCanonicalIdentity || PlcWriteExecutionScope.IsEnabled ? plcSoftware.Name : null;
 
         if (address.IsDeterministic)
         {
@@ -51,7 +56,8 @@ internal static class PlcTypeTargetResolver
                 canonicalPlcName,
                 CanonicalGroupPath(owner.RootTypesPath, path.FolderNames),
                 path.FolderNames,
-                owner.IsSoftwareUnit
+                owner.IsSoftwareUnit,
+                scopeTypeGroup: owner.RootTypeGroup
             );
         }
 
@@ -80,7 +86,11 @@ internal static class PlcTypeTargetResolver
         return matches[0];
     }
 
-    public static ResolvedTypeTarget ResolveForImport(ProjectBase project, PlcTypeAddress address)
+    public static ResolvedTypeTarget ResolveForImport(
+        ProjectBase project,
+        PlcTypeAddress address,
+        bool resolveExisting = true
+    )
     {
         var resolvedPlc = PlcSoftwareLocator.FindUnique(project, address.PlcName);
         var plcSoftware = resolvedPlc.Software;
@@ -90,7 +100,7 @@ internal static class PlcTypeTargetResolver
         {
             var owner = ResolveDeterministicOwner(plcSoftware, address, canonicalPlcName);
             var path = ResolveTypeGroupPath(owner.RootTypeGroup, address.FolderPath);
-            var existing = path.Group.Types.Find(address.TypeName);
+            var existing = resolveExisting ? path.Group.Types.Find(address.TypeName) : null;
 
             return new ResolvedTypeTarget(
                 owner.ExternalSourceGroup,
@@ -101,7 +111,8 @@ internal static class PlcTypeTargetResolver
                 canonicalPlcName,
                 CanonicalGroupPath(owner.RootTypesPath, path.FolderNames),
                 path.FolderNames,
-                owner.IsSoftwareUnit
+                owner.IsSoftwareUnit,
+                scopeTypeGroup: owner.RootTypeGroup
             );
         }
 
@@ -307,7 +318,8 @@ internal static class PlcTypeTargetResolver
                     canonicalPlcName,
                     groupNames is null ? null : CanonicalGroupPath(owner.RootTypesPath, groupNames),
                     groupNames,
-                    owner.IsSoftwareUnit
+                    owner.IsSoftwareUnit,
+                    scopeTypeGroup: owner.RootTypeGroup
                 )
             );
         }
@@ -368,11 +380,13 @@ internal sealed class ResolvedTypeTarget
         string? plcName = null,
         string? canonicalGroupPath = null,
         IReadOnlyList<string>? groupNames = null,
-        bool isSoftwareUnit = false
+        bool isSoftwareUnit = false,
+        PlcTypeGroup? scopeTypeGroup = null
     )
     {
         ExternalSourceGroup = externalSourceGroup;
         Group = group;
+        ScopeTypeGroup = scopeTypeGroup ?? group;
         Type = type;
         GroupNames = groupNames;
         IsSoftwareUnit = isSoftwareUnit;
@@ -391,6 +405,8 @@ internal sealed class ResolvedTypeTarget
     public PlcExternalSourceSystemGroup ExternalSourceGroup { get; }
 
     public PlcTypeGroup Group { get; }
+
+    public PlcTypeGroup ScopeTypeGroup { get; }
 
     public PlcType? Type { get; }
 
@@ -414,4 +430,22 @@ internal sealed class ResolvedTypeTarget
     /// required.
     /// </summary>
     public PlcTypeUserGroup? UserGroup => Group as PlcTypeUserGroup;
+
+    public void CaptureExecutionTarget(string targetName)
+    {
+        if (!PlcWriteExecutionScope.IsEnabled)
+            return;
+        PlcWriteExecutionScope.SetTarget(
+            new PlcWriteExecutionTargetInfo
+            {
+                Kind = "Type",
+                DeviceName = DeviceName ?? string.Empty,
+                PlcName = PlcName ?? string.Empty,
+                Name = targetName,
+                TypePath = CanonicalGroupPath is null
+                    ? null
+                    : CanonicalGroupPath + "/" + targetName,
+            }
+        );
+    }
 }

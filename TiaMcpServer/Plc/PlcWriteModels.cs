@@ -35,13 +35,27 @@ public sealed record PlcTargetIdentity(
 
 public sealed record PlcFieldChange(string Field, string? Current, string? Requested);
 
+public sealed record PlcReference(
+    string Name,
+    string TypeName,
+    string? Path,
+    IReadOnlyList<string> ReferenceTypes
+);
+
+public sealed record PlcTypeUsers(int Total, bool Complete, IReadOnlyList<PlcReference> Listed)
+{
+    public const int MaxListed = 50;
+}
+
 public sealed record PlcRemoval(
     int TagCount,
     int UserConstantCount,
     IReadOnlyList<string> Blocks,
     IReadOnlyList<string> Groups,
     string? BlockType,
-    string? Language
+    string? Language,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        PlcTypeUsers? Users = null
 );
 
 public sealed record PlcWriteEffectPresentation(

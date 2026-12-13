@@ -493,28 +493,16 @@ public sealed class HmiWritePlanner(OpennessWorkerClient client)
         try
         {
             var report = CrossReferencePayloadContract.Decode(result);
-            var references = new List<HmiReference>();
-            void Visit(IEnumerable<CrossReferenceSourceInfo> sources)
-            {
-                foreach (var source in sources)
-                {
-                    foreach (
-                        var reference in source.References.Where(r =>
-                            r.Locations.Any(l => l.ReferenceType == "UsedBy")
-                        )
-                    )
-                        references.Add(
-                            new(tag, reference.Name, reference.TypeName, reference.Path)
-                        );
-                    Visit(source.Children);
-                }
-            }
-            Visit(report.Sources);
+            var (users, complete) = CrossReferenceUsers.Collect(
+                report,
+                CrossReferenceUsers.HmiTagUsers,
+                includeChildSources: true
+            );
             return (
-                references,
-                report.IsComplete
-                    && report.OmittedSourceCount == 0
-                    && report.OwnerQueryCount == report.SuccessfulOwnerQueryCount
+                users
+                    .Select(user => new HmiReference(tag, user.Name, user.TypeName, user.Path))
+                    .ToArray(),
+                complete
             );
         }
         catch (JsonException)
