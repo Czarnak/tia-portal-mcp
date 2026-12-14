@@ -150,6 +150,11 @@ are never tagged, and unrecognized tree shapes leave rows untagged rather than m
 The sequential call remains non-atomic. Processing stops at the first failed item and later items
 are marked `skipped`; the server does not retry, roll back, compensate, save, or download.
 `error.message` and warnings keep bounded sanitized summaries instead of exception-derived text.
+The server's own fixed `validation_error` refusals of the submitted document are the exception:
+a bundle-format refusal (for example text before the first `--- FILE:` line), a bundle without a
+Simatic ML document, and a companion `.s7dcl`/`.s7res` document that differs from the current
+export are reported with their own text, which names no document or project object. Submit the
+`.xml` document alone to import a block exported from another block or project.
 A recoverable native Siemens exception from the import or generation call itself takes the shared
 classification (`engineering_rejected` for `EngineeringTargetInvocationException`, otherwise
 `worker_operation_failed`) and carries the verbatim, bounded `failure.engineeringError` alongside

@@ -485,7 +485,8 @@ typed category and native evidence. Classification uses the exception type, neve
   `Import`/`GenerateBlocksFromSource` exception the same way and carry its verbatim `engineeringError`
   alongside the typed `failure.blockImportOutcome`. `error.message` stays the fixed summary ("Block
   import did not complete." or "Block source generation did not complete.") and warnings stay
-  sanitized. Refusals before the import call and failures of the post-import verification read stay
+  sanitized. Fixed request-shape `validation_error` refusals (bundle format, no Simatic ML document,
+  changed companion document) keep their own text. Refusals before the import call and failures of the post-import verification read stay
   `worker_operation_failed` without `engineeringError`. Portal's generation message can name the
   temporary external source node (`<block>_tiamcp_<8 hex>`, no file path); it is delivered verbatim
   ([ADR-0029](../adr/0029-content-import-native-rejections-expose-engineering-error.md)).

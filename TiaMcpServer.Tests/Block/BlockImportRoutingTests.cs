@@ -60,8 +60,7 @@ public class BlockImportRoutingTests
             )
         );
 
-        Assert.Contains("Main.s7dcl", exception.Message);
-        Assert.Contains("Main.xml", exception.Message);
+        Assert.Equal(BlockImportRouting.CompanionDocumentChangedRefusal, exception.Message);
     }
 
     [Fact]
@@ -119,6 +118,6 @@ public class BlockImportRoutingTests
             TiaMcpServer.Contracts.Worker.WorkerFailureCategories.ValidationError,
             exception.FailureCategory
         );
-        Assert.Contains("'B.s7dcl' was modified", exception.Message);
+        Assert.Equal(BlockImportRouting.CompanionDocumentChangedRefusal, exception.Message);
     }
 }
