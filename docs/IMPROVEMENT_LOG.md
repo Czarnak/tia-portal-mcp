@@ -1,11 +1,85 @@
 # Improvement Log — tia-portal-mcp
 
-Open engineering follow-ups for this project, started 2026-07-15. Resolved items are removed; the
-latest completed entry stays at the end.
+Engineering follow-ups for this project, started 2026-07-15. The priority index follows the
+[roadmap](../ROADMAP.md). The detailed notes below it stay grouped by topic so that related
+observations and their evidence remain together. Completed entries appear at the end.
 History lives in the ADRs, the acceptance reports and the archive tag; see
 [the documentation map](README.md). Workstream C follow-up merge identities and verification
 are recorded in the [orchestration ledger](https://github.com/Czarnak/tia-portal-mcp/blob/docs-archive-2026-10-30/docs/superpowers/plans/2026-10-24-workstream-c-followups-orchestration.md).
 An accepted implementation does not establish unexecuted native or plant acceptance.
+
+## Priority index
+
+Follow the numbered order within each milestone. An entry can point to just one finding in a
+larger section. Other observations in that section keep their existing scope and evidence limits.
+
+### M1 · Write reliability
+
+1. [#300](https://github.com/Czarnak/tia-portal-mcp/issues/300) — account for deleted type groups in later preview items and duplicate checks.
+2. [Block import](#open-plc_write-native-rejections-follow-ups-2026-10-26) — report Portal loss and invalidate stale bindings.
+3. [#301](https://github.com/Czarnak/tia-portal-mcp/issues/301) — retain type read-back when a later group creation fails.
+4. [HMI and Network](#open-direct-apply-verification-follow-ups-2026-12-01) — avoid leaving superseded writes marked `trusted` when a resulting name was unavailable.
+5. [Partial tag updates](#open-plc_write-native-rejections-follow-ups-2026-10-26) — distinguish properties already applied when `update_tag` fails.
+6. [Lifecycle preview (O3)](#open-hmi_read-follow-ups-2026-10-12) — surface the existing open project in `open_project` previews.
+7. [Delete previews](#open-usage-evidence-in-delete-previews-issue-271-2026-12-11) — extend usage evidence across PLC, Network and Library objects.
+
+The two type-group issues are code-review findings from [PR #299](https://github.com/Czarnak/tia-portal-mcp/pull/299).
+Neither has a recorded live reproduction.
+
+### M2 · TIA Portal V21.1
+
+1. [#290](https://github.com/Czarnak/tia-portal-mcp/issues/290) — recognize V21.1 installations in both `doctor` and the server without a manual path override.
+2. Qualify V21.1 Openness and project compatibility alongside V21. The reporter's success with the bundled V21 API covers only the operations they tried.
+
+### M3 · PLC content accessibility
+
+1. [#291](https://github.com/Czarnak/tia-portal-mcp/issues/291) — address vendor type names containing `/`. The limitation could be in path parsing or native access.
+2. [#292](https://github.com/Czarnak/tia-portal-mcp/issues/292) — read LAD/FBD documents without the larger SimaticML payload.
+3. Reassess [paged reads](#open-large-plc-block-follow-ups-issue-127-2026-10-15) against any remaining client or response limits.
+
+### M4 · Diagnostics and operational reliability
+
+1. [HMI validation (O6)](#open-hmi_read-follow-ups-2026-10-12) — unexplained slowdown and worker crash.
+2. [Library-instance refusals](#open-library_write-follow-ups-2026-11-08) — whether modal dialogs block unattended writes.
+3. [#293](https://github.com/Czarnak/tia-portal-mcp/issues/293) — noisy diagnostic-address messages in `read_hardware_config`.
+4. [Per-item read validation](#open-per-item-read-validation-in-the-other-batch-read-tools-2026-12-09) — HMI, Library, Network and VCI.
+5. [PLC exporters](#open-plc_write-native-rejections-follow-ups-2026-10-26) — native error details.
+6. [Import compile diagnostics](#open-import-compile-diagnostics-follow-ups-issue-268-2026-12-11) — target attribution and truncation.
+7. [Author metadata](#open-author-metadata-input-caps-across-all-object-kinds-2026-11-09) — remaining input paths.
+8. Network read completeness and size — [tag-match evidence](#open-json-contract-phase-1b-follow-ups) and [device-scoped results](#open-network_write-live-defect-follow-ups-2026-10-05).
+
+### M5 · Performance
+
+Use measurements to judge the benefit of each change.
+
+1. [Repeated type exports after writes](#open-remove-the-second-type-content-export-after-write).
+2. [Repeated HMI traversal (O1)](#open-hmi_read-follow-ups-2026-10-12).
+3. [Shared compilation across PLC selector aliases](#open-shared-source-compilation-follow-ups-issue-238).
+4. [Library listing](#open-library_read-follow-ups-2026-11-06) and [preview cost](#open-library_write-follow-ups-2026-11-08).
+5. [Project-tree resolution](#open-deeper-project-tree-resolver-optimization-issue-32-follow-up).
+6. [VCI throughput](#open-vci-follow-ups-2026-10-16).
+
+### M6–M11 · Engineering capabilities
+
+| Milestone | Working order, highest priority first |
+| --- | --- |
+| M6 · Hardware and Network | [Public IO-system editing](#open-network-phase-5-public-io-system-editing) → topology → communication connections → advanced device and module configuration |
+| M7 · [Unified HMI](#open-hmi_read-follow-ups-2026-10-12) | Connection editing → tag binding and acknowledgment → alarm text and parameters → object and import/export coverage |
+| M8 · Libraries | [Read access](#open-library_read-follow-ups-2026-11-06) → [metadata](#open-library_write-follow-ups-2026-11-08) → master-copy operations → updating type instances |
+| M9 · [Multiuser and Project Server](#open-multiuser-successor-operations) | [Local-session identity](#open-reliable-local-session-distinction-for-one-server-project-2026-10-07) → session state and markings → locking and mark changes → discard and commit → server changes |
+| M10 · [VCI](#open-vci-follow-ups-2026-10-16) | Export and recovery reliability → workspace connections, groups and settings → additional object scopes → local sessions |
+| M11 · [Organization blocks](#open-create_block-ob-follow-ups-issue-75-2026-10-09) | Event parameters and triggers → numbering → remaining OB classes subject to IO prerequisites |
+
+### Outside the milestone sequence
+
+- **Ongoing maintenance** covers CI and coverage, Linux support, test isolation and runtime,
+  internal duplication, minor contract fixes, documentation and skill maintenance.
+- **[#224](https://github.com/Czarnak/tia-portal-mcp/issues/224)** is considered addressed by
+  `patch_block_logic` and preview reuse. The issue remains open for reporter feedback and can
+  close if none arrives. No extra measurements are required for release. File-backed working
+  copies remain deferred.
+- **[#252](https://github.com/Czarnak/tia-portal-mcp/issues/252)** remains deferred, including
+  download and RUN/STOP for PLCSIM and physical PLCs.
 
 ## Open: usage evidence in delete previews (issue #271, 2026-12-11)
 
@@ -251,8 +325,8 @@ The value and response budgets became startup options (`--max-item-chars`/`--max
 1,000,000), so a block above 60,000 characters can be read with its `contentHash` and written back.
 Not yet live-verified; the issue reporter offered to test. Left out by design:
 
-- **Paged content reads.** `plc_read` slices carrying the whole-export hash remain open for clients
-  that hit their own tool-result limits. Small edits are delivered by
+- **Paged content reads.** Reassess `plc_read` slices carrying the whole-export hash in M3 after
+  the smaller LAD/FBD reads in #292. Small edits are delivered by
   [`patch_block_logic`](SupportedOperations/PLC_OPERATIONS_SUMMARY.md); it reassembles the full
   update on the host under the existing hash precondition.
 - **Per-block file-backed working copies.** This option was deferred while the small-edit patch
@@ -266,17 +340,12 @@ Not yet live-verified; the issue reporter offered to test. Left out by design:
   `tia-mcp install` does not write them; users edit the client configuration by hand.
 - **Fixed limits.** Project-tree pages, `network_read` hardware pages and the worker compile report
   keep their own 60,000-character limits.
-- **Escaping inflation — actual-client measurement pending.** The host canonical serializer and
-  final writer now use the relaxed JSON encoder, reducing XML/SCL punctuation and ordinary BMP
-  escaping within the existing character budgets. Decoded values and export `contentHash` are
-  unchanged; audit hashes follow the changed delivered text (see [architecture §7a](ARCHITECTURE.md#7a-the-opt-in-canonical-json-seam-and-the-network-phase-23-structured-contract)).
-  This follow-up stays open until baseline/candidate reads in the owner's actual client establish
-  canonical text character/UTF-8 byte counts and its model-facing representation. SDK/client
-  reserialization may escape structured data again; token cost and latency remain unmeasured.
+- **Large-block evidence (#224).** The relaxed JSON encoder reduces escaping without changing
+  decoded values or export `contentHash`. Audit hashes follow the delivered text (see
+  [architecture §7a](ARCHITECTURE.md#7a-the-opt-in-canonical-json-seam-and-the-network-phase-23-structured-contract)).
   [Partial Codex measurements](superpowers/acceptance/reports/2026-11-26-issue-224-pr2-relaxed-json-client-verification.md)
-  record controlled read-only baseline/candidate comparisons and candidate reads in Codex.
-  Baseline reads in Codex, live non-ASCII BMP delivery and model-input evidence remain pending.
-  These remaining measurements are deferred until before the next release.
+  cover controlled comparisons and candidate reads. Baseline reads in Codex, live non-ASCII BMP
+  delivery, model input, token cost and latency remain unmeasured. No further work is scheduled.
 
 ## Open: create_block OB follow-ups (issue #75, 2026-10-09)
 
