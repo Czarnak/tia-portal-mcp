@@ -262,10 +262,7 @@ public class BlockImportCoordinatorTests
         );
 
         Assert.Equal(WorkerFailureCategories.ValidationError, exception.FailureCategory);
-        Assert.Equal(
-            BlockImportDiagnosticSanitizer.Failure(BlockImportDiagnosticContext.Import),
-            exception.Message
-        );
+        Assert.Equal(BlockBundleFormatMessages.InvalidDocumentName, exception.Message);
         Assert.Equal(0, importCalls);
         Assert.Equal(0, observationCalls);
         Assert.Equal(0, cleanupCalls);

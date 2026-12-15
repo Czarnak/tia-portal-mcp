@@ -20,6 +20,18 @@ internal enum BlockImportRoute
 /// </summary>
 internal static class BlockImportRouting
 {
+    // Fixed texts without document names, so a failed import can report them verbatim.
+    internal const string NoSimaticMlDocumentRefusal =
+        "This bundle contains no Simatic ML (.xml) document. The block could not be "
+        + "exported as Simatic ML, which usually means it is inconsistent — compile it "
+        + "in TIA Portal and read it again before writing.";
+
+    internal const string CompanionDocumentChangedRefusal =
+        "A companion document (.s7dcl or .s7res) in the bundle differs from the block's current "
+        + "export, but update_block_logic applies only the Simatic ML (.xml) document. Submit the "
+        + ".xml document alone (for example when copying a block from another project), or "
+        + "re-read the block and edit only its .xml document.";
+
     public static BlockImportRoute SelectRoute(ParsedBlockImportBundle bundle)
     {
         if (bundle is null)
@@ -31,12 +43,7 @@ internal static class BlockImportRouting
 
     public static BlockImportDocument SelectAuthoritativeDocument(ParsedBlockImportBundle bundle)
     {
-        return FindSimaticMlDocument(bundle)
-            ?? throw ValidationFailure(
-                "This bundle contains no Simatic ML (.xml) document. The block could not be "
-                    + "exported as Simatic ML, which usually means it is inconsistent — compile it "
-                    + "in TIA Portal and read it again before writing."
-            );
+        return FindSimaticMlDocument(bundle) ?? throw ValidationFailure(NoSimaticMlDocumentRefusal);
     }
 
     public static string SimaticSdBaseName(ParsedBlockImportBundle bundle)
@@ -87,11 +94,7 @@ internal static class BlockImportRouting
                 || !string.Equals(currentContent, document.Content, StringComparison.Ordinal)
             )
             {
-                throw ValidationFailure(
-                    $"'{document.LogicalName}' was modified, but only '{authoritativeName}' is "
-                        + "applied by update_block_logic. Re-read the block, edit "
-                        + $"'{authoritativeName}', and submit again."
-                );
+                throw ValidationFailure(CompanionDocumentChangedRefusal);
             }
         }
     }

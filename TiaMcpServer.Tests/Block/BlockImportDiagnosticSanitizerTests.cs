@@ -1,3 +1,4 @@
+using TiaMcpServer.Contracts.Block;
 using TiaMcpServer.Contracts.Worker;
 using TiaMcpServer.OpennessWorker.Openness.Block;
 using TiaMcpServer.OpennessWorker.Worker;
@@ -122,5 +123,59 @@ public class BlockImportDiagnosticSanitizerTests
             warning => warning.Contains("0 generated", StringComparison.OrdinalIgnoreCase)
         );
         Assert.Equal("Block source generation did not complete.", exception.Message);
+    }
+
+    [Fact]
+    public void BundleFormatRefusalBeforeImportKeepsItsFixedText()
+    {
+        var exception = Assert.Throws<WorkerOperationException>(() =>
+            BlockImportCoordinator.Execute(
+                "Main.xml",
+                "note\n--- FILE: Main.xml ---\n<Main />",
+                (_, _, _) => throw new InvalidOperationException("Import must not run."),
+                _ => throw new InvalidOperationException("Observation must not run.")
+            )
+        );
+
+        Assert.Equal(WorkerFailureCategories.ValidationError, exception.FailureCategory);
+        Assert.Equal(BlockBundleFormatMessages.UndeclaredContent, exception.Message);
+        Assert.Equal("not_started", exception.BlockImportOutcome!.ImportStage);
+    }
+
+    [Fact]
+    public void CompanionRefusalInsideImportKeepsItsFixedTextAndNotStartedOutcome()
+    {
+        var exception = Assert.Throws<WorkerOperationException>(() =>
+            BlockImportCoordinator.Execute(
+                "Main.xml",
+                "--- FILE: Main.xml ---\n<Main />\n--- FILE: Main.s7dcl ---\nother\n",
+                (_, bundle, _) =>
+                    BlockImportRouting.EnsureOnlyAuthoritativeDocumentChanged(
+                        bundle,
+                        "--- FILE: Main.xml ---\n<Main />\n--- FILE: Main.s7dcl ---\ncurrent\n",
+                        "Main.xml"
+                    ),
+                _ => throw new InvalidOperationException("Observation must not run.")
+            )
+        );
+
+        Assert.Equal(WorkerFailureCategories.ValidationError, exception.FailureCategory);
+        Assert.Equal(BlockImportRouting.CompanionDocumentChangedRefusal, exception.Message);
+        Assert.Equal("not_started", exception.BlockImportOutcome!.ImportStage);
+        Assert.False(exception.BlockImportOutcome.TargetMutationCommitted);
+    }
+
+    [Fact]
+    public void ClosedRefusalTextIsOnlyKeptForValidationErrors()
+    {
+        var failure = new WorkerOperationException(
+            WorkerFailureCategories.WorkerOperationFailed,
+            BlockBundleFormatMessages.InvalidDelimiter
+        );
+
+        Assert.Equal(
+            "Block import did not complete.",
+            BlockImportDiagnosticSanitizer.Failure(BlockImportDiagnosticContext.Import, failure)
+        );
     }
 }
