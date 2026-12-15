@@ -182,6 +182,22 @@ public partial class OpennessWorkerClient
             string.Empty
         );
 
+    public Task<WorkerCallResult> CreateTypeGroupAsync(string typePath) =>
+        SendBoundProjectRequestAsync(
+            "create_type_group",
+            null,
+            request => request.TypePath = typePath,
+            string.Empty
+        );
+
+    public Task<WorkerCallResult> DeleteTypeGroupAsync(string typePath) =>
+        SendBoundProjectRequestAsync(
+            "delete_type_group",
+            null,
+            request => request.TypePath = typePath,
+            string.Empty
+        );
+
     private async Task<WorkerCallResult> WriteTypeContentAsync(
         string method,
         string typePath,

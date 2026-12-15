@@ -192,7 +192,22 @@ public class PlcWorkingStateTests
                         ),
                         Node(ProjectTreeNodeTypes.TagTable, "Default tag table")
                     ),
-                    Node(ProjectTreeNodeTypes.TypeFolder, "PLC data types")
+                    Node(
+                        ProjectTreeNodeTypes.TypeFolder,
+                        "PLC data types",
+                        Node(ProjectTreeNodeTypes.Type, "UDT_Root"),
+                        Node(
+                            ProjectTreeNodeTypes.TypeFolder,
+                            "Recipes",
+                            Node(ProjectTreeNodeTypes.Type, "UDT_Recipe"),
+                            Node(
+                                ProjectTreeNodeTypes.TypeFolder,
+                                "Old",
+                                Node(ProjectTreeNodeTypes.Type, "UDT_Old")
+                            )
+                        ),
+                        Node(ProjectTreeNodeTypes.TypeFolder, "Empty")
+                    )
                 ),
             },
             skipped,
@@ -223,6 +238,14 @@ public class PlcWorkingStateTests
             FolderPath = folder,
             DataType = operation is "create_tag" or "create_user_constant" ? "Bool" : null,
             Value = operation == "create_user_constant" ? "1" : null,
+        };
+
+    private static PlcOperationRequest Types(string id, string operation, string path) =>
+        new()
+        {
+            OperationId = id,
+            Operation = operation,
+            TypePath = path,
         };
 
     private static PlcOperationRequest Blocks(
@@ -602,6 +625,176 @@ public class PlcWorkingStateTests
             .Message;
         Assert.Contains("removes 2 blocks and 1 groups", message);
         Assert.DoesNotContain("FB_Motor", message);
+    }
+
+    [Theory]
+    [InlineData("PLC_1/Types/Recipes")]
+    [InlineData("PLC_1/Recipes")]
+    public void DeleteTypeGroupListsDescendantTypesAndGroups(string path)
+    {
+        var resolution = State().Resolve(Types("d", "delete_type_group", path));
+
+        var effect = resolution.Effect!;
+        Assert.Equal(
+            (PlcNameRules.TypeGroup, "Recipes", "PLC_1/Types/Recipes"),
+            (effect.Target.Kind, effect.Target.Name, effect.Target.TypePath)
+        );
+        Assert.Equal(
+            new[] { "PLC_1/Types/Recipes/UDT_Recipe", "PLC_1/Types/Recipes/Old/UDT_Old" },
+            effect.Removes!.Types
+        );
+        Assert.Equal(new[] { "PLC_1/Types/Recipes/Old" }, effect.Removes.Groups);
+        Assert.Empty(effect.Removes.Blocks);
+        var guard = Assert.Single(resolution.Guards);
+        Assert.Equal(PlcGuardDefinitions.DeletesGroupContents, guard.Id);
+        Assert.Contains("removes 2 types and 1 groups", guard.Message);
+        Assert.Empty(State().Resolve(Types("e", "delete_type_group", "PLC_1/Empty")).Guards);
+    }
+
+    [Theory]
+    [InlineData("PLC_1/Types/Nope")]
+    [InlineData("PLC_1/Nope")]
+    [InlineData("PLC_1/Types/Nope/Sub")]
+    [InlineData("PLC_1/Units/Unit_A/Types/Recipes")]
+    [InlineData("PLC_1/Units/Unit_B/Types/Recipes")]
+    public void DeleteMissingTypeGroupIsTargetNotFound(string path) =>
+        Assert.Equal(
+            "target_not_found",
+            State().Resolve(Types("d", "delete_type_group", path)).Error?.Category
+        );
+
+    [Fact]
+    public void LaterItemsUseTypeGroupsCreatedEarlierInTheCall()
+    {
+        var results = Run(
+            State(),
+            Types("group", "create_type_group", "PLC_1/Types/Recipes/New"),
+            new PlcOperationRequest
+            {
+                OperationId = "type",
+                Operation = "create_type",
+                TypePath = "PLC_1/Types/Recipes/New/UDT_New",
+                Content = "TYPE",
+            },
+            Types("delete", "delete_type_group", "PLC_1/Types/Recipes/New"),
+            Types("orphan", "delete_type", "PLC_1/Types/Recipes/New/UDT_New")
+        );
+
+        var created = results[0].Resolution.Effect!;
+        Assert.Equal(
+            (PlcNameRules.TypeGroup, "PLC_1/Types/Recipes/New", "PLC_1/Types/Recipes"),
+            (created.Target.Kind, created.Target.TypePath, created.Placement)
+        );
+        Assert.Equal("group", results[1].DependsOn);
+        Assert.Equal("group", results[2].DependsOn);
+        Assert.Equal(
+            new[] { "PLC_1/Types/Recipes/New/UDT_New" },
+            results[2].Resolution.Effect!.Removes!.Types
+        );
+        Assert.Equal("delete", results[3].DependsOn);
+    }
+
+    [Fact]
+    public void TypeDeletesEarlierInTheCallLeaveLaterTypeGroupDeletes()
+    {
+        PlcOperationRequest Create(string id, string path) =>
+            new()
+            {
+                OperationId = id,
+                Operation = "create_type",
+                TypePath = path,
+                Content = "TYPE",
+            };
+
+        var results = Run(
+            State(),
+            Create("root-twin", "PLC_1/UDT_Twin"),
+            Create("group-twin", "PLC_1/Types/Recipes/UDT_Twin"),
+            // Ambiguous by name: the worker picks the type, so both stay listed.
+            Types("ambiguous", "delete_type", "PLC_1/UDT_Twin"),
+            Types("unique", "delete_type", "PLC_1/UDT_Old"),
+            Types("exact", "delete_type", "PLC_1/Types/Recipes/UDT_Recipe"),
+            Types("group", "delete_type_group", "PLC_1/Types/Recipes")
+        );
+
+        Assert.Equal(
+            new[] { "PLC_1/Types/Recipes/UDT_Twin" },
+            results[^1].Resolution.Effect!.Removes!.Types
+        );
+        Assert.Equal(
+            new[] { "PLC_1/Types/Recipes/Old" },
+            results[^1].Resolution.Effect!.Removes!.Groups
+        );
+    }
+
+    [Fact]
+    public void TypeGroupCreatesWithoutATreeStillOrderLaterTypes()
+    {
+        var results = Run(
+            PlcWorkingState.Create(Inventory(), true, null),
+            Types("group", "create_type_group", "PLC_1/Types/New"),
+            new PlcOperationRequest
+            {
+                OperationId = "type",
+                Operation = "create_type",
+                TypePath = "PLC_1/Types/New/UDT_New",
+                Content = "TYPE",
+            }
+        );
+
+        Assert.Equal("group", results[1].DependsOn);
+    }
+
+    [Theory]
+    [InlineData("delete_type_group", true)]
+    [InlineData("create_type_group", false)]
+    [InlineData("delete_type", false)]
+    public void OnlyTypeGroupDeletesNeedTheTree(string operation, bool expected) =>
+        Assert.Equal(
+            expected,
+            PlcWorkingState.NeedsTree(Types("t", operation, "PLC_1/Types/Recipes"))
+        );
+
+    [Fact]
+    public void MalformedTypePathHasNoEarlierTouch()
+    {
+        var state = State();
+        state.Apply(Types("group", "create_type_group", "PLC_1/Types/New"));
+
+        Assert.Null(
+            state.LastTouchedBy(
+                new PlcTargetIdentity("Type", Plc, Device, null, null, "", null, "")
+            )
+        );
+    }
+
+    [Fact]
+    public void SkippedTypeTreeNodesFireUnverifiable()
+    {
+        ProjectTreeSkippedNodeInfo Skipped(params string[] folders) =>
+            new()
+            {
+                ParentPath = new[]
+                {
+                    Seg(ProjectTreeNodeTypes.Device, Device),
+                    Seg(ProjectTreeNodeTypes.PlcSoftware, Plc),
+                    Seg(ProjectTreeNodeTypes.TypeFolder, "PLC data types"),
+                }
+                    .Concat(folders.Select(f => Seg(ProjectTreeNodeTypes.TypeFolder, f)))
+                    .ToList(),
+                NodeType = ProjectTreeNodeTypes.TypeFolder,
+                Reason = "access denied",
+            };
+        var state = State(true, Skipped(), Skipped("Recipes"));
+
+        // Recipes holds a skipped node; Hidden may be the skipped node under the root.
+        foreach (var path in new[] { "PLC_1/Types/Recipes", "PLC_1/Types/Hidden" })
+        {
+            var resolution = state.Resolve(Types("d", "delete_type_group", path));
+            Assert.Null(resolution.Error);
+            Assert.Contains(PlcGuardDefinitions.StateUnverifiable, GuardIds(resolution));
+            Assert.Equal(path, resolution.Effect!.Target.TypePath);
+        }
     }
 
     [Fact]

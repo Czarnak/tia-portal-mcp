@@ -50,6 +50,7 @@ public static class PlcWriteExecutionContract
                 "create_block" or "delete_block" or "update_block_logic" or "patch_block_logic" =>
                     "Block",
                 "create_block_group" or "delete_block_group" => "BlockGroup",
+                "create_type_group" or "delete_type_group" => "TypeGroup",
                 "update_type_content" or "create_type" or "delete_type" => "Type",
                 _ => null,
             }
@@ -189,6 +190,7 @@ public static class PlcWriteExecutionContract
                     throw new JsonException();
                 break;
             case "Type":
+            case "TypeGroup":
                 ValidatePath(target, target.TypePath, "Types");
                 if (
                     target.BlockPath is not null

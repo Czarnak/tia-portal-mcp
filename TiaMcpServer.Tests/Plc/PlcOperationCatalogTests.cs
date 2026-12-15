@@ -454,7 +454,8 @@ public class PlcOperationCatalogTests
         {
             OperationId = "g",
             Operation = operation,
-            BlockPath = path,
+            BlockPath = operation.Contains("type", StringComparison.Ordinal) ? null : path,
+            TypePath = operation.Contains("type", StringComparison.Ordinal) ? path : null,
         };
 
     private static PlcOperationRequest CreateTyped(
@@ -817,6 +818,8 @@ public class PlcOperationCatalogTests
     [Theory]
     [InlineData("create_block_group")]
     [InlineData("delete_block_group")]
+    [InlineData("create_type_group")]
+    [InlineData("delete_type_group")]
     public void RejectsOneSegmentGroupPath(string operation)
     {
         var result = PlcOperationCatalog.ValidateWrite(new[] { Group(operation, "Main") });
@@ -837,6 +840,8 @@ public class PlcOperationCatalogTests
     [Theory]
     [InlineData("create_block_group", "PLC_1/Group")]
     [InlineData("delete_block_group", "PLC_1/Blocks/Group")]
+    [InlineData("create_type_group", "PLC_1/Group")]
+    [InlineData("delete_type_group", "PLC_1/Units/U/Types/Folder/Group")]
     public void AcceptsTwoSegmentRootGroupPath(string operation, string path) =>
         Assert.True(PlcOperationCatalog.ValidateWrite(new[] { Group(operation, path) }).IsValid);
 
@@ -925,12 +930,14 @@ public class PlcOperationCatalogTests
         ),
         ("create_type", new[] { "typePath", "content" }, new[] { "format" }),
         ("delete_type", new[] { "typePath" }, Array.Empty<string>()),
+        ("create_type_group", new[] { "typePath" }, Array.Empty<string>()),
+        ("delete_type_group", new[] { "typePath" }, Array.Empty<string>()),
     };
 
     [Fact]
     public void WriteSpecsMatchTheDedicatedCatalogFieldSets()
     {
-        Assert.Equal(17, ExpectedWriteFields.Length);
+        Assert.Equal(19, ExpectedWriteFields.Length);
         foreach (var (name, expectedRequired, expectedOptional) in ExpectedWriteFields)
         {
             Assert.True(
@@ -941,7 +948,7 @@ public class PlcOperationCatalogTests
             Assert.Equal(expectedOptional.OrderBy(x => x), optional.OrderBy(x => x));
         }
 
-        Assert.Equal(17, PlcOperationCatalog.WriteOperationNames.Count);
+        Assert.Equal(19, PlcOperationCatalog.WriteOperationNames.Count);
         Assert.Equal(
             ExpectedWriteFields.Select(e => e.Name).OrderBy(x => x),
             PlcOperationCatalog.WriteOperationNames.OrderBy(x => x)

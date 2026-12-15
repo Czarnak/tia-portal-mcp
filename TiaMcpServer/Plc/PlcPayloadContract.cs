@@ -169,6 +169,8 @@ public static class PlcPayloadContract
         switch (name)
         {
             case "delete_type":
+            case "create_type_group":
+            case "delete_type_group":
                 return CanonicalJson
                     .NormalizeWorkerPayload<PlcTypeMutationResultInfo>(payload)
                     .Element;

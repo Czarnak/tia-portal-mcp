@@ -84,6 +84,85 @@ public sealed class PlcExecutionLedgerTests
     }
 
     [Theory]
+    [InlineData("Types/Line/Child/UDT", "Types/Line", true)]
+    [InlineData("Types/Line/Child", "Types/Line", true)]
+    [InlineData("Types/Line2/UDT", "Types/Line", false)]
+    [InlineData("Units/First/Types/Line/UDT", "Types/Line", false)]
+    [InlineData("Units/First/Types/Line/UDT", "Units/First/Types/Line", true)]
+    [InlineData("Blocks/Line/Motor", "Types/Line", false)]
+    public void TypeGroupDeletionCoversDescendantTypesAndGroups(
+        string ownPath,
+        string groupPath,
+        bool expected
+    )
+    {
+        var ledger = new PlcExecutionLedger();
+        var ownIsGroup = ownPath.EndsWith("Child", StringComparison.Ordinal);
+        var first = ownPath.StartsWith("Blocks", StringComparison.Ordinal)
+            ? Block("first", "update_block_logic", "Station/" + ownPath)
+            : Type(
+                "first",
+                ownIsGroup ? "create_type_group" : "update_type_content",
+                "Station/" + ownPath
+            );
+        var later = Type("later", "delete_type_group", "Station/" + groupPath);
+        Record(
+            ledger,
+            first,
+            ownPath.StartsWith("Blocks", StringComparison.Ordinal) ? BlockTarget(ownPath)
+                : ownIsGroup ? TypeTarget("Runtime/" + ownPath, "TypeGroup")
+                : TypeTarget("Runtime/" + ownPath)
+        );
+        Record(ledger, later, TypeTarget("Runtime/" + groupPath, "TypeGroup"));
+
+        Assert.Equal(expected, Supersedes(ledger, first, later));
+    }
+
+    [Theory]
+    [InlineData("Types/Line/UDT", "Type", true)]
+    [InlineData("Types/Line/Child/UDT", "Type", true)]
+    [InlineData("Types/Line/Child", "TypeGroup", true)]
+    [InlineData("Types/Line", "TypeGroup", true)]
+    [InlineData("Types/Line2/UDT", "Type", false)]
+    [InlineData("Units/First/Types/Line/UDT", "Type", false)]
+    [InlineData("Blocks/Line/Motor", "Block", false)]
+    public void UncertainTypeGroupDeletionReachesPriorTypesAndGroupsBelowIt(
+        string priorPath,
+        string priorKind,
+        bool expected
+    )
+    {
+        var ledger = new PlcExecutionLedger();
+        var prior =
+            priorKind == "Block"
+                ? Block("prior", "update_block_logic", "Station/" + priorPath)
+                : Type("prior", "update_type_content", "Station/" + priorPath);
+        var uncertain = Type("delete", "delete_type_group", "Station/Types/Line");
+        Record(
+            ledger,
+            prior,
+            priorKind == "Block"
+                ? BlockTarget(priorPath)
+                : TypeTarget("Runtime/" + priorPath, priorKind)
+        );
+        ledger.Record(uncertain, uncertain, Uncertain());
+
+        Assert.Equal(expected, Supersedes(ledger, prior, uncertain));
+    }
+
+    [Fact]
+    public void UncertainTypeUpdateDoesNotReachAPriorTypeGroupOfTheSameName()
+    {
+        var ledger = new PlcExecutionLedger();
+        var group = Type("group", "create_type_group", "Station/Types/Line");
+        var uncertain = Type("update", "update_type_content", "Station/Types/Line");
+        Record(ledger, group, TypeTarget("Runtime/Types/Line", "TypeGroup"));
+        ledger.Record(uncertain, uncertain, Uncertain());
+
+        Assert.False(Supersedes(ledger, group, uncertain));
+    }
+
+    [Theory]
     [InlineData("Before", true)]
     [InlineData("Observed", true)]
     [InlineData("Requested", false)]
@@ -511,10 +590,10 @@ public sealed class PlcExecutionLedgerTests
             TypePath = path,
         };
 
-    private static PlcWriteExecutionTargetInfo TypeTarget(string path) =>
+    private static PlcWriteExecutionTargetInfo TypeTarget(string path, string kind = "Type") =>
         new()
         {
-            Kind = "Type",
+            Kind = kind,
             DeviceName = "Station",
             PlcName = "Runtime",
             Name = path.Split('/')[^1],
@@ -574,6 +653,20 @@ public sealed class PlcExecutionLedgerTests
         PlcOperationRequest item,
         PlcWriteExecutionTargetInfo target
     ) => ledger.Record(item, item, Success(target));
+
+    private static WorkerCallResult Uncertain() =>
+        WorkerCallResult.Fail(
+            WorkerFailureCategories.WorkerTimeout,
+            "No target identity returned"
+        ) with
+        {
+            DispatchState = WorkerDispatchState.Sent,
+            PlcWriteExecution = new PlcWriteExecutionInfo
+            {
+                Target = null,
+                MutationState = PlcWriteMutationStates.Possible,
+            },
+        };
 
     private static WorkerCallResult Success(PlcWriteExecutionTargetInfo target) =>
         WorkerCallResult.Ok("unused typed result") with

@@ -133,6 +133,8 @@ public sealed class ConditionalMemberRegisterTests
         "PlcOperationVerification.TagStateDifferences",
         // Type delete previews include users only when a cross-reference report or in-call evidence is available.
         "PlcRemoval.Users",
+        // Type-group delete previews only: the types the group and its subgroups hold.
+        "PlcRemoval.Types",
         // Resolved input selected immediately before an attempted patch mutation; absent previews, denials, skipped items and failed replans.
         "WriteAuditItem.ResolvedOperation",
         // Import-outcome compile rows only, when the PLC's import target object node was located; compile_check omits it.

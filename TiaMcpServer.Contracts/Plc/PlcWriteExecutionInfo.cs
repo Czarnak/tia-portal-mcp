@@ -37,6 +37,8 @@ public static class PlcWriteExecutionMethods
         "delete_block",
         "create_block_group",
         "delete_block_group",
+        "create_type_group",
+        "delete_type_group",
     };
 
     public static IReadOnlyCollection<string> All => Methods;

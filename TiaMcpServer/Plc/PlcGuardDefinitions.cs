@@ -40,7 +40,7 @@ public static class PlcGuardDefinitions
                 new WriteGuardDefinition(
                     DeletesGroupContents,
                     WriteGuardSeverities.Info,
-                    "Deleting the block group removes every block and group inside it."
+                    "Deleting the block or type group removes every block or type and group inside it."
                 ),
                 new WriteGuardDefinition(
                     DeletesTableContents,

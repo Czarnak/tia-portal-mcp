@@ -268,6 +268,8 @@ internal static partial class Program
                 "delete_block" => PlcWorkerDispatch.DeleteBlock(request),
                 "create_block_group" => PlcWorkerDispatch.CreateBlockGroup(request),
                 "delete_block_group" => PlcWorkerDispatch.DeleteBlockGroup(request),
+                "create_type_group" => PlcWorkerDispatch.CreateTypeGroup(request),
+                "delete_type_group" => PlcWorkerDispatch.DeleteTypeGroup(request),
                 "open_project" => OpenProject(request),
                 "create_project" => CreateProject(request),
                 "save_project" => SaveProject(request),

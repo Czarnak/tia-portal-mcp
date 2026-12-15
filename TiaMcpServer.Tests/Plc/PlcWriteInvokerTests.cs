@@ -203,6 +203,8 @@ public sealed class PlcWriteInvokerTests
     [Theory]
     [InlineData("create_type")]
     [InlineData("delete_type")]
+    [InlineData("create_type_group")]
+    [InlineData("delete_type_group")]
     public async Task DispatchesTypeMutationToMatchingWorkerMethod(string operation)
     {
         const string typePath = "PLC/Types/UDT";

@@ -94,6 +94,8 @@ public static class PlcOperationCatalog
         ["delete_block"] = Write(new[] { "blockPath" }, Array.Empty<string>()),
         ["create_block_group"] = Write(new[] { "blockPath" }, Array.Empty<string>()),
         ["delete_block_group"] = Write(new[] { "blockPath" }, Array.Empty<string>()),
+        ["create_type_group"] = Write(new[] { "typePath" }, Array.Empty<string>()),
+        ["delete_type_group"] = Write(new[] { "typePath" }, Array.Empty<string>()),
     };
 
     /// <summary>Wire name, getter and "is a nonblank value required when listed as required" for every string field.</summary>
@@ -401,7 +403,17 @@ public static class PlcOperationCatalog
             try
             {
                 var address = PlcTypeAddress.Parse(operation.TypePath);
-                if (operation.Operation == "create_type" && !address.IsDeterministic)
+                if (
+                    operation.Operation is "create_type_group" or "delete_type_group"
+                    && address.PlcName is null
+                )
+                {
+                    errors.Add(
+                        $"{prefix}: typePath '{operation.TypePath}' is a single name. Use 'PLC/Name' (the PLC root type group) "
+                            + "or the deterministic 'PLC/Types/.../Name'."
+                    );
+                }
+                else if (operation.Operation == "create_type" && !address.IsDeterministic)
                 {
                     errors.Add(
                         $"{prefix}: create_type requires a deterministic typePath ('PLC/Types/.../TypeName' or 'PLC/Units/Unit/Types/.../TypeName')."

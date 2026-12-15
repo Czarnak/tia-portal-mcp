@@ -21,7 +21,7 @@ public sealed record PlcWriteEffect(
     string? DependsOn
 );
 
-/// <summary>Kind is Tag, UserConstant, TagTable, Block, BlockGroup or Type; inapplicable members are null.</summary>
+/// <summary>Kind is Tag, UserConstant, TagTable, Block, BlockGroup, Type or TypeGroup; inapplicable members are null.</summary>
 public sealed record PlcTargetIdentity(
     string Kind,
     string PlcName,
@@ -55,7 +55,9 @@ public sealed record PlcRemoval(
     string? BlockType,
     string? Language,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-        PlcTypeUsers? Users = null
+        PlcTypeUsers? Users = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        IReadOnlyList<string>? Types = null
 );
 
 public sealed record PlcWriteEffectPresentation(

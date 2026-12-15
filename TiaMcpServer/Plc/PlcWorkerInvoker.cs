@@ -131,6 +131,8 @@ public static class PlcWorkerInvoker
             "delete_block" => client.DeleteBlockAsync(op.BlockPath!),
             "create_block_group" => client.CreateBlockGroupAsync(op.BlockPath!),
             "delete_block_group" => client.DeleteBlockGroupAsync(op.BlockPath!),
+            "create_type_group" => client.CreateTypeGroupAsync(op.TypePath!),
+            "delete_type_group" => client.DeleteTypeGroupAsync(op.TypePath!),
             _ => Task.FromResult(
                 WorkerCallResult.Fail(
                     WorkerFailureCategories.ValidationError,
