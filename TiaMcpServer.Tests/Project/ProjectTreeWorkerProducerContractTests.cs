@@ -316,26 +316,23 @@ public class ProjectTreeWorkerProducerContractTests
             new[] { "Device:PLC_1", "PlcSoftware:PLC", "BlockFolder:Program blocks" },
             block.ParentPath.Select(p => p.NodeType + ":" + p.Name).ToArray()
         );
-        var group = Assert.Single(
-            snapshot.Skipped,
-            s => s.NodeType == ProjectTreeNodeTypes.BlockFolder
+        var group = Assert.Single(snapshot.Skipped, s =>
+            s.NodeType == ProjectTreeNodeTypes.BlockFolder
         );
         Assert.Equal(
             "BlockFolder:Program blocks",
             group.ParentPath[^1].NodeType + ":" + group.ParentPath[^1].Name
         );
-        var table = Assert.Single(
-            snapshot.Skipped,
-            s => s.NodeType == ProjectTreeNodeTypes.TagTable
+        var table = Assert.Single(snapshot.Skipped, s =>
+            s.NodeType == ProjectTreeNodeTypes.TagTable
         );
         Assert.Equal(
             "TagTableFolder:PLC tags",
             table.ParentPath[^1].NodeType + ":" + table.ParentPath[^1].Name
         );
         Assert.Contains(Descendants(snapshot.Roots), n => n.Name == "Good");
-        Assert.DoesNotContain(
-            Descendants(snapshot.Roots),
-            n => n.Name == "Bad" || n.Name == "BadTable"
+        Assert.DoesNotContain(Descendants(snapshot.Roots), n =>
+            n.Name == "Bad" || n.Name == "BadTable"
         );
 
         // The strict host decoder carries the same evidence.

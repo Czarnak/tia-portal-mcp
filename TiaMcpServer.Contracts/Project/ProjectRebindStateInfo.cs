@@ -33,8 +33,7 @@ public sealed class ProjectRebindStateInfo
         ProjectContextInfo? sourceContext = null
     )
     {
-        var destination =
-            ProjectPathNormalization.Canonicalize(destinationProjectPath)
+        var destination = ProjectPathNormalization.Canonicalize(destinationProjectPath)
             ?? throw new ArgumentException(
                 "A destination project path is required.",
                 nameof(destinationProjectPath)

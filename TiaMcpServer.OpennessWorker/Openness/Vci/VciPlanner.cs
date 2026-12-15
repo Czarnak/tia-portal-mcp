@@ -26,8 +26,7 @@ public static class VciPlanner
                 WorkerFailureCategories.ValidationError,
                 $"Unsupported VCI operation '{write.Operation}'."
             );
-        var service =
-            project.GetService<VersionControlInterface>()
+        var service = project.GetService<VersionControlInterface>()
             ?? throw new WorkerOperationException(
                 WorkerFailureCategories.UnsupportedCapability,
                 "The project does not expose the Version Control Interface."

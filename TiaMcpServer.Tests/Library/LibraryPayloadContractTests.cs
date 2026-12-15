@@ -194,11 +194,8 @@ public sealed class LibraryPayloadContractTests
                 ],
             }
         );
-        var result = LibraryPayloadContract.Project(
-            Request,
-            WorkerCallResult.Ok(payload),
-            _ => { }
-        );
+        var result = LibraryPayloadContract.Project(Request, WorkerCallResult.Ok(payload), _ =>
+        { });
         Assert.Equal("succeeded", result.Status);
         var metadata = result.Result!.Value.GetProperty("items")[0].GetProperty("metadata");
         Assert.Equal(System.Text.Json.JsonValueKind.Null, metadata.GetProperty("author").ValueKind);

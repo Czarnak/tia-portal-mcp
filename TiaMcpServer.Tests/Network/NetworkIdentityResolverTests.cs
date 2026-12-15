@@ -68,14 +68,11 @@ public class NetworkIdentityResolverTests
         TiaMcpServer.OpennessWorker.Openness.Network.NetworkNodeReadSelectorBuilder.ApplyInventory(
             state
         );
-        Assert.All(
-            owner.NetworkInterfaces[0].Nodes,
-            node =>
-            {
-                Assert.NotNull(node.Selector!.InterfacePath);
-                Assert.Null(node.Selector.NodeIndex);
-            }
-        );
+        Assert.All(owner.NetworkInterfaces[0].Nodes, node =>
+        {
+            Assert.NotNull(node.Selector!.InterfacePath);
+            Assert.Null(node.Selector.NodeIndex);
+        });
         var request = RepairRequest();
         request.Target!.NodeIndex = index;
         if (legacy)

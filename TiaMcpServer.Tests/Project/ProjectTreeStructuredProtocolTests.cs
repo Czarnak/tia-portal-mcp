@@ -16,9 +16,8 @@ public sealed class ProjectTreeStructuredProtocolTests
     public async Task BrowseProjectTree_InputSchemaMatchesSelectorNullabilityValidation()
     {
         await using var harness = await McpProtocolTestHarness.StartAsync<ProjectReadTools>();
-        var tool = Assert.Single(
-            await harness.Client.ListToolsAsync(),
-            candidate => candidate.Name == "browse_project_tree"
+        var tool = Assert.Single(await harness.Client.ListToolsAsync(), candidate =>
+            candidate.Name == "browse_project_tree"
         );
         var selector = tool
             .ProtocolTool.InputSchema.GetProperty("properties")
@@ -44,9 +43,8 @@ public sealed class ProjectTreeStructuredProtocolTests
         await using var harness = await McpProtocolTestHarness.StartAsync<ProjectReadTools>(
             startupProjectPath: "project-tree-v3-small"
         );
-        var tool = Assert.Single(
-            await harness.Client.ListToolsAsync(),
-            candidate => candidate.Name == "browse_project_tree"
+        var tool = Assert.Single(await harness.Client.ListToolsAsync(), candidate =>
+            candidate.Name == "browse_project_tree"
         );
         Assert.NotNull(tool.ProtocolTool.OutputSchema);
         var inputSchema = tool.ProtocolTool.InputSchema;
@@ -77,9 +75,8 @@ public sealed class ProjectTreeStructuredProtocolTests
             structured.GetProperty("result").GetProperty("nodes").ValueKind
         );
         var nodes = structured.GetProperty("result").GetProperty("nodes");
-        var block = Assert.Single(
-            nodes.EnumerateArray(),
-            node => node.GetProperty("nodeType").GetString() == ProjectTreeNodeTypes.Fb
+        var block = Assert.Single(nodes.EnumerateArray(), node =>
+            node.GetProperty("nodeType").GetString() == ProjectTreeNodeTypes.Fb
         );
         Assert.Equal("Main", block.GetProperty("name").GetString());
         var details = block.GetProperty("details");

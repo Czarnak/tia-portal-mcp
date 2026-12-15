@@ -25,9 +25,8 @@ public class NetworkStructuredProtocolTests
             startupProjectPath: "network-roundtrip"
         );
 
-        var tool = Assert.Single(
-            await harness.Client.ListToolsAsync(),
-            candidate => candidate.Name == "network_read"
+        var tool = Assert.Single(await harness.Client.ListToolsAsync(), candidate =>
+            candidate.Name == "network_read"
         );
         Assert.NotNull(tool.ProtocolTool.OutputSchema);
 
@@ -129,9 +128,8 @@ public class NetworkStructuredProtocolTests
                 .Select(item => item.GetProperty("operationId").GetString())
                 .ToArray()
         );
-        Assert.All(
-            items.EnumerateArray(),
-            item => Assert.Equal("succeeded", item.GetProperty("status").GetString())
+        Assert.All(items.EnumerateArray(), item =>
+            Assert.Equal("succeeded", item.GetProperty("status").GetString())
         );
         Assert.Equal(
             JsonValueKind.Array,
@@ -156,9 +154,8 @@ public class NetworkStructuredProtocolTests
             startupProjectPath: "network-roundtrip"
         );
 
-        var tool = Assert.Single(
-            await harness.Client.ListToolsAsync(),
-            candidate => candidate.Name == "network_write"
+        var tool = Assert.Single(await harness.Client.ListToolsAsync(), candidate =>
+            candidate.Name == "network_write"
         );
         Assert.NotNull(tool.ProtocolTool.OutputSchema);
 
@@ -392,9 +389,8 @@ public class NetworkStructuredProtocolTests
             audit.Path
         );
 
-        var tool = Assert.Single(
-            await harness.Client.ListToolsAsync(),
-            candidate => candidate.Name == "network_write"
+        var tool = Assert.Single(await harness.Client.ListToolsAsync(), candidate =>
+            candidate.Name == "network_write"
         );
         var schema = tool.ProtocolTool.InputSchema.GetRawText();
 

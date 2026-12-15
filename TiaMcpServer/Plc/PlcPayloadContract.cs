@@ -26,11 +26,8 @@ public static class PlcPayloadContract
         WorkerCallResult workerResult,
         Action<string> writeProtocolDiagnostic
     ) =>
-        Run(
-            operation,
-            workerResult,
-            writeProtocolDiagnostic,
-            (op, payload, warnings, _) => Decode(op, payload, warnings)
+        Run(operation, workerResult, writeProtocolDiagnostic, (op, payload, warnings, _) =>
+            Decode(op, payload, warnings)
         );
 
     /// <summary>Projects the result of one plc_write operation; each operation decodes exactly one declared type.</summary>

@@ -60,9 +60,8 @@ public sealed class WriteExecutionFailureAuditTests
             ? WriteExecution.PartialWriteMessage
             : WriteExecution.PartialWriteNotMutatedMessage;
         Assert.Equal(warning, Assert.Single(record.Items[1].Warnings));
-        var partial = Assert.Single(
-            record.Guards,
-            guard => guard.Id == "partial_write_no_rollback"
+        var partial = Assert.Single(record.Guards, guard =>
+            guard.Id == "partial_write_no_rollback"
         );
         Assert.Equal("b", partial.OperationId);
         Assert.Equal(warning, partial.Message);

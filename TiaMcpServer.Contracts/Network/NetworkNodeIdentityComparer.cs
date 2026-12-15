@@ -21,11 +21,9 @@ public sealed class NetworkNodeIdentityComparer : IEqualityComparer<NetworkNodeI
         if (x.InterfacePath is null || y.InterfacePath is null)
             return x.InterfacePath is null && y.InterfacePath is null;
         return x.InterfacePath.Count == y.InterfacePath.Count
-            && x.InterfacePath.Zip(
-                    y.InterfacePath,
-                    (a, b) =>
-                        a.PositionNumber == b.PositionNumber
-                        && StringComparer.Ordinal.Equals(a.Name, b.Name)
+            && x.InterfacePath.Zip(y.InterfacePath, (a, b) =>
+                    a.PositionNumber == b.PositionNumber
+                    && StringComparer.Ordinal.Equals(a.Name, b.Name)
                 )
                 .All(equal => equal);
     }

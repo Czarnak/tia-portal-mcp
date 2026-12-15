@@ -97,13 +97,8 @@ public class BlockMutationPostconditionTests
 
         Assert.StartsWith("Block create postcondition failed:", exception.Message);
         Assert.Equal(WorkerFailureCategories.PostconditionFailed, exception.FailureCategory);
-        Assert.Contains(
-            exception.Warnings,
-            warning =>
-                warning.Contains(
-                    "project state may have changed",
-                    StringComparison.OrdinalIgnoreCase
-                )
+        Assert.Contains(exception.Warnings, warning =>
+            warning.Contains("project state may have changed", StringComparison.OrdinalIgnoreCase)
         );
     }
 
@@ -133,13 +128,8 @@ public class BlockMutationPostconditionTests
         );
 
         Assert.Equal(WorkerFailureCategories.PostconditionFailed, exception.FailureCategory);
-        Assert.Contains(
-            exception.Warnings,
-            warning =>
-                warning.Contains(
-                    "project state may have changed",
-                    StringComparison.OrdinalIgnoreCase
-                )
+        Assert.Contains(exception.Warnings, warning =>
+            warning.Contains("project state may have changed", StringComparison.OrdinalIgnoreCase)
         );
         Assert.Equal(1, importCalls);
         Assert.Equal(1, verificationCalls);

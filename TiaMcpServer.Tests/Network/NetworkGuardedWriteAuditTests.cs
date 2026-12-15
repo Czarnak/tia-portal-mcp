@@ -99,9 +99,8 @@ public sealed class NetworkGuardedWriteAuditTests
             by,
             record.RootElement.GetProperty("confirmation").GetProperty("by").GetString()
         );
-        Assert.All(
-            record.RootElement.GetProperty("guards").EnumerateArray(),
-            g => Assert.Equal(JsonValueKind.Null, g.GetProperty("satisfiedBy").ValueKind)
+        Assert.All(record.RootElement.GetProperty("guards").EnumerateArray(), g =>
+            Assert.Equal(JsonValueKind.Null, g.GetProperty("satisfiedBy").ValueKind)
         );
         var responseText = Assert.Single(reply.Content.OfType<TextContentBlock>()).Text;
         Assert.Equal(responseText, record.RootElement.GetProperty("responseText").GetString());
@@ -111,9 +110,8 @@ public sealed class NetworkGuardedWriteAuditTests
         );
         if (dryRun && scenario == "network-guarded-incomplete")
         {
-            Assert.Contains(
-                root.GetProperty("guards").EnumerateArray(),
-                guard => guard.GetProperty("id").GetString() == "network_state_unverifiable"
+            Assert.Contains(root.GetProperty("guards").EnumerateArray(), guard =>
+                guard.GetProperty("id").GetString() == "network_state_unverifiable"
             );
             Assert.Single(requests.Methods(), method => method == "read_hardware_config");
             Assert.DoesNotContain("delete_subnet", requests.Methods());

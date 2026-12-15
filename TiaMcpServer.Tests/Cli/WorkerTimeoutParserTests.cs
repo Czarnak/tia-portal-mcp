@@ -6,9 +6,8 @@ namespace TiaMcpServer.Tests.Cli;
 public class WorkerTimeoutParserTests
 {
     private static WorkerTimeoutParseResult Parse(string[] args, string? environment = null) =>
-        WorkerTimeoutParser.Parse(
-            args,
-            name => name == WorkerTimeoutParser.EnvVar ? environment : null
+        WorkerTimeoutParser.Parse(args, name =>
+            name == WorkerTimeoutParser.EnvVar ? environment : null
         );
 
     [Theory]

@@ -57,8 +57,8 @@ public sealed class HmiWriteDomain(OpennessWorkerClient client)
         if (!result.Plan.Success)
             return result.Plan;
         foreach (var item in items)
-            _guards[item.OperationId] =
-                result.Guards.GetValueOrDefault(item.OperationId) ?? Array.Empty<FiredGuard>();
+            _guards[item.OperationId] = result.Guards.GetValueOrDefault(item.OperationId)
+                ?? Array.Empty<FiredGuard>();
 
         return result.Plan;
     }

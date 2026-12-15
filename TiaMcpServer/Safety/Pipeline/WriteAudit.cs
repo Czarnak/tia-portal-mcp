@@ -127,8 +127,7 @@ public sealed class JsonlWriteAuditSink : IWriteAuditSink
     /// <param name="directory">Audit directory; null resolves the default audit directory.</param>
     public JsonlWriteAuditSink(string? directory = null)
     {
-        _directory =
-            directory
+        _directory = directory
             ?? Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                 "TiaMcpServer",

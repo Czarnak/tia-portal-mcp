@@ -91,9 +91,8 @@ public sealed class WritePreviewReferenceMcpTests
             await harness.Client.CallToolAsync("create_project", arguments)
         );
         Assert.Equal("preview", preview.GetProperty("phase").GetString());
-        Assert.Contains(
-            preview.GetProperty("guards").EnumerateArray(),
-            guard => guard.GetProperty("severity").GetString() == "block"
+        Assert.Contains(preview.GetProperty("guards").EnumerateArray(), guard =>
+            guard.GetProperty("severity").GetString() == "block"
         );
         Assert.False(preview.TryGetProperty("previewId", out _));
         Assert.DoesNotContain("create_project", requests.Methods());

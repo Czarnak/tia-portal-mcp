@@ -141,8 +141,7 @@ internal sealed partial class NetworkScenarios
         string? projectScenario
     )
     {
-        var request =
-            JsonSerializer.Deserialize<WorkerRequest>(requestLine, WorkerJson.Envelope)
+        var request = JsonSerializer.Deserialize<WorkerRequest>(requestLine, WorkerJson.Envelope)
             ?? throw new JsonException("Could not deserialize the hardware-page request.");
         var payload = HardwarePaginationCandidates(requestLine, projectScenario);
         var continuation = request.HardwarePageContinuation;
@@ -194,11 +193,10 @@ internal sealed partial class NetworkScenarios
         string? projectScenario
     )
     {
-        var request =
-            JsonSerializer.Deserialize<WorkerRequest>(requestLine, WorkerJson.Envelope)
+        var request = JsonSerializer.Deserialize<WorkerRequest>(requestLine, WorkerJson.Envelope)
             ?? throw new JsonException("Could not deserialize the hardware-page request.");
-        var pageSize =
-            request.HardwarePageSize ?? throw new JsonException("HardwarePageSize is required.");
+        var pageSize = request.HardwarePageSize
+            ?? throw new JsonException("HardwarePageSize is required.");
         var startOffset = request.HardwarePageContinuation?.Offset ?? 0;
 
         var devices = HardwarePaginationDevices(projectScenario)

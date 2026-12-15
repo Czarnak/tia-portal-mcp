@@ -225,9 +225,8 @@ public class VciWriterTests
         f.Workspace.OnExport = _ => Assert.True(Directory.Exists(f.Target));
         var outcome = f.Run("export");
         Assert.Equal(2, outcome.Succeeded);
-        Assert.All(
-            f.Workspace.ExportCalls,
-            call => Assert.Equal("\\FixtureSoftware\\Program blocks", call.Directory.ToString())
+        Assert.All(f.Workspace.ExportCalls, call =>
+            Assert.Equal("\\FixtureSoftware\\Program blocks", call.Directory.ToString())
         );
     }
 
@@ -241,14 +240,11 @@ public class VciWriterTests
         Assert.False(outcome.ProjectModified);
         Assert.Empty(f.Portal.Transactions);
         Assert.Empty(f.Portal.ExclusiveAccessCalls);
-        Assert.All(
-            maps,
-            m =>
-            {
-                Assert.Equal(1, m.GetStatusCalls);
-                Assert.Empty(m.SynchronizeCalls);
-            }
-        );
+        Assert.All(maps, m =>
+        {
+            Assert.Equal(1, m.GetStatusCalls);
+            Assert.Empty(m.SynchronizeCalls);
+        });
     }
 
     [Fact]

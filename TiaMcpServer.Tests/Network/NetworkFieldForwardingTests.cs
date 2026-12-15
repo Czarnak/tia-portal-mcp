@@ -63,8 +63,7 @@ public class NetworkFieldForwardingTests
         var expected = new Dictionary<string, object>(StringComparer.Ordinal);
         foreach (var fieldName in spec!.RequiredFields.Concat(spec.OptionalFields))
         {
-            var property =
-                typeof(NetworkOperationRequest).GetProperty(ToPropertyName(fieldName))
+            var property = typeof(NetworkOperationRequest).GetProperty(ToPropertyName(fieldName))
                 ?? throw new InvalidOperationException(
                     $"Missing request property for '{fieldName}'."
                 );

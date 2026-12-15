@@ -18,8 +18,8 @@ internal sealed class NetworkObjectPageCursorCodec(AuthenticatedCursorProtector 
         "The supplied network object cursor is not valid for this request.",
         WorkerFailureCategories.InvalidCursor
     );
-    private readonly AuthenticatedCursorProtector _protector =
-        protector ?? throw new ArgumentNullException(nameof(protector));
+    private readonly AuthenticatedCursorProtector _protector = protector
+        ?? throw new ArgumentNullException(nameof(protector));
 
     internal string Encode(NetworkObjectPageCursorState state) =>
         _protector.Seal(Kind, state, IsValid);

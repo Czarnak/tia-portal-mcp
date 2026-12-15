@@ -410,11 +410,9 @@ public sealed class NetworkGuardedWriteMcpTests
         Assert.Equal(0, prompts);
         var methods = requests.Methods();
         Assert.Single(methods, method => method == "read_hardware_config");
-        Assert.DoesNotContain(
-            methods,
-            method =>
-                method is "list_network_objects" or "inspect_network_object"
-                || TiaMcpServer.Network.NetworkOperationCatalog.WriteOperationNames.Contains(method)
+        Assert.DoesNotContain(methods, method =>
+            method is "list_network_objects" or "inspect_network_object"
+            || TiaMcpServer.Network.NetworkOperationCatalog.WriteOperationNames.Contains(method)
         );
     }
 

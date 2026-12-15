@@ -40,8 +40,7 @@ public static class HmiSoftwareInfoReader
         HmiRuntimeSetting settings;
         try
         {
-            settings =
-                software.RuntimeSettings
+            settings = software.RuntimeSettings
                 ?? throw new WorkerOperationException(
                     WorkerFailureCategories.WorkerOperationFailed,
                     "The runtime settings of the HMI are not available."
@@ -64,20 +63,17 @@ public static class HmiSoftwareInfoReader
                 {
                     ("AutoLogOffURL", () => settings.AutoLogOffURL),
                     ("BitSelection", () => settings.BitSelection),
-                    (
-                        "BitSelectionStrategyForResourceLists",
-                        () => settings.BitSelectionStrategyForResourceLists
+                    ("BitSelectionStrategyForResourceLists", () =>
+                        settings.BitSelectionStrategyForResourceLists
                     ),
-                    (
-                        "BitSelectionStrategyForTagDynamization",
-                        () => settings.BitSelectionStrategyForTagDynamization
+                    ("BitSelectionStrategyForTagDynamization", () =>
+                        settings.BitSelectionStrategyForTagDynamization
                     ),
                     ("CentralInputHint", () => settings.CentralInputHint),
                     ("CentralPanning", () => settings.CentralPanning),
                     ("CentralZooming", () => settings.CentralZooming),
-                    (
-                        "EnableLanguageCompatibleFontFamilies",
-                        () => settings.EnableLanguageCompatibleFontFamilies
+                    ("EnableLanguageCompatibleFontFamilies", () =>
+                        settings.EnableLanguageCompatibleFontFamilies
                     ),
                     ("GMPEnabled", () => settings.GMPEnabled),
                     ("GeneralESIGCommentsStrategy", () => settings.GeneralESIGCommentsStrategy),
@@ -130,9 +126,8 @@ public static class HmiSoftwareInfoReader
                 s =>
                     new (string, Func<object?>)[]
                     {
-                        (
-                            "GlobalScopePersistencyAuthorization",
-                            () => s.GlobalScopePersistencyAuthorization
+                        ("GlobalScopePersistencyAuthorization", () =>
+                            s.GlobalScopePersistencyAuthorization
                         ),
                         ("PersistencyStrategy", () => s.PersistencyStrategy),
                     }
@@ -144,9 +139,8 @@ public static class HmiSoftwareInfoReader
                 s =>
                     new (string, Func<object?>)[]
                     {
-                        (
-                            "EnableLockAfterNumberOfAttempts",
-                            () => s.EnableLockAfterNumberOfAttempts
+                        ("EnableLockAfterNumberOfAttempts", () =>
+                            s.EnableLockAfterNumberOfAttempts
                         ),
                         ("MaxLoginErrors", () => s.MaxLoginErrors),
                     }
@@ -158,9 +152,8 @@ public static class HmiSoftwareInfoReader
                 s =>
                     new (string, Func<object?>)[]
                     {
-                        (
-                            "CriteriaAnalysisAbsoluteAddress",
-                            () => s.CriteriaAnalysisAbsoluteAddress
+                        ("CriteriaAnalysisAbsoluteAddress", () =>
+                            s.CriteriaAnalysisAbsoluteAddress
                         ),
                         ("CriteriaAnalysisAll", () => s.CriteriaAnalysisAll),
                         ("CriteriaAnalysisComment", () => s.CriteriaAnalysisComment),
@@ -177,9 +170,8 @@ public static class HmiSoftwareInfoReader
                 s =>
                     new (string, Func<object?>)[]
                     {
-                        (
-                            "EnableHighResolutionGraphicsOptimization",
-                            () => s.EnableHighResolutionGraphicsOptimization
+                        ("EnableHighResolutionGraphicsOptimization", () =>
+                            s.EnableHighResolutionGraphicsOptimization
                         ),
                     }
             ),
@@ -205,9 +197,8 @@ public static class HmiSoftwareInfoReader
                         ("ActAsOPCServer", () => s.ActAsOPCServer),
                         ("EndpointUrlPortNumber", () => s.EndpointUrlPortNumber),
                         ("EnableGuestAuthentication", () => s.EnableGuestAuthentication),
-                        (
-                            "EnableUsernameAndPasswordAuthentication",
-                            () => s.EnableUsernameAndPasswordAuthentication
+                        ("EnableUsernameAndPasswordAuthentication", () =>
+                            s.EnableUsernameAndPasswordAuthentication
                         ),
                         ("MaxSessionCount", () => s.MaxSessionCount),
                         ("OpcUaServerSecurityNone", () => s.OpcUaServerSecurityNone),

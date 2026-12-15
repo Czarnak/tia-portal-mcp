@@ -81,9 +81,8 @@ public sealed class WorkerJsonTests
         );
 
         using var document = JsonDocument.Parse(json);
-        Assert.DoesNotContain(
-            document.RootElement.EnumerateObject(),
-            property => property.Name.Equals("confirm", StringComparison.OrdinalIgnoreCase)
+        Assert.DoesNotContain(document.RootElement.EnumerateObject(), property =>
+            property.Name.Equals("confirm", StringComparison.OrdinalIgnoreCase)
         );
     }
 

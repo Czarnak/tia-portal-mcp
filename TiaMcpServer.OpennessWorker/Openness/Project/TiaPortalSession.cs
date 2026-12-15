@@ -343,8 +343,7 @@ public class TiaPortalSession : IDisposable
                 WorkerFailureCategories.ValidationError,
                 "PortalProcessId must be positive."
             );
-        var selectedProcessId =
-            requestedProcessId
+        var selectedProcessId = requestedProcessId
             ?? (
                 projectPath is null
                     ? throw new WorkerOperationException(
@@ -786,8 +785,7 @@ public class TiaPortalSession : IDisposable
                 "A server-project owner cannot be used for this rebind probe."
             );
 
-        var destination =
-            ProjectPathNormalization.Canonicalize(destinationProjectPath)
+        var destination = ProjectPathNormalization.Canonicalize(destinationProjectPath)
             ?? throw new WorkerOperationException(
                 WorkerFailureCategories.ValidationError,
                 "A destination project path is required for the rebind-state probe."

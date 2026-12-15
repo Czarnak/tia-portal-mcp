@@ -21,9 +21,8 @@ public sealed class NetworkGuardedWriteDomainTests
         var response = await fixture.RunAsync(true, NetworkGuardedWriteFixture.Delete());
         Assert.Equal("preview", response.Phase);
         Assert.True(response.Success);
-        Assert.Contains(
-            response.Guards,
-            g => g.Id == "network_state_unverifiable" && g.Severity == "block"
+        Assert.Contains(response.Guards, g =>
+            g.Id == "network_state_unverifiable" && g.Severity == "block"
         );
         Assert.Null(response.Batch);
         var state = await NetworkWritePlanner.ReadCurrentStateAsync(fixture.Client);
@@ -71,9 +70,8 @@ public sealed class NetworkGuardedWriteDomainTests
         );
         var operation = NetworkGuardedWriteFixture.Delete();
         var preview = await fixture.RunAsync(true, operation);
-        Assert.Contains(
-            preview.Guards,
-            guard => guard.Id == "network_state_unverifiable" && guard.Severity == "block"
+        Assert.Contains(preview.Guards, guard =>
+            guard.Id == "network_state_unverifiable" && guard.Severity == "block"
         );
         var response = await fixture.RunAsync(false, operation);
         Assert.Equal("applied", response.Phase);
@@ -120,9 +118,8 @@ public sealed class NetworkGuardedWriteDomainTests
                 Assert.Equal("target_not_found", response.Error!.Category);
             else
             {
-                Assert.Contains(
-                    response.Guards,
-                    guard => guard.Id == "network_state_unverifiable" && guard.Severity == "block"
+                Assert.Contains(response.Guards, guard =>
+                    guard.Id == "network_state_unverifiable" && guard.Severity == "block"
                 );
                 Assert.False(response.Effects[0].Effect!.ConnectionsComplete);
             }
@@ -144,13 +141,11 @@ public sealed class NetworkGuardedWriteDomainTests
             !dryRun && mode == McpAccessMode.Full ? "policy" : "none",
             record.RootElement.GetProperty("confirmation").GetProperty("by").GetString()
         );
-        Assert.All(
-            record.RootElement.GetProperty("guards").EnumerateArray(),
-            guard =>
-                Assert.Equal(
-                    System.Text.Json.JsonValueKind.Null,
-                    guard.GetProperty("satisfiedBy").ValueKind
-                )
+        Assert.All(record.RootElement.GetProperty("guards").EnumerateArray(), guard =>
+            Assert.Equal(
+                System.Text.Json.JsonValueKind.Null,
+                guard.GetProperty("satisfiedBy").ValueKind
+            )
         );
         var read = await NetworkWritePlanner.ReadCurrentStateAsync(fixture.Client);
         if (dryRun || missingIdentity)

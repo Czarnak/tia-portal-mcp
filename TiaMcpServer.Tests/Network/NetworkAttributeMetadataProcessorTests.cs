@@ -51,9 +51,8 @@ public sealed class NetworkAttributeMetadataProcessorTests
             new[] { "First", "Last", "Middle" },
             processed.Observations.Select(x => x.Name)
         );
-        Assert.Contains(
-            processed.Diagnostics,
-            message => message.Contains("enumeration", StringComparison.Ordinal)
+        Assert.Contains(processed.Diagnostics, message =>
+            message.Contains("enumeration", StringComparison.Ordinal)
         );
     }
 
@@ -78,9 +77,8 @@ public sealed class NetworkAttributeMetadataProcessorTests
             .Select(entry => entry.ReadName!())
             .OrderBy(name => name, StringComparer.Ordinal);
         Assert.Equal(expected, processed.Observations.Select(x => x.Name));
-        Assert.Contains(
-            processed.Diagnostics,
-            message => message.Contains("current entry", StringComparison.Ordinal)
+        Assert.Contains(processed.Diagnostics, message =>
+            message.Contains("current entry", StringComparison.Ordinal)
         );
     }
 
@@ -122,13 +120,11 @@ public sealed class NetworkAttributeMetadataProcessorTests
 
         var minimumCount = property == "name" ? 2 : 3;
         Assert.Equal(minimumCount, processed.Observations.Count);
-        Assert.Contains(
-            processed.Diagnostics,
-            message => message.Contains("could not be read", StringComparison.Ordinal)
+        Assert.Contains(processed.Diagnostics, message =>
+            message.Contains("could not be read", StringComparison.Ordinal)
         );
-        Assert.Contains(
-            processed.Observations,
-            observation => observation.Name == "Last" || failingIndex == 2
+        Assert.Contains(processed.Observations, observation =>
+            observation.Name == "Last" || failingIndex == 2
         );
     }
 

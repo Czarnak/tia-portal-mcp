@@ -484,9 +484,8 @@ public sealed class WorkerExecutionTests
 
         var info = result.EngineeringError!;
         Assert.Equal(EngineeringErrorInfo.MaxInnerCount, info.Inner.Count);
-        Assert.All(
-            info.Inner,
-            inner => Assert.True(inner.Message.Length <= EngineeringErrorInfo.MaxMessageChars)
+        Assert.All(info.Inner, inner =>
+            Assert.True(inner.Message.Length <= EngineeringErrorInfo.MaxMessageChars)
         );
     }
 

@@ -115,8 +115,7 @@ public class CoverageThresholdScriptTests
         startInfo.ArgumentList.Add("-MinimumLineRate");
         startInfo.ArgumentList.Add(minimumLineRate);
 
-        using var process =
-            Process.Start(startInfo)
+        using var process = Process.Start(startInfo)
             ?? throw new InvalidOperationException("Failed to start pwsh process.");
 
         var standardOutput = process.StandardOutput.ReadToEnd();

@@ -558,23 +558,17 @@ public sealed class LibraryWritePlannerTests
             ["library_global_plan", "library_project_plan"],
             f.Plans.Select(p => p.Method)
         );
-        Assert.All(
-            f.Plans,
-            request =>
-            {
-                Assert.Null(request.LibraryQuery);
-                Assert.NotNull(request.ExpectedSessionIdentity);
-            }
-        );
+        Assert.All(f.Plans, request =>
+        {
+            Assert.Null(request.LibraryQuery);
+            Assert.NotNull(request.ExpectedSessionIdentity);
+        });
         Assert.Equal("b", f.Plans[1].LibraryWrite!.OperationId);
-        Assert.All(
-            result.Plan.Items,
-            p =>
-            {
-                Assert.Null(p.DependsOn);
-                Assert.Empty(p.Preconditions);
-            }
-        );
+        Assert.All(result.Plan.Items, p =>
+        {
+            Assert.Null(p.DependsOn);
+            Assert.Empty(p.Preconditions);
+        });
         var effect = result.Plan.Items[0].Effect!;
         Assert.Equal("Source", effect.Target!.Name);
         Assert.Equal("project", effect.Library!.Scope);

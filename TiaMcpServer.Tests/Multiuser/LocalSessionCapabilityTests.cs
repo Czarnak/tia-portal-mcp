@@ -623,13 +623,11 @@ public sealed class LocalSessionCapabilityTests
             response.StructuredContent!.Value.GetRawText()
         );
         Assert.DoesNotContain(operation, log.Methods().Skip(before));
-        Assert.DoesNotContain(
-            log.Methods().Skip(before),
-            method => method.StartsWith("vci_", StringComparison.Ordinal)
+        Assert.DoesNotContain(log.Methods().Skip(before), method =>
+            method.StartsWith("vci_", StringComparison.Ordinal)
         );
-        Assert.DoesNotContain(
-            log.Methods().Skip(before),
-            method => method.StartsWith("library_", StringComparison.Ordinal)
+        Assert.DoesNotContain(log.Methods().Skip(before), method =>
+            method.StartsWith("library_", StringComparison.Ordinal)
         );
         Assert.DoesNotContain("probe_project_status_for_lifecycle", log.Methods().Skip(before));
     }

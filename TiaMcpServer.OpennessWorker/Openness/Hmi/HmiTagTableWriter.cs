@@ -19,8 +19,7 @@ public static class HmiTagTableWriter
         if (path is not null)
             foreach (var segment in path.Split('/'))
             {
-                var group =
-                    groups.Find(segment)
+                var group = groups.Find(segment)
                     ?? throw new WorkerOperationException(
                         WorkerFailureCategories.TargetNotFound,
                         $"Tag table group '{path}' was not found."

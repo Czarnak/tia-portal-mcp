@@ -199,9 +199,8 @@ public sealed class NetworkGuardedWriteOrderingTests
         Assert.DoesNotContain("read_hardware_config", requests.Methods());
         Assert.DoesNotContain(response.Guards, g => g.Id == "network_state_unverifiable");
         Assert.Equal(3, response.Verification!.Operations.Count);
-        Assert.All(
-            response.Verification.Operations,
-            item => Assert.Contains(item.Check, new[] { "trusted", "superseded" })
+        Assert.All(response.Verification.Operations, item =>
+            Assert.Contains(item.Check, new[] { "trusted", "superseded" })
         );
         Assert.Single(NetworkGuardedWriteMcpTests.AuditLines(audit.Path));
     }
@@ -290,9 +289,8 @@ public sealed class NetworkGuardedWriteOrderingTests
         Assert.Equal("10.0.0.8", response.Effects[0].Effect!.CurrentSettings["Address"]);
         Assert.Single(requests.Methods(), m => m == "read_hardware_config");
         Assert.DoesNotContain("inspect_network_object", requests.Methods());
-        Assert.DoesNotContain(
-            requests.Methods(),
-            m => NetworkOperationCatalog.WriteOperationNames.Contains(m)
+        Assert.DoesNotContain(requests.Methods(), m =>
+            NetworkOperationCatalog.WriteOperationNames.Contains(m)
         );
     }
 
@@ -426,10 +424,8 @@ public sealed class NetworkGuardedWriteOrderingTests
         Assert.Equal(2, requests.Methods().Count(method => method == "configure_network_device"));
         Assert.DoesNotContain("read_hardware_config", requests.Methods());
         var current = (await NetworkWritePlanner.ReadCurrentStateAsync(fixture.Client)).State!;
-        Assert.All(
-            current.Devices,
-            device =>
-                Assert.Equal("10.0.0.1", device.Items[0].NetworkInterfaces[0].Nodes[0].IpAddress)
+        Assert.All(current.Devices, device =>
+            Assert.Equal("10.0.0.1", device.Items[0].NetworkInterfaces[0].Nodes[0].IpAddress)
         );
     }
 

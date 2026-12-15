@@ -23,8 +23,7 @@ public static class NetworkAttributeResultBuilder
     {
         var modeledByName = GroupByName(modeled);
         var dynamicByName = GroupByName(dynamic);
-        var names =
-            attributeNames
+        var names = attributeNames
             ?? modeledByName
                 .Keys.Concat(dynamicByName.Keys)
                 .Distinct(StringComparer.Ordinal)
@@ -131,9 +130,8 @@ public static class NetworkAttributeResultBuilder
             return result;
         }
 
-        result.Availability =
-            all.Select(observation => observation.Availability)
-                .FirstOrDefault(availability => availability != "available")
+        result.Availability = all.Select(observation => observation.Availability)
+            .FirstOrDefault(availability => availability != "available")
             ?? "unreadable";
         return result;
     }

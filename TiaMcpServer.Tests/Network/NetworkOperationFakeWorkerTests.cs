@@ -114,14 +114,11 @@ public class NetworkOperationFakeWorkerTests
         var domain = new NetworkWriteDomain(fixture.Client);
         var plan = await domain.PlanAsync(new[] { operation, QualifiedConfigure("other", 33024) });
         Assert.True(plan.Success);
-        Assert.All(
-            plan.Items,
-            item =>
-            {
-                Assert.Null(item.DependsOn);
-                Assert.Equal("networkDiscoveryComplete", Assert.Single(item.Preconditions).Name);
-            }
-        );
+        Assert.All(plan.Items, item =>
+        {
+            Assert.Null(item.DependsOn);
+            Assert.Equal("networkDiscoveryComplete", Assert.Single(item.Preconditions).Name);
+        });
         operation.Target!.InterfacePath![1].Name = "PROFINET interface_2";
         operation.Target.InterfacePath[1].PositionNumber = 33024;
         Assert.Equal("PROFINET interface_1", plan.Items[0].Effect!.Target.InterfacePath![1].Name);

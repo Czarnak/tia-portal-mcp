@@ -90,15 +90,12 @@ public sealed class VciPathPolicyTests : IDisposable
         Directory.CreateDirectory(parent);
         var candidate = Path.Combine(parent, "workspace-run");
 
-        var result = VciPathPolicy.ValidateRoot(
-            candidate,
-            _testRoot,
-            path =>
-                string.Equals(
-                    Path.GetFullPath(path),
-                    Path.GetFullPath(parent),
-                    StringComparison.OrdinalIgnoreCase
-                )
+        var result = VciPathPolicy.ValidateRoot(candidate, _testRoot, path =>
+            string.Equals(
+                Path.GetFullPath(path),
+                Path.GetFullPath(parent),
+                StringComparison.OrdinalIgnoreCase
+            )
         );
 
         Assert.False(result.IsValid);
@@ -152,15 +149,12 @@ public sealed class VciPathPolicyTests : IDisposable
         var reparse = Path.Combine(workspace, "link");
         Directory.CreateDirectory(reparse);
 
-        var result = VciPathPolicy.ResolveRelativeDirectory(
-            workspace,
-            "link",
-            path =>
-                string.Equals(
-                    Path.GetFullPath(path),
-                    Path.GetFullPath(reparse),
-                    StringComparison.OrdinalIgnoreCase
-                )
+        var result = VciPathPolicy.ResolveRelativeDirectory(workspace, "link", path =>
+            string.Equals(
+                Path.GetFullPath(path),
+                Path.GetFullPath(reparse),
+                StringComparison.OrdinalIgnoreCase
+            )
         );
 
         Assert.False(result.IsValid);
@@ -210,10 +204,8 @@ public sealed class VciPathPolicyTests : IDisposable
         Assert.Equal(
             "workspace_root_reparse_ancestor",
             VciPathPolicy
-                .ValidateRoot(
-                    workspace,
-                    _testRoot,
-                    path => string.Equals(path, workspace, StringComparison.OrdinalIgnoreCase)
+                .ValidateRoot(workspace, _testRoot, path =>
+                    string.Equals(path, workspace, StringComparison.OrdinalIgnoreCase)
                 )
                 .Reason
         );
@@ -251,10 +243,8 @@ public sealed class VciPathPolicyTests : IDisposable
         Assert.Equal(
             "path_inspection_failed",
             VciPathPolicy
-                .ValidateRoot(
-                    CreateWorkspace(),
-                    _testRoot,
-                    _ => throw new UnauthorizedAccessException()
+                .ValidateRoot(CreateWorkspace(), _testRoot, _ =>
+                    throw new UnauthorizedAccessException()
                 )
                 .Reason
         );
@@ -271,10 +261,8 @@ public sealed class VciPathPolicyTests : IDisposable
         Assert.Equal(
             "relative_path_reparse_point",
             VciPathPolicy
-                .ResolveRelativeDirectory(
-                    root,
-                    "nested",
-                    path => string.Equals(path, _testRoot, StringComparison.OrdinalIgnoreCase)
+                .ResolveRelativeDirectory(root, "nested", path =>
+                    string.Equals(path, _testRoot, StringComparison.OrdinalIgnoreCase)
                 )
                 .Reason
         );
@@ -303,10 +291,8 @@ public sealed class VciPathPolicyTests : IDisposable
     }
 
     private VciPathCheck ValidateRoot(string candidate) =>
-        VciPathPolicy.ValidateRoot(
-            candidate,
-            _testRoot,
-            path => (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0
+        VciPathPolicy.ValidateRoot(candidate, _testRoot, path =>
+            (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0
         );
 
     private string CreateWorkspace()

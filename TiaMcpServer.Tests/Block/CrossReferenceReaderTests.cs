@@ -182,13 +182,11 @@ public class CrossReferenceReaderTests
         Assert.Equal(0, plc.CrossReferenceServiceRequests);
         Assert.Equal(0, table.CrossReferenceServiceRequests);
         Assert.Equal(0, unit.CrossReferenceServiceRequests);
-        Assert.All(
-            owners,
-            o =>
-                Assert.Equal(
-                    CrossReferenceFilter.AllObjects,
-                    Assert.Single(o.CrossReferenceService!.Queries)
-                )
+        Assert.All(owners, o =>
+            Assert.Equal(
+                CrossReferenceFilter.AllObjects,
+                Assert.Single(o.CrossReferenceService!.Queries)
+            )
         );
     }
 

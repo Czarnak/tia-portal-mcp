@@ -117,9 +117,8 @@ public sealed class LibraryReadToolsTests
             "Metadata is available for global libraries only.",
             error.GetProperty("message").GetString()
         );
-        Assert.DoesNotContain(
-            log.Methods().Skip(before),
-            method => method.StartsWith("library_", StringComparison.Ordinal)
+        Assert.DoesNotContain(log.Methods().Skip(before), method =>
+            method.StartsWith("library_", StringComparison.Ordinal)
         );
     }
 
@@ -150,9 +149,8 @@ public sealed class LibraryReadToolsTests
         );
 
         ArgumentRejectionAssert.IsCanonicalValidationError(result, "library_read");
-        Assert.DoesNotContain(
-            log.Methods().Skip(before),
-            method => method.StartsWith("library_", StringComparison.Ordinal)
+        Assert.DoesNotContain(log.Methods().Skip(before), method =>
+            method.StartsWith("library_", StringComparison.Ordinal)
         );
     }
 
@@ -255,9 +253,8 @@ public sealed class LibraryReadToolsTests
         var result = await harness.Client.CallToolAsync("library_read", arguments);
 
         ArgumentRejectionAssert.IsCanonicalValidationError(result, "library_read");
-        Assert.DoesNotContain(
-            log.Methods().Skip(before),
-            method => method.StartsWith("library_", StringComparison.Ordinal)
+        Assert.DoesNotContain(log.Methods().Skip(before), method =>
+            method.StartsWith("library_", StringComparison.Ordinal)
         );
     }
 
@@ -456,20 +453,17 @@ public sealed class LibraryReadToolsTests
         var result = await LibraryReadTools.LibraryRead(client, NewCodec(), operations);
 
         Assert.False(result.IsError);
-        Assert.All(
-            Items(result).EnumerateArray(),
-            item => Assert.Equal("succeeded", item.GetProperty("status").GetString())
+        Assert.All(Items(result).EnumerateArray(), item =>
+            Assert.Equal("succeeded", item.GetProperty("status").GetString())
         );
         var sent = log.Methods()
             .Where(method => method.StartsWith("library_", StringComparison.Ordinal))
             .ToArray();
         Assert.Equal(operations.Length, sent.Length);
         Assert.All(sent, method => Assert.Contains(method, LibraryReadMethods.All));
-        Assert.DoesNotContain(
-            log.Methods(),
-            method =>
-                method.Contains("write", StringComparison.Ordinal)
-                || method is "save_project" or "close_project" or "open_project"
+        Assert.DoesNotContain(log.Methods(), method =>
+            method.Contains("write", StringComparison.Ordinal)
+            || method is "save_project" or "close_project" or "open_project"
         );
     }
 

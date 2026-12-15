@@ -7,8 +7,8 @@ public sealed class ParsedBlockImportBundle
         IReadOnlyList<BlockImportDocument> documents
     )
     {
-        PrimaryDocumentName =
-            primaryDocumentName ?? throw new ArgumentNullException(nameof(primaryDocumentName));
+        PrimaryDocumentName = primaryDocumentName
+            ?? throw new ArgumentNullException(nameof(primaryDocumentName));
         Documents = new List<BlockImportDocument>(
             documents ?? throw new ArgumentNullException(nameof(documents))
         ).AsReadOnly();

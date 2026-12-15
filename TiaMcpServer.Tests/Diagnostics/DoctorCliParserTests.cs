@@ -34,9 +34,8 @@ public class DoctorCliParserTests
         WorkerTimeoutSource source
     )
     {
-        var result = DoctorCliParser.Parse(
-            Array.Empty<string>(),
-            name => name == WorkerTimeoutParser.EnvVar ? environmentValue : null
+        var result = DoctorCliParser.Parse(Array.Empty<string>(), name =>
+            name == WorkerTimeoutParser.EnvVar ? environmentValue : null
         );
 
         Assert.True(result.Valid);
@@ -62,9 +61,8 @@ public class DoctorCliParserTests
     [Fact]
     public void Parse_InvalidWorkerTimeoutEnvironment_ReturnsSharedError()
     {
-        var result = DoctorCliParser.Parse(
-            new[] { "--json" },
-            name => name == WorkerTimeoutParser.EnvVar ? "abc" : null
+        var result = DoctorCliParser.Parse(new[] { "--json" }, name =>
+            name == WorkerTimeoutParser.EnvVar ? "abc" : null
         );
 
         Assert.False(result.Valid);
@@ -132,9 +130,8 @@ public class DoctorCliParserTests
     [Fact]
     public void Parse_ProjectFlag_SetsProjectPath()
     {
-        var result = DoctorCliParser.Parse(
-            new[] { "--project", @"C:\Projects\Line.ap21" },
-            _ => null
+        var result = DoctorCliParser.Parse(new[] { "--project", @"C:\Projects\Line.ap21" }, _ =>
+            null
         );
 
         Assert.True(result.Valid);
@@ -144,9 +141,8 @@ public class DoctorCliParserTests
     [Fact]
     public void Parse_ProjectEquals_SetsProjectPath()
     {
-        var result = DoctorCliParser.Parse(
-            new[] { "--project=C:\\Projects\\Line.ap21" },
-            _ => null
+        var result = DoctorCliParser.Parse(new[] { "--project=C:\\Projects\\Line.ap21" }, _ =>
+            null
         );
 
         Assert.True(result.Valid);
@@ -243,9 +239,8 @@ public class DoctorCliParserTests
     [InlineData(WorkerTimeoutParser.EnvVar)]
     public void Parse_HelpWithInvalidEnvironment_StillReportsHelp(string invalidVariable)
     {
-        var result = DoctorCliParser.Parse(
-            new[] { "--help" },
-            name => name == invalidVariable ? "bogus" : null
+        var result = DoctorCliParser.Parse(new[] { "--help" }, name =>
+            name == invalidVariable ? "bogus" : null
         );
 
         Assert.False(result.Valid);

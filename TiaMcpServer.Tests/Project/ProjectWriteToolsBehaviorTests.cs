@@ -67,9 +67,8 @@ public sealed class ProjectWriteToolsBehaviorTests
                 .GetProperty("category")
                 .GetString()
         );
-        Assert.Contains(
-            document.GetProperty("warnings").EnumerateArray(),
-            warning => warning.GetString()!.Contains("state", StringComparison.OrdinalIgnoreCase)
+        Assert.Contains(document.GetProperty("warnings").EnumerateArray(), warning =>
+            warning.GetString()!.Contains("state", StringComparison.OrdinalIgnoreCase)
         );
         Assert.Equal(1, LifecycleTestCalls.AuditCount(audit));
     }

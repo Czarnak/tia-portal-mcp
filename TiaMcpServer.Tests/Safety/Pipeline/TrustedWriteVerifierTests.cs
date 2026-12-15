@@ -78,14 +78,11 @@ public sealed class TrustedWriteVerifierTests
         Assert.True(result.Success);
         Assert.Null(result.Omission);
         Assert.Equal(new[] { "a", "b" }, result.Operations.Select(o => o.OperationId));
-        Assert.All(
-            result.Operations,
-            o =>
-            {
-                Assert.True(o.Success);
-                Assert.Equal("trusted", o.Check);
-            }
-        );
+        Assert.All(result.Operations, o =>
+        {
+            Assert.True(o.Success);
+            Assert.Equal("trusted", o.Check);
+        });
         Assert.Equal(
             "Operation 'a': the Openness call completed without rejection; nothing was read back.",
             result.Operations[0].Message

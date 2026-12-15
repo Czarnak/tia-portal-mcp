@@ -32,79 +32,54 @@ public sealed class ConnectionModeledAttributeCatalogTests
     {
         var descriptors = ConnectionModeledAttributeCatalog.ForConnectionType(connectionType);
 
-        Assert.Contains(
-            descriptors,
-            descriptor =>
-                Matches(
-                    descriptor,
-                    "ConnectionType",
-                    "Siemens.Engineering.HW.CommunicationConnections.ConnectionType",
-                    "connection.ConnectionType"
-                )
+        Assert.Contains(descriptors, descriptor =>
+            Matches(
+                descriptor,
+                "ConnectionType",
+                "Siemens.Engineering.HW.CommunicationConnections.ConnectionType",
+                "connection.ConnectionType"
+            )
         );
-        Assert.Contains(
-            descriptors,
-            descriptor => Matches(descriptor, "IsValid", "System.Boolean", "connection.IsValid")
+        Assert.Contains(descriptors, descriptor =>
+            Matches(descriptor, "IsValid", "System.Boolean", "connection.IsValid")
         );
-        Assert.Contains(
-            descriptors,
-            descriptor =>
-                Matches(
-                    descriptor,
-                    "LocalEndpointName",
-                    "System.String",
-                    "connection.LocalEndpointName"
-                )
+        Assert.Contains(descriptors, descriptor =>
+            Matches(
+                descriptor,
+                "LocalEndpointName",
+                "System.String",
+                "connection.LocalEndpointName"
+            )
         );
-        Assert.Contains(
-            descriptors,
-            descriptor =>
-                Matches(
-                    descriptor,
-                    "LocalSubnetName",
-                    "System.String",
-                    "connection.LocalSubnetName"
-                )
+        Assert.Contains(descriptors, descriptor =>
+            Matches(descriptor, "LocalSubnetName", "System.String", "connection.LocalSubnetName")
         );
-        Assert.Contains(
-            descriptors,
-            descriptor =>
-                Matches(
-                    descriptor,
-                    "LocalTargetName",
-                    "System.String",
-                    "connection.LocalTargetName"
-                )
+        Assert.Contains(descriptors, descriptor =>
+            Matches(descriptor, "LocalTargetName", "System.String", "connection.LocalTargetName")
         );
-        Assert.Contains(
-            descriptors,
-            descriptor =>
-                Matches(
-                    descriptor,
-                    "PartnerEndpointName",
-                    "System.String",
-                    "connection.PartnerEndpointName"
-                )
+        Assert.Contains(descriptors, descriptor =>
+            Matches(
+                descriptor,
+                "PartnerEndpointName",
+                "System.String",
+                "connection.PartnerEndpointName"
+            )
         );
-        Assert.Contains(
-            descriptors,
-            descriptor =>
-                Matches(
-                    descriptor,
-                    "PartnerSubnetName",
-                    "System.String",
-                    "connection.PartnerSubnetName"
-                )
+        Assert.Contains(descriptors, descriptor =>
+            Matches(
+                descriptor,
+                "PartnerSubnetName",
+                "System.String",
+                "connection.PartnerSubnetName"
+            )
         );
-        Assert.Contains(
-            descriptors,
-            descriptor =>
-                Matches(
-                    descriptor,
-                    "PartnerTargetName",
-                    "System.String",
-                    "connection.PartnerTargetName"
-                )
+        Assert.Contains(descriptors, descriptor =>
+            Matches(
+                descriptor,
+                "PartnerTargetName",
+                "System.String",
+                "connection.PartnerTargetName"
+            )
         );
     }
 
@@ -168,9 +143,8 @@ public sealed class ConnectionModeledAttributeCatalogTests
         var descriptors = ConnectionModeledAttributeCatalog.ForConnectionType("HmiConnection");
 
         Assert.DoesNotContain(descriptors, descriptor => descriptor.Name == "LocalConnectionId");
-        Assert.DoesNotContain(
-            descriptors,
-            descriptor => descriptor.Name == "LocalConnectionResourceId"
+        Assert.DoesNotContain(descriptors, descriptor =>
+            descriptor.Name == "LocalConnectionResourceId"
         );
     }
 
@@ -214,14 +188,11 @@ public sealed class ConnectionModeledAttributeCatalogTests
                 .Distinct(StringComparer.Ordinal)
                 .Count()
         );
-        Assert.All(
-            descriptors,
-            descriptor =>
-            {
-                Assert.False(string.IsNullOrWhiteSpace(descriptor.ExpectedClrTypeName));
-                Assert.False(string.IsNullOrWhiteSpace(descriptor.AdapterKey));
-            }
-        );
+        Assert.All(descriptors, descriptor =>
+        {
+            Assert.False(string.IsNullOrWhiteSpace(descriptor.ExpectedClrTypeName));
+            Assert.False(string.IsNullOrWhiteSpace(descriptor.AdapterKey));
+        });
     }
 
     [Fact]

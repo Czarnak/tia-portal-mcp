@@ -204,9 +204,8 @@ public class HmiWorkingStateTests
         tag.Connection = "PLC";
         tag.PlcTag = "DB.Value";
         Assert.Equal("table", state.Resolve(tag).Effect!.DependsOn);
-        Assert.Contains(
-            state.Resolve(tag).Effect!.Changes,
-            c => c.Field == "dataType" && c.Derived
+        Assert.Contains(state.Resolve(tag).Effect!.Changes, c =>
+            c.Field == "dataType" && c.Derived
         );
         state.Apply(tag);
         var alarm = Item("create_alarm", "alarm");

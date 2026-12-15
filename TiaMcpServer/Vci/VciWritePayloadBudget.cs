@@ -74,9 +74,8 @@ public static class VciWritePayloadBudget
             };
 
         GuardedWriteBudgetRoot Effect(int i) =>
-            new(
-                effects[i].Effect is null ? 0 : Size(effects[i].Effect),
-                (reason, limit) => OmitEffect(i, reason, limit)
+            new(effects[i].Effect is null ? 0 : Size(effects[i].Effect), (reason, limit) =>
+                OmitEffect(i, reason, limit)
             );
         GuardedWriteBudgetRoot Checks() =>
             new(

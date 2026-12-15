@@ -158,8 +158,7 @@ public static class EquipmentCatalogSearcher
             return;
         }
 
-        var nodeName =
-            ReadStringProperty(node, "Name", "catalog node name")
+        var nodeName = ReadStringProperty(node, "Name", "catalog node name")
             ?? ReadStringProperty(node, "TypeName", "catalog node type name");
 
         var hasEntryIdentity =
@@ -205,13 +204,14 @@ public static class EquipmentCatalogSearcher
         HashSet<string> seenEntries
     )
     {
-        var typeName =
-            ReadStringProperty(candidate, "TypeName", "catalog entry type name")
+        var typeName = ReadStringProperty(candidate, "TypeName", "catalog entry type name")
             ?? ReadStringProperty(candidate, "Name", "catalog entry name")
             ?? string.Empty;
-        var articleNumber =
-            ReadStringProperty(candidate, "ArticleNumber", "catalog entry article number")
-            ?? ReadStringProperty(candidate, "OrderNumber", "catalog entry order number");
+        var articleNumber = ReadStringProperty(
+            candidate,
+            "ArticleNumber",
+            "catalog entry article number"
+        ) ?? ReadStringProperty(candidate, "OrderNumber", "catalog entry order number");
         var description = ReadStringProperty(candidate, "Description", "catalog entry description");
 
         if (
@@ -223,9 +223,11 @@ public static class EquipmentCatalogSearcher
             return;
         }
 
-        var typeIdentifier =
-            ReadStringProperty(candidate, "TypeIdentifier", "catalog entry type identifier")
-            ?? string.Empty;
+        var typeIdentifier = ReadStringProperty(
+            candidate,
+            "TypeIdentifier",
+            "catalog entry type identifier"
+        ) ?? string.Empty;
         if (!CatalogTypeIdentifier.IsCreatable(typeIdentifier))
         {
             return;
@@ -251,12 +253,11 @@ public static class EquipmentCatalogSearcher
                 ArticleNumber = articleNumber,
                 Version = ReadStringProperty(candidate, "Version", "catalog entry version"),
                 TypeIdentifier = typeIdentifier,
-                TypeIdentifierNormalized =
-                    ReadStringProperty(
-                        candidate,
-                        "TypeIdentifierNormalized",
-                        "catalog entry normalized type identifier"
-                    )
+                TypeIdentifierNormalized = ReadStringProperty(
+                    candidate,
+                    "TypeIdentifierNormalized",
+                    "catalog entry normalized type identifier"
+                )
                     ?? ReadStringProperty(
                         candidate,
                         "NormalizedTypeIdentifier",

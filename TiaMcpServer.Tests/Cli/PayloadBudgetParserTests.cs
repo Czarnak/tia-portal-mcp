@@ -10,15 +10,13 @@ public class PayloadBudgetParserTests
         string? item = null,
         string? document = null
     ) =>
-        PayloadBudgetParser.Parse(
-            args,
-            name =>
-                name switch
-                {
-                    "TIA_MCP_MAX_ITEM_CHARS" => item,
-                    "TIA_MCP_MAX_DOCUMENT_CHARS" => document,
-                    _ => null,
-                }
+        PayloadBudgetParser.Parse(args, name =>
+            name switch
+            {
+                "TIA_MCP_MAX_ITEM_CHARS" => item,
+                "TIA_MCP_MAX_DOCUMENT_CHARS" => document,
+                _ => null,
+            }
         );
 
     [Fact]

@@ -77,8 +77,7 @@ internal static class ProjectDeviceEnumerator
 
     private static object ReadRequiredProperty(object instance, string propertyName)
     {
-        var property =
-            instance.GetType().GetProperty(propertyName)
+        var property = instance.GetType().GetProperty(propertyName)
             ?? throw new InvalidOperationException(
                 $"Cannot complete device discovery: {propertyName} is unavailable."
             );

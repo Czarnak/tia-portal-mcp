@@ -44,9 +44,8 @@ public sealed class LocalSessionSelectionWorkerTests
 
         if (multiple)
         {
-            AssertCategory(
-                WorkerFailureCategories.TargetAmbiguous,
-                () => f.Session.SelectPortalProject(choice.Path, choice.PortalProcessId)
+            AssertCategory(WorkerFailureCategories.TargetAmbiguous, () =>
+                f.Session.SelectPortalProject(choice.Path, choice.PortalProcessId)
             );
             Assert.Null(f.Session.ActiveContext);
         }
@@ -91,9 +90,8 @@ public sealed class LocalSessionSelectionWorkerTests
         {
             var select = Assert.IsType<BindingStep.Select>(decision);
             if (multiple)
-                AssertCategory(
-                    WorkerFailureCategories.TargetAmbiguous,
-                    () => f.Session.SelectPortalProject(select.Path, select.PortalProcessId)
+                AssertCategory(WorkerFailureCategories.TargetAmbiguous, () =>
+                    f.Session.SelectPortalProject(select.Path, select.PortalProcessId)
                 );
             else
             {
@@ -157,9 +155,8 @@ public sealed class LocalSessionSelectionWorkerTests
         using var f = new Fixture();
         f.AddLocal(f.A, f.Amc);
         f.AddStandalone(f.A, f.Ap);
-        AssertCategory(
-            WorkerFailureCategories.TargetAmbiguous,
-            () => f.Session.SelectPortalProject(null, f.A.Id)
+        AssertCategory(WorkerFailureCategories.TargetAmbiguous, () =>
+            f.Session.SelectPortalProject(null, f.A.Id)
         );
         Assert.Null(f.Session.ActiveContext);
         Assert.Equal(0, f.A.Portal.LocalSessions.OpenCalls);
@@ -174,9 +171,8 @@ public sealed class LocalSessionSelectionWorkerTests
         Assert.Null(f.Session.ActiveContext);
         f.AddLocal(f.A, f.Amc);
         f.AddLocal(f.A, f.Amc);
-        AssertCategory(
-            WorkerFailureCategories.TargetAmbiguous,
-            () => f.Session.EnsureConnected(f.Amc)
+        AssertCategory(WorkerFailureCategories.TargetAmbiguous, () =>
+            f.Session.EnsureConnected(f.Amc)
         );
         Assert.Equal(0, f.A.Portal.LocalSessions.OpenCalls);
     }
@@ -236,9 +232,8 @@ public sealed class LocalSessionSelectionWorkerTests
         var before = f.Session.GetSessionIdentity();
         f.A.Portal.LocalSessions.Items.Clear();
         f.AddLocal(f.A, f.Amc);
-        AssertCategory(
-            WorkerFailureCategories.BindingConflict,
-            () => f.Session.ValidateExpectedSessionIdentity(before, false)
+        AssertCategory(WorkerFailureCategories.BindingConflict, () =>
+            f.Session.ValidateExpectedSessionIdentity(before, false)
         );
         Assert.NotEqual(before.SessionGeneration, f.Session.GetSessionIdentity().SessionGeneration);
     }
@@ -289,16 +284,14 @@ public sealed class LocalSessionSelectionWorkerTests
         f.A.Portal.Process = returnedProcess;
         try
         {
-            AssertCategory(
-                WorkerFailureCategories.GuardBlocked,
-                () => f.Session.EnsurePortalConnected(f.A.Id)
+            AssertCategory(WorkerFailureCategories.GuardBlocked, () =>
+                f.Session.EnsurePortalConnected(f.A.Id)
             );
             Assert.Equal(0, f.A.Portal.DisposeCalls);
             Assert.Equal(1, f.A.AttachCalls);
             Assert.Null(f.Session.CurrentProcessId);
-            AssertCategory(
-                WorkerFailureCategories.GuardBlocked,
-                () => f.Session.EnsurePortalConnected(f.A.Id)
+            AssertCategory(WorkerFailureCategories.GuardBlocked, () =>
+                f.Session.EnsurePortalConnected(f.A.Id)
             );
             Assert.Equal(1, f.A.AttachCalls);
 
@@ -325,9 +318,8 @@ public sealed class LocalSessionSelectionWorkerTests
             Assert.Equal(0, f.A.Portal.DisposeCalls);
             Assert.Equal(1, f.A.AttachCalls);
             Assert.Null(f.Session.CurrentProcessId);
-            AssertCategory(
-                WorkerFailureCategories.GuardBlocked,
-                () => f.Session.EnsurePortalConnected(f.A.Id)
+            AssertCategory(WorkerFailureCategories.GuardBlocked, () =>
+                f.Session.EnsurePortalConnected(f.A.Id)
             );
             Assert.Equal(1, f.A.AttachCalls);
 
@@ -352,9 +344,8 @@ public sealed class LocalSessionSelectionWorkerTests
         f.AddLocal(f.A, f.Amc);
         f.Session.Connect(f.Amc);
         var before = f.Session.GetSessionIdentity();
-        AssertCategory(
-            WorkerFailureCategories.ValidationError,
-            () => f.Session.EnsureConnected(f.Amc, 0)
+        AssertCategory(WorkerFailureCategories.ValidationError, () =>
+            f.Session.EnsureConnected(f.Amc, 0)
         );
         Assert.Equal(before.SessionGeneration, f.Session.GetSessionIdentity().SessionGeneration);
     }
@@ -396,9 +387,8 @@ public sealed class LocalSessionSelectionWorkerTests
         f.AddLocal(target, f.OtherAmc);
         f.Session.Connect(f.Amc);
         var before = f.Session.GetSessionIdentity();
-        AssertCategory(
-            WorkerFailureCategories.GuardBlocked,
-            () => f.Session.SelectPortalProject(f.OtherAmc, target.Id)
+        AssertCategory(WorkerFailureCategories.GuardBlocked, () =>
+            f.Session.SelectPortalProject(f.OtherAmc, target.Id)
         );
         Assert.Equal(before.SessionGeneration, f.Session.GetSessionIdentity().SessionGeneration);
         Assert.Equal(0, f.A.Portal.DisposeCalls);
@@ -416,9 +406,8 @@ public sealed class LocalSessionSelectionWorkerTests
             target.Mode = TiaPortalMode.WithoutUserInterface;
         f.Session.Connect(f.Amc);
         var before = f.Session.GetSessionIdentity();
-        AssertCategory(
-            WorkerFailureCategories.GuardBlocked,
-            () => f.Session.SelectPortalProject(f.Amc, target.Id)
+        AssertCategory(WorkerFailureCategories.GuardBlocked, () =>
+            f.Session.SelectPortalProject(f.Amc, target.Id)
         );
         Assert.Equal(0, f.A.Portal.DisposeCalls);
         Assert.Equal(0, target.Portal.DisposeCalls);
@@ -461,9 +450,8 @@ public sealed class LocalSessionSelectionWorkerTests
         };
         f.Session.Connect(f.Amc);
         var before = f.Session.GetSessionIdentity();
-        AssertCategory(
-            WorkerFailureCategories.BindingConflict,
-            () => f.Session.SelectPortalProject(f.OtherAmc, target.Id)
+        AssertCategory(WorkerFailureCategories.BindingConflict, () =>
+            f.Session.SelectPortalProject(f.OtherAmc, target.Id)
         );
         Assert.Equal(before.SessionGeneration, f.Session.GetSessionIdentity().SessionGeneration);
         Assert.Equal(0, f.A.Portal.DisposeCalls);
@@ -480,9 +468,8 @@ public sealed class LocalSessionSelectionWorkerTests
         f.AddLocal(target, f.OtherAmc);
         f.Session.Connect(f.Amc);
         var before = f.Session.GetSessionIdentity();
-        AssertCategory(
-            WorkerFailureCategories.GuardBlocked,
-            () => f.Session.SelectPortalProject(f.OtherAmc, target.Id)
+        AssertCategory(WorkerFailureCategories.GuardBlocked, () =>
+            f.Session.SelectPortalProject(f.OtherAmc, target.Id)
         );
         Assert.Equal(0, f.A.Portal.DisposeCalls);
         Assert.Equal(1, target.Portal.DisposeCalls);

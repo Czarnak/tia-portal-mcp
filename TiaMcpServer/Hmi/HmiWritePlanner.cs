@@ -308,10 +308,8 @@ public sealed class HmiWritePlanner(OpennessWorkerClient client)
         );
 
     private Task<(List<HmiAlarmRowInfo> Rows, bool Complete)> Alarms(string hmi) =>
-        Pages<HmiAlarmListInfo, HmiAlarmRowInfo>(
-            "list_alarms",
-            new() { HmiName = hmi },
-            p => (p.Alarms, p.Page, p.IsComplete)
+        Pages<HmiAlarmListInfo, HmiAlarmRowInfo>("list_alarms", new() { HmiName = hmi }, p =>
+            (p.Alarms, p.Page, p.IsComplete)
         );
 
     private async Task<(List<TRow> Rows, bool Complete)> Pages<T, TRow>(
@@ -419,36 +417,25 @@ public sealed class HmiWritePlanner(OpennessWorkerClient client)
             if (alarm.Kind is not ("discrete" or "analog"))
                 throw new JsonException();
         }
-        static void Groups(IEnumerable<HmiTagTableGroupInfo> groups) =>
-            Rows(
-                groups,
-                g =>
-                {
-                    Name(g.Name);
-                    Rows(g.Tables, t => Name(t.Name));
-                    Groups(g.Groups);
-                }
-            );
-        static void Members(IEnumerable<HmiTagMemberInfo> members) =>
-            Rows(
-                members,
-                m =>
-                {
-                    Tag(m.Tag);
-                    Members(m.Members);
-                }
-            );
+        static void Groups(IEnumerable<HmiTagTableGroupInfo> groups) => Rows(groups, g =>
+            {
+                Name(g.Name);
+                Rows(g.Tables, t => Name(t.Name));
+                Groups(g.Groups);
+            });
+        static void Members(IEnumerable<HmiTagMemberInfo> members) => Rows(members, m =>
+            {
+                Tag(m.Tag);
+                Members(m.Members);
+            });
         switch (value)
         {
             case HmiDeviceListInfo v:
-                Rows(
-                    v.Devices,
-                    d =>
-                    {
-                        Name(d.SoftwareName);
-                        Name(d.Kind);
-                    }
-                );
+                Rows(v.Devices, d =>
+                {
+                    Name(d.SoftwareName);
+                    Name(d.Kind);
+                });
                 break;
             case HmiTagTableTreeInfo v:
                 Rows(v.Tables, t => Name(t.Name));

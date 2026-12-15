@@ -198,30 +198,19 @@ public class CompileReportProjectionTests
         Assert.InRange(projected.CompileReport.Plcs.Sum(plc => plc.DiagnosticNotes.Count), 0, 8);
         Assert.Equal(25, projected.CompileReport.TotalErrorCount);
         Assert.Equal(9, projected.CompileReport.TotalWarningCount);
-        Assert.All(
-            projected.CompileReport.Plcs,
-            plc =>
+        Assert.All(projected.CompileReport.Plcs, plc =>
+        {
+            Assert.InRange(plc.PlcName.Length, 0, 256);
+            Assert.All(plc.Messages, message =>
             {
-                Assert.InRange(plc.PlcName.Length, 0, 256);
-                Assert.All(
-                    plc.Messages,
-                    message =>
-                    {
-                        Assert.InRange(message.Description.Length, 0, 1024);
-                        Assert.StartsWith(
-                            "CONTENT-",
-                            message.Description,
-                            StringComparison.Ordinal
-                        );
-                        Assert.DoesNotContain("private", message.Path, StringComparison.Ordinal);
-                    }
-                );
-                Assert.All(
-                    plc.DiagnosticNotes,
-                    note => Assert.DoesNotContain("server", note, StringComparison.Ordinal)
-                );
-            }
-        );
+                Assert.InRange(message.Description.Length, 0, 1024);
+                Assert.StartsWith("CONTENT-", message.Description, StringComparison.Ordinal);
+                Assert.DoesNotContain("private", message.Path, StringComparison.Ordinal);
+            });
+            Assert.All(plc.DiagnosticNotes, note =>
+                Assert.DoesNotContain("server", note, StringComparison.Ordinal)
+            );
+        });
         Assert.True(TiaMcpServer.Worker.BlockImportOutcomeValidator.Validate(projected, "xml"));
     }
 
@@ -247,9 +236,8 @@ public class CompileReportProjectionTests
         var messages = projected.CompileReport!.Plcs[0].Messages;
         Assert.InRange(messages.Count, 3, 199);
         Assert.Equal("Expression expected.", messages[0].Description);
-        Assert.DoesNotContain(
-            messages,
-            m => m.Description.StartsWith("tail-197", StringComparison.Ordinal)
+        Assert.DoesNotContain(messages, m =>
+            m.Description.StartsWith("tail-197", StringComparison.Ordinal)
         );
         Assert.True(projected.CompileDetailsOmitted);
         Assert.Equal(1, projected.CompileReport.Plcs[0].TargetErrorCount);

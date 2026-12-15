@@ -369,13 +369,11 @@ public sealed class PlcGuardedWriteDomainTests
         Assert.Equal(2, applied.Batch!.Counts.Succeeded);
         Assert.Equal(2, requests.Methods().Count(method => method == "create_block"));
         // Apply builds no OB inventory, so every completed singleton creation carries the static caveat.
-        Assert.All(
-            applied.Batch.Operations,
-            item =>
-                Assert.Contains(
-                    PlcWriteDomain.SingletonObCompileWarning("ProgrammingError"),
-                    item.Warnings
-                )
+        Assert.All(applied.Batch.Operations, item =>
+            Assert.Contains(
+                PlcWriteDomain.SingletonObCompileWarning("ProgrammingError"),
+                item.Warnings
+            )
         );
     }
 
@@ -391,9 +389,8 @@ public sealed class PlcGuardedWriteDomainTests
         );
 
         Assert.True(applied.Success);
-        Assert.DoesNotContain(
-            applied.Batch!.Operations[0].Warnings,
-            warning => warning.Contains("whole-PLC", StringComparison.Ordinal)
+        Assert.DoesNotContain(applied.Batch!.Operations[0].Warnings, warning =>
+            warning.Contains("whole-PLC", StringComparison.Ordinal)
         );
     }
 
@@ -482,12 +479,10 @@ public sealed class PlcGuardedWriteDomainTests
             new[] { "succeeded", "succeeded" },
             response.Batch!.Operations.Select(item => item.Status)
         );
-        Assert.DoesNotContain(
-            response.Guards,
-            guard =>
-                guard.Id
-                    is WriteGuardCatalog.PartialWriteGuardId
-                        or PlcGuardDefinitions.StateUnverifiable
+        Assert.DoesNotContain(response.Guards, guard =>
+            guard.Id
+                is WriteGuardCatalog.PartialWriteGuardId
+                    or PlcGuardDefinitions.StateUnverifiable
         );
         Assert.Contains("create_tag_table", requests.Methods());
         Assert.Contains("create_tag", requests.Methods());
@@ -524,9 +519,8 @@ public sealed class PlcGuardedWriteDomainTests
             WorkerFailureCategories.StateChanged,
             response.Batch.Operations[2].Failure!.Category
         );
-        var partial = Assert.Single(
-            response.Guards,
-            g => g.Id == WriteGuardCatalog.PartialWriteGuardId
+        var partial = Assert.Single(response.Guards, g =>
+            g.Id == WriteGuardCatalog.PartialWriteGuardId
         );
         Assert.Equal("content", partial.OperationId);
         // The worker hash refusal precedes mutation; only the successful prefix needs write verification.
@@ -926,9 +920,8 @@ public sealed class PlcGuardedWriteDomainTests
         );
         Assert.Equal(1, requests.Methods().Count(method => method == "get_block_content") - before);
         Assert.True(response.Verification!.Success);
-        var check = Assert.Single(
-            response.Verification.Operations,
-            operation => operation.OperationId == item.OperationId
+        var check = Assert.Single(response.Verification.Operations, operation =>
+            operation.OperationId == item.OperationId
         );
         Assert.True(check.Success);
         Assert.Equal(check.Actual, check.ContentHash);
@@ -1039,10 +1032,8 @@ public sealed class PlcGuardedWriteDomainTests
         Assert.Equal(dryRun ? "preview" : "applied", response.Phase);
         if (dryRun)
         {
-            Assert.Contains(
-                response.Guards,
-                guard =>
-                    guard.Id == PlcGuardDefinitions.StateUnverifiable && guard.Severity == "block"
+            Assert.Contains(response.Guards, guard =>
+                guard.Id == PlcGuardDefinitions.StateUnverifiable && guard.Severity == "block"
             );
             Assert.Null(response.Batch);
             Assert.DoesNotContain("delete_block", requests.Methods());
@@ -1050,9 +1041,8 @@ public sealed class PlcGuardedWriteDomainTests
         else
         {
             Assert.True(response.Success);
-            Assert.DoesNotContain(
-                response.Guards,
-                guard => guard.Id == PlcGuardDefinitions.StateUnverifiable
+            Assert.DoesNotContain(response.Guards, guard =>
+                guard.Id == PlcGuardDefinitions.StateUnverifiable
             );
             Assert.Equal("succeeded", Assert.Single(response.Batch!.Operations).Status);
             Assert.Single(requests.Methods(), method => method == "delete_block");
@@ -1212,11 +1202,8 @@ public sealed class PlcGuardedWriteDomainTests
                 WorkerFailureCategories.StateChanged,
                 response.Batch.Operations[1].Failure!.Category
             );
-            Assert.Contains(
-                response.Guards,
-                guard =>
-                    guard.Id == WriteGuardCatalog.PartialWriteGuardId
-                    && guard.OperationId == "patch"
+            Assert.Contains(response.Guards, guard =>
+                guard.Id == WriteGuardCatalog.PartialWriteGuardId && guard.OperationId == "patch"
             );
             using var record = JsonDocument.Parse(
                 Assert.Single(NetworkGuardedWriteMcpTests.AuditLines(audit.Path))
@@ -1279,9 +1266,8 @@ public sealed class PlcGuardedWriteDomainTests
         Assert.Empty(response.Effects);
         Assert.Single(requests.Methods(), method => method == "update_block_logic");
         Assert.Equal("contentHash", Assert.Single(response.Verification!.Operations).Check);
-        Assert.All(
-            response.Batch.Operations,
-            item => Assert.Equal("patch_block_logic", item.Operation)
+        Assert.All(response.Batch.Operations, item =>
+            Assert.Equal("patch_block_logic", item.Operation)
         );
     }
 

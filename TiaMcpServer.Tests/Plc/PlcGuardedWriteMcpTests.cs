@@ -265,9 +265,8 @@ public sealed class PlcGuardedWriteMcpTests
                 Assert.Single(NetworkGuardedWriteMcpTests.AuditLines(audit.Path))
             )
         )
-            Assert.All(
-                previewAudit.RootElement.GetProperty("items").EnumerateArray(),
-                item => Assert.False(item.TryGetProperty("resolvedOperation", out _))
+            Assert.All(previewAudit.RootElement.GetProperty("items").EnumerateArray(), item =>
+                Assert.False(item.TryGetProperty("resolvedOperation", out _))
             );
 
         args["dryRun"] = false;

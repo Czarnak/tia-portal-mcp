@@ -64,8 +64,8 @@ public sealed class PlcWriteDomain(OpennessWorkerClient client)
             return result.Plan;
         for (var i = 0; i < items.Count; i++)
         {
-            _guards[items[i].OperationId] =
-                result.Guards.GetValueOrDefault(items[i].OperationId) ?? Array.Empty<FiredGuard>();
+            _guards[items[i].OperationId] = result.Guards.GetValueOrDefault(items[i].OperationId)
+                ?? Array.Empty<FiredGuard>();
         }
 
         return result.Plan;

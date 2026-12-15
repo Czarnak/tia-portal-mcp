@@ -149,9 +149,8 @@ public sealed class ActiveProjectContextSessionTests
         f.Session.RequireSamePortalAttachment(attachment);
 
         Assert.Equal(f.PathA, f.Session.CurrentProjectPath);
-        AssertCategory(
-            WorkerFailureCategories.BindingConflict,
-            () => f.Session.RequireSamePortalAttachment(attachment, unbound)
+        AssertCategory(WorkerFailureCategories.BindingConflict, () =>
+            f.Session.RequireSamePortalAttachment(attachment, unbound)
         );
         Assert.Equal(1, f.A.AttachCalls);
     }
@@ -165,9 +164,8 @@ public sealed class ActiveProjectContextSessionTests
         f.A.Portal.RaiseDisposed();
         f.Session.EnsurePortalConnected(101);
 
-        AssertCategory(
-            WorkerFailureCategories.BindingConflict,
-            () => f.Session.RequireSamePortalAttachment(attachment)
+        AssertCategory(WorkerFailureCategories.BindingConflict, () =>
+            f.Session.RequireSamePortalAttachment(attachment)
         );
     }
 
@@ -178,9 +176,8 @@ public sealed class ActiveProjectContextSessionTests
         f.Session.EnsurePortalConnected(101);
         f.A.Portal.CurrentProcessFailure = new EngineeringException("unverifiable");
 
-        AssertCategory(
-            WorkerFailureCategories.BindingConflict,
-            () => f.Session.EnsurePortalConnected(101)
+        AssertCategory(WorkerFailureCategories.BindingConflict, () =>
+            f.Session.EnsurePortalConnected(101)
         );
         Assert.Equal(0, f.Session.PortalDisposalRevision);
         Assert.Null(f.Session.CurrentProcessId);
@@ -212,9 +209,8 @@ public sealed class ActiveProjectContextSessionTests
             before.SessionGeneration + 1,
             f.Session.GetSessionIdentity().SessionGeneration
         );
-        AssertCategory(
-            WorkerFailureCategories.BindingConflict,
-            () => f.Session.ValidateExpectedSessionIdentity(before, false)
+        AssertCategory(WorkerFailureCategories.BindingConflict, () =>
+            f.Session.ValidateExpectedSessionIdentity(before, false)
         );
     }
 
@@ -261,9 +257,8 @@ public sealed class ActiveProjectContextSessionTests
             before.SessionGeneration + 1,
             f.Session.GetSessionIdentity().SessionGeneration
         );
-        AssertCategory(
-            WorkerFailureCategories.BindingConflict,
-            () => f.Session.ValidateExpectedSessionIdentity(before, false)
+        AssertCategory(WorkerFailureCategories.BindingConflict, () =>
+            f.Session.ValidateExpectedSessionIdentity(before, false)
         );
         Assert.Equal(0, source.CloseCalls);
     }
@@ -275,17 +270,15 @@ public sealed class ActiveProjectContextSessionTests
         f.Session.Connect(f.PathA);
         var before = f.Session.GetSessionIdentity();
         f.Session.Project!.Path = new FileInfo(f.PathB);
-        AssertCategory(
-            WorkerFailureCategories.BindingConflict,
-            () => f.Session.EnsureConnected(f.PathA)
+        AssertCategory(WorkerFailureCategories.BindingConflict, () =>
+            f.Session.EnsureConnected(f.PathA)
         );
         Assert.Equal(
             before.SessionGeneration + 1,
             f.Session.GetSessionIdentity().SessionGeneration
         );
-        AssertCategory(
-            WorkerFailureCategories.BindingConflict,
-            () => f.Session.ValidateExpectedSessionIdentity(before, false)
+        AssertCategory(WorkerFailureCategories.BindingConflict, () =>
+            f.Session.ValidateExpectedSessionIdentity(before, false)
         );
     }
 
@@ -296,14 +289,12 @@ public sealed class ActiveProjectContextSessionTests
         f.Session.Connect(f.PathA);
         var before = f.Session.GetSessionIdentity();
         var context = f.Session.ActiveContext;
-        AssertCategory(
-            WorkerFailureCategories.TargetNotFound,
-            () => f.Session.SelectPortalProject(f.File("missing.ap21"))
+        AssertCategory(WorkerFailureCategories.TargetNotFound, () =>
+            f.Session.SelectPortalProject(f.File("missing.ap21"))
         );
         f.Register(3, f.PathB);
-        AssertCategory(
-            WorkerFailureCategories.TargetAmbiguous,
-            () => f.Session.SelectPortalProject(f.PathB)
+        AssertCategory(WorkerFailureCategories.TargetAmbiguous, () =>
+            f.Session.SelectPortalProject(f.PathB)
         );
         Assert.Same(context, f.Session.ActiveContext);
         Assert.Equal(before.SessionGeneration, f.Session.GetSessionIdentity().SessionGeneration);
@@ -420,9 +411,8 @@ public sealed class ActiveProjectContextSessionTests
         f.A.Portal.Projects.Items.Add(other);
         f.Session.Connect(f.PathA);
         var before = f.Session.GetSessionIdentity();
-        AssertCategory(
-            WorkerFailureCategories.GuardBlocked,
-            () => f.Session.SelectPortalProject(f.PathB)
+        AssertCategory(WorkerFailureCategories.GuardBlocked, () =>
+            f.Session.SelectPortalProject(f.PathB)
         );
         Assert.Equal(before.SessionGeneration, f.Session.GetSessionIdentity().SessionGeneration);
         Assert.Equal(0, f.A.Portal.DisposeCalls);
@@ -444,9 +434,8 @@ public sealed class ActiveProjectContextSessionTests
             f.A.Portal.DisposeFailure = new InvalidOperationException("dispose");
         else
             f.B.AttachFailure = new EngineeringException("attach");
-        AssertCategory(
-            WorkerFailureCategories.WorkerOperationFailed,
-            () => f.Session.SelectPortalProject(f.PathB)
+        AssertCategory(WorkerFailureCategories.WorkerOperationFailed, () =>
+            f.Session.SelectPortalProject(f.PathB)
         );
         if (disposeFailure)
         {
@@ -512,16 +501,14 @@ public sealed class ActiveProjectContextSessionTests
         f.Session.Connect(f.PathA);
         var context = f.Session.ActiveContext;
         var before = f.Session.GetSessionIdentity();
-        AssertCategory(
-            WorkerFailureCategories.PostconditionFailed,
-            () =>
-                f.Session.AdoptContext(
-                    ActiveProjectContext.ForStandalone(
-                        new PortalProject { Path = new FileInfo(f.PathB) },
-                        false
-                    ),
-                    f.PathA
-                )
+        AssertCategory(WorkerFailureCategories.PostconditionFailed, () =>
+            f.Session.AdoptContext(
+                ActiveProjectContext.ForStandalone(
+                    new PortalProject { Path = new FileInfo(f.PathB) },
+                    false
+                ),
+                f.PathA
+            )
         );
         Assert.Same(context, f.Session.ActiveContext);
         Assert.Equal(before.SessionGeneration, f.Session.GetSessionIdentity().SessionGeneration);
@@ -563,9 +550,8 @@ public sealed class ActiveProjectContextSessionTests
         f.Session.AdoptContext(context, localPath);
         var before = f.Session.GetSessionIdentity();
         Assert.Null(f.Session.Project);
-        AssertCategory(
-            WorkerFailureCategories.TargetKindUnsupported,
-            () => f.Session.RequireStandaloneOwner()
+        AssertCategory(WorkerFailureCategories.TargetKindUnsupported, () =>
+            f.Session.RequireStandaloneOwner()
         );
         foreach (var path in new[] { f.PathA, f.PathB })
         {
@@ -575,20 +561,17 @@ public sealed class ActiveProjectContextSessionTests
                 Assert.Equal(localPath, rebind.SourceProjectPath);
                 Assert.NotNull(rebind.SourceContext);
                 Assert.False(rebind.WillCloseSource);
-                AssertCategory(
-                    WorkerFailureCategories.GuardBlocked,
-                    () => f.Session.OpenProject(path)
+                AssertCategory(WorkerFailureCategories.GuardBlocked, () =>
+                    f.Session.OpenProject(path)
                 );
             }
             else
             {
-                AssertCategory(
-                    WorkerFailureCategories.TargetKindUnsupported,
-                    () => f.Session.ReadProjectRebindState(path)
+                AssertCategory(WorkerFailureCategories.TargetKindUnsupported, () =>
+                    f.Session.ReadProjectRebindState(path)
                 );
-                AssertCategory(
-                    WorkerFailureCategories.TargetKindUnsupported,
-                    () => f.Session.OpenProject(path)
+                AssertCategory(WorkerFailureCategories.TargetKindUnsupported, () =>
+                    f.Session.OpenProject(path)
                 );
             }
         }

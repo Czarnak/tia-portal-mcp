@@ -75,11 +75,10 @@ public static class CommunicationConnectionSelectorFactory
         IEnumerable<string>? identityDiagnostics
     )
     {
-        var diagnostics =
-            identityDiagnostics
-                ?.Where(diagnostic => !string.IsNullOrWhiteSpace(diagnostic))
-                .Distinct(StringComparer.Ordinal)
-                .ToList()
+        var diagnostics = identityDiagnostics
+            ?.Where(diagnostic => !string.IsNullOrWhiteSpace(diagnostic))
+            .Distinct(StringComparer.Ordinal)
+            .ToList()
             ?? new List<string>();
         if (string.IsNullOrWhiteSpace(deviceName))
         {

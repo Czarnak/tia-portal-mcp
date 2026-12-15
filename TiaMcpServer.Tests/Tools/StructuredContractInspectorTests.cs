@@ -119,9 +119,8 @@ public sealed class StructuredContractInspectorTests
             Result(legacy, structuredJson: null)
         );
 
-        Assert.Contains(
-            violations,
-            violation => violation.Contains("$.payload", StringComparison.Ordinal)
+        Assert.Contains(violations, violation =>
+            violation.Contains("$.payload", StringComparison.Ordinal)
         );
     }
 

@@ -101,8 +101,7 @@ public static class VciMirroredPath
 
     public static string? FirstProblem(string rootPath, VciFileKey key, string format)
     {
-        var segments =
-            key.MirroredSegments
+        var segments = key.MirroredSegments
             ?? key.Directory.TrimStart('\\')
                 .Split(new[] { '\\' }, StringSplitOptions.RemoveEmptyEntries)
                 .Concat(new[] { key.FileName })

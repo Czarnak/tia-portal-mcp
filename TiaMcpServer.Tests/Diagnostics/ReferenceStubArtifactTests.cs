@@ -116,14 +116,12 @@ public class ReferenceStubArtifactTests
         );
         using var pe = new PEReader(stream);
         var reader = pe.GetMetadataReader();
-        var typeHandle = Assert.Single(
-            reader.TypeDefinitions,
-            h => FullName(reader, h) == "Siemens.Engineering.HW.IoSystem"
+        var typeHandle = Assert.Single(reader.TypeDefinitions, h =>
+            FullName(reader, h) == "Siemens.Engineering.HW.IoSystem"
         );
         var type = reader.GetTypeDefinition(typeHandle);
-        var propertyHandle = Assert.Single(
-            type.GetProperties(),
-            h => reader.GetString(reader.GetPropertyDefinition(h).Name) == "Subnet"
+        var propertyHandle = Assert.Single(type.GetProperties(), h =>
+            reader.GetString(reader.GetPropertyDefinition(h).Name) == "Subnet"
         );
         var property = reader.GetPropertyDefinition(propertyHandle);
         var accessors = property.GetAccessors();
@@ -174,13 +172,11 @@ public class ReferenceStubArtifactTests
         );
         using var pe = new PEReader(stream);
         var reader = pe.GetMetadataReader();
-        var typeHandle = Assert.Single(
-            reader.TypeDefinitions,
-            h => FullName(reader, h) == receiver
+        var typeHandle = Assert.Single(reader.TypeDefinitions, h =>
+            FullName(reader, h) == receiver
         );
-        var methodHandle = Assert.Single(
-            reader.GetTypeDefinition(typeHandle).GetMethods(),
-            h => reader.GetString(reader.GetMethodDefinition(h).Name) == method
+        var methodHandle = Assert.Single(reader.GetTypeDefinition(typeHandle).GetMethods(), h =>
+            reader.GetString(reader.GetMethodDefinition(h).Name) == method
         );
         var definition = reader.GetMethodDefinition(methodHandle);
         Assert.Equal(

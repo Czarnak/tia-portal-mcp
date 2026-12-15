@@ -356,14 +356,13 @@ public static class HmiScreenReader
         HmiScreenGroup? current = null;
         foreach (var segment in groupPath.Split('/'))
         {
-            current =
-                level.FirstOrDefault(g =>
-                    string.Equals(
-                        HmiReadLog.Guard(() => g.Name, "A screen group name"),
-                        segment,
-                        StringComparison.Ordinal
-                    )
+            current = level.FirstOrDefault(g =>
+                string.Equals(
+                    HmiReadLog.Guard(() => g.Name, "A screen group name"),
+                    segment,
+                    StringComparison.Ordinal
                 )
+            )
                 ?? throw new WorkerOperationException(
                     WorkerFailureCategories.TargetNotFound,
                     $"Screen group '{groupPath}' was not found. Use list_screens to see the groups."

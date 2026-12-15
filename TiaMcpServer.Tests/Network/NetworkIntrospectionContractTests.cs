@@ -332,9 +332,8 @@ public class NetworkIntrospectionContractTests
         var result = NetworkOperationCatalog.ValidateRead(
             new[]
             {
-                ListOp(
-                    kinds: new[] { globalKind },
-                    adjust: request => request.DeviceName = "PLC_1"
+                ListOp(kinds: new[] { globalKind }, adjust: request =>
+                    request.DeviceName = "PLC_1"
                 ),
             }
         );

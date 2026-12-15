@@ -40,8 +40,7 @@ internal static class BlockTargetResolver
         {
             var owner = ResolveOwnerForDeterministicPath(plcSoftware, address);
             var path = ResolveBlockGroupPath(owner.RootBlockGroup, address.FolderPath);
-            var block =
-                path.Group.Blocks.Find(address.BlockName)
+            var block = path.Group.Blocks.Find(address.BlockName)
                 ?? throw new WorkerOperationException(
                     WorkerFailureCategories.TargetNotFound,
                     $"Block '{address.BlockName}' was not found at '{address.ToDisplayPath()}'."
@@ -203,8 +202,7 @@ internal static class BlockTargetResolver
                 }
             }
 
-            current =
-                next
+            current = next
                 ?? throw new WorkerOperationException(
                     WorkerFailureCategories.TargetNotFound,
                     $"Block folder '{folderName}' not found."

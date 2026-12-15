@@ -181,9 +181,8 @@ public sealed class MultiuserInventoryContractTests
             typeof(MultiuserLockStateRequest),
         ];
         Assert.Equal(5, requests.Distinct().Count());
-        Assert.All(
-            requests,
-            type => Assert.Equal(typeof(int?), type.GetProperty("PortalProcessId")!.PropertyType)
+        Assert.All(requests, type =>
+            Assert.Equal(typeof(int?), type.GetProperty("PortalProcessId")!.PropertyType)
         );
         Assert.DoesNotContain(
             typeof(MultiuserServerConnectionsInfo).Assembly.GetReferencedAssemblies(),

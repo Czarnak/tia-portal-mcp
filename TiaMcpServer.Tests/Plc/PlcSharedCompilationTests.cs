@@ -247,16 +247,13 @@ public sealed class PlcSharedCompilationTests
         );
 
         Assert.Equal(2, entries.Count);
-        Assert.All(
-            entries,
-            entry =>
-            {
-                Assert.Equal("skipped", entry.Stage);
-                Assert.Null(entry.Report);
-                Assert.Null(entry.Failure);
-                Assert.Null(entry.Omission);
-            }
-        );
+        Assert.All(entries, entry =>
+        {
+            Assert.Equal("skipped", entry.Stage);
+            Assert.Null(entry.Report);
+            Assert.Null(entry.Failure);
+            Assert.Null(entry.Omission);
+        });
     }
 
     [Fact]

@@ -137,8 +137,7 @@ public class NativeProcessRunnerTests
 
         var (fileName, args) = NativeProcessRunner.BuildProcessArgs(cmd);
 
-        var comspec =
-            Environment.GetEnvironmentVariable("COMSPEC")
+        var comspec = Environment.GetEnvironmentVariable("COMSPEC")
             ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "cmd.exe");
         Assert.Equal(comspec, fileName);
         Assert.Equal("/d", args[0]);
@@ -162,8 +161,7 @@ public class NativeProcessRunnerTests
 
         var (fileName, args) = NativeProcessRunner.BuildProcessArgs(cmd);
 
-        var comspec =
-            Environment.GetEnvironmentVariable("COMSPEC")
+        var comspec = Environment.GetEnvironmentVariable("COMSPEC")
             ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "cmd.exe");
         Assert.Equal(comspec, fileName);
         Assert.Equal("/d", args[0]);
@@ -254,8 +252,7 @@ public class NativeProcessRunnerTests
 
         var (fileName, args) = NativeProcessRunner.BuildProcessArgs(cmd);
 
-        var comspec =
-            Environment.GetEnvironmentVariable("COMSPEC")
+        var comspec = Environment.GetEnvironmentVariable("COMSPEC")
             ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "cmd.exe");
         Assert.Equal(comspec, fileName);
         Assert.Equal("/d", args[0]);
@@ -365,8 +362,7 @@ public class NativeProcessRunnerTests
 
         var (fileName, args) = NativeProcessRunner.BuildProcessArgs(cmd);
 
-        var comspec =
-            Environment.GetEnvironmentVariable("COMSPEC")
+        var comspec = Environment.GetEnvironmentVariable("COMSPEC")
             ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "cmd.exe");
         Assert.Equal(comspec, fileName);
         Assert.Equal("/d", args[0]);

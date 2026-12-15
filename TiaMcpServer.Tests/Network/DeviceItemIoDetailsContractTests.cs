@@ -432,14 +432,13 @@ public class DeviceItemIoDetailsContractTests
     }
 
     /// <summary>A hardware config whose one device holds <paramref name="itemJson"/>.</summary>
-    private static string CompleteHardwareConfig(string itemJson) =>
-        $$"""
-            {
-              "devices": [ { "name": "PLC_1", "typeIdentifier": null, "items": [{{itemJson}}] } ],
-              "subnets": [],
-              "messages": []
-            }
-            """;
+    private static string CompleteHardwareConfig(string itemJson) => $$"""
+        {
+          "devices": [ { "name": "PLC_1", "typeIdentifier": null, "items": [{{itemJson}}] } ],
+          "subnets": [],
+          "messages": []
+        }
+        """;
 
     /// <summary>The outer item has I/O details; the item nested under it does not.</summary>
     private static readonly string NestedItemWithoutIoDetails = CompleteHardwareConfig(

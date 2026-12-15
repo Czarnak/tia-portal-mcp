@@ -283,9 +283,8 @@ public sealed class NetworkQualifiedNodeIdentityTests
         using var f = await NetworkGuardedWriteFixture.CreateAsync(audit, "network-guarded");
         var preview = await f.RunAsync(true, NetworkGuardedWriteFixture.Delete());
         Assert.True(preview.Success);
-        Assert.All(
-            preview.Effects[0].Effect!.AffectedNodes,
-            n => Assert.NotEmpty(n.InterfacePath!)
+        Assert.All(preview.Effects[0].Effect!.AffectedNodes, n =>
+            Assert.NotEmpty(n.InterfacePath!)
         );
         var state = (await NetworkWritePlanner.ReadCurrentStateAsync(f.Client)).State!;
         var identity = preview.Effects[0].Effect!.AffectedNodes[0];
@@ -335,14 +334,11 @@ public sealed class NetworkQualifiedNodeIdentityTests
             new[] { "trusted", "trusted" },
             result.Verification!.Operations.Select(o => o.Check)
         );
-        Assert.All(
-            result.Effects,
-            e =>
-            {
-                Assert.Empty(e.Effect!.AffectedNodes);
-                Assert.NotNull(e.Effect.Target.InterfacePath);
-            }
-        );
+        Assert.All(result.Effects, e =>
+        {
+            Assert.Empty(e.Effect!.AffectedNodes);
+            Assert.NotNull(e.Effect.Target.InterfacePath);
+        });
     }
 
     [Fact]
@@ -409,9 +405,8 @@ public sealed class NetworkQualifiedNodeIdentityTests
         var result = await f.RunAsync(dryRun, NetworkGuardedWriteFixture.Delete());
         Assert.Equal(dryRun ? "preview" : "applied", result.Phase);
         if (dryRun)
-            Assert.Contains(
-                result.Guards,
-                guard => guard.Id == "network_state_unverifiable" && guard.Severity == "block"
+            Assert.Contains(result.Guards, guard =>
+                guard.Id == "network_state_unverifiable" && guard.Severity == "block"
             );
         else
             Assert.Empty(result.Guards);
@@ -600,9 +595,8 @@ public sealed class NetworkQualifiedNodeIdentityTests
         else
             second.Target!.InterfaceName = "PROFINET interface_1";
         var result = await f.RunAsync(false, first, second);
-        Assert.All(
-            result.Batch!.Operations,
-            operation => Assert.Equal("succeeded", operation.Status)
+        Assert.All(result.Batch!.Operations, operation =>
+            Assert.Equal("succeeded", operation.Status)
         );
         Assert.Equal(
             new[] { "superseded", "trusted" },

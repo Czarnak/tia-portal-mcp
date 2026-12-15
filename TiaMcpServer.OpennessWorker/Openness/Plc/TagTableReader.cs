@@ -159,40 +159,30 @@ public static class TagTableReader
     )
     {
         var where = $"tag table group '{folderPath}'";
-        ReadEach(
-            group.TagTables,
-            $"a tag table in {where}",
-            messages,
-            table =>
+        ReadEach(group.TagTables, $"a tag table in {where}", messages, table =>
+        {
+            if (!filter.Includes(folderPath, () => table.Name))
             {
-                if (!filter.Includes(folderPath, () => table.Name))
+                return;
+            }
+
+            tables.Add(
+                new TagTableInfo
                 {
-                    return;
+                    Name = table.Name,
+                    FolderPath = folderPath,
+                    IsDefault = table.IsDefault,
+                    Tags = InventoryTags(table, readFlags, messages),
+                    UserConstants = InventoryConstants(table, messages),
                 }
+            );
+        });
 
-                tables.Add(
-                    new TagTableInfo
-                    {
-                        Name = table.Name,
-                        FolderPath = folderPath,
-                        IsDefault = table.IsDefault,
-                        Tags = InventoryTags(table, readFlags, messages),
-                        UserConstants = InventoryConstants(table, messages),
-                    }
-                );
-            }
-        );
-
-        ReadEach(
-            group.Groups,
-            $"a nested group in {where}",
-            messages,
-            child =>
-            {
-                var childPath = folderPath == "/" ? $"/{child.Name}" : $"{folderPath}/{child.Name}";
-                InventoryGroup(child, childPath, filter, readFlags, tables, messages);
-            }
-        );
+        ReadEach(group.Groups, $"a nested group in {where}", messages, child =>
+        {
+            var childPath = folderPath == "/" ? $"/{child.Name}" : $"{folderPath}/{child.Name}";
+            InventoryGroup(child, childPath, filter, readFlags, tables, messages);
+        });
     }
 
     // readFlags=false skips three Openness calls per tag for callers that never use the flags.
@@ -203,48 +193,43 @@ public static class TagTableReader
     )
     {
         var tags = new List<TagInfo>();
-        ReadEach(
-            table.Tags,
-            $"a tag in tag table '{table.Name}'",
-            messages,
-            tag =>
-            {
-                var name = tag.Name;
-                var flagContext = $"tag '{name}' in tag table '{table.Name}'";
-                tags.Add(
-                    new TagInfo
-                    {
-                        Name = name,
-                        DataType = tag.DataTypeName,
-                        LogicalAddress = tag.LogicalAddress,
-                        ExternalAccessible = readFlags
-                            ? ReadFlag(
-                                () => tag.ExternalAccessible,
-                                "ExternalAccessible",
-                                flagContext,
-                                messages
-                            )
-                            : null,
-                        ExternalVisible = readFlags
-                            ? ReadFlag(
-                                () => tag.ExternalVisible,
-                                "ExternalVisible",
-                                flagContext,
-                                messages
-                            )
-                            : null,
-                        ExternalWritable = readFlags
-                            ? ReadFlag(
-                                () => tag.ExternalWritable,
-                                "ExternalWritable",
-                                flagContext,
-                                messages
-                            )
-                            : null,
-                    }
-                );
-            }
-        );
+        ReadEach(table.Tags, $"a tag in tag table '{table.Name}'", messages, tag =>
+        {
+            var name = tag.Name;
+            var flagContext = $"tag '{name}' in tag table '{table.Name}'";
+            tags.Add(
+                new TagInfo
+                {
+                    Name = name,
+                    DataType = tag.DataTypeName,
+                    LogicalAddress = tag.LogicalAddress,
+                    ExternalAccessible = readFlags
+                        ? ReadFlag(
+                            () => tag.ExternalAccessible,
+                            "ExternalAccessible",
+                            flagContext,
+                            messages
+                        )
+                        : null,
+                    ExternalVisible = readFlags
+                        ? ReadFlag(
+                            () => tag.ExternalVisible,
+                            "ExternalVisible",
+                            flagContext,
+                            messages
+                        )
+                        : null,
+                    ExternalWritable = readFlags
+                        ? ReadFlag(
+                            () => tag.ExternalWritable,
+                            "ExternalWritable",
+                            flagContext,
+                            messages
+                        )
+                        : null,
+                }
+            );
+        });
 
         return tags;
     }

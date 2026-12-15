@@ -14,9 +14,8 @@ internal static partial class SourcePins
     // Removes all whitespace, then any comma directly before a closing bracket: CSharpier adds
     // trailing commas to multi-line initializers and switch expressions. Idempotent.
     public static string Compact(string text) =>
-        Compacted.GetValue(
-            text,
-            static value => TrailingComma().Replace(Whitespace().Replace(value, ""), "")
+        Compacted.GetValue(text, static value =>
+            TrailingComma().Replace(Whitespace().Replace(value, ""), "")
         );
 
     public static string Read(params string[] parts) =>

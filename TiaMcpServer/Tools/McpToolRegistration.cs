@@ -236,10 +236,8 @@ public static class McpToolRegistration
             retiredItemMembers,
             (services, tool, strict) =>
                 services.GetService<IWritePreviewInvocation>() is { } invocation
-                    ? new WritePreviewArgumentsTool(
-                        strict,
-                        invocation,
-                        error => reject(services, tool, error)
+                    ? new WritePreviewArgumentsTool(strict, invocation, error =>
+                        reject(services, tool, error)
                     )
                     : strict
         );

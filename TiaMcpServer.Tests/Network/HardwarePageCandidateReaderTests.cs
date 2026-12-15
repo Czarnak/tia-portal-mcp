@@ -127,14 +127,11 @@ public class HardwarePageCandidateReaderTests
             1
         );
         var materialized = 0;
-        var source = Source(
-            descriptors,
-            materialize: descriptor =>
-            {
-                materialized++;
-                return Materialize(descriptor);
-            }
-        );
+        var source = Source(descriptors, materialize: descriptor =>
+        {
+            materialized++;
+            return Materialize(descriptor);
+        });
 
         var exception = Assert.Throws<WorkerOperationException>(() =>
             Read(source, continuation, pageSize: 2)
@@ -169,14 +166,11 @@ public class HardwarePageCandidateReaderTests
     {
         var descriptors = DescriptorSet();
         var materialized = 0;
-        var source = Source(
-            descriptors,
-            materialize: descriptor =>
-            {
-                materialized++;
-                return Materialize(descriptor);
-            }
-        );
+        var source = Source(descriptors, materialize: descriptor =>
+        {
+            materialized++;
+            return Materialize(descriptor);
+        });
 
         var exception = Assert.Throws<WorkerOperationException>(() =>
             Read(source, Continuation(descriptors, offset), pageSize: 2)
@@ -191,14 +185,11 @@ public class HardwarePageCandidateReaderTests
     {
         var descriptors = DescriptorSet();
         var materialized = 0;
-        var source = Source(
-            descriptors,
-            materialize: descriptor =>
-            {
-                materialized++;
-                return Materialize(descriptor);
-            }
-        );
+        var source = Source(descriptors, materialize: descriptor =>
+        {
+            materialized++;
+            return Materialize(descriptor);
+        });
 
         var result = Read(
             source,

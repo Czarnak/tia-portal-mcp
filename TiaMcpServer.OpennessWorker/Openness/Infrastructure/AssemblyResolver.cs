@@ -135,10 +135,8 @@ public static class AssemblyResolver
             registryInstallPaths,
             StandardOpennessInstallPath
         );
-        var selected = SelectFirstCompleteCandidate(
-            candidates,
-            ContainsRequiredAssemblies,
-            path => checkedLocations.Add(path)
+        var selected = SelectFirstCompleteCandidate(candidates, ContainsRequiredAssemblies, path =>
+            checkedLocations.Add(path)
         );
 
         if (selected is not null)

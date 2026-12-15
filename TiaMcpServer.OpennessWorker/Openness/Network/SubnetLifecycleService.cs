@@ -150,8 +150,7 @@ internal static class SubnetLifecycleService
 
         if (transmissionSpeed is not null)
         {
-            var currentValue =
-                engineeringObject.GetAttribute("TransmissionSpeed")
+            var currentValue = engineeringObject.GetAttribute("TransmissionSpeed")
                 ?? throw new WorkerOperationException(
                     WorkerFailureCategories.WorkerOperationFailed,
                     "TransmissionSpeed returned null; its enum type could not be determined."

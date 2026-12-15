@@ -229,8 +229,7 @@ public sealed class FakeWriteDomain
                 continue;
             }
 
-            var ids =
-                PlannedGuards
+            var ids = PlannedGuards
                 ?? (
                     _replanned.Contains(items[i].OperationId)
                         ? items[i].LateGuards

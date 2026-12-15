@@ -363,11 +363,8 @@ public class PlcWritePayloadContractTests
             }
         );
 
-        var item = PlcPayloadContract.ProjectWrite(
-            Op(operation),
-            WorkerCallResult.Ok(payload),
-            _ => { }
-        );
+        var item = PlcPayloadContract.ProjectWrite(Op(operation), WorkerCallResult.Ok(payload), _ =>
+        { });
 
         Assert.Equal(OperationBatchStatus.Failed, item.Status);
         Assert.Equal(WorkerFailureCategories.ProtocolError, item.Failure!.Category);

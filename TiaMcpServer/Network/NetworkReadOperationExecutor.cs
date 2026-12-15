@@ -31,8 +31,8 @@ public sealed class NetworkReadOperationExecutor
     {
         _invokeUnpaged = invokeUnpaged ?? throw new ArgumentNullException(nameof(invokeUnpaged));
         _executePaged = executePaged ?? throw new ArgumentNullException(nameof(executePaged));
-        _executeObjectPage =
-            executeObjectPage ?? throw new ArgumentNullException(nameof(executeObjectPage));
+        _executeObjectPage = executeObjectPage
+            ?? throw new ArgumentNullException(nameof(executeObjectPage));
     }
 
     public async Task<StructuredOperationItem> ExecuteAsync(NetworkOperationRequest operation)

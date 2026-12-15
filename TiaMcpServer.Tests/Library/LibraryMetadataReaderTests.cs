@@ -151,9 +151,8 @@ public sealed class LibraryMetadataReaderTests
         Assert.Equal(extra * 2, result.Diagnostics.Count);
         if (!complete)
         {
-            Assert.Contains(
-                result.Diagnostics,
-                x => x.Contains("usedProducts") && x.Contains("100")
+            Assert.Contains(result.Diagnostics, x =>
+                x.Contains("usedProducts") && x.Contains("100")
             );
             Assert.Contains(result.Diagnostics, x => x.Contains("history") && x.Contains("50"));
         }

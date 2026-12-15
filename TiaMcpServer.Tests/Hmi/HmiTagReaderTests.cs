@@ -300,9 +300,8 @@ public class HmiTagReaderTests
 
         Assert.Empty(info.Messages);
         Assert.Equal(tag.Reads.Count, tag.Reads.Distinct().Count());
-        Assert.DoesNotContain(
-            tag.Reads,
-            r => r is "ConfirmationType" or "GmpRelevant" or "MandatoryCommenting"
+        Assert.DoesNotContain(tag.Reads, r =>
+            r is "ConfirmationType" or "GmpRelevant" or "MandatoryCommenting"
         );
     }
 

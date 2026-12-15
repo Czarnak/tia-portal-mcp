@@ -109,22 +109,19 @@ public sealed class PlcSharedCompilationPipelineTests
             compilation.GetProperty("operationIds").EnumerateArray().Select(v => v.GetString())
         );
         Assert.Equal("succeeded", compilation.GetProperty("stage").GetString());
-        Assert.All(
-            Operations(root),
-            item =>
-                Assert.Equal(
-                    "deferred",
-                    item.GetProperty("result")
-                        .GetProperty("importOutcome")
-                        .GetProperty("compileStage")
-                        .GetString()
-                )
+        Assert.All(Operations(root), item =>
+            Assert.Equal(
+                "deferred",
+                item.GetProperty("result")
+                    .GetProperty("importOutcome")
+                    .GetProperty("compileStage")
+                    .GetString()
+            )
         );
         var methods = requests.Methods();
         var compile = Assert
-            .Single(
-                methods.Select((method, index) => (method, index)),
-                v => v.method == "compile_check"
+            .Single(methods.Select((method, index) => (method, index)), v =>
+                v.method == "compile_check"
             )
             .index;
         Assert.True(
@@ -156,9 +153,8 @@ public sealed class PlcSharedCompilationPipelineTests
             new[] { "Station_1", "PLC_2" },
             Compilations(root).Select(entry => entry.GetProperty("plcName").GetString())
         );
-        Assert.All(
-            Compilations(root),
-            entry => Assert.Single(entry.GetProperty("report").GetProperty("plcs").EnumerateArray())
+        Assert.All(Compilations(root), entry =>
+            Assert.Single(entry.GetProperty("report").GetProperty("plcs").EnumerateArray())
         );
         Assert.Equal(2, requests.Methods().Count(method => method == "compile_check"));
     }
@@ -318,9 +314,8 @@ public sealed class PlcSharedCompilationPipelineTests
 
         Assert.True(root.GetProperty("success").GetBoolean(), root.GetRawText());
         Assert.True(root.GetProperty("verification").GetProperty("success").GetBoolean());
-        Assert.All(
-            Operations(root),
-            item => Assert.Equal("succeeded", item.GetProperty("status").GetString())
+        Assert.All(Operations(root), item =>
+            Assert.Equal("succeeded", item.GetProperty("status").GetString())
         );
         var compilation = Assert.Single(Compilations(root));
         Assert.Equal(stage, compilation.GetProperty("stage").GetString());

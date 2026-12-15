@@ -55,8 +55,7 @@ public static class NetworkWorkerInvoker
                 .InterfacePath?.Select(segment => new NetworkInterfacePathSegmentInfo
                 {
                     Name = segment.Name,
-                    PositionNumber =
-                        segment.PositionNumber
+                    PositionNumber = segment.PositionNumber
                         ?? throw new InvalidOperationException(
                             "Validated network interface owner segment is missing positionNumber."
                         ),
@@ -68,14 +67,12 @@ public static class NetworkWorkerInvoker
                 : target
                     .ItemPath.Select(segment => new DeviceItemPathSegmentInfo
                     {
-                        Index =
-                            segment.Index
+                        Index = segment.Index
                             ?? throw new InvalidOperationException(
                                 "Validated network selector path segment is missing index."
                             ),
                         Name = segment.Name,
-                        PositionNumber =
-                            segment.PositionNumber
+                        PositionNumber = segment.PositionNumber
                             ?? throw new InvalidOperationException(
                                 "Validated network selector path segment is missing positionNumber."
                             ),

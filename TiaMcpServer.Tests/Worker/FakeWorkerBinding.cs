@@ -18,8 +18,7 @@ internal static class FakeWorkerBinding
         string projectPath
     )
     {
-        var canonicalProjectPath =
-            ProjectPathNormalization.Canonicalize(projectPath)
+        var canonicalProjectPath = ProjectPathNormalization.Canonicalize(projectPath)
             ?? throw new InvalidOperationException(
                 "A project path is required for FakeWorker binding."
             );

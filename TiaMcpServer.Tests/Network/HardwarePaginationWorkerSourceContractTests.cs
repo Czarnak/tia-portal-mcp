@@ -49,14 +49,12 @@ public class HardwarePaginationWorkerSourceContractTests
     [Fact]
     public void CandidatePayload_LeavesObservedSessionIdentityOnTheWorkerEnvelope()
     {
-        Assert.DoesNotContain(
-            typeof(HardwarePageCandidateResultInfo).GetProperties(),
-            property =>
-                string.Equals(
-                    property.Name,
-                    nameof(WorkerResponse.SessionIdentity),
-                    StringComparison.Ordinal
-                )
+        Assert.DoesNotContain(typeof(HardwarePageCandidateResultInfo).GetProperties(), property =>
+            string.Equals(
+                property.Name,
+                nameof(WorkerResponse.SessionIdentity),
+                StringComparison.Ordinal
+            )
         );
         Assert.NotNull(typeof(WorkerResponse).GetProperty(nameof(WorkerResponse.SessionIdentity)));
     }

@@ -111,13 +111,10 @@ public class NetworkModeledAttributeCatalogTests
                 .Distinct(StringComparer.Ordinal)
                 .Count()
         );
-        Assert.All(
-            descriptors,
-            descriptor =>
-            {
-                Assert.False(string.IsNullOrWhiteSpace(descriptor.ExpectedClrTypeName));
-                Assert.False(string.IsNullOrWhiteSpace(descriptor.AdapterKey));
-            }
-        );
+        Assert.All(descriptors, descriptor =>
+        {
+            Assert.False(string.IsNullOrWhiteSpace(descriptor.ExpectedClrTypeName));
+            Assert.False(string.IsNullOrWhiteSpace(descriptor.AdapterKey));
+        });
     }
 }

@@ -38,8 +38,8 @@ public class ProjectLifecycleToolTests
         Assert.NotNull(toolAttribute);
         Assert.Equal(expectedToolName, toolAttribute.Name);
 
-        var description =
-            method.GetCustomAttribute<DescriptionAttribute>()?.Description ?? string.Empty;
+        var description = method.GetCustomAttribute<DescriptionAttribute>()?.Description
+            ?? string.Empty;
         if (isWrite)
         {
             Assert.Contains("dryRun", description, StringComparison.OrdinalIgnoreCase);

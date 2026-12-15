@@ -432,12 +432,11 @@ internal static class LibraryReader
                 query.Limit ?? DefaultLimit,
                 held?.Id,
                 rows =>
-                    snapshots.Put(
-                        project,
+                    snapshots.Put(project, owner, method, id => new LibrarySnapshot(
                         owner,
-                        method,
-                        id => new LibrarySnapshot(owner, rows, id)
-                    )
+                        rows,
+                        id
+                    ))
             );
             return new LibraryPageInfo
             {

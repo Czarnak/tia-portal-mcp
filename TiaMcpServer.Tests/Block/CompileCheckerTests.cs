@@ -259,14 +259,11 @@ public class CompileCheckerTests
             32000
         );
         Assert.All(report.Plcs, p => Assert.Single(p.DiagnosticNotes));
-        Assert.All(
-            report.Plcs.SelectMany(p => p.Messages),
-            m =>
-            {
-                Assert.InRange(m.Description.Length, 0, 1024);
-                Assert.InRange(m.Path.Length, 0, 1024);
-            }
-        );
+        Assert.All(report.Plcs.SelectMany(p => p.Messages), m =>
+        {
+            Assert.InRange(m.Description.Length, 0, 1024);
+            Assert.InRange(m.Path.Length, 0, 1024);
+        });
     }
 
     [Fact]

@@ -272,8 +272,8 @@ public partial class NetworkPayloadContractTests
             {
                 OperationId = "op-1",
                 Operation = operation,
-                IncludeIoDetails =
-                    includeIoDetails ?? (operation == "read_hardware_config" ? true : (bool?)null),
+                IncludeIoDetails = includeIoDetails
+                    ?? (operation == "read_hardware_config" ? true : (bool?)null),
             },
             WorkerCallResult.Ok(payload),
             diagnostics.Add

@@ -159,13 +159,11 @@ public sealed class BindProjectToolProtocolTests
         Assert.Equal("none", value.GetProperty("transition").GetString());
         Assert.Equal(JsonValueKind.Null, value.GetProperty("project").ValueKind);
         Assert.NotEmpty(value.GetProperty("portals").EnumerateArray());
-        Assert.All(
-            value.GetProperty("portals").EnumerateArray(),
-            portal =>
-                Assert.Equal(
-                    observation is null && portal.GetProperty("processId").GetInt32() == 42,
-                    portal.GetProperty("isBound").GetBoolean()
-                )
+        Assert.All(value.GetProperty("portals").EnumerateArray(), portal =>
+            Assert.Equal(
+                observation is null && portal.GetProperty("processId").GetInt32() == 42,
+                portal.GetProperty("isBound").GetBoolean()
+            )
         );
         if (observation == "discovery-project-closed")
             Assert.Equal(
@@ -195,9 +193,8 @@ public sealed class BindProjectToolProtocolTests
     public async Task BindProject_RegisteredInEveryMode(McpAccessMode mode)
     {
         await using var harness = await McpProtocolTestHarness.StartProductionSurfaceAsync(mode);
-        var tool = Assert.Single(
-            await harness.Client.ListToolsAsync(),
-            tool => tool.Name == "bind_project"
+        var tool = Assert.Single(await harness.Client.ListToolsAsync(), tool =>
+            tool.Name == "bind_project"
         );
         Assert.False(tool.ProtocolTool.Annotations!.ReadOnlyHint);
         Assert.False(tool.ProtocolTool.Annotations.DestructiveHint);
@@ -515,10 +512,8 @@ public sealed class BindProjectToolProtocolTests
             value.GetProperty("previousBinding").GetProperty("portalProcessId").GetInt32()
         );
         Assert.Equal(43, value.GetProperty("binding").GetProperty("portalProcessId").GetInt32());
-        Assert.DoesNotContain(
-            fixture.Methods(),
-            method =>
-                method is "open_project" or "create_project" or "close_project" or "save_project"
+        Assert.DoesNotContain(fixture.Methods(), method =>
+            method is "open_project" or "create_project" or "close_project" or "save_project"
         );
     }
 
@@ -638,14 +633,12 @@ public sealed class BindProjectToolProtocolTests
             McpAccessMode.ReadOnly
         );
         Value(await Bind(harness, A), "bound");
-        Assert.All(
-            fixture.Methods(),
-            method =>
-                Assert.True(
-                    OperationPolicyCatalog.GetCapability(method)
-                        is OperationCapability.Observe
-                            or OperationCapability.SessionSelection
-                )
+        Assert.All(fixture.Methods(), method =>
+            Assert.True(
+                OperationPolicyCatalog.GetCapability(method)
+                    is OperationCapability.Observe
+                        or OperationCapability.SessionSelection
+            )
         );
     }
 

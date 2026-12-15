@@ -115,15 +115,14 @@ internal static class LibraryTypeWriter
                         type.Delete();
                         break;
                 }
-                var created =
-                    folder
-                        .Types.CreateFromDocuments(
-                            new DirectoryInfo(directory),
-                            name,
-                            group!,
-                            LibraryImportOptions.None
-                        )
-                        .CreatedType
+                var created = folder
+                    .Types.CreateFromDocuments(
+                        new DirectoryInfo(directory),
+                        name,
+                        group!,
+                        LibraryImportOptions.None
+                    )
+                    .CreatedType
                     ?? throw new WorkerOperationException(
                         WorkerFailureCategories.PostconditionFailed,
                         "Type conversion returned no created type."
@@ -177,13 +176,12 @@ internal static class LibraryTypeWriter
         try
         {
             File.WriteAllText(Path.Combine(directory, name + ".xml"), document);
-            var version =
-                type.Versions.CreateFromDocuments(
-                    new DirectoryInfo(directory),
-                    name,
-                    item.ReplaceInWork == true ? CreateOptions.Override : CreateOptions.None,
-                    LibraryImportOptions.None
-                ).CreatedVersion
+            var version = type.Versions.CreateFromDocuments(
+                new DirectoryInfo(directory),
+                name,
+                item.ReplaceInWork == true ? CreateOptions.Override : CreateOptions.None,
+                LibraryImportOptions.None
+            ).CreatedVersion
                 ?? throw new WorkerOperationException(
                     WorkerFailureCategories.PostconditionFailed,
                     "Version creation returned no created version."
@@ -408,8 +406,7 @@ internal static class LibraryTypeWriter
                     "Unsupported library version kind."
                 ),
             };
-            var link =
-                instance.GetService<LibraryTypeInstanceInfo>()
+            var link = instance.GetService<LibraryTypeInstanceInfo>()
                 ?? throw new WorkerOperationException(
                     WorkerFailureCategories.PostconditionFailed,
                     "The created instance has no library type link."

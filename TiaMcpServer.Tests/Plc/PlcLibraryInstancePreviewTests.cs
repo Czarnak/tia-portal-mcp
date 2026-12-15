@@ -36,9 +36,8 @@ public sealed class PlcLibraryInstancePreviewTests
         Assert.DoesNotContain(response.Guards, guard => guard.Id is EditGuard or DeleteGuard);
         Assert.DoesNotContain(InspectMethod, requests.Methods());
         Assert.Null(response.Batch);
-        Assert.DoesNotContain(
-            requests.Methods(),
-            method => PlcOperationCatalog.WriteOperationNames.Contains(method)
+        Assert.DoesNotContain(requests.Methods(), method =>
+            PlcOperationCatalog.WriteOperationNames.Contains(method)
         );
     }
 
@@ -70,9 +69,8 @@ public sealed class PlcLibraryInstancePreviewTests
         Assert.DoesNotContain(response.Guards, guard => guard.Id is EditGuard or DeleteGuard);
         Assert.DoesNotContain(InspectMethod, requests.Methods());
         Assert.Null(response.Batch);
-        Assert.DoesNotContain(
-            requests.Methods(),
-            method => PlcOperationCatalog.WriteOperationNames.Contains(method)
+        Assert.DoesNotContain(requests.Methods(), method =>
+            PlcOperationCatalog.WriteOperationNames.Contains(method)
         );
     }
 
@@ -157,9 +155,8 @@ public sealed class PlcLibraryInstancePreviewTests
         Assert.Equal("create", response.Effects[1].Effect!.DependsOn);
         Assert.DoesNotContain(response.Guards, guard => guard.Id is EditGuard or DeleteGuard);
         Assert.DoesNotContain(InspectMethod, requests.Methods());
-        Assert.DoesNotContain(
-            requests.Methods(),
-            method => PlcOperationCatalog.WriteOperationNames.Contains(method)
+        Assert.DoesNotContain(requests.Methods(), method =>
+            PlcOperationCatalog.WriteOperationNames.Contains(method)
         );
     }
 

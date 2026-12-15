@@ -317,21 +317,17 @@ public sealed class StrictArgumentsToolTests
     private static Task<McpProtocolTestHarness> StartPreviewAsync(
         PreviewInvocationFixture invocation
     ) =>
-        McpProtocolTestHarness.StartAsync(
-            McpAccessMode.Full,
-            builder =>
-                builder.Services.AddSingleton<McpServerTool>(
-                    services => new WritePreviewArgumentsTool(
-                        StrictArgumentsTool.CreateClosedTool(
-                            typeof(Fixture).GetMethod(nameof(Fixture.PreviewEcho))!,
-                            services,
-                            message => Reject("validation_error:" + message),
-                            closeNestedSchemas: true
-                        ),
-                        invocation,
-                        error => Reject(error.Category + ":" + error.Message)
-                    )
-                )
+        McpProtocolTestHarness.StartAsync(McpAccessMode.Full, builder =>
+            builder.Services.AddSingleton<McpServerTool>(services => new WritePreviewArgumentsTool(
+                StrictArgumentsTool.CreateClosedTool(
+                    typeof(Fixture).GetMethod(nameof(Fixture.PreviewEcho))!,
+                    services,
+                    message => Reject("validation_error:" + message),
+                    closeNestedSchemas: true
+                ),
+                invocation,
+                error => Reject(error.Category + ":" + error.Message)
+            ))
         );
 
     private static ValueTask<CallToolResult> CallPreviewAsync(
@@ -409,18 +405,16 @@ public sealed class StrictArgumentsToolTests
     private static Task<McpProtocolTestHarness> StartAsync(
         IReadOnlyDictionary<string, string>? retired
     ) =>
-        McpProtocolTestHarness.StartAsync(
-            McpAccessMode.ReadOnly,
-            builder =>
-                builder.Services.AddSingleton<McpServerTool>(services =>
-                    StrictArgumentsTool.CreateClosedTool(
-                        typeof(Fixture).GetMethod(nameof(Fixture.Echo))!,
-                        services,
-                        Reject,
-                        closeNestedSchemas: true,
-                        retiredItemMembers: retired
-                    )
+        McpProtocolTestHarness.StartAsync(McpAccessMode.ReadOnly, builder =>
+            builder.Services.AddSingleton<McpServerTool>(services =>
+                StrictArgumentsTool.CreateClosedTool(
+                    typeof(Fixture).GetMethod(nameof(Fixture.Echo))!,
+                    services,
+                    Reject,
+                    closeNestedSchemas: true,
+                    retiredItemMembers: retired
                 )
+            )
         );
 
     private static CallToolResult Reject(string message) =>

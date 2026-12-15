@@ -552,23 +552,19 @@ public sealed class LibraryGuardedWriteDomainTests
         };
         fixture.PutItemPlan("save", new() { Library = library });
 
-        var reply = await fixture.Run(
-            [item],
-            readWrite: true,
-            onElicit: () =>
-            {
-                if (!guardsOnly)
-                    library.LibraryPath = "C:/Fixture/Second.al21";
-                fixture.PutItemPlan(
-                    "save",
-                    new()
-                    {
-                        Library = library,
-                        Unverifiable = guardsOnly ? "Late unreadable data." : null,
-                    }
-                );
-            }
-        );
+        var reply = await fixture.Run([item], readWrite: true, onElicit: () =>
+        {
+            if (!guardsOnly)
+                library.LibraryPath = "C:/Fixture/Second.al21";
+            fixture.PutItemPlan(
+                "save",
+                new()
+                {
+                    Library = library,
+                    Unverifiable = guardsOnly ? "Late unreadable data." : null,
+                }
+            );
+        });
 
         var root = reply.StructuredContent!.Value;
         Assert.True(reply.IsError == true);

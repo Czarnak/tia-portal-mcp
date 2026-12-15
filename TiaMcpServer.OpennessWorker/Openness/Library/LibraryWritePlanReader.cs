@@ -57,29 +57,24 @@ internal static class LibraryWritePlanReader
         if (item.Operation == "open_global")
         {
             GlobalLibrary? opened = null;
-            Observe(
-                plan,
-                () =>
-                {
-                    var path = LibraryReader.CanonicalPath(item.FilePath!);
-                    var matches = portal
-                        .GlobalLibraries.Where(x =>
-                            x.Path is { } nativePath
-                            && string.Equals(
-                                LibraryReader.CanonicalPath(
-                                    WindowsPath.RequiredFullNameOf(nativePath)
-                                ),
-                                path,
-                                StringComparison.OrdinalIgnoreCase
-                            )
+            Observe(plan, () =>
+            {
+                var path = LibraryReader.CanonicalPath(item.FilePath!);
+                var matches = portal
+                    .GlobalLibraries.Where(x =>
+                        x.Path is { } nativePath
+                        && string.Equals(
+                            LibraryReader.CanonicalPath(WindowsPath.RequiredFullNameOf(nativePath)),
+                            path,
+                            StringComparison.OrdinalIgnoreCase
                         )
-                        .Take(2)
-                        .ToList();
-                    plan.AlreadyOpen = matches.Count != 0;
-                    if (matches.Count != 0)
-                        opened = LibraryReader.Exact(matches, "open global library path");
-                }
-            );
+                    )
+                    .Take(2)
+                    .ToList();
+                plan.AlreadyOpen = matches.Count != 0;
+                if (matches.Count != 0)
+                    opened = LibraryReader.Exact(matches, "open global library path");
+            });
             if (opened is not null)
                 plan.Library = LibraryIdentities.Identity(project, opened);
             return plan;
@@ -139,9 +134,8 @@ internal static class LibraryWritePlanReader
                         WorkerFailureCategories.TargetKindUnsupported,
                         "Only user folders can be deleted."
                     );
-                Observe(
-                    plan,
-                    () => ReadContents(library, identity, item.FolderKind!, targetPath, plan)
+                Observe(plan, () =>
+                    ReadContents(library, identity, item.FolderKind!, targetPath, plan)
                 );
             }
             return plan;
@@ -200,39 +194,31 @@ internal static class LibraryWritePlanReader
                 );
                 break;
             case "instantiate_master_copy":
-                Missing(
-                    plan,
-                    plan.Target,
-                    () =>
-                        LibraryReader.Exact(
-                            (copies?.MasterCopies ?? Enumerable.Empty<MasterCopy>()).Where(x =>
-                                x.Name == name
-                            ),
-                            "master copy"
-                        )
+                Missing(plan, plan.Target, () =>
+                    LibraryReader.Exact(
+                        (copies?.MasterCopies ?? Enumerable.Empty<MasterCopy>()).Where(x =>
+                            x.Name == name
+                        ),
+                        "master copy"
+                    )
                 );
                 return plan;
             case "delete_master_copy":
-                Missing(
-                    plan,
-                    plan.Target,
-                    () =>
-                        LibraryReader.Exact(
-                            (copies?.MasterCopies ?? Enumerable.Empty<MasterCopy>()).Where(x =>
-                                x.Name == name
-                            ),
-                            "master copy"
-                        )
+                Missing(plan, plan.Target, () =>
+                    LibraryReader.Exact(
+                        (copies?.MasterCopies ?? Enumerable.Empty<MasterCopy>()).Where(x =>
+                            x.Name == name
+                        ),
+                        "master copy"
+                    )
                 );
                 return plan;
         }
         if (copies is not null)
-            Observe(
-                plan,
-                () =>
-                    plan.MasterCopyExists = copies.MasterCopies.Any(x =>
-                        string.Equals(x.Name, name, StringComparison.OrdinalIgnoreCase)
-                    )
+            Observe(plan, () =>
+                plan.MasterCopyExists = copies.MasterCopies.Any(x =>
+                    string.Equals(x.Name, name, StringComparison.OrdinalIgnoreCase)
+                )
             );
         return plan;
     }
@@ -318,42 +304,39 @@ internal static class LibraryWritePlanReader
                 name
             );
             Folder(library, root, "types", item.FolderPath ?? new(), plan);
-            Observe(
-                plan,
-                () =>
+            Observe(plan, () =>
+            {
+                try
                 {
-                    try
-                    {
-                        _ = LibraryTypeTargets.Type(library, name, null, null);
-                        Guard("library_type_name_exists");
-                    }
-                    catch (WorkerOperationException ex)
-                        when (ex.FailureCategory == WorkerFailureCategories.TargetNotFound) { }
-                    catch (WorkerOperationException ex)
-                        when (ex.FailureCategory == WorkerFailureCategories.TargetAmbiguous)
-                    {
-                        Guard("library_type_name_exists");
-                    }
-                    if (
-                        ((IEngineeringServiceProvider)source).GetService<LibraryTypeInstanceInfo>()
-                        is not null
-                    )
-                        Guard("library_source_is_type_instance");
-                    plan.Type = new()
-                    {
-                        TypeName = name,
-                        FolderPath = item.FolderPath ?? new(),
-                        InstancePaths = new()
-                        {
-                            LibraryTypeTargets.InstancePath((IEngineeringServiceProvider)source),
-                        },
-                    };
-                    plan.Notes = new()
-                    {
-                        "The source PLC object will be replaced by a linked type instance.",
-                    };
+                    _ = LibraryTypeTargets.Type(library, name, null, null);
+                    Guard("library_type_name_exists");
                 }
-            );
+                catch (WorkerOperationException ex)
+                    when (ex.FailureCategory == WorkerFailureCategories.TargetNotFound) { }
+                catch (WorkerOperationException ex)
+                    when (ex.FailureCategory == WorkerFailureCategories.TargetAmbiguous)
+                {
+                    Guard("library_type_name_exists");
+                }
+                if (
+                    ((IEngineeringServiceProvider)source).GetService<LibraryTypeInstanceInfo>()
+                    is not null
+                )
+                    Guard("library_source_is_type_instance");
+                plan.Type = new()
+                {
+                    TypeName = name,
+                    FolderPath = item.FolderPath ?? new(),
+                    InstancePaths = new()
+                    {
+                        LibraryTypeTargets.InstancePath((IEngineeringServiceProvider)source),
+                    },
+                };
+                plan.Notes = new()
+                {
+                    "The source PLC object will be replaced by a linked type instance.",
+                };
+            });
             return;
         }
         LibraryType type;
@@ -371,29 +354,26 @@ internal static class LibraryWritePlanReader
             type = instance.version.TypeObject;
             plan.Type = Describe(type);
             plan.Type.InstancePaths.Add(LibraryTypeTargets.InstancePath(instance.instance));
-            Observe(
-                plan,
-                () =>
-                {
-                    var inWork = type.Versions.FirstOrDefault(x =>
-                        x.State == LibraryTypeVersionState.InWork
+            Observe(plan, () =>
+            {
+                var inWork = type.Versions.FirstOrDefault(x =>
+                    x.State == LibraryTypeVersionState.InWork
+                );
+                if (inWork is not null)
+                    SetVersion(plan.Type, inWork);
+                plan.Type.ReplacedInWork = inWork is not null && item.ReplaceInWork == true;
+                var notes = new List<string>();
+                if (inWork is not null && item.ReplaceInWork != true)
+                    notes.Add(
+                        "An in-work version exists; Portal refuses a new version unless replaceInWork is true."
                     );
-                    if (inWork is not null)
-                        SetVersion(plan.Type, inWork);
-                    plan.Type.ReplacedInWork = inWork is not null && item.ReplaceInWork == true;
-                    var notes = new List<string>();
-                    if (inWork is not null && item.ReplaceInWork != true)
-                        notes.Add(
-                            "An in-work version exists; Portal refuses a new version unless replaceInWork is true."
-                        );
-                    if (Instances(project, type.Versions, plan, null) > 1)
-                        notes.Add(
-                            "The type has instances in more than one PLC; the test instance is not predictable."
-                        );
-                    if (notes.Count > 0)
-                        plan.Notes = notes;
-                }
-            );
+                if (Instances(project, type.Versions, plan, null) > 1)
+                    notes.Add(
+                        "The type has instances in more than one PLC; the test instance is not predictable."
+                    );
+                if (notes.Count > 0)
+                    plan.Notes = notes;
+            });
             return;
         }
         var sourceLibrary = item.Operation is "synchronize_type" or "instantiate_type_version"
@@ -430,16 +410,8 @@ internal static class LibraryWritePlanReader
             item.TypeName ?? ""
         );
         missing.TypeGuid = item.TypeGuid;
-        var resolved = Missing(
-            plan,
-            missing,
-            () =>
-                LibraryTypeTargets.Type(
-                    sourceLibrary,
-                    item.TypeName,
-                    item.FolderPath,
-                    item.TypeGuid
-                )
+        var resolved = Missing(plan, missing, () =>
+            LibraryTypeTargets.Type(sourceLibrary, item.TypeName, item.FolderPath, item.TypeGuid)
         );
         if (resolved is null)
         {
@@ -493,99 +465,96 @@ internal static class LibraryWritePlanReader
             else
                 _ = PlcTypeTargetResolver.FindTypeGroup(plc.TypeGroup, item.PlcFolderPath ?? new());
         }
-        Observe(
-            plan,
-            () =>
+        Observe(plan, () =>
+        {
+            plan.Type.DefaultBefore = type
+                .Versions.FirstOrDefault(x => x.IsDefault)
+                ?.VersionNumber.ToString();
+            if (item.Operation == "release_type_version")
             {
-                plan.Type.DefaultBefore = type
-                    .Versions.FirstOrDefault(x => x.IsDefault)
-                    ?.VersionNumber.ToString();
-                if (item.Operation == "release_type_version")
-                {
-                    var number = item.VersionNumber is null
-                        ? version?.VersionNumber
-                        : System.Version.Parse(item.VersionNumber);
-                    plan.Type.DefaultAfter = number?.ToString();
-                    if (
-                        number is not null
-                        && type.Versions.Any(x =>
-                            x.State == LibraryTypeVersionState.Committed
-                            && number.CompareTo(x.VersionNumber) <= 0
-                        )
+                var number = item.VersionNumber is null
+                    ? version?.VersionNumber
+                    : System.Version.Parse(item.VersionNumber);
+                plan.Type.DefaultAfter = number?.ToString();
+                if (
+                    number is not null
+                    && type.Versions.Any(x =>
+                        x.State == LibraryTypeVersionState.Committed
+                        && number.CompareTo(x.VersionNumber) <= 0
                     )
-                        Guard("library_version_not_higher");
-                }
-                if (item.Operation is "delete_type" or "delete_type_version")
+                )
+                    Guard("library_version_not_higher");
+            }
+            if (item.Operation is "delete_type" or "delete_type_version")
+            {
+                var versions = version is null
+                    ? type.Versions.ToList()
+                    : new List<LibraryTypeVersion> { version };
+                plan.Type.DeletedVersions = versions
+                    .Select(x => x.VersionNumber.ToString())
+                    .ToList();
+                plan.Type.TypeDeleted = version is null || type.Versions.Count() == 1;
+                plan.BlockingInstances = new();
+                if (item.Scope == "project")
+                    Instances(project, versions, plan, plan.BlockingInstances);
+                plan.MasterCopiesContainingInstances = versions
+                    .SelectMany(x => x.MasterCopiesContainingInstances)
+                    .Select(x => x.Name)
+                    .Distinct()
+                    .ToList();
+            }
+            if (item.Operation is "instantiate_type_version" or "synchronize_type")
+            {
+                plan.Dependencies = new();
+                var seen = new HashSet<Guid>();
+                void Dependencies(LibraryTypeVersion current)
                 {
-                    var versions = version is null
-                        ? type.Versions.ToList()
-                        : new List<LibraryTypeVersion> { version };
-                    plan.Type.DeletedVersions = versions
-                        .Select(x => x.VersionNumber.ToString())
-                        .ToList();
-                    plan.Type.TypeDeleted = version is null || type.Versions.Count() == 1;
-                    plan.BlockingInstances = new();
-                    if (item.Scope == "project")
-                        Instances(project, versions, plan, plan.BlockingInstances);
-                    plan.MasterCopiesContainingInstances = versions
-                        .SelectMany(x => x.MasterCopiesContainingInstances)
-                        .Select(x => x.Name)
-                        .Distinct()
-                        .ToList();
-                }
-                if (item.Operation is "instantiate_type_version" or "synchronize_type")
-                {
-                    plan.Dependencies = new();
-                    var seen = new HashSet<Guid>();
-                    void Dependencies(LibraryTypeVersion current)
+                    if (!seen.Add(current.Guid))
+                        return;
+                    foreach (var dependency in current.Dependencies)
                     {
-                        if (!seen.Add(current.Guid))
-                            return;
-                        foreach (var dependency in current.Dependencies)
-                        {
-                            if (!seen.Contains(dependency.Guid))
-                                plan.Dependencies.Add(
-                                    $"{dependency.TypeObject.Name} {dependency.VersionNumber} ({dependency.Guid:D})"
-                                );
-                            Dependencies(dependency);
-                        }
-                    }
-                    foreach (
-                        var selected in version is null
-                            ? type.Versions
-                            : new[] { version }.AsEnumerable()
-                    )
-                        Dependencies(selected);
-                    if (
-                        item.Operation == "instantiate_type_version"
-                        && item.SourceScope == "global"
-                        && !InProjectLibrary(project, type, version!)
-                    )
-                        plan.Notes = new()
-                        {
-                            "The global library version and dependencies also enter the project library.",
-                        };
-                    if (item.Operation == "synchronize_type")
-                    {
-                        LibraryType? target = null;
-                        try
-                        {
-                            target = LibraryTypeTargets.Type(
-                                library,
-                                null,
-                                null,
-                                type.Guid.ToString("D")
+                        if (!seen.Contains(dependency.Guid))
+                            plan.Dependencies.Add(
+                                $"{dependency.TypeObject.Name} {dependency.VersionNumber} ({dependency.Guid:D})"
                             );
-                        }
-                        catch (WorkerOperationException ex)
-                            when (ex.FailureCategory == WorkerFailureCategories.TargetNotFound) { }
-                        plan.Type.DefaultBefore = target
-                            ?.Versions.FirstOrDefault(x => x.IsDefault)
-                            ?.VersionNumber.ToString();
+                        Dependencies(dependency);
                     }
+                }
+                foreach (
+                    var selected in version is null
+                        ? type.Versions
+                        : new[] { version }.AsEnumerable()
+                )
+                    Dependencies(selected);
+                if (
+                    item.Operation == "instantiate_type_version"
+                    && item.SourceScope == "global"
+                    && !InProjectLibrary(project, type, version!)
+                )
+                    plan.Notes = new()
+                    {
+                        "The global library version and dependencies also enter the project library.",
+                    };
+                if (item.Operation == "synchronize_type")
+                {
+                    LibraryType? target = null;
+                    try
+                    {
+                        target = LibraryTypeTargets.Type(
+                            library,
+                            null,
+                            null,
+                            type.Guid.ToString("D")
+                        );
+                    }
+                    catch (WorkerOperationException ex)
+                        when (ex.FailureCategory == WorkerFailureCategories.TargetNotFound) { }
+                    plan.Type.DefaultBefore = target
+                        ?.Versions.FirstOrDefault(x => x.IsDefault)
+                        ?.VersionNumber.ToString();
                 }
             }
-        );
+        });
     }
 
     // Instantiation copies a global version into the project library under the same GUIDs (P8).

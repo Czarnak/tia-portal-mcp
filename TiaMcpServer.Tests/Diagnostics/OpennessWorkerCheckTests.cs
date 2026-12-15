@@ -142,22 +142,19 @@ public class OpennessWorkerCheckTests
 
         Assert.NotEmpty(builtDlls);
 
-        Assert.All(
-            builtDlls,
-            dependency =>
-                Assert.Contains(
-                    dependency!,
-                    OpennessWorkerCheck.RequiredCompanionFiles,
-                    StringComparer.OrdinalIgnoreCase
-                )
+        Assert.All(builtDlls, dependency =>
+            Assert.Contains(
+                dependency!,
+                OpennessWorkerCheck.RequiredCompanionFiles,
+                StringComparer.OrdinalIgnoreCase
+            )
         );
         Assert.Contains(
             "TiaMcpServer.OpennessWorker.exe.config",
             OpennessWorkerCheck.RequiredCompanionFiles
         );
-        Assert.DoesNotContain(
-            OpennessWorkerCheck.RequiredCompanionFiles,
-            file => file.EndsWith("runtimeconfig.json", StringComparison.OrdinalIgnoreCase)
+        Assert.DoesNotContain(OpennessWorkerCheck.RequiredCompanionFiles, file =>
+            file.EndsWith("runtimeconfig.json", StringComparison.OrdinalIgnoreCase)
         );
     }
 

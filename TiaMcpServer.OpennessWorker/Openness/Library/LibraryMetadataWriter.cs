@@ -110,15 +110,9 @@ internal static class LibraryMetadataWriter
                                 var canonical = CultureNameRules.CanonicalName(culture)!;
                                 if (!languages.TryGetValue(canonical, out var language))
                                 {
-                                    language =
-                                        settings.Languages.Find(
-                                            CultureInfo.GetCultureInfo(canonical)
-                                        )
-                                        ?? throw Missing(
-                                            "language",
-                                            canonical,
-                                            identity.LibraryName
-                                        );
+                                    language = settings.Languages.Find(
+                                        CultureInfo.GetCultureInfo(canonical)
+                                    ) ?? throw Missing("language", canonical, identity.LibraryName);
                                     languages.Add(canonical, language);
                                 }
                                 return language;
@@ -127,8 +121,7 @@ internal static class LibraryMetadataWriter
                                 foreach (var comment in item.Comments!)
                                 {
                                     var language = Resolve(comment.Culture!);
-                                    var target =
-                                        library.Comment.Items.Find(language)
+                                    var target = library.Comment.Items.Find(language)
                                         ?? throw Missing(
                                             "comment",
                                             language.Culture.Name,

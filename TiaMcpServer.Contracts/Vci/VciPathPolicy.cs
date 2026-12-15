@@ -81,11 +81,11 @@ public static class VciPathPolicy
             return VciPathCheck.Reject("workspace_root_parent_missing");
 
         return InspectAncestors(
-                candidate,
-                isReparsePoint,
-                "workspace_root_reparse_ancestor",
-                "workspace_root_is_file"
-            ) ?? VciPathCheck.Accept(candidate);
+            candidate,
+            isReparsePoint,
+            "workspace_root_reparse_ancestor",
+            "workspace_root_is_file"
+        ) ?? VciPathCheck.Accept(candidate);
     }
 
     public static VciPathCheck ValidateRelativeSyntax(string? relativeDirectory)
@@ -147,11 +147,11 @@ public static class VciPathPolicy
         if (File.Exists(root))
             return VciPathCheck.Reject("workspace_root_is_file");
         return InspectAncestors(
-                candidate,
-                isReparsePoint,
-                "relative_path_reparse_point",
-                "relative_directory_is_file"
-            ) ?? VciPathCheck.Accept(candidate);
+            candidate,
+            isReparsePoint,
+            "relative_path_reparse_point",
+            "relative_directory_is_file"
+        ) ?? VciPathCheck.Accept(candidate);
     }
 
     private static VciPathCheck? InspectAncestors(

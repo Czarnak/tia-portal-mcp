@@ -220,9 +220,8 @@ public class HmiWritePlannerTests
         ]);
         Assert.False(result.Plan.Success);
         Assert.Equal(WorkerFailureCategories.TargetNotFound, result.Plan.Error!.Category);
-        Assert.DoesNotContain(
-            f.Requests,
-            r => r.Method is "read_cross_references" or "hmi_list_alarms"
+        Assert.DoesNotContain(f.Requests, r =>
+            r.Method is "read_cross_references" or "hmi_list_alarms"
         );
     }
 
@@ -338,14 +337,11 @@ public class HmiWritePlannerTests
         Assert.True(result.Plan.Success, result.Plan.Error?.Message);
         var scoped = f.Requests.Where(r => r.Method == "hmi_list_tags").ToArray();
         Assert.Equal(2, scoped.Length);
-        Assert.All(
-            scoped,
-            r =>
-            {
-                Assert.Equal("Table", r.HmiQuery!.TableName);
-                Assert.Equal(2000, r.HmiQuery.Limit);
-            }
-        );
+        Assert.All(scoped, r =>
+        {
+            Assert.Equal("Table", r.HmiQuery!.TableName);
+            Assert.Equal(2000, r.HmiQuery.Limit);
+        });
         Assert.Equal("scoped", scoped[1].HmiQuery!.SnapshotId);
         Assert.Equal(
             new[] { "T", "V" },
@@ -568,9 +564,8 @@ public class HmiWritePlannerTests
         Assert.Equal("table", result.Plan.Items[1].Effect!.DependsOn);
         Assert.Equal("RenamedTable", result.Plan.Items[1].Effect!.Target.TableName);
         Assert.Equal("rename", result.Plan.Items[2].Effect!.DependsOn);
-        Assert.Contains(
-            result.Plan.Items[2].Effect!.Changes,
-            c => c.Field == "triggerBitAddress" && c.Derived
+        Assert.Contains(result.Plan.Items[2].Effect!.Changes, c =>
+            c.Field == "triggerBitAddress" && c.Derived
         );
     }
 
@@ -762,14 +757,11 @@ public class HmiWritePlannerTests
         Assert.True(result.Plan.Success, result.Plan.Error?.Message);
         var pages = f.Requests.Where(r => r.Method == "hmi_list_alarms").ToArray();
         Assert.Equal(2, pages.Length);
-        Assert.All(
-            pages,
-            p =>
-            {
-                Assert.Equal("H", p.HmiQuery!.HmiName);
-                Assert.Equal(2000, p.HmiQuery.Limit);
-            }
-        );
+        Assert.All(pages, p =>
+        {
+            Assert.Equal("H", p.HmiQuery!.HmiName);
+            Assert.Equal(2000, p.HmiQuery.Limit);
+        });
         Assert.Equal("alarms", pages[1].HmiQuery!.SnapshotId);
         Assert.Equal(
             "T",
