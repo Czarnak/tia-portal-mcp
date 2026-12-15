@@ -9,6 +9,10 @@ on:
   pull_request:
     branches: ["main"]
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   # The product is Windows-only, but development and the default test suite also run on Linux
   # (cloud sessions, contributors). Tests whose subject is Windows itself are skipped there with a
