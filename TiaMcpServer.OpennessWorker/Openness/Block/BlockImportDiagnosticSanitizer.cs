@@ -1,4 +1,5 @@
 using System.Text.Json;
+using TiaMcpServer.Contracts.Block;
 using TiaMcpServer.Contracts.Worker;
 using TiaMcpServer.OpennessWorker.Openness.Plc;
 using TiaMcpServer.OpennessWorker.Worker;
@@ -118,6 +119,26 @@ internal static class BlockImportDiagnosticSanitizer
             failure.FailureCategory == WorkerFailureCategories.ValidationError
             && message.StartsWith(TypeSourceCollisionPrefix + "\"", StringComparison.Ordinal)
             && message.EndsWith("\".", StringComparison.Ordinal)
+        )
+            return true;
+
+        // Fixed request-shape refusals carry no submitted content or project data and name the
+        // fix; replacing them with a stage summary leaves the caller guessing.
+        if (
+            failure.FailureCategory == WorkerFailureCategories.ValidationError
+            && (
+                BlockBundleFormatMessages.IsFormatRefusal(message)
+                || string.Equals(
+                    message,
+                    BlockImportRouting.NoSimaticMlDocumentRefusal,
+                    StringComparison.Ordinal
+                )
+                || string.Equals(
+                    message,
+                    BlockImportRouting.CompanionDocumentChangedRefusal,
+                    StringComparison.Ordinal
+                )
+            )
         )
             return true;
 

@@ -44,9 +44,7 @@ public static class BlockBundleText
             throw new ArgumentNullException(nameof(documents));
         if (documents.Count == 0)
         {
-            throw new BlockBundleFormatException(
-                "A block bundle must contain at least one document."
-            );
+            throw new BlockBundleFormatException(BlockBundleFormatMessages.EmptyBundle);
         }
 
         var builder = new StringBuilder();
@@ -57,9 +55,7 @@ public static class BlockBundleText
 
             if (ContainsDelimiterLine(document.Content))
             {
-                throw new BlockBundleFormatException(
-                    "Block bundle content must not contain a line that parses as a document delimiter."
-                );
+                throw new BlockBundleFormatException(BlockBundleFormatMessages.DelimiterInContent);
             }
 
             builder.Append("--- FILE: ").Append(document.LogicalName).Append(" ---\n");
@@ -85,7 +81,7 @@ public static class BlockBundleText
 
         if (string.IsNullOrWhiteSpace(rawContent))
         {
-            throw new BlockBundleFormatException("Block import document content is required.");
+            throw new BlockBundleFormatException(BlockBundleFormatMessages.ContentRequired);
         }
 
         ValidateDelimiterLines(rawContent);
@@ -97,9 +93,7 @@ public static class BlockBundleText
 
         if (!string.IsNullOrWhiteSpace(rawContent.Substring(0, delimiters[0].Index)))
         {
-            throw new BlockBundleFormatException(
-                "Block import bundle contains undeclared content."
-            );
+            throw new BlockBundleFormatException(BlockBundleFormatMessages.UndeclaredContent);
         }
 
         var documents = new List<BlockImportDocument>(delimiters.Count);
@@ -117,14 +111,14 @@ public static class BlockBundleText
             ValidateDocumentName(name);
             if (string.IsNullOrWhiteSpace(content))
             {
-                throw new BlockBundleFormatException(
-                    "Every declared block import document must have content."
-                );
+                throw new BlockBundleFormatException(BlockBundleFormatMessages.EmptyDocument);
             }
 
             if (!safeNames.Add(name))
             {
-                throw new BlockBundleFormatException("Block import document names must be unique.");
+                throw new BlockBundleFormatException(
+                    BlockBundleFormatMessages.DuplicateDocumentName
+                );
             }
 
             documents.Add(CreateDocument(name, content));
@@ -173,7 +167,7 @@ public static class BlockBundleText
             var delimiter = DocumentDelimiter.Match(rawContent, candidate.Index);
             if (!delimiter.Success || delimiter.Index != candidate.Index)
             {
-                throw new BlockBundleFormatException("Block import bundle delimiter is invalid.");
+                throw new BlockBundleFormatException(BlockBundleFormatMessages.InvalidDelimiter);
             }
         }
     }
@@ -193,7 +187,7 @@ public static class BlockBundleText
             || ReservedDeviceName.IsMatch(name)
         )
         {
-            throw new BlockBundleFormatException("Block import document name is invalid.");
+            throw new BlockBundleFormatException(BlockBundleFormatMessages.InvalidDocumentName);
         }
     }
 }
