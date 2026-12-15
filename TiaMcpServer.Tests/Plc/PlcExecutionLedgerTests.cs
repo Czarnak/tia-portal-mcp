@@ -119,6 +119,50 @@ public sealed class PlcExecutionLedgerTests
     }
 
     [Theory]
+    [InlineData("Types/Line/UDT", "Type", true)]
+    [InlineData("Types/Line/Child/UDT", "Type", true)]
+    [InlineData("Types/Line/Child", "TypeGroup", true)]
+    [InlineData("Types/Line", "TypeGroup", true)]
+    [InlineData("Types/Line2/UDT", "Type", false)]
+    [InlineData("Units/First/Types/Line/UDT", "Type", false)]
+    [InlineData("Blocks/Line/Motor", "Block", false)]
+    public void UncertainTypeGroupDeletionReachesPriorTypesAndGroupsBelowIt(
+        string priorPath,
+        string priorKind,
+        bool expected
+    )
+    {
+        var ledger = new PlcExecutionLedger();
+        var prior =
+            priorKind == "Block"
+                ? Block("prior", "update_block_logic", "Station/" + priorPath)
+                : Type("prior", "update_type_content", "Station/" + priorPath);
+        var uncertain = Type("delete", "delete_type_group", "Station/Types/Line");
+        Record(
+            ledger,
+            prior,
+            priorKind == "Block"
+                ? BlockTarget(priorPath)
+                : TypeTarget("Runtime/" + priorPath, priorKind)
+        );
+        ledger.Record(uncertain, uncertain, Uncertain());
+
+        Assert.Equal(expected, Supersedes(ledger, prior, uncertain));
+    }
+
+    [Fact]
+    public void UncertainTypeUpdateDoesNotReachAPriorTypeGroupOfTheSameName()
+    {
+        var ledger = new PlcExecutionLedger();
+        var group = Type("group", "create_type_group", "Station/Types/Line");
+        var uncertain = Type("update", "update_type_content", "Station/Types/Line");
+        Record(ledger, group, TypeTarget("Runtime/Types/Line", "TypeGroup"));
+        ledger.Record(uncertain, uncertain, Uncertain());
+
+        Assert.False(Supersedes(ledger, group, uncertain));
+    }
+
+    [Theory]
     [InlineData("Before", true)]
     [InlineData("Observed", true)]
     [InlineData("Requested", false)]
@@ -609,6 +653,20 @@ public sealed class PlcExecutionLedgerTests
         PlcOperationRequest item,
         PlcWriteExecutionTargetInfo target
     ) => ledger.Record(item, item, Success(target));
+
+    private static WorkerCallResult Uncertain() =>
+        WorkerCallResult.Fail(
+            WorkerFailureCategories.WorkerTimeout,
+            "No target identity returned"
+        ) with
+        {
+            DispatchState = WorkerDispatchState.Sent,
+            PlcWriteExecution = new PlcWriteExecutionInfo
+            {
+                Target = null,
+                MutationState = PlcWriteMutationStates.Possible,
+            },
+        };
 
     private static WorkerCallResult Success(PlcWriteExecutionTargetInfo target) =>
         WorkerCallResult.Ok("unused typed result") with

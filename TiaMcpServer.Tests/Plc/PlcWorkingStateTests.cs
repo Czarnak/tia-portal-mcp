@@ -695,6 +695,80 @@ public class PlcWorkingStateTests
     }
 
     [Fact]
+    public void TypeDeletesEarlierInTheCallLeaveLaterTypeGroupDeletes()
+    {
+        PlcOperationRequest Create(string id, string path) =>
+            new()
+            {
+                OperationId = id,
+                Operation = "create_type",
+                TypePath = path,
+                Content = "TYPE",
+            };
+
+        var results = Run(
+            State(),
+            Create("root-twin", "PLC_1/UDT_Twin"),
+            Create("group-twin", "PLC_1/Types/Recipes/UDT_Twin"),
+            // Ambiguous by name: the worker picks the type, so both stay listed.
+            Types("ambiguous", "delete_type", "PLC_1/UDT_Twin"),
+            Types("unique", "delete_type", "PLC_1/UDT_Old"),
+            Types("exact", "delete_type", "PLC_1/Types/Recipes/UDT_Recipe"),
+            Types("group", "delete_type_group", "PLC_1/Types/Recipes")
+        );
+
+        Assert.Equal(
+            new[] { "PLC_1/Types/Recipes/UDT_Twin" },
+            results[^1].Resolution.Effect!.Removes!.Types
+        );
+        Assert.Equal(
+            new[] { "PLC_1/Types/Recipes/Old" },
+            results[^1].Resolution.Effect!.Removes!.Groups
+        );
+    }
+
+    [Fact]
+    public void TypeGroupCreatesWithoutATreeStillOrderLaterTypes()
+    {
+        var results = Run(
+            PlcWorkingState.Create(Inventory(), true, null),
+            Types("group", "create_type_group", "PLC_1/Types/New"),
+            new PlcOperationRequest
+            {
+                OperationId = "type",
+                Operation = "create_type",
+                TypePath = "PLC_1/Types/New/UDT_New",
+                Content = "TYPE",
+            }
+        );
+
+        Assert.Equal("group", results[1].DependsOn);
+    }
+
+    [Theory]
+    [InlineData("delete_type_group", true)]
+    [InlineData("create_type_group", false)]
+    [InlineData("delete_type", false)]
+    public void OnlyTypeGroupDeletesNeedTheTree(string operation, bool expected) =>
+        Assert.Equal(
+            expected,
+            PlcWorkingState.NeedsTree(Types("t", operation, "PLC_1/Types/Recipes"))
+        );
+
+    [Fact]
+    public void MalformedTypePathHasNoEarlierTouch()
+    {
+        var state = State();
+        state.Apply(Types("group", "create_type_group", "PLC_1/Types/New"));
+
+        Assert.Null(
+            state.LastTouchedBy(
+                new PlcTargetIdentity("Type", Plc, Device, null, null, "", null, "")
+            )
+        );
+    }
+
+    [Fact]
     public void SkippedTypeTreeNodesFireUnverifiable()
     {
         ProjectTreeSkippedNodeInfo Skipped(params string[] folders) =>
