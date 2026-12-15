@@ -1299,7 +1299,7 @@ cleanup and automatic opener replay remain absent.
 
 ### PLC writes (`plc_write`)
 
-`PlcWriteDomain` uses `ConfirmsEveryCall=false` and `PlansBeforeApply=false`. All 17 operations
+`PlcWriteDomain` uses `ConfirmsEveryCall=false` and `PlansBeforeApply=false`. All 19 operations
 prepare and execute each current item without descriptive planning or replanning. Actual apply
 returns `effects:[]`; confirmation is `none` in read-write and `policy` in full. Request, access,
 binding, current target/owner, representation, fresh hash and cleanup protections remain. TIA

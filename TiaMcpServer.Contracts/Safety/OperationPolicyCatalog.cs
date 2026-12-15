@@ -161,6 +161,8 @@ public static class OperationPolicyCatalog
             ["delete_block"] = OperationCapability.ProjectMutation,
             ["create_block_group"] = OperationCapability.ProjectMutation,
             ["delete_block_group"] = OperationCapability.ProjectMutation,
+            ["create_type_group"] = OperationCapability.ProjectMutation,
+            ["delete_type_group"] = OperationCapability.ProjectMutation,
             ["create_tag_table"] = OperationCapability.ProjectMutation,
             ["delete_tag_table"] = OperationCapability.ProjectMutation,
             ["create_tag"] = OperationCapability.ProjectMutation,

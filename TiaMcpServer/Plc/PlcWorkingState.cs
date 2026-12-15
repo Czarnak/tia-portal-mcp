@@ -42,6 +42,7 @@ internal sealed class PlcWorkingState
     {
         public List<Group> Groups { get; } = new();
         public List<Block> Blocks { get; } = new();
+        public List<string> Types { get; } = new();
     }
 
     /// <summary><paramref name="hidden"/>: the miss may be caused by unreadable evidence, so it is not proof of absence.</summary>
@@ -52,7 +53,12 @@ internal sealed class PlcWorkingState
         public bool Hidden { get; } = hidden;
     }
 
-    private sealed record TypeTouch(string TypePath, string OperationId, bool Created);
+    private sealed record TypeTouch(
+        string TypePath,
+        string OperationId,
+        bool Created,
+        int Sequence
+    );
 
     private static readonly StringComparer Names = PlcNameRules.Comparer;
     private readonly string _plc;
@@ -62,6 +68,8 @@ internal sealed class PlcWorkingState
     private readonly bool _hasTree;
     private readonly Group _root;
     private readonly Dictionary<string, Group> _unitRoots = new(Names);
+    private readonly Group _typeRoot;
+    private readonly Dictionary<string, Group> _typeUnitRoots = new(Names);
     private readonly IReadOnlyList<ProjectTreeSkippedNodeInfo> _skipped;
     private readonly IReadOnlyList<ProjectTreeSelectorSegment> _basePath;
     private readonly Dictionary<string, (int Sequence, string OperationId)> _touches = new(
@@ -113,12 +121,23 @@ internal sealed class PlcWorkingState
         );
         var children = software?.Children ?? new List<ProjectTreeNode>();
         _root = OwnerRoot(children, $"{_plc}/Blocks", basePath);
+        _typeRoot = TypeOwnerRoot(children, $"{_plc}/Types", basePath);
         foreach (var unit in children.Where(c => c.NodeType == ProjectTreeNodeTypes.SoftwareUnit))
+        {
+            var unitSelector = basePath
+                .Append(Segment(ProjectTreeNodeTypes.SoftwareUnit, unit.Name))
+                .ToArray();
             _unitRoots[unit.Name] = OwnerRoot(
                 unit.Children ?? new(),
                 $"{_plc}/Units/{unit.Name}/Blocks",
-                basePath.Append(Segment(ProjectTreeNodeTypes.SoftwareUnit, unit.Name)).ToArray()
+                unitSelector
             );
+            _typeUnitRoots[unit.Name] = TypeOwnerRoot(
+                unit.Children ?? new(),
+                $"{_plc}/Units/{unit.Name}/Types",
+                unitSelector
+            );
+        }
     }
 
     /// <param name="tree">The PLC's project tree, or null when no item of the call needs it (see <see cref="NeedsTree"/>).</param>
@@ -129,11 +148,12 @@ internal sealed class PlcWorkingState
     ) => new(plc, inventoryComplete, tree);
 
     /// <summary>
-    /// Block deletes resolve their target and enumerate what they remove from the tree; an OB create
-    /// uses the OB inventory to describe automatic number allocation. Actual apply does not read this state.
+    /// Block and group deletes resolve their target and enumerate what they remove from the tree; an
+    /// OB create uses the OB inventory to describe automatic number allocation. Actual apply does not
+    /// read this state.
     /// </summary>
     public static bool NeedsTree(PlcOperationRequest item) =>
-        item.Operation is "delete_block" or "delete_block_group"
+        item.Operation is "delete_block" or "delete_block_group" or "delete_type_group"
         || item.Operation == "create_block" && IsOb(item);
 
     public PlcResolution Resolve(PlcOperationRequest item)
@@ -226,7 +246,9 @@ internal sealed class PlcWorkingState
                 null
             ),
             { TypePath: { } type } => new PlcTargetIdentity(
-                "Type",
+                item.Operation.Contains("group", StringComparison.Ordinal)
+                    ? PlcNameRules.TypeGroup
+                    : "Type",
                 plcName,
                 deviceName,
                 null,
@@ -389,17 +411,87 @@ internal sealed class PlcWorkingState
             case "create_type":
             case "delete_type":
                 _typeTouches.Add(
-                    new(item.TypePath!, item.OperationId, item.Operation == "create_type")
+                    new(
+                        item.TypePath!,
+                        item.OperationId,
+                        item.Operation == "create_type",
+                        _sequence
+                    )
+                );
+                if (_hasTree)
+                    ApplyTypeToTree(item, PlcTypeAddress.Parse(item.TypePath!));
+                break;
+            case "create_type_group":
+                var typeAddress = PlcTypeAddress.Parse(item.TypePath!);
+                Touch(GroupKey(PlannedTypePath(typeAddress)), item);
+                if (!_hasTree)
+                    break;
+                var typeParent = TypeCreationParent(item, typeAddress);
+                typeParent.Groups.Add(
+                    new Group(
+                        typeAddress.TypeName,
+                        $"{typeParent.Path}/{typeAddress.TypeName}",
+                        typeParent,
+                        typeParent
+                            .Selector.Append(
+                                Segment(ProjectTreeNodeTypes.TypeFolder, typeAddress.TypeName)
+                            )
+                            .ToArray(),
+                        false
+                    )
                 );
                 break;
+            case "delete_type_group":
+                var doomedTypes = TypeDeletionGroup(item, PlcTypeAddress.Parse(item.TypePath!));
+                doomedTypes.Parent!.Groups.Remove(doomedTypes);
+                foreach (var g in Descendants(doomedTypes).Prepend(doomedTypes))
+                    Touch(GroupKey(g.Path), item);
+                foreach (var typePath in DescendantTypes(doomedTypes))
+                    _typeTouches.Add(new(typePath, item.OperationId, false, _sequence));
+                break;
         }
+    }
+
+    /// <summary>
+    /// Mirrors a type create or delete in the type tree so a later type-group delete lists it. The
+    /// worker resolves type items, so a parent or type the tree lacks or cannot single out is skipped.
+    /// </summary>
+    private void ApplyTypeToTree(PlcOperationRequest item, PlcTypeAddress address)
+    {
+        if (item.Operation == "create_type")
+        {
+            TypeCreationParent(item, address).Types.Add(address.TypeName);
+            return;
+        }
+
+        var holders = address.IsDeterministic
+            ? new[] { ResolveGroup(item, TypeOwner(item, address), address.FolderPath, "type") }
+            : _typeUnitRoots.Values.Prepend(_typeRoot).SelectMany(r => Descendants(r).Prepend(r));
+        var matches = holders
+            .Where(g => g.Types.Any(t => Names.Equals(t, address.TypeName)))
+            .ToArray();
+        if (matches.Length == 1)
+            matches[0].Types.RemoveAll(t => Names.Equals(t, address.TypeName));
     }
 
     /// <summary>The latest earlier item that created, deleted or renamed the target or a container it needs.</summary>
     public string? LastTouchedBy(PlcTargetIdentity target)
     {
         if (target is { Kind: "Type", TypePath: { } typePath })
-            return LastTypeTouch(typePath)?.OperationId;
+        {
+            // A type is also touched by an earlier item that created or deleted a group on its path.
+            var typeTouch = LastTypeTouch(typePath);
+            var groupTouch = TypeParentKeys(typePath)
+                .Where(_touches.ContainsKey)
+                .Select(k => _touches[k])
+                .OrderByDescending(t => t.Sequence)
+                .FirstOrDefault();
+            return
+                groupTouch.OperationId is not null
+                && (typeTouch is null || groupTouch.Sequence > typeTouch.Sequence)
+                ? groupTouch.OperationId
+                : typeTouch?.OperationId;
+        }
 
         IEnumerable<string> keys = target.Kind switch
         {
@@ -412,6 +504,7 @@ internal sealed class PlcWorkingState
             PlcNameRules.Block => GroupKeys(ParentPath(target.BlockPath!))
                 .Append(CpuKey(target.Name!)),
             PlcNameRules.BlockGroup => GroupKeys(target.BlockPath!),
+            PlcNameRules.TypeGroup => GroupKeys(target.TypePath!),
             _ => Array.Empty<string>(),
         };
         return keys.Where(_touches.ContainsKey)
@@ -726,6 +819,58 @@ internal sealed class PlcWorkingState
                     new(0, 0, blocks, groups, null, null)
                 );
             }
+            case "create_type_group":
+            {
+                var address = PlcTypeAddress.Parse(item.TypePath!);
+                var path = PlannedTypePath(address);
+                return Effect(
+                    item,
+                    new(
+                        PlcNameRules.TypeGroup,
+                        _plc,
+                        _device,
+                        null,
+                        null,
+                        address.TypeName,
+                        null,
+                        path
+                    ),
+                    Change("name", null, address.TypeName),
+                    ParentPath(path)
+                );
+            }
+            case "delete_type_group":
+            {
+                var group = TypeDeletionGroup(item, PlcTypeAddress.Parse(item.TypePath!));
+                var types = DescendantTypes(group).ToArray();
+                var groups = Descendants(group).Select(g => g.Path).ToArray();
+                if (types.Length + groups.Length > 0)
+                    guards.Add(
+                        Fire(
+                            DeletesGroupContents,
+                            item,
+                            $"Deleting type group '{group.Path}' removes {types.Length} types and {groups.Length} groups; the full list is in the effect's removes."
+                        )
+                    );
+                if (_skipped.Any(s => StartsWith(s.ParentPath, group.Selector)))
+                    guards.Add(SkippedGuard(item));
+                return Effect(
+                    item,
+                    new(
+                        PlcNameRules.TypeGroup,
+                        _plc,
+                        _device,
+                        null,
+                        null,
+                        group.Name,
+                        null,
+                        group.Path
+                    ),
+                    Array.Empty<PlcFieldChange>(),
+                    null,
+                    new(0, 0, Array.Empty<string>(), groups, null, null) { Types = types }
+                );
+            }
             case "create_type":
             case "delete_type":
             case "update_type_content":
@@ -875,6 +1020,64 @@ internal sealed class PlcWorkingState
             : ResolveGroup(item, _root, new[] { address.BlockName });
     }
 
+    private Group TypeCreationParent(PlcOperationRequest item, PlcTypeAddress address) =>
+        address.IsDeterministic
+            ? ResolveGroup(item, TypeOwner(item, address), address.FolderPath, "type")
+            : _typeRoot;
+
+    private Group TypeDeletionGroup(PlcOperationRequest item, PlcTypeAddress address)
+    {
+        RequireTree(item);
+        return address.IsDeterministic
+            ? ResolveGroup(
+                item,
+                TypeOwner(item, address),
+                address.FolderPath.Append(address.TypeName).ToArray(),
+                "type"
+            )
+            : ResolveGroup(item, _typeRoot, new[] { address.TypeName }, "type");
+    }
+
+    private Group TypeOwner(PlcOperationRequest? item, PlcTypeAddress address) =>
+        address.UnitName is null
+            ? _typeRoot
+            : _typeUnitRoots.GetValueOrDefault(address.UnitName)
+                ?? throw NotFound(
+                    item,
+                    $"software unit '{address.UnitName}' was not found in PLC '{_plc}'.",
+                    HiddenAt(_basePath)
+                );
+
+    /// <summary>The canonical path a type-group path names; an undetermined path names a group at the PLC type root.</summary>
+    private string PlannedTypePath(PlcTypeAddress address) =>
+        string.Join(
+            "/",
+            (
+                address.UnitName is null
+                    ? new[] { _plc, "Types" }
+                    : new[] { _plc, "Units", address.UnitName, "Types" }
+            )
+                .Concat(address.FolderPath)
+                .Append(address.TypeName)
+        );
+
+    /// <summary>Group keys of every deterministic folder above a type; an undetermined type path has none.</summary>
+    private IEnumerable<string> TypeParentKeys(string typePath)
+    {
+        PlcTypeAddress address;
+        try
+        {
+            address = PlcTypeAddress.Parse(typePath);
+        }
+        catch (ArgumentException)
+        {
+            return Array.Empty<string>();
+        }
+        return address.IsDeterministic
+            ? GroupKeys(ParentPath(PlannedTypePath(address)))
+            : Array.Empty<string>();
+    }
+
     /// <summary>A planner defect, never a caller error: the item's PLC was planned without its tree.</summary>
     private void RequireTree(PlcOperationRequest item)
     {
@@ -910,7 +1113,8 @@ internal sealed class PlcWorkingState
     private Group ResolveGroup(
         PlcOperationRequest? item,
         Group owner,
-        IReadOnlyList<string> folders
+        IReadOnlyList<string> folders,
+        string kind = "block"
     )
     {
         var current = owner;
@@ -919,7 +1123,7 @@ internal sealed class PlcWorkingState
                 current.Groups.FirstOrDefault(g => !g.IsSystem && Names.Equals(g.Name, folder))
                 ?? throw NotFound(
                     item,
-                    $"block group '{current.Path}/{folder}' was not found.",
+                    $"{kind} group '{current.Path}/{folder}' was not found.",
                     HiddenAt(current.Selector)
                 );
         return current;
@@ -930,6 +1134,9 @@ internal sealed class PlcWorkingState
 
     private static IEnumerable<(Group Group, Block Block)> DescendantBlocks(Group group) =>
         Descendants(group).Prepend(group).SelectMany(g => g.Blocks.Select(b => (g, b)));
+
+    private static IEnumerable<string> DescendantTypes(Group group) =>
+        Descendants(group).Prepend(group).SelectMany(g => g.Types.Select(t => $"{g.Path}/{t}"));
 
     /// <summary>Every OB with a readable number, in all groups (system groups included) and software units.</summary>
     private IEnumerable<(Group Group, Block Block)> ObBlocks() =>
@@ -980,6 +1187,50 @@ internal sealed class PlcWorkingState
         if (node is not null)
             Fill(root, node);
         return root;
+    }
+
+    private static Group TypeOwnerRoot(
+        IEnumerable<ProjectTreeNode> children,
+        string path,
+        IReadOnlyList<ProjectTreeSelectorSegment> selector
+    )
+    {
+        var node = children.FirstOrDefault(c => c.NodeType == ProjectTreeNodeTypes.TypeFolder);
+        var root = new Group(
+            node?.Name ?? "PLC data types",
+            path,
+            null,
+            selector
+                .Append(Segment(ProjectTreeNodeTypes.TypeFolder, node?.Name ?? "PLC data types"))
+                .ToArray(),
+            false
+        );
+        if (node is not null)
+            FillTypes(root, node);
+        return root;
+    }
+
+    private static void FillTypes(Group group, ProjectTreeNode node)
+    {
+        foreach (var child in node.Children ?? new())
+        {
+            if (child.NodeType == ProjectTreeNodeTypes.TypeFolder)
+            {
+                var sub = new Group(
+                    child.Name,
+                    $"{group.Path}/{child.Name}",
+                    group,
+                    group.Selector.Append(Segment(child.NodeType, child.Name)).ToArray(),
+                    false
+                );
+                FillTypes(sub, child);
+                group.Groups.Add(sub);
+            }
+            else if (child.NodeType == ProjectTreeNodeTypes.Type)
+            {
+                group.Types.Add(child.Name);
+            }
+        }
     }
 
     private static void Fill(Group group, ProjectTreeNode node)

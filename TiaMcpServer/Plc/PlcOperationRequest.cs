@@ -15,7 +15,7 @@ public sealed class PlcOperationRequest : IOperationBatchItem
     public string OperationId { get; set; } = string.Empty;
 
     [Description(
-        "PLC operation to run. Reads (plc_read): get_block_content, get_type_content, list_tag_tables, list_opcua_server_interfaces. Writes (plc_write): update_block_logic, patch_block_logic, update_type_content, create_type, delete_type, create_tag_table, delete_tag_table, create_tag, update_tag, delete_tag, create_user_constant, update_user_constant, delete_user_constant, create_block, delete_block, create_block_group, delete_block_group."
+        "PLC operation to run. Reads (plc_read): get_block_content, get_type_content, list_tag_tables, list_opcua_server_interfaces. Writes (plc_write): update_block_logic, patch_block_logic, update_type_content, create_type, delete_type, create_tag_table, delete_tag_table, create_tag, update_tag, delete_tag, create_user_constant, update_user_constant, delete_user_constant, create_block, delete_block, create_block_group, delete_block_group, create_type_group, delete_type_group."
     )]
     public string Operation { get; set; } = string.Empty;
 
@@ -25,7 +25,7 @@ public sealed class PlcOperationRequest : IOperationBatchItem
     public string? BlockPath { get; set; }
 
     [Description(
-        "Required by get_type_content, update_type_content, create_type and delete_type. For create_type, use PLC/Types/[folder/...]/Name or PLC/Units/Unit/Types/[folder/...]/Name."
+        "Required by get_type_content, update_type_content, create_type, delete_type, create_type_group and delete_type_group. For create_type, use PLC/Types/[folder/...]/Name or PLC/Units/Unit/Types/[folder/...]/Name. create_type_group and delete_type_group name the group itself the same way, or PLC/Name for a group directly in the PLC's data types root."
     )]
     public string? TypePath { get; set; }
 

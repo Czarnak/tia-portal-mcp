@@ -180,7 +180,7 @@ owners themselves; they only enumerate the owners beneath them. See Appendix B o
 ## PLC writes (`plc_write`)
 
 `plc_write(operations, dryRun=false)` runs up to 50 PLC software writes in caller order against one
-verified, already-open project, using write contract `3.1` (`plc_read` stays `1.0`). Its 17 operations
+verified, already-open project, using write contract `3.1` (`plc_read` stays `1.0`). Its 19 operations
 are listed below. Omitted `dryRun` or `dryRun:false` executes; `dryRun:true` returns
 `phase:preview` with effects, `dependsOn` and guards, without mutation. Actual apply prepares each current
 item directly, without descriptive planning or replanning, and returns `effects:[]`. No confirmation prompt is sent
@@ -200,6 +200,7 @@ at the item's execution turn.
 | `update_type_content` | `typePath`, `content`, `expectedContentHash` | `format` (`source` by default) |
 | `create_type` | `typePath`, `content` | `format` (`source` by default) |
 | `delete_type` | `typePath` | — |
+| `create_type_group` / `delete_type_group` | `typePath` | — |
 | `create_block` | `blockPath`, `blockType` | `language`, `obEventClass` |
 | `delete_block` | `blockPath` | — |
 | `create_block_group` / `delete_block_group` | `blockPath` | — |
@@ -286,6 +287,21 @@ When a delete follows a create of the same type in one preview, `dependsOn` list
 the effect reports zero users without a cross-reference read. A create preview describes the
 requested path and format without checking the destination. Refresh content with `plc_read`
 before updating a created type in a later call.
+
+### PLC data type groups
+
+`create_type_group` and `delete_type_group` create and delete user folders under PLC data types.
+Their `typePath` is a deterministic group path, `PLC/Types/[folder/...]/Name` or
+`PLC/Units/Unit/Types/[folder/...]/Name`, or the two-segment `PLC/Name` for a group directly under
+the PLC type root. A one-segment path is `validation_error`. The parent folder must exist; a missing
+parent or, for delete, a missing group is `target_not_found`. TIA Portal decides name collisions on
+create.
+
+`delete_type_group` deletes the group with everything inside it, like `delete_block_group`. The
+preview lists the contained types in `removes.types` and the nested groups in `removes.groups` and
+fires the informational `plc_deletes_group_contents` guard when the group is not empty. Later items
+in the same call can use a group created earlier, and deleting a group supersedes earlier items for
+types under it.
 
 ### Content writes
 
@@ -432,7 +448,7 @@ selected-target uniqueness still fails; an unrelated descriptive getter does not
 | `plc_state_unverifiable` | block | The preview cannot establish its inventory, target, old-value, deletion or export evidence. Unreadable evidence is never treated as empty. |
 | `plc_deletes_block` | info | `delete_block` removes the block and its content. |
 | `plc_deletes_type` | info | `delete_type` removes the type. The preview effect lists direct users and their reported reference types. |
-| `plc_deletes_group_contents` | info | `delete_block_group` removes every block and group inside it; the preview effect lists them. |
+| `plc_deletes_group_contents` | info | `delete_block_group` or `delete_type_group` removes every block or type and group inside it; the preview effect lists them. |
 | `plc_deletes_table_contents` | info | `delete_tag_table` removes its tags and user constants. |
 | `plc_address_overlap` | info | The requested logical address is already used by another tag; TIA Portal allows the overlap. |
 | `plc_ob_singleton_number_held` | info | `create_block` targets a singleton OB event class whose number an existing or earlier in-call OB holds. Portal accepts the creation; only a whole-PLC `compile_check` reports the multiplicity error. |

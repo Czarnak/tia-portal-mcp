@@ -401,6 +401,70 @@ public sealed class PlcWriteExecutionEvidenceTests
         Assert.Equal(path, target.BlockPath);
     }
 
+    [Theory]
+    [InlineData(
+        "create_type_group",
+        "actualdevice/Types/area/CreatedGroup",
+        "PLC_1/Types/Area/CreatedGroup"
+    )]
+    [InlineData(
+        "delete_type_group",
+        "actualdevice/Types/area/existinggroup",
+        "PLC_1/Types/Area/ExistingGroup"
+    )]
+    [InlineData("delete_type_group", "actualdevice/area", "PLC_1/Types/Area")]
+    public void TypeGroupWrites_CaptureCanonicalPathInsteadOfCallerAlias(
+        string operation,
+        string requestedPath,
+        string path
+    )
+    {
+        var f = new Fixture();
+        var area = new Siemens.Engineering.SW.Types.PlcTypeUserGroup { Name = "Area" };
+        var existing = new Siemens.Engineering.SW.Types.PlcTypeUserGroup { Name = "ExistingGroup" };
+        area.Groups.Items.Add(existing);
+        f.Plc.TypeGroup.Groups.Items.Add(area);
+        using var scope = new PlcWriteExecutionScope(operation);
+
+        var result =
+            operation == "create_type_group"
+                ? PlcTypeMutationService.CreateTypeGroup(f.Project, requestedPath)
+                : PlcTypeMutationService.DeleteTypeGroup(f.Project, requestedPath);
+
+        var evidence = Assert.IsType<PlcWriteExecutionInfo>(scope.Snapshot());
+        Assert.Equal(PlcWriteMutationStates.Possible, evidence.MutationState);
+        var target = Assert.IsType<PlcWriteExecutionTargetInfo>(evidence.Target);
+        Assert.Equal(
+            ("ActualDevice", "PLC_1", PlcNameRules.TypeGroup, path),
+            (target.DeviceName, target.PlcName, target.Kind, target.TypePath)
+        );
+        Assert.Equal((operation, path.Split('/')[^1]), (result.Operation, result.TypeName));
+        if (operation == "create_type_group")
+            Assert.Contains(area.Groups.Items, g => g.Name == "CreatedGroup");
+        else if (path.EndsWith("ExistingGroup", StringComparison.Ordinal))
+            Assert.Equal(1, existing.DeleteCalls);
+        else
+            Assert.DoesNotContain(area, f.Plc.TypeGroup.Groups.Items);
+    }
+
+    [Theory]
+    [InlineData("actualdevice/Ghost")]
+    [InlineData("actualdevice/Types/Ghost")]
+    [InlineData("actualdevice/Types/NoFolder/Ghost")]
+    [InlineData("actualdevice/Units/NoUnit/Types/Ghost")]
+    public void DeleteTypeGroup_MissingTargetFailsBeforeMutation(string path)
+    {
+        var f = new Fixture();
+        using var scope = new PlcWriteExecutionScope("delete_type_group");
+
+        var exception = Assert.Throws<WorkerOperationException>(() =>
+            PlcTypeMutationService.DeleteTypeGroup(f.Project, path)
+        );
+
+        Assert.Equal(WorkerFailureCategories.TargetNotFound, exception.FailureCategory);
+        Assert.NotEqual(PlcWriteMutationStates.Possible, scope.Snapshot()?.MutationState);
+    }
+
     [Fact]
     public void NativeRenameRefusal_RetainsActualNameAndPossibleMutationBeforeOtherProperties()
     {

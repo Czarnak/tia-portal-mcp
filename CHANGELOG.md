@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add `create_type_group` and `delete_type_group` to `plc_write` for user folders under PLC data
+  types. They take `typePath` and mirror `create_block_group` / `delete_block_group`, including the
+  preview's `removes.types`/`removes.groups` and the `plc_deletes_group_contents` guard.
 - Fix write and lifecycle tools missing from Claude Code in `read-write` and `full` mode since
   4.6.0 (#288). Their input schemas no longer use a top-level `oneOf`, which the Anthropic API
   rejects; the server still refuses `previewId` combined with direct arguments.

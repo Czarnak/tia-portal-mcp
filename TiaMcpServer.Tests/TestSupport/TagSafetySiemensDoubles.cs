@@ -925,10 +925,32 @@ namespace Siemens.Engineering.SW.Types
         }
 
         public PlcTypeComposition Types { get; } = new();
-        public Composition<PlcTypeGroup> Groups { get; } = new();
+        public PlcTypeUserGroupComposition Groups { get; } = new();
     }
 
-    public sealed class PlcTypeUserGroup : PlcTypeGroup { }
+    public sealed class PlcTypeUserGroupComposition : Composition<PlcTypeGroup>
+    {
+        public PlcTypeUserGroup Create(string name)
+        {
+            var group = new PlcTypeUserGroup { Name = name };
+            Items.Add(group);
+            return group;
+        }
+    }
+
+    public sealed class PlcTypeUserGroup : PlcTypeGroup
+    {
+        public int DeleteCalls { get; private set; }
+        public Action? DeleteAction { get; set; }
+
+        public void Delete()
+        {
+            DeleteCalls++;
+            DeleteAction?.Invoke();
+            if (Parent is PlcTypeGroup group)
+                group.Groups.Items.Remove(this);
+        }
+    }
 }
 
 namespace Siemens.Engineering.SW.ExternalSources

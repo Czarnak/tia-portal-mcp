@@ -11,6 +11,7 @@ public static class PlcNameRules
     public const string Block = "Block";
     public const string TagTable = "TagTable";
     public const string BlockGroup = "BlockGroup";
+    public const string TypeGroup = "TypeGroup";
 
     public static StringComparer Comparer => StringComparer.OrdinalIgnoreCase;
 }

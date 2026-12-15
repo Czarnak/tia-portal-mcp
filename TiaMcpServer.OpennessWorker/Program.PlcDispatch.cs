@@ -163,6 +163,40 @@ internal static partial class Program
             );
         }
 
+        public static WorkerResponse CreateTypeGroup(WorkerRequest request)
+        {
+            if (string.IsNullOrWhiteSpace(request.TypePath))
+            {
+                throw new WorkerOperationException(
+                    WorkerFailureCategories.ValidationError,
+                    "TypePath is required."
+                );
+            }
+
+            return WithEngineeringRoot(
+                request,
+                project =>
+                    Success(PlcTypeMutationService.CreateTypeGroup(project, request.TypePath!))
+            );
+        }
+
+        public static WorkerResponse DeleteTypeGroup(WorkerRequest request)
+        {
+            if (string.IsNullOrWhiteSpace(request.TypePath))
+            {
+                throw new WorkerOperationException(
+                    WorkerFailureCategories.ValidationError,
+                    "TypePath is required."
+                );
+            }
+
+            return WithEngineeringRoot(
+                request,
+                project =>
+                    Success(PlcTypeMutationService.DeleteTypeGroup(project, request.TypePath!))
+            );
+        }
+
         public static WorkerResponse UpdateTypeContent(WorkerRequest request) =>
             ImportTypeContent(request, PlcTypeImportMode.Update);
 

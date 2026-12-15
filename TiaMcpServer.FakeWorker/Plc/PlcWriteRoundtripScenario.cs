@@ -69,6 +69,7 @@ sealed class PlcWriteRoundtripScenario(
         public List<TagTableInfo> Tables { get; } = new();
         public Group Root { get; } = new("Program blocks");
         public HashSet<string> Types { get; } = new(Names);
+        public Group TypeRoot { get; } = new("PLC data types");
     }
 
     private readonly List<Plc> _plcs = Fixture();
@@ -149,6 +150,8 @@ sealed class PlcWriteRoundtripScenario(
                 or "delete_block"
                 or "create_block_group"
                 or "delete_block_group"
+                or "create_type_group"
+                or "delete_type_group"
                 or "create_tag_table"
                 or "delete_tag_table"
                 or "create_tag"
@@ -231,6 +234,7 @@ sealed class PlcWriteRoundtripScenario(
             "update_block_logic" => UpdateBlock(request),
             "update_type_content" or "create_type" => ImportType(request),
             "delete_type" => DeleteType(request),
+            "create_type_group" or "delete_type_group" => TypeGroupWrite(request),
             "compile_check" => Compile(request),
             "create_block" or "delete_block" or "create_block_group" or "delete_block_group" =>
                 BlockWrite(request),
@@ -412,6 +416,7 @@ sealed class PlcWriteRoundtripScenario(
                             NodeType = ProjectTreeNodeTypes.Type,
                             Children = new(),
                         })
+                        .Concat(plc.TypeRoot.Groups.Select(TypeGroupNode))
                         .ToList(),
                 },
             },
@@ -804,6 +809,74 @@ sealed class PlcWriteRoundtripScenario(
                 TypeName = type,
             }
         );
+    }
+
+    /// <summary>Type groups of the fixture hold no types; the fixture's types stay at the PLC type root.</summary>
+    private string TypeGroupWrite(WorkerRequest request)
+    {
+        var address = PlcTypeAddress.Parse(request.TypePath!);
+        var plc = FindPlc(address.PlcName);
+        if (address.UsesSoftwareUnit)
+            Throw(WorkerFailureCategories.TargetNotFound, "The fixture has no software units.");
+        var group = address.IsDeterministic
+            ? WalkTypes(plc.TypeRoot, address.FolderPath)
+            : plc.TypeRoot;
+        var path = string.Join(
+            "/",
+            new[] { plc.Software, "Types" }.Concat(address.FolderPath).Append(address.TypeName)
+        );
+        if (request.Method == "create_type_group")
+        {
+            MutationBoundary();
+            if (group.Groups.Any(g => Names.Equals(g.Name, address.TypeName)))
+                throw PortalRejection("The type group already exists.");
+            group.Groups.Add(new Group(address.TypeName));
+            Target(plc, "TypeGroup", address.TypeName, typePath: path);
+        }
+        else
+        {
+            var doomed =
+                group.Groups.FirstOrDefault(g => Names.Equals(g.Name, address.TypeName))
+                ?? Throw<Group>(
+                    WorkerFailureCategories.TargetNotFound,
+                    $"Type group '{address.TypeName}' was not found."
+                );
+            Target(plc, "TypeGroup", doomed.Name, typePath: path);
+            MutationBoundary();
+            group.Groups.Remove(doomed);
+        }
+
+        return Ok(
+            new PlcTypeMutationResultInfo
+            {
+                Success = true,
+                Operation = request.Method,
+                PlcName = plc.Software,
+                TypePath = request.TypePath!,
+                TypeName = address.TypeName,
+            }
+        );
+    }
+
+    private static ProjectTreeNode TypeGroupNode(Group group) =>
+        new()
+        {
+            Name = group.Name,
+            NodeType = ProjectTreeNodeTypes.TypeFolder,
+            Children = group.Groups.Select(TypeGroupNode).ToList(),
+        };
+
+    private static Group WalkTypes(Group root, IEnumerable<string> folders)
+    {
+        var current = root;
+        foreach (var folder in folders)
+            current =
+                current.Groups.FirstOrDefault(g => Names.Equals(g.Name, folder))
+                ?? Throw<Group>(
+                    WorkerFailureCategories.TargetNotFound,
+                    $"Type folder '{folder}' not found."
+                );
+        return current;
     }
 
     private string ReadTypeReferences(WorkerRequest request)

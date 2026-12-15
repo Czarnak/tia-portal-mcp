@@ -685,6 +685,46 @@ public class PlcWritePlannerTests
         Assert.Equal("create", result.Plan.Items[1].Effect!.DependsOn);
     }
 
+    [Fact]
+    public async Task TypeGroupDeleteReadsTheTreeAndSeesGroupsCreatedEarlier()
+    {
+        PlcOperationRequest TypeGroup(string id, string operation, string path) =>
+            new()
+            {
+                OperationId = id,
+                Operation = operation,
+                TypePath = path,
+            };
+        var reads = await PlanningReadsAsync(_ =>
+            Task.FromResult(
+                new[]
+                {
+                    TypeGroup("create", "create_type_group", "Station_1/Types/Fresh"),
+                    TypeGroup("delete", "delete_type_group", "Station_1/Fresh"),
+                }
+            )
+        );
+        Assert.Equal(new[] { Inventory, TreeRead }, reads);
+
+        using var client = await FakeWorkerClients.CreateBoundAsync(Scenario);
+        var result = await new PlcWritePlanner(client).PlanAsync(
+            new[]
+            {
+                TypeGroup("create", "create_type_group", "Station_1/Types/Fresh"),
+                TypeGroup("delete", "delete_type_group", "Station_1/Types/Fresh"),
+            }
+        );
+        Assert.True(result.Plan.Success, result.Plan.Error?.Message);
+        Assert.Equal("create", result.Plan.Items[1].DependsOn);
+        Assert.Equal("PLC_1/Types/Fresh", result.Plan.Items[1].Effect!.Target.TypePath);
+
+        var missing = await new PlcWritePlanner(client).PlanAsync(
+            new[] { TypeGroup("delete", "delete_type_group", "Station_1/Types/Nope") }
+        );
+        Assert.False(missing.Plan.Success);
+        Assert.Equal(WorkerFailureCategories.TargetNotFound, missing.Plan.Error!.Category);
+    }
+
     [Theory]
     [InlineData(null)]
     [InlineData("plc_1")]

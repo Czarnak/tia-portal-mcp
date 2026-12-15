@@ -11474,6 +11474,16 @@
                         "listed"
                       ],
                       "additionalProperties": false
+                    },
+                    "types": {
+                      "type": [
+                        "array",
+                        "null"
+                      ],
+                      "default": null,
+                      "items": {
+                        "type": "string"
+                      }
                     }
                   },
                   "required": [

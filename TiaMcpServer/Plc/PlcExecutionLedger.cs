@@ -119,7 +119,16 @@ public sealed class PlcExecutionLedger
             PlcNameRules.TagTable => new[] { table },
             PlcNameRules.Tag or PlcNameRules.UserConstant => MemberNames(entry)
                 .Select(name => $"{table}\n{target.Kind}:{name}"),
-            "Type" => new[] { PathKey(scope, "type", target, target.TypePath!, group: false) },
+            "Type" or PlcNameRules.TypeGroup => new[]
+            {
+                PathKey(
+                    scope,
+                    "type",
+                    target,
+                    target.TypePath!,
+                    target.Kind == PlcNameRules.TypeGroup
+                ),
+            },
             _ => new[]
             {
                 PathKey(
@@ -181,10 +190,18 @@ public sealed class PlcExecutionLedger
             return MatchesBlock(requested, target);
         if (requested.TypePath is not null)
         {
-            if (target.Kind != "Type")
+            if (target.Kind is not ("Type" or PlcNameRules.TypeGroup))
                 return false;
             var address = PlcTypeAddress.Parse(requested.TypePath);
             var (unit, parts) = Location(target, target.TypePath!);
+            if (requested.Operation is "create_type_group" or "delete_type_group")
+            {
+                var groups = target.Kind == PlcNameRules.TypeGroup ? parts : parts[..^1];
+                return Names.Equals(address.UnitName, unit)
+                    && StartsWith(groups, address.FolderPath.Append(address.TypeName).ToArray());
+            }
+            if (target.Kind != "Type")
+                return false;
             return address.IsDeterministic
                 ? Names.Equals(address.UnitName, unit)
                     && address.FolderPath.Append(address.TypeName).SequenceEqual(parts, Names)

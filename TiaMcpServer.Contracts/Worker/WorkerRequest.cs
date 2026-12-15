@@ -95,7 +95,10 @@ public class WorkerRequest
     /// </summary>
     public string? OBEventClass { get; set; }
 
-    /// <summary>Forwarded by: get_type_content, update_type_content.</summary>
+    /// <summary>
+    /// Forwarded by: get_type_content, update_type_content, create_type, delete_type,
+    /// create_type_group, delete_type_group.
+    /// </summary>
     public string? TypePath { get; set; }
 
     /// <summary>Forwarded by: update_block_logic, update_type_content. The document text to import.</summary>

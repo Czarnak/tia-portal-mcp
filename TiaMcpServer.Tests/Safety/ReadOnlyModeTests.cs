@@ -296,6 +296,8 @@ public class ReadOnlyModeTests
     [InlineData("delete_block")]
     [InlineData("create_block_group")]
     [InlineData("delete_block_group")]
+    [InlineData("create_type_group")]
+    [InlineData("delete_type_group")]
     [InlineData("create_tag_table")]
     [InlineData("delete_tag_table")]
     [InlineData("create_tag")]

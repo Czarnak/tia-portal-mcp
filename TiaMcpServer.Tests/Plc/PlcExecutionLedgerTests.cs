@@ -84,6 +84,41 @@ public sealed class PlcExecutionLedgerTests
     }
 
     [Theory]
+    [InlineData("Types/Line/Child/UDT", "Types/Line", true)]
+    [InlineData("Types/Line/Child", "Types/Line", true)]
+    [InlineData("Types/Line2/UDT", "Types/Line", false)]
+    [InlineData("Units/First/Types/Line/UDT", "Types/Line", false)]
+    [InlineData("Units/First/Types/Line/UDT", "Units/First/Types/Line", true)]
+    [InlineData("Blocks/Line/Motor", "Types/Line", false)]
+    public void TypeGroupDeletionCoversDescendantTypesAndGroups(
+        string ownPath,
+        string groupPath,
+        bool expected
+    )
+    {
+        var ledger = new PlcExecutionLedger();
+        var ownIsGroup = ownPath.EndsWith("Child", StringComparison.Ordinal);
+        var first = ownPath.StartsWith("Blocks", StringComparison.Ordinal)
+            ? Block("first", "update_block_logic", "Station/" + ownPath)
+            : Type(
+                "first",
+                ownIsGroup ? "create_type_group" : "update_type_content",
+                "Station/" + ownPath
+            );
+        var later = Type("later", "delete_type_group", "Station/" + groupPath);
+        Record(
+            ledger,
+            first,
+            ownPath.StartsWith("Blocks", StringComparison.Ordinal) ? BlockTarget(ownPath)
+                : ownIsGroup ? TypeTarget("Runtime/" + ownPath, "TypeGroup")
+                : TypeTarget("Runtime/" + ownPath)
+        );
+        Record(ledger, later, TypeTarget("Runtime/" + groupPath, "TypeGroup"));
+
+        Assert.Equal(expected, Supersedes(ledger, first, later));
+    }
+
+    [Theory]
     [InlineData("Before", true)]
     [InlineData("Observed", true)]
     [InlineData("Requested", false)]
@@ -511,10 +546,10 @@ public sealed class PlcExecutionLedgerTests
             TypePath = path,
         };
 
-    private static PlcWriteExecutionTargetInfo TypeTarget(string path) =>
+    private static PlcWriteExecutionTargetInfo TypeTarget(string path, string kind = "Type") =>
         new()
         {
-            Kind = "Type",
+            Kind = kind,
             DeviceName = "Station",
             PlcName = "Runtime",
             Name = path.Split('/')[^1],

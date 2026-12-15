@@ -139,6 +139,47 @@ internal static class PlcTypeTargetResolver
             );
     }
 
+    /// <summary>
+    /// Resolves the parent a type-group path names: the deterministic folder path below the PLC's
+    /// or a unit's type root, or the PLC's type root for the two-segment 'PLC/Name'. A bare name is
+    /// not accepted. <see cref="ResolvedTypeGroupParent.CanonicalPath"/> is null unless execution
+    /// evidence is captured.
+    /// </summary>
+    public static ResolvedTypeGroupParent ResolveGroupParent(
+        ProjectBase project,
+        PlcTypeAddress address
+    )
+    {
+        if (address.PlcName is null)
+        {
+            throw new WorkerOperationException(
+                WorkerFailureCategories.ValidationError,
+                "The type path must name the PLC: use 'PLC/Name' for the PLC root type group or "
+                    + "'PLC/Types/.../Name' for a folder."
+            );
+        }
+
+        var resolvedPlc = PlcSoftwareLocator.FindUnique(project, address.PlcName);
+        var plcSoftware = resolvedPlc.Software;
+        var canonicalPlcName = PlcWriteExecutionScope.IsEnabled ? plcSoftware.Name : null;
+        var owner = address.IsDeterministic
+            ? ResolveDeterministicOwner(plcSoftware, address, canonicalPlcName)
+            : new TypeOwner(
+                plcSoftware.TypeGroup,
+                plcSoftware.ExternalSourceGroup,
+                canonicalPlcName is null ? null : canonicalPlcName + "/Types",
+                isSoftwareUnit: false
+            );
+        var path = ResolveTypeGroupPath(owner.RootTypeGroup, address.FolderPath);
+
+        return new ResolvedTypeGroupParent(
+            path.Group,
+            resolvedPlc.DeviceName,
+            plcSoftware.Name,
+            CanonicalGroupPath(owner.RootTypesPath, path.FolderNames)
+        );
+    }
+
     private static string AmbiguousPathMessage(string typeName)
     {
         return $"PLC data type '{typeName}' is ambiguous. Use the deterministic Path from browse_project_tree, for example 'PLC/Types/.../Type' or 'PLC/Units/Unit/Types/.../Type'.";
@@ -366,6 +407,51 @@ internal static class PlcTypeTargetResolver
         public string? RootTypesPath { get; }
 
         public bool IsSoftwareUnit { get; }
+    }
+}
+
+internal sealed class ResolvedTypeGroupParent
+{
+    public ResolvedTypeGroupParent(
+        PlcTypeGroup group,
+        string deviceName,
+        string plcName,
+        string? canonicalPath
+    )
+    {
+        Group = group;
+        DeviceName = deviceName;
+        PlcName = plcName;
+        CanonicalPath = canonicalPath;
+    }
+
+    public PlcTypeGroup Group { get; }
+
+    public string DeviceName { get; }
+
+    public string PlcName { get; }
+
+    public string? CanonicalPath { get; }
+
+    /// <summary>Records the user group at <c>CanonicalPath/groupName</c> as the execution target.</summary>
+    public void CaptureExecutionTarget(string groupName)
+    {
+        if (!PlcWriteExecutionScope.IsEnabled)
+            return;
+        if (string.IsNullOrEmpty(CanonicalPath))
+            throw new InvalidOperationException(
+                "The selected PLC type group has no canonical parent identity."
+            );
+        PlcWriteExecutionScope.SetTarget(
+            new PlcWriteExecutionTargetInfo
+            {
+                Kind = PlcNameRules.TypeGroup,
+                DeviceName = DeviceName,
+                PlcName = PlcName,
+                Name = groupName,
+                TypePath = CanonicalPath + "/" + groupName,
+            }
+        );
     }
 }
 

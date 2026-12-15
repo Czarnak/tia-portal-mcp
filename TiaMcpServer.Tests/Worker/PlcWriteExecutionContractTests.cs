@@ -52,6 +52,8 @@ public sealed class PlcWriteExecutionContractTests
     [InlineData("update_type_content", "Type")]
     [InlineData("create_type", "Type")]
     [InlineData("delete_type", "Type")]
+    [InlineData("create_type_group", "TypeGroup")]
+    [InlineData("delete_type_group", "TypeGroup")]
     public void EachPublicOperationRequiresItsOwnCanonicalTargetKind(string operation, string kind)
     {
         var result = WorkerCallResult.Ok("retained") with { PlcWriteExecution = Evidence(kind) };
@@ -60,7 +62,10 @@ public sealed class PlcWriteExecutionContractTests
             PlcWriteExecutionContract.Normalize(new() { Operation = operation }, result)
         );
 
-        var wrong = result with { PlcWriteExecution = Evidence(kind == "Type" ? "Tag" : "Type") };
+        var wrong = result with
+        {
+            PlcWriteExecution = Evidence(kind is "Type" or "TypeGroup" ? "Tag" : "Type"),
+        };
         var rejected = PlcWriteExecutionContract.Normalize(new() { Operation = operation }, wrong);
         Assert.Equal(WorkerFailureCategories.ProtocolError, rejected.FailureCategory);
         Assert.Null(rejected.PlcWriteExecution!.Target);
@@ -371,6 +376,6 @@ public sealed class PlcWriteExecutionContractTests
             TableName = kind is "Tag" or "UserConstant" or "TagTable" ? "Table" : null,
             Name = kind == "TagTable" ? null : "Main",
             BlockPath = kind is "Block" or "BlockGroup" ? "PLC/Blocks/Main" : null,
-            TypePath = kind == "Type" ? "PLC/Types/Main" : null,
+            TypePath = kind is "Type" or "TypeGroup" ? "PLC/Types/Main" : null,
         };
 }

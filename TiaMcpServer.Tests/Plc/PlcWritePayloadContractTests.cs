@@ -373,25 +373,28 @@ public class PlcWritePayloadContractTests
         Assert.Equal(WorkerFailureCategories.ProtocolError, item.Failure!.Category);
     }
 
-    [Fact]
-    public void TypeDeleteDecodesTyped()
+    [Theory]
+    [InlineData("delete_type")]
+    [InlineData("create_type_group")]
+    [InlineData("delete_type_group")]
+    public void TypeMutationDecodesTyped(string operation)
     {
         var payload = WorkerJson.SerializePayload(
             new PlcTypeMutationResultInfo
             {
                 Success = true,
-                Operation = "delete_type",
+                Operation = operation,
                 PlcName = "PLC_1",
                 TypePath = "PLC_1/Types/T",
                 TypeName = "T",
             }
         );
 
-        var item = PlcPayloadContract.ProjectWrite(Op("delete_type"), WorkerCallResult.Ok(payload));
+        var item = PlcPayloadContract.ProjectWrite(Op(operation), WorkerCallResult.Ok(payload));
 
         Assert.Equal(OperationBatchStatus.Succeeded, item.Status);
         var json = item.Result!.Value;
-        Assert.Equal("delete_type", json.GetProperty("operation").GetString());
+        Assert.Equal(operation, json.GetProperty("operation").GetString());
         Assert.Equal("PLC_1/Types/T", json.GetProperty("typePath").GetString());
         Assert.Equal("T", json.GetProperty("typeName").GetString());
         Assert.Equal("PLC_1", json.GetProperty("plcName").GetString());

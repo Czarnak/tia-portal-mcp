@@ -335,6 +335,23 @@ public sealed class PlcDirectApplyTests
                 TableName = "Disposable",
             };
         }
+        if (operation == "delete_type_group")
+        {
+            await seedAsync(
+                new()
+                {
+                    OperationId = "seed",
+                    Operation = "create_type_group",
+                    TypePath = "Station_1/Types/Disposable",
+                }
+            );
+            return new()
+            {
+                OperationId = "write",
+                Operation = operation,
+                TypePath = "Station_1/Disposable",
+            };
+        }
         if (operation is "update_block_logic" or "patch_block_logic")
         {
             var export = await client.GetBlockContentAsync("PLC_2/Main", format: "xml");
@@ -456,6 +473,12 @@ public sealed class PlcDirectApplyTests
                 OperationId = "write",
                 Operation = operation,
                 TypePath = "Station_1/Types/UDT_Settings",
+            },
+            "create_type_group" => new()
+            {
+                OperationId = "write",
+                Operation = operation,
+                TypePath = "Station_1/Types/FreshGroup",
             },
             _ => throw new InvalidOperationException(
                 $"Missing direct-apply request for {operation}."

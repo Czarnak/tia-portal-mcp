@@ -87,6 +87,8 @@ public static class ProjectCapabilityCatalog
                 "delete_block",
                 "create_block_group",
                 "delete_block_group",
+                "create_type_group",
+                "delete_type_group",
                 "add_network_device",
                 "configure_network_device",
                 "create_subnet",

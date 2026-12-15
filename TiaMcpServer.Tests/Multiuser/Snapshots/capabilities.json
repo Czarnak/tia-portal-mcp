@@ -193,6 +193,14 @@
       "applicability": "projectContent"
     },
     {
+      "operation": "create_type_group",
+      "applicability": "projectContent"
+    },
+    {
+      "operation": "delete_type_group",
+      "applicability": "projectContent"
+    },
+    {
       "operation": "add_network_device",
       "applicability": "projectContent"
     },
@@ -439,6 +447,14 @@
       "applicability": "projectContent"
     },
     {
+      "operation": "create_type_group",
+      "applicability": "projectContent"
+    },
+    {
+      "operation": "delete_type_group",
+      "applicability": "projectContent"
+    },
+    {
       "operation": "add_network_device",
       "applicability": "projectContent"
     },
@@ -682,6 +698,14 @@
     },
     {
       "operation": "delete_block_group",
+      "applicability": "notYetDelivered"
+    },
+    {
+      "operation": "create_type_group",
+      "applicability": "notYetDelivered"
+    },
+    {
+      "operation": "delete_type_group",
       "applicability": "notYetDelivered"
     },
     {
