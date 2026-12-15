@@ -1,8 +1,7 @@
 # Dependabot configuration.
 #
 # Scope notes for this repository:
-#   - github-actions: five actions across ci.yml and publish.yml. publish.yml pushes to
-#     nuget.org and cuts GitHub releases, so keeping those pinned tags current matters.
+#   - Skip routine patch updates for GitHub Actions and NuGet. Security updates are unaffected.
 #   - nuget: directory "/" covers every project in the solution. ref/ holds only Siemens
 #     stub DLLs (no project files), so there is nothing extra to scan there.
 #   - Dependabot PRs use a separate secrets store, so secrets.CODECOV_TOKEN is empty in
@@ -20,6 +19,9 @@ updates:
     groups:
       actions:
         patterns: ["*"]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-patch"]
 
   - package-ecosystem: "nuget"
     directory: "/"
@@ -34,6 +36,8 @@ updates:
       test-tooling:
         patterns: ["xunit*", "Microsoft.NET.Test.Sdk", "coverlet.*"]
     ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-patch"]
       # Pinned to the net10.0 TFM / global.json 10.0.400 alignment — major bumps here are a
       # deliberate decision, not an automated one. Security updates ignore this rule.
       - dependency-name: "Microsoft.Extensions.*"
