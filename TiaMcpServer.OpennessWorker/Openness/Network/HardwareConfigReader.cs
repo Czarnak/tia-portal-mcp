@@ -666,10 +666,8 @@ public static class HardwareConfigReader
                 if (!name.IsUsable)
                     throw new InvalidOperationException(name.Diagnostic);
                 var unreadableOwner = false;
-                var matches = ProjectDeviceNameMatcher.FindMatches(
-                    project,
-                    name.Value,
-                    _ => unreadableOwner = true
+                var matches = ProjectDeviceNameMatcher.FindMatches(project, name.Value, _ =>
+                    unreadableOwner = true
                 );
                 if (
                     unreadableOwner

@@ -51,13 +51,11 @@ public class BlockImportDiagnosticSanitizerTests
         Assert.Contains("TIA Portal reported 2 generated block objects.", warnings);
         Assert.Contains(BlockImportDiagnosticSanitizer.SourceNodeCleanupWarning(), warnings);
         Assert.Contains(BlockImportDiagnosticSanitizer.StagingCleanupWarning(), warnings);
-        Assert.DoesNotContain(
-            warnings,
-            warning => warning.Contains("Fixture", StringComparison.Ordinal)
+        Assert.DoesNotContain(warnings, warning =>
+            warning.Contains("Fixture", StringComparison.Ordinal)
         );
-        Assert.DoesNotContain(
-            warnings,
-            warning => warning.Contains("InternalNode", StringComparison.Ordinal)
+        Assert.DoesNotContain(warnings, warning =>
+            warning.Contains("InternalNode", StringComparison.Ordinal)
         );
         Assert.All(warnings, warning => Assert.InRange(warning.Length, 1, 256));
     }
@@ -88,9 +86,8 @@ public class BlockImportDiagnosticSanitizerTests
         Assert.Equal("Block import did not complete.", exception.Message);
         Assert.Contains(BlockImportDiagnosticSanitizer.StagingCleanupWarning(), exception.Warnings);
         Assert.DoesNotContain("secret", exception.Message, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain(
-            exception.Warnings,
-            warning => warning.Contains("server", StringComparison.OrdinalIgnoreCase)
+        Assert.DoesNotContain(exception.Warnings, warning =>
+            warning.Contains("server", StringComparison.OrdinalIgnoreCase)
         );
     }
 
@@ -118,9 +115,8 @@ public class BlockImportDiagnosticSanitizerTests
 
         Assert.Equal("unknown", exception.BlockImportOutcome!.ImportStage);
         Assert.Equal("removed", exception.BlockImportOutcome.TemporarySourceState);
-        Assert.DoesNotContain(
-            exception.Warnings,
-            warning => warning.Contains("0 generated", StringComparison.OrdinalIgnoreCase)
+        Assert.DoesNotContain(exception.Warnings, warning =>
+            warning.Contains("0 generated", StringComparison.OrdinalIgnoreCase)
         );
         Assert.Equal("Block source generation did not complete.", exception.Message);
     }

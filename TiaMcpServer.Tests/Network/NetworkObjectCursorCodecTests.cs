@@ -56,29 +56,24 @@ public class NetworkObjectCursorCodecTests
         var queryHash = Hash('a');
         var snapshotHash = Hash('b');
 
-        AssertCategory(
-            WorkerFailureCategories.InvalidCursor,
-            () => NetworkObjectCursorCodec.Decode("%%%", queryHash, snapshotHash, totalCount: 3)
+        AssertCategory(WorkerFailureCategories.InvalidCursor, () =>
+            NetworkObjectCursorCodec.Decode("%%%", queryHash, snapshotHash, totalCount: 3)
         );
-        AssertCategory(
-            WorkerFailureCategories.InvalidCursor,
-            () =>
-                NetworkObjectCursorCodec.Decode(
-                    Cursor(version: 2, offset: 0),
-                    queryHash,
-                    snapshotHash,
-                    totalCount: 3
-                )
+        AssertCategory(WorkerFailureCategories.InvalidCursor, () =>
+            NetworkObjectCursorCodec.Decode(
+                Cursor(version: 2, offset: 0),
+                queryHash,
+                snapshotHash,
+                totalCount: 3
+            )
         );
-        AssertCategory(
-            WorkerFailureCategories.InvalidCursor,
-            () =>
-                NetworkObjectCursorCodec.Decode(
-                    Cursor(offset: -1),
-                    queryHash,
-                    snapshotHash,
-                    totalCount: 3
-                )
+        AssertCategory(WorkerFailureCategories.InvalidCursor, () =>
+            NetworkObjectCursorCodec.Decode(
+                Cursor(offset: -1),
+                queryHash,
+                snapshotHash,
+                totalCount: 3
+            )
         );
     }
 
@@ -99,9 +94,8 @@ public class NetworkObjectCursorCodecTests
         var snapshotHash = Hash('b');
         var cursor = RawCursor(json.Replace("{Q}", queryHash).Replace("{S}", snapshotHash));
 
-        AssertCategory(
-            WorkerFailureCategories.InvalidCursor,
-            () => NetworkObjectCursorCodec.Decode(cursor, queryHash, snapshotHash, totalCount: 3)
+        AssertCategory(WorkerFailureCategories.InvalidCursor, () =>
+            NetworkObjectCursorCodec.Decode(cursor, queryHash, snapshotHash, totalCount: 3)
         );
     }
 
@@ -113,20 +107,12 @@ public class NetworkObjectCursorCodecTests
         var encoded = NetworkObjectCursorCodec.Encode(0, queryHash, snapshotHash);
         var standard = StandardBase64Cursor(queryHash, snapshotHash);
 
-        AssertCategory(
-            WorkerFailureCategories.InvalidCursor,
-            () =>
-                NetworkObjectCursorCodec.Decode(
-                    encoded + "=",
-                    queryHash,
-                    snapshotHash,
-                    totalCount: 3
-                )
+        AssertCategory(WorkerFailureCategories.InvalidCursor, () =>
+            NetworkObjectCursorCodec.Decode(encoded + "=", queryHash, snapshotHash, totalCount: 3)
         );
         Assert.True(standard.Contains('+') || standard.Contains('/'));
-        AssertCategory(
-            WorkerFailureCategories.InvalidCursor,
-            () => NetworkObjectCursorCodec.Decode(standard, queryHash, snapshotHash, totalCount: 3)
+        AssertCategory(WorkerFailureCategories.InvalidCursor, () =>
+            NetworkObjectCursorCodec.Decode(standard, queryHash, snapshotHash, totalCount: 3)
         );
     }
 
@@ -252,35 +238,29 @@ public class NetworkObjectCursorCodecTests
         var queryHash = Hash('a');
         var snapshotHash = Hash('b');
 
-        AssertCategory(
-            WorkerFailureCategories.CursorFilterMismatch,
-            () =>
-                NetworkObjectCursorCodec.Decode(
-                    NetworkObjectCursorCodec.Encode(0, Hash('c'), snapshotHash),
-                    queryHash,
-                    snapshotHash,
-                    totalCount: 3
-                )
+        AssertCategory(WorkerFailureCategories.CursorFilterMismatch, () =>
+            NetworkObjectCursorCodec.Decode(
+                NetworkObjectCursorCodec.Encode(0, Hash('c'), snapshotHash),
+                queryHash,
+                snapshotHash,
+                totalCount: 3
+            )
         );
-        AssertCategory(
-            WorkerFailureCategories.CursorSnapshotMismatch,
-            () =>
-                NetworkObjectCursorCodec.Decode(
-                    NetworkObjectCursorCodec.Encode(0, queryHash, Hash('c')),
-                    queryHash,
-                    snapshotHash,
-                    totalCount: 3
-                )
+        AssertCategory(WorkerFailureCategories.CursorSnapshotMismatch, () =>
+            NetworkObjectCursorCodec.Decode(
+                NetworkObjectCursorCodec.Encode(0, queryHash, Hash('c')),
+                queryHash,
+                snapshotHash,
+                totalCount: 3
+            )
         );
-        AssertCategory(
-            WorkerFailureCategories.CursorOutOfRange,
-            () =>
-                NetworkObjectCursorCodec.Decode(
-                    NetworkObjectCursorCodec.Encode(4, queryHash, snapshotHash),
-                    queryHash,
-                    snapshotHash,
-                    totalCount: 3
-                )
+        AssertCategory(WorkerFailureCategories.CursorOutOfRange, () =>
+            NetworkObjectCursorCodec.Decode(
+                NetworkObjectCursorCodec.Encode(4, queryHash, snapshotHash),
+                queryHash,
+                snapshotHash,
+                totalCount: 3
+            )
         );
     }
 

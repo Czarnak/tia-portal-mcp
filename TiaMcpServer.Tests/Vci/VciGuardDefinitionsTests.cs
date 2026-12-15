@@ -11,9 +11,8 @@ public sealed class VciGuardDefinitionsTests
     {
         var catalog = WriteGuardRegistration.ProductionCatalog();
         Assert.Equal(6, VciGuardDefinitions.Definitions.Count);
-        Assert.DoesNotContain(
-            VciGuardDefinitions.Definitions,
-            g => g.Id == "vci_file_key_collision"
+        Assert.DoesNotContain(VciGuardDefinitions.Definitions, g =>
+            g.Id == "vci_file_key_collision"
         );
         foreach (
             var id in new[]

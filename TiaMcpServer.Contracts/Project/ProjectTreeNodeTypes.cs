@@ -124,9 +124,8 @@ public static class ProjectTreeNodeTypes
     }
 
     private static bool IsOneOf(string value, params string[] candidates) =>
-        Array.Exists(
-            candidates,
-            candidate => string.Equals(value, candidate, StringComparison.Ordinal)
+        Array.Exists(candidates, candidate =>
+            string.Equals(value, candidate, StringComparison.Ordinal)
         );
 
     private static bool Contains(IReadOnlyCollection<string> values, string value)

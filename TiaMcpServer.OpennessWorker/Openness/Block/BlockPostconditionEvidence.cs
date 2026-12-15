@@ -25,8 +25,8 @@ internal sealed class BlockPostconditionEvidence
         IReadOnlyList<string>? warnings
     )
     {
-        CompileObservation =
-            compileObservation ?? throw new ArgumentNullException(nameof(compileObservation));
+        CompileObservation = compileObservation
+            ?? throw new ArgumentNullException(nameof(compileObservation));
         if (
             finalReadStage != "not_started"
             && finalReadStage != "succeeded"

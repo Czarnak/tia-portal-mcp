@@ -390,13 +390,11 @@ public class VciReaderTests
         var result = VciReader.ListMappings(f.Service, f.Project, query);
 
         Assert.Equal(3, result.Total);
-        Assert.Contains(
-            result.Mappings,
-            x => x.Path!.Any(s => s.NodeType == ProjectTreeNodeTypes.SystemBlockFolder)
+        Assert.Contains(result.Mappings, x =>
+            x.Path!.Any(s => s.NodeType == ProjectTreeNodeTypes.SystemBlockFolder)
         );
-        Assert.Contains(
-            result.Mappings,
-            x => x.Path!.Any(s => s.NodeType == ProjectTreeNodeTypes.SoftwareUnit)
+        Assert.Contains(result.Mappings, x =>
+            x.Path!.Any(s => s.NodeType == ProjectTreeNodeTypes.SoftwareUnit)
         );
     }
 
@@ -419,9 +417,8 @@ public class VciReaderTests
         var f = new Fixture();
         var query = f.Query();
         query.Scope = Scope(("Device", "MissingFixture"));
-        AssertFailure(
-            WorkerFailureCategories.TargetNotFound,
-            () => VciReader.ListMappings(f.Service, f.Project, query)
+        AssertFailure(WorkerFailureCategories.TargetNotFound, () =>
+            VciReader.ListMappings(f.Service, f.Project, query)
         );
     }
 
@@ -431,9 +428,8 @@ public class VciReaderTests
         var f = new Fixture();
         var query = f.Query();
         query.WorkspaceName = "MissingFixture";
-        AssertFailure(
-            WorkerFailureCategories.TargetNotFound,
-            () => VciReader.ListMappings(f.Service, f.Project, query)
+        AssertFailure(WorkerFailureCategories.TargetNotFound, () =>
+            VciReader.ListMappings(f.Service, f.Project, query)
         );
     }
 
@@ -445,9 +441,8 @@ public class VciReaderTests
         query.WorkspaceName = f.Workspace.Name.ToLowerInvariant();
         Assert.Empty(VciReader.ListMappings(f.Service, f.Project, query).Mappings);
         f.Service.WorkspaceGroup.Workspaces.Items.Add(new Workspace { Name = query.WorkspaceName });
-        AssertFailure(
-            WorkerFailureCategories.TargetAmbiguous,
-            () => VciReader.ListMappings(f.Service, f.Project, query)
+        AssertFailure(WorkerFailureCategories.TargetAmbiguous, () =>
+            VciReader.ListMappings(f.Service, f.Project, query)
         );
     }
 
@@ -461,9 +456,8 @@ public class VciReaderTests
         var query = f.Query();
         query.Offset = offset;
         query.Limit = limit;
-        AssertFailure(
-            WorkerFailureCategories.ValidationError,
-            () => VciReader.ListMappings(f.Service, f.Project, query)
+        AssertFailure(WorkerFailureCategories.ValidationError, () =>
+            VciReader.ListMappings(f.Service, f.Project, query)
         );
     }
 
@@ -510,14 +504,12 @@ public class VciReaderTests
     public void SupportedFormats_GroupWithOneLeaf_IsValidationError()
     {
         var f = new Fixture();
-        AssertFailure(
-            WorkerFailureCategories.ValidationError,
-            () =>
-                VciReader.SupportedFormats(
-                    f.Service,
-                    f.Project,
-                    new VciQueryInfo { Scope = f.GroupScope }
-                )
+        AssertFailure(WorkerFailureCategories.ValidationError, () =>
+            VciReader.SupportedFormats(
+                f.Service,
+                f.Project,
+                new VciQueryInfo { Scope = f.GroupScope }
+            )
         );
         Assert.Empty(f.Workspace.SupportedFormatCalls);
     }
@@ -527,14 +519,12 @@ public class VciReaderTests
     {
         var f = new Fixture();
         f.Plc.BlockGroup.Blocks.Items.Add(new FC { Name = f.Leaf.Name });
-        AssertFailure(
-            WorkerFailureCategories.TargetAmbiguous,
-            () =>
-                VciReader.SupportedFormats(
-                    f.Service,
-                    f.Project,
-                    new VciQueryInfo { Scope = f.LeafScope }
-                )
+        AssertFailure(WorkerFailureCategories.TargetAmbiguous, () =>
+            VciReader.SupportedFormats(
+                f.Service,
+                f.Project,
+                new VciQueryInfo { Scope = f.LeafScope }
+            )
         );
         Assert.Empty(f.Workspace.SupportedFormatCalls);
     }
@@ -544,14 +534,12 @@ public class VciReaderTests
     {
         var f = new Fixture();
         f.Service.WorkspaceGroup.Workspaces.Items.Clear();
-        var failure = AssertFailure(
-            WorkerFailureCategories.TargetNotFound,
-            () =>
-                VciReader.SupportedFormats(
-                    f.Service,
-                    f.Project,
-                    new VciQueryInfo { Scope = f.LeafScope }
-                )
+        var failure = AssertFailure(WorkerFailureCategories.TargetNotFound, () =>
+            VciReader.SupportedFormats(
+                f.Service,
+                f.Project,
+                new VciQueryInfo { Scope = f.LeafScope }
+            )
         );
         Assert.Contains("create", failure.Message, StringComparison.OrdinalIgnoreCase);
     }
@@ -571,14 +559,12 @@ public class VciReaderTests
     [Fact]
     public void Dispatch_RejectsNonStandaloneRoot()
     {
-        AssertFailure(
-            WorkerFailureCategories.UnsupportedCapability,
-            () =>
-                VciDispatch.Read(
-                    new Siemens.Engineering.Multiuser.MultiuserProject(),
-                    "vci_list_workspaces",
-                    new VciQueryInfo()
-                )
+        AssertFailure(WorkerFailureCategories.UnsupportedCapability, () =>
+            VciDispatch.Read(
+                new Siemens.Engineering.Multiuser.MultiuserProject(),
+                "vci_list_workspaces",
+                new VciQueryInfo()
+            )
         );
     }
 
@@ -586,14 +572,12 @@ public class VciReaderTests
     public void Dispatch_RejectsMissingServiceAndUnknownMethod()
     {
         var f = new Fixture();
-        AssertFailure(
-            WorkerFailureCategories.ValidationError,
-            () => VciDispatch.Read(f.Project, "vci_unknown", f.Query())
+        AssertFailure(WorkerFailureCategories.ValidationError, () =>
+            VciDispatch.Read(f.Project, "vci_unknown", f.Query())
         );
         f.Project.VersionControlInterface = null;
-        AssertFailure(
-            WorkerFailureCategories.UnsupportedCapability,
-            () => VciDispatch.Read(f.Project, "vci_list_workspaces", f.Query())
+        AssertFailure(WorkerFailureCategories.UnsupportedCapability, () =>
+            VciDispatch.Read(f.Project, "vci_list_workspaces", f.Query())
         );
     }
 

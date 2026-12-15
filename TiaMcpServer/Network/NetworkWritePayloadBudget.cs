@@ -84,9 +84,8 @@ public static class NetworkWritePayloadBudget
             {
                 var index = i;
                 if (effects[i].Effect is { } remaining)
-                    yield return new(
-                        Size(remaining),
-                        (reason, limit) => OmitEffect(index, reason, limit)
+                    yield return new(Size(remaining), (reason, limit) =>
+                        OmitEffect(index, reason, limit)
                     );
             }
             if (verification is { Operations.Count: > 0 })
@@ -109,16 +108,13 @@ public static class NetworkWritePayloadBudget
                 .OrderBy(c => c.Kind)
                 .ThenByDescending(c => c.Chars)
                 .ThenBy(c => c.Index)
-                .Select(candidate => new GuardedWriteBudgetRoot(
-                    candidate.Chars,
-                    (reason, limit) =>
-                    {
-                        if (candidate.Kind == 0)
-                            OmitChecks(reason, limit);
-                        else if (effects[candidate.Index].Effect is not null)
-                            OmitEffect(candidate.Index, reason, limit);
-                    }
-                ));
+                .Select(candidate => new GuardedWriteBudgetRoot(candidate.Chars, (reason, limit) =>
+                {
+                    if (candidate.Kind == 0)
+                        OmitChecks(reason, limit);
+                    else if (effects[candidate.Index].Effect is not null)
+                        OmitEffect(candidate.Index, reason, limit);
+                }));
 
         return Budget.Apply(
             Present,

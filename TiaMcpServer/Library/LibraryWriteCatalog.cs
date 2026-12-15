@@ -104,8 +104,8 @@ public static class LibraryWriteCatalog
                         ? null!
                         : new LibraryCommentInfo
                         {
-                            Culture =
-                                CultureNameRules.CanonicalName(comment.Culture) ?? comment.Culture,
+                            Culture = CultureNameRules.CanonicalName(comment.Culture)
+                                ?? comment.Culture,
                             Text = comment.Text,
                         }
                 )
@@ -115,10 +115,10 @@ public static class LibraryWriteCatalog
                     CultureNameRules.CanonicalName(culture) ?? culture
                 )
                 .ToList(),
-            EditingLanguage =
-                CultureNameRules.CanonicalName(item.EditingLanguage) ?? item.EditingLanguage,
-            ReferenceLanguage =
-                CultureNameRules.CanonicalName(item.ReferenceLanguage) ?? item.ReferenceLanguage,
+            EditingLanguage = CultureNameRules.CanonicalName(item.EditingLanguage)
+                ?? item.EditingLanguage,
+            ReferenceLanguage = CultureNameRules.CanonicalName(item.ReferenceLanguage)
+                ?? item.ReferenceLanguage,
             Content = item.Content,
             ExpectedContentHash = item.ExpectedContentHash,
             ReplaceInWork = item.ReplaceInWork,

@@ -73,8 +73,7 @@ internal sealed class NativeProcessRunner : INativeProcessRunner
         )
         {
             // .cmd and .bat must be executed through cmd.exe
-            var cmdExe =
-                Environment.GetEnvironmentVariable("COMSPEC")
+            var cmdExe = Environment.GetEnvironmentVariable("COMSPEC")
                 ?? Path.Combine(
                     Environment.GetFolderPath(Environment.SpecialFolder.System),
                     "cmd.exe"

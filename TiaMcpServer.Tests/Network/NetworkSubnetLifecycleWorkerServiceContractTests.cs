@@ -291,13 +291,11 @@ public class NetworkSubnetLifecycleWorkerServiceContractTests
             .Distinct(StringComparer.Ordinal)
             .ToArray();
         Assert.NotEmpty(caughtTypes);
-        Assert.All(
-            caughtTypes,
-            caughtType =>
-                Assert.Contains(
-                    caughtType,
-                    new[] { "EngineeringException", "WorkerOperationException" }
-                )
+        Assert.All(caughtTypes, caughtType =>
+            Assert.Contains(
+                caughtType,
+                new[] { "EngineeringException", "WorkerOperationException" }
+            )
         );
     }
 }

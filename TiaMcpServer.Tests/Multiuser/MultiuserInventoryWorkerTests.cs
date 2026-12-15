@@ -80,16 +80,13 @@ public sealed class MultiuserInventoryWorkerTests
         f.Portal.Process.Portal.ProjectServers.EnumerationFailure = new EngineeringException(
             "private endpoint diagnostic"
         );
-        Category(
-            "worker_operation_failed",
-            () =>
-            {
-                if (method == "list")
-                    f.Service.ListServerConnections(new());
-                else
-                    f.Service.ListServerGroups(new() { ServerAlias = "Fixture" });
-            }
-        );
+        Category("worker_operation_failed", () =>
+        {
+            if (method == "list")
+                f.Service.ListServerConnections(new());
+            else
+                f.Service.ListServerGroups(new() { ServerAlias = "Fixture" });
+        });
     }
 
     [Fact]
@@ -100,9 +97,8 @@ public sealed class MultiuserInventoryWorkerTests
         f.Portal.Process.Portal.ProjectServers.Items.Add(other);
         f.Service.ListServerGroups(new() { ServerAlias = "Fixture" });
         other.RemoteFailure = new EngineeringException("failure");
-        Category(
-            "worker_operation_failed",
-            () => f.Service.ListServerGroups(new() { ServerAlias = "Other" })
+        Category("worker_operation_failed", () =>
+            f.Service.ListServerGroups(new() { ServerAlias = "Other" })
         );
         var observation = f
             .Service.ListServerGroups(new() { ServerAlias = "Fixture" })
@@ -206,9 +202,8 @@ public sealed class MultiuserInventoryWorkerTests
     {
         using var f = new InventoryFixture();
         f.Portal.Process.Portal.ProjectServers.Items.Add(new ProjectServer());
-        Category(
-            "target_ambiguous",
-            () => f.Service.ListServerGroups(new() { ServerAlias = "Fixture" })
+        Category("target_ambiguous", () =>
+            f.Service.ListServerGroups(new() { ServerAlias = "Fixture" })
         );
         Assert.Equal(0, f.Server.RemoteCalls);
     }
@@ -263,9 +258,8 @@ public sealed class MultiuserInventoryWorkerTests
                 new() { IsRoot = false },
             }
         )
-            Category(
-                "validation_error",
-                () => f.Service.ListServerProjects(new() { ServerAlias = "Fixture", Group = group })
+            Category("validation_error", () =>
+                f.Service.ListServerProjects(new() { ServerAlias = "Fixture", Group = group })
             );
         Assert.Equal(0, f.Server.RemoteCalls);
     }
@@ -405,9 +399,8 @@ public sealed class MultiuserInventoryWorkerTests
         f.Service.ListServerGroups(new() { ServerAlias = "Fixture" });
         var remoteCalls = f.Server.RemoteCalls;
         f.Portal.Process.Portal.Process = new TiaPortalProcess { Id = 202 };
-        Category(
-            "binding_conflict",
-            () => f.Service.ListServerGroups(new() { ServerAlias = "Fixture" })
+        Category("binding_conflict", () =>
+            f.Service.ListServerGroups(new() { ServerAlias = "Fixture" })
         );
         Assert.Equal(remoteCalls, f.Server.RemoteCalls);
         var observation = f

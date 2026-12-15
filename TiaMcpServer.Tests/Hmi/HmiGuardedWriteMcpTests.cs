@@ -408,9 +408,8 @@ public class HmiGuardedWriteMcpTests
             "validation_error",
             root.GetProperty("error").GetProperty("category").GetString()
         );
-        Assert.DoesNotContain(
-            requests.Methods(),
-            m => m.StartsWith("hmi_", StringComparison.Ordinal)
+        Assert.DoesNotContain(requests.Methods(), m =>
+            m.StartsWith("hmi_", StringComparison.Ordinal)
         );
         AssertAudit(root, Assert.Single(NetworkGuardedWriteMcpTests.AuditLines(audit.Path)));
     }
@@ -484,9 +483,8 @@ public class HmiGuardedWriteMcpTests
         );
         Assert.True(root.GetProperty("verification").GetProperty("success").GetBoolean());
         Assert.Empty(root.GetProperty("verification").GetProperty("operations").EnumerateArray());
-        Assert.DoesNotContain(
-            requests.Methods().Skip(methodsBefore),
-            m => m.StartsWith("hmi_delete_", StringComparison.Ordinal)
+        Assert.DoesNotContain(requests.Methods().Skip(methodsBefore), m =>
+            m.StartsWith("hmi_delete_", StringComparison.Ordinal)
         );
         AssertAudit(
             root,
@@ -665,19 +663,15 @@ public class HmiGuardedWriteMcpTests
         Assert.Equal(JsonValueKind.Null, root.GetProperty("error").ValueKind);
         var items = root.GetProperty("batch").GetProperty("operations").EnumerateArray().ToArray();
         Assert.Equal(12, items.Length);
-        Assert.All(
-            items.Take(5),
-            i => Assert.Equal("succeeded", i.GetProperty("status").GetString())
+        Assert.All(items.Take(5), i =>
+            Assert.Equal("succeeded", i.GetProperty("status").GetString())
         );
         AssertLiveTagCreateRejection(items[5]);
-        Assert.All(
-            items.Skip(6),
-            i =>
-            {
-                Assert.Equal("skipped", i.GetProperty("status").GetString());
-                Assert.Equal("earlierOperationFailed", i.GetProperty("skipReason").GetString());
-            }
-        );
+        Assert.All(items.Skip(6), i =>
+        {
+            Assert.Equal("skipped", i.GetProperty("status").GetString());
+            Assert.Equal("earlierOperationFailed", i.GetProperty("skipReason").GetString());
+        });
         var verification = root.GetProperty("verification");
         Assert.True(verification.GetProperty("success").GetBoolean());
         var checks = verification.GetProperty("operations").EnumerateArray().ToArray();
@@ -689,15 +683,13 @@ public class HmiGuardedWriteMcpTests
             new[] { "superseded", "trusted", "superseded", "trusted", "trusted" },
             checks.Select(i => i.GetProperty("check").GetString())
         );
-        Assert.DoesNotContain(
-            requests.Methods().Skip(methodsBefore),
-            m =>
-                m
-                    is "hmi_create_alarm"
-                        or "hmi_update_alarm"
-                        or "hmi_delete_alarm"
-                        or "hmi_delete_tag"
-                        or "hmi_delete_tag_table"
+        Assert.DoesNotContain(requests.Methods().Skip(methodsBefore), m =>
+            m
+                is "hmi_create_alarm"
+                    or "hmi_update_alarm"
+                    or "hmi_delete_alarm"
+                    or "hmi_delete_tag"
+                    or "hmi_delete_tag_table"
         );
         AssertAudit(
             root,
@@ -796,9 +788,8 @@ public class HmiGuardedWriteMcpTests
         Assert.True(verification.GetProperty("success").GetBoolean());
         var check = Assert.Single(verification.GetProperty("operations").EnumerateArray());
         Assert.Equal("table", check.GetProperty("operationId").GetString());
-        Assert.DoesNotContain(
-            requests.Methods(),
-            m => m.StartsWith("hmi_delete_", StringComparison.Ordinal)
+        Assert.DoesNotContain(requests.Methods(), m =>
+            m.StartsWith("hmi_delete_", StringComparison.Ordinal)
         );
         AssertAudit(root, Assert.Single(NetworkGuardedWriteMcpTests.AuditLines(audit.Path)));
     }
@@ -973,21 +964,17 @@ public class HmiGuardedWriteMcpTests
         );
         Assert.True(root.GetProperty("success").GetBoolean(), root.GetRawText());
         var methods = requests.Methods().ToArray();
-        var first = Array.FindIndex(
-            methods,
-            m => m.StartsWith("hmi_create_", StringComparison.Ordinal)
+        var first = Array.FindIndex(methods, m =>
+            m.StartsWith("hmi_create_", StringComparison.Ordinal)
         );
         Assert.True(first >= 0);
-        Assert.DoesNotContain(
-            methods.Skip(first),
-            m =>
-                m is "hmi_validate"
-                || m.StartsWith("hmi_get_", StringComparison.Ordinal)
-                || m.StartsWith("hmi_list_", StringComparison.Ordinal)
+        Assert.DoesNotContain(methods.Skip(first), m =>
+            m is "hmi_validate"
+            || m.StartsWith("hmi_get_", StringComparison.Ordinal)
+            || m.StartsWith("hmi_list_", StringComparison.Ordinal)
         );
-        Assert.All(
-            root.GetProperty("verification").GetProperty("operations").EnumerateArray(),
-            c => Assert.Equal("trusted", c.GetProperty("check").GetString())
+        Assert.All(root.GetProperty("verification").GetProperty("operations").EnumerateArray(), c =>
+            Assert.Equal("trusted", c.GetProperty("check").GetString())
         );
     }
 
@@ -1061,9 +1048,8 @@ public class HmiGuardedWriteMcpTests
             writes
         );
         if (hasPrefix)
-            Assert.Contains(
-                failure.GetProperty("warnings").EnumerateArray(),
-                w => w.GetString()!.Contains("before it was changed", StringComparison.Ordinal)
+            Assert.Contains(failure.GetProperty("warnings").EnumerateArray(), w =>
+                w.GetString()!.Contains("before it was changed", StringComparison.Ordinal)
             );
         else
             Assert.Empty(failure.GetProperty("warnings").EnumerateArray());
@@ -1137,16 +1123,14 @@ public class HmiGuardedWriteMcpTests
             renameAndWriteCulture ? new[] { "Name" } : Array.Empty<string>(),
             outcome.GetProperty("appliedProperties").EnumerateArray().Select(p => p.GetString())
         );
-        Assert.Contains(
-            items[1].GetProperty("warnings").EnumerateArray(),
-            w =>
-                w.GetString()!
-                    .Contains(
-                        renameAndWriteCulture
-                            ? "may already have changed TIA state"
-                            : "before it was changed",
-                        StringComparison.Ordinal
-                    )
+        Assert.Contains(items[1].GetProperty("warnings").EnumerateArray(), w =>
+            w.GetString()!
+                .Contains(
+                    renameAndWriteCulture
+                        ? "may already have changed TIA state"
+                        : "before it was changed",
+                    StringComparison.Ordinal
+                )
         );
         var verification = Assert.Single(
             root.GetProperty("verification").GetProperty("operations").EnumerateArray()
@@ -1401,9 +1385,8 @@ public class HmiGuardedWriteMcpTests
             )
         );
         Assert.Equal(2, requests.Methods().Count(m => m == "hmi_create_tag_table"));
-        Assert.DoesNotContain(
-            root.GetProperty("guards").EnumerateArray(),
-            g => g.GetProperty("id").GetString() == "hmi_name_collision"
+        Assert.DoesNotContain(root.GetProperty("guards").EnumerateArray(), g =>
+            g.GetProperty("id").GetString() == "hmi_name_collision"
         );
     }
 
@@ -1847,9 +1830,8 @@ public class HmiGuardedWriteMcpTests
             },
             requests.Methods().Skip(beforeWrite)
         );
-        Assert.All(
-            root.GetProperty("batch").GetProperty("operations").EnumerateArray(),
-            i => Assert.Equal("succeeded", i.GetProperty("status").GetString())
+        Assert.All(root.GetProperty("batch").GetProperty("operations").EnumerateArray(), i =>
+            Assert.Equal("succeeded", i.GetProperty("status").GetString())
         );
         Assert.Equal(
             new[]
@@ -1971,21 +1953,18 @@ public class HmiGuardedWriteMcpTests
         Assert.True(root.GetProperty("success").GetBoolean(), root.GetRawText());
         var items = root.GetProperty("batch").GetProperty("operations").EnumerateArray().ToArray();
         Assert.Equal(6, items.Length);
-        Assert.All(
-            items.Skip(3),
-            item =>
-                Assert.Empty(
-                    item.GetProperty("result").GetProperty("appliedProperties").EnumerateArray()
-                )
+        Assert.All(items.Skip(3), item =>
+            Assert.Empty(
+                item.GetProperty("result").GetProperty("appliedProperties").EnumerateArray()
+            )
         );
         var checks = root.GetProperty("verification")
             .GetProperty("operations")
             .EnumerateArray()
             .ToArray();
         Assert.Equal(6, checks.Length);
-        Assert.All(
-            checks,
-            check => Assert.Equal("trusted", check.GetProperty("check").GetString())
+        Assert.All(checks, check =>
+            Assert.Equal("trusted", check.GetProperty("check").GetString())
         );
         AssertAudit(root, Assert.Single(NetworkGuardedWriteMcpTests.AuditLines(audit.Path)));
     }

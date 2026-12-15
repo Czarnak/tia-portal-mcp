@@ -99,8 +99,8 @@ public sealed class LibraryWriteDomain(OpennessWorkerClient client)
         _guards.Clear();
         for (var i = 0; i < items.Count; i++)
         {
-            _guards[items[i].OperationId] =
-                result.Guards.GetValueOrDefault(items[i].OperationId) ?? [];
+            _guards[items[i].OperationId] = result.Guards.GetValueOrDefault(items[i].OperationId)
+                ?? [];
         }
         return result.Plan;
     }

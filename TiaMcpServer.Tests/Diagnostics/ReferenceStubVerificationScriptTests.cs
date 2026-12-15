@@ -231,8 +231,8 @@ public class ReferenceStubVerificationScriptTests
                 info.ArgumentList.Add(argument);
             if (update)
                 info.ArgumentList.Add("-Update");
-            using var process =
-                Process.Start(info) ?? throw new InvalidOperationException("Cannot start verifier");
+            using var process = Process.Start(info)
+                ?? throw new InvalidOperationException("Cannot start verifier");
             var stdout = process.StandardOutput.ReadToEndAsync();
             var stderr = process.StandardError.ReadToEndAsync();
             if (!process.WaitForExit(30_000))

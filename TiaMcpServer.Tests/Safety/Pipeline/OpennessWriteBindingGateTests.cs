@@ -29,15 +29,12 @@ public sealed class OpennessWriteBindingGateTests
 
         var required = await gate.RequireVerifiedWriteBindingAsync();
         var invoked = 0;
-        var lease = await gate.RunUnderLeaseAsync(
-            gate.CurrentBinding,
-            async () =>
-            {
-                invoked++;
-                var read = await client.ReadHardwareConfigAsync();
-                return read.Success ? "ran" : "read failed";
-            }
-        );
+        var lease = await gate.RunUnderLeaseAsync(gate.CurrentBinding, async () =>
+        {
+            invoked++;
+            var read = await client.ReadHardwareConfigAsync();
+            return read.Success ? "ran" : "read failed";
+        });
 
         Assert.True(required.Success, required.Error);
         Assert.True(gate.CurrentBinding.IsVerified);
@@ -57,14 +54,11 @@ public sealed class OpennessWriteBindingGateTests
         await NetworkVerifiedWriteFixture.VerifyAsync(client, binding, Scenario);
 
         var invoked = 0;
-        var lease = await gate.RunUnderLeaseAsync(
-            stale,
-            () =>
-            {
-                invoked++;
-                return Task.FromResult("ran");
-            }
-        );
+        var lease = await gate.RunUnderLeaseAsync(stale, () =>
+        {
+            invoked++;
+            return Task.FromResult("ran");
+        });
 
         Assert.False(lease.Success);
         Assert.Null(lease.Value);
@@ -94,15 +88,12 @@ public sealed class OpennessWriteBindingGateTests
         var gate = new OpennessWriteBindingGate(client);
         var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var holder = gate.RunUnderLeaseAsync(
-            gate.CurrentBinding,
-            async () =>
-            {
-                entered.SetResult();
-                await release.Task;
-                return "holder";
-            }
-        );
+        var holder = gate.RunUnderLeaseAsync(gate.CurrentBinding, async () =>
+        {
+            entered.SetResult();
+            await release.Task;
+            return "holder";
+        });
         await entered.Task;
         using var cancellation = new CancellationTokenSource();
         var invoked = false;

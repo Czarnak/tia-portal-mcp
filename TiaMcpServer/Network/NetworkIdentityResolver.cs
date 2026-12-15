@@ -170,9 +170,8 @@ public static class NetworkIdentityResolver
         var prefix = $"Operation '{operation.OperationId}'";
         var requestedId = target.SubnetId;
 
-        var subnetMatch = MatchExactlyOne(
-            OrEmpty(state.Subnets),
-            subnet => IdentitiesMatch(subnet.SubnetId, requestedId)
+        var subnetMatch = MatchExactlyOne(OrEmpty(state.Subnets), subnet =>
+            IdentitiesMatch(subnet.SubnetId, requestedId)
         );
         if (!subnetMatch.IsResolved)
         {
@@ -247,9 +246,8 @@ public static class NetworkIdentityResolver
 
         var prefix = $"Operation '{operation.OperationId}'";
 
-        var deviceMatch = MatchExactlyOne(
-            OrEmpty(state.Devices),
-            device => NamesMatch(device.Name, target.DeviceName)
+        var deviceMatch = MatchExactlyOne(OrEmpty(state.Devices), device =>
+            NamesMatch(device.Name, target.DeviceName)
         );
         if (!deviceMatch.IsResolved)
         {
@@ -278,13 +276,12 @@ public static class NetworkIdentityResolver
         var networkInterfaceName = matchedNode.InterfaceName;
 
         SubnetInfo? resolvedSubnet = null;
-        var subnetIdToResolve =
-            operation.Changes?.Subnet?.SubnetId ?? operation.Changes?.IoSystem?.SubnetId;
+        var subnetIdToResolve = operation.Changes?.Subnet?.SubnetId
+            ?? operation.Changes?.IoSystem?.SubnetId;
         if (subnetIdToResolve is not null)
         {
-            var subnetMatch = MatchExactlyOne(
-                OrEmpty(state.Subnets),
-                subnet => IdentitiesMatch(subnet.SubnetId, subnetIdToResolve)
+            var subnetMatch = MatchExactlyOne(OrEmpty(state.Subnets), subnet =>
+                IdentitiesMatch(subnet.SubnetId, subnetIdToResolve)
             );
             if (!subnetMatch.IsResolved)
             {
@@ -321,9 +318,8 @@ public static class NetworkIdentityResolver
                 );
             }
 
-            var ioSystemMatch = MatchExactlyOne(
-                OrEmpty(resolvedSubnet.IoSystems),
-                ioSystem => ioSystem.Number.HasValue && ioSystem.Number.Value == requestedNumber
+            var ioSystemMatch = MatchExactlyOne(OrEmpty(resolvedSubnet.IoSystems), ioSystem =>
+                ioSystem.Number.HasValue && ioSystem.Number.Value == requestedNumber
             );
             if (!ioSystemMatch.IsResolved)
             {

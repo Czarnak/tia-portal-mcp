@@ -171,9 +171,8 @@ public class PlcWritePlannerTests
         var users = Users(OnlyEffect(result));
         Assert.False(users.GetProperty("complete").GetBoolean());
         Assert.Equal(1, users.GetProperty("total").GetInt32());
-        Assert.Contains(
-            result.Guards["delete"],
-            guard => guard.Id == PlcGuardDefinitions.StateUnverifiable
+        Assert.Contains(result.Guards["delete"], guard =>
+            guard.Id == PlcGuardDefinitions.StateUnverifiable
         );
         var info = Assert.Single(result.Guards["delete"], guard => guard.Id == TypeDeleteGuard);
         Assert.Contains("at least 1", info.Message);
@@ -775,20 +774,14 @@ public class PlcWritePlannerTests
         Assert.True(result.Plan.Success, result.Plan.Error?.Message);
         foreach (var id in new[] { "empty", "locked" })
         {
-            Assert.Contains(
-                result.Guards[id],
-                guard => guard.Id == PlcGuardDefinitions.StateUnverifiable
+            Assert.Contains(result.Guards[id], guard =>
+                guard.Id == PlcGuardDefinitions.StateUnverifiable
             );
         }
 
         Assert.All(result.Plan.Items, item => Assert.Null(item.Effect!.ContentDiff));
-        Assert.All(
-            result.Plan.Items,
-            item =>
-                Assert.DoesNotContain(
-                    item.Preconditions,
-                    p => p.Name == ContentHashes.PreconditionName
-                )
+        Assert.All(result.Plan.Items, item =>
+            Assert.DoesNotContain(item.Preconditions, p => p.Name == ContentHashes.PreconditionName)
         );
     }
 
@@ -802,14 +795,12 @@ public class PlcWritePlannerTests
         var result = await new PlcWritePlanner(client).PlanAsync(items);
 
         Assert.True(result.Plan.Success, result.Plan.Error?.Message);
-        Assert.Contains(
-            result.Guards["hidden"],
-            guard => guard.Id == PlcGuardDefinitions.StateUnverifiable
+        Assert.Contains(result.Guards["hidden"], guard =>
+            guard.Id == PlcGuardDefinitions.StateUnverifiable
         );
         Assert.Equal("PLC_9", result.Plan.Items[0].Effect!.Target.PlcName);
-        Assert.Contains(
-            result.Guards["known"],
-            guard => guard.Id == PlcGuardDefinitions.StateUnverifiable
+        Assert.Contains(result.Guards["known"], guard =>
+            guard.Id == PlcGuardDefinitions.StateUnverifiable
         );
     }
 
@@ -1105,9 +1096,8 @@ public class PlcWritePlannerTests
         );
 
         Assert.True(result.Plan.Success, result.Plan.Error?.Message);
-        Assert.Contains(
-            result.Guards["hidden"],
-            g => g.Id == PlcGuardDefinitions.StateUnverifiable
+        Assert.Contains(result.Guards["hidden"], g =>
+            g.Id == PlcGuardDefinitions.StateUnverifiable
         );
         Assert.Empty(result.ResolvedOperations);
     }

@@ -269,9 +269,8 @@ public class TagInventoryReaderTests
         var inventory = TagTableReader.ReadInventory(project, null);
 
         Assert.False(inventory.IsComplete);
-        Assert.Contains(
-            inventory.Messages,
-            m => m.Contains("BrokenPlc") && m.Contains("group boom")
+        Assert.Contains(inventory.Messages, m =>
+            m.Contains("BrokenPlc") && m.Contains("group boom")
         );
         Assert.Equal(new[] { "BrokenPlc", "GoodPlc" }, inventory.Plcs.Select(p => p.PlcName));
         Assert.Empty(inventory.Plcs[0].Tables);

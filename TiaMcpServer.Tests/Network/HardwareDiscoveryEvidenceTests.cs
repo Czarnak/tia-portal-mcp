@@ -191,15 +191,13 @@ public sealed class HardwareDiscoveryEvidenceTests
             Assert.Equal("worker_operation_failed", response.Error!.Category);
             Assert.Null(response.Batch);
         }
-        Assert.DoesNotContain(
-            requests.Methods(),
-            method =>
-                method
-                    is "add_network_device"
-                        or "configure_network_device"
-                        or "create_subnet"
-                        or "update_subnet"
-                        or "delete_subnet"
+        Assert.DoesNotContain(requests.Methods(), method =>
+            method
+                is "add_network_device"
+                    or "configure_network_device"
+                    or "create_subnet"
+                    or "update_subnet"
+                    or "delete_subnet"
         );
     }
 
@@ -233,9 +231,8 @@ public sealed class HardwareDiscoveryEvidenceTests
             Assert.Equal("error", response.Phase);
             Assert.Equal("worker_operation_failed", response.Error!.Category);
             Assert.Null(response.Batch);
-            Assert.DoesNotContain(
-                requests.Methods(),
-                method => method is "configure_network_device" or "delete_subnet" or "create_subnet"
+            Assert.DoesNotContain(requests.Methods(), method =>
+                method is "configure_network_device" or "delete_subnet" or "create_subnet"
             );
         }
     }

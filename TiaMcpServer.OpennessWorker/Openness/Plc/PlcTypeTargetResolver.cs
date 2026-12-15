@@ -40,8 +40,7 @@ internal static class PlcTypeTargetResolver
         {
             var owner = ResolveDeterministicOwner(plcSoftware, address, canonicalPlcName);
             var path = ResolveTypeGroupPath(owner.RootTypeGroup, address.FolderPath);
-            var type =
-                path.Group.Types.Find(address.TypeName)
+            var type = path.Group.Types.Find(address.TypeName)
                 ?? throw new WorkerOperationException(
                     WorkerFailureCategories.TargetNotFound,
                     $"PLC data type '{address.TypeName}' was not found at '{address.ToDisplayPath()}'."
@@ -262,8 +261,7 @@ internal static class PlcTypeTargetResolver
                 }
             }
 
-            current =
-                next
+            current = next
                 ?? throw new WorkerOperationException(
                     WorkerFailureCategories.TargetNotFound,
                     $"Type folder '{folderName}' not found."

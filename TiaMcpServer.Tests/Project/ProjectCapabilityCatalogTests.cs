@@ -41,9 +41,8 @@ public sealed class ProjectCapabilityCatalogTests
     )
     {
         Assert.Equal(supported, ProjectCapabilityCatalog.Supports(container, "patch_block_logic"));
-        var description = Assert.Single(
-            ProjectCapabilityCatalog.Describe(container),
-            item => item.Operation == "patch_block_logic"
+        var description = Assert.Single(ProjectCapabilityCatalog.Describe(container), item =>
+            item.Operation == "patch_block_logic"
         );
         Assert.Equal(applicability, description.Applicability);
         Assert.Equal(
@@ -78,9 +77,8 @@ public sealed class ProjectCapabilityCatalogTests
             supported,
             ProjectCapabilityCatalog.Supports(container, "list_opcua_server_interfaces")
         );
-        var description = Assert.Single(
-            ProjectCapabilityCatalog.Describe(container),
-            item => item.Operation == "list_opcua_server_interfaces"
+        var description = Assert.Single(ProjectCapabilityCatalog.Describe(container), item =>
+            item.Operation == "list_opcua_server_interfaces"
         );
         Assert.Equal(applicability, description.Applicability);
     }
@@ -116,8 +114,7 @@ public sealed class ProjectCapabilityCatalogTests
 
     [Fact]
     public void RequiresBoundProject_GatesEveryVciRead() =>
-        Assert.All(
-            VciMethods.Read,
-            method => Assert.True(ProjectCapabilityCatalog.RequiresBoundProject(method), method)
+        Assert.All(VciMethods.Read, method =>
+            Assert.True(ProjectCapabilityCatalog.RequiresBoundProject(method), method)
         );
 }

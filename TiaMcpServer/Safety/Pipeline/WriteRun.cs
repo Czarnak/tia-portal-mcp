@@ -159,8 +159,7 @@ internal sealed class WriteRun<TItem, TEffect, TVerification, TResponse>
                 );
             }
 
-            _binding =
-                prepared.Binding
+            _binding = prepared.Binding
                 ?? throw new InvalidOperationException(
                     "A successful write preparation must return the exact snapshot to pin."
                 );
@@ -618,8 +617,7 @@ internal sealed class WriteRun<TItem, TEffect, TVerification, TResponse>
                 );
         }
 
-        var plan =
-            replan.Plan
+        var plan = replan.Plan
             ?? throw new InvalidOperationException(
                 $"'{_domain.ToolName}' re-planned '{item.OperationId}' successfully without a plan."
             );

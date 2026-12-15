@@ -35,8 +35,7 @@ public class NetworkSubnetLifecycleRequestContractTests
         {
             OperationId = id,
             Operation = "create_subnet",
-            Subnet =
-                subnet
+            Subnet = subnet
                 ?? new NetworkSubnetDefinition
                 {
                     Name = "PN/IE_1",
@@ -58,8 +57,7 @@ public class NetworkSubnetLifecycleRequestContractTests
         {
             OperationId = id,
             Operation = "update_subnet",
-            Target =
-                target
+            Target = target
                 ?? new NetworkObjectTarget { Kind = NetworkObjectKinds.Subnet, SubnetId = "S1" },
             SubnetChanges = changes ?? new NetworkSubnetChanges { Name = "Renamed" },
         };
@@ -77,8 +75,7 @@ public class NetworkSubnetLifecycleRequestContractTests
         {
             OperationId = id,
             Operation = "delete_subnet",
-            Target =
-                target
+            Target = target
                 ?? new NetworkObjectTarget { Kind = NetworkObjectKinds.Subnet, SubnetId = "S1" },
         };
         adjust?.Invoke(request);

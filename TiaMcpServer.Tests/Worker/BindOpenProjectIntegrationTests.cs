@@ -447,9 +447,8 @@ public sealed class BindOpenProjectIntegrationTests
         Assert.True(opened.Success, opened.Error);
         var result = await f.Client.BindOpenProjectAsync(B, true);
         Success(result, ProjectBindingTransitions.Switched);
-        Assert.Contains(
-            result.Warnings,
-            w => w.Contains("unsaved changes") && w.Contains("remains open")
+        Assert.Contains(result.Warnings, w =>
+            w.Contains("unsaved changes") && w.Contains("remains open")
         );
     }
 
@@ -540,14 +539,12 @@ public sealed class BindOpenProjectIntegrationTests
     {
         using var f = Two();
         Success(await f.Client.BindOpenProjectAsync(B, false), ProjectBindingTransitions.Bound);
-        Assert.All(
-            f.Methods(),
-            m =>
-                Assert.True(
-                    OperationPolicyCatalog.GetCapability(m)
-                        is OperationCapability.Observe
-                            or OperationCapability.SessionSelection
-                )
+        Assert.All(f.Methods(), m =>
+            Assert.True(
+                OperationPolicyCatalog.GetCapability(m)
+                    is OperationCapability.Observe
+                        or OperationCapability.SessionSelection
+            )
         );
     }
 
@@ -557,15 +554,12 @@ public sealed class BindOpenProjectIntegrationTests
         using var f = Two();
         var entered = new TaskCompletionSource();
         var release = new TaskCompletionSource();
-        var lease = f.Client.ExecuteWithPinnedBindingAsync(
-            f.Binding.CaptureSnapshot(),
-            async () =>
-            {
-                entered.SetResult();
-                await release.Task;
-                return new object();
-            }
-        );
+        var lease = f.Client.ExecuteWithPinnedBindingAsync(f.Binding.CaptureSnapshot(), async () =>
+        {
+            entered.SetResult();
+            await release.Task;
+            return new object();
+        });
         await entered.Task;
         using var cancellation = new CancellationTokenSource();
         try

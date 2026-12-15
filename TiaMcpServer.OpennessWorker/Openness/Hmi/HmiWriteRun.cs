@@ -36,8 +36,8 @@ internal static class HmiWriteRun
                 alarmKind
             );
             Set(outcome, "Create", () => created = create(composition));
-            cleanupName =
-                HmiWriteExecutionScope.ObserveResultingName(() => readName(created!)) ?? objectName;
+            cleanupName = HmiWriteExecutionScope.ObserveResultingName(() => readName(created!))
+                ?? objectName;
             apply(created!, outcome);
             return outcome;
         }
@@ -53,15 +53,11 @@ internal static class HmiWriteRun
     }
 
     internal static void Set(HmiWriteOutcomeInfo outcome, string property, Action action) =>
-        Stage(
-            outcome,
-            property,
-            () =>
-            {
-                HmiWriteExecutionScope.MarkPossible();
-                action();
-            }
-        );
+        Stage(outcome, property, () =>
+        {
+            HmiWriteExecutionScope.MarkPossible();
+            action();
+        });
 
     internal static void SetText(
         HmiWriteOutcomeInfo outcome,

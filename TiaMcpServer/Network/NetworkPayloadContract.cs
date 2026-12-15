@@ -173,27 +173,24 @@ public static class NetworkPayloadContract
     /// </summary>
     public static HardwareConfigInfo DecodeHardwareConfig(string payload) =>
         CanonicalJson
-            .NormalizeWorkerPayload<HardwareConfigInfo>(
-                payload,
-                cfg => ValidateHardwareConfig(cfg, includeIoDetails: null)
+            .NormalizeWorkerPayload<HardwareConfigInfo>(payload, cfg =>
+                ValidateHardwareConfig(cfg, includeIoDetails: null)
             )
             .Value;
 
     private static JsonElement Decode(NetworkOperationRequest operation, string payload) =>
         operation.Operation switch
         {
-            "read_hardware_config" => Decode<HardwareConfigInfo>(
-                payload,
-                cfg => ValidateHardwareConfig(cfg, operation.IncludeIoDetails ?? false)
+            "read_hardware_config" => Decode<HardwareConfigInfo>(payload, cfg =>
+                ValidateHardwareConfig(cfg, operation.IncludeIoDetails ?? false)
             ),
             "search_equipment_catalog" => Decode<CatalogEntryInfo[]>(
                 payload,
                 ValidateCatalogEntries
             ),
             "add_network_device" => Decode<AddDeviceResultInfo>(payload, ValidateAddedDevice),
-            "configure_network_device" => Decode<ConfigureNetworkDeviceResultInfo>(
-                payload,
-                value => ValidateConfiguration(operation, value)
+            "configure_network_device" => Decode<ConfigureNetworkDeviceResultInfo>(payload, value =>
+                ValidateConfiguration(operation, value)
             ),
             "list_network_objects" => Decode<NetworkObjectListInfo>(payload, ValidateObjectList),
             "inspect_network_object" => Decode<NetworkObjectInspectionInfo>(
@@ -201,9 +198,8 @@ public static class NetworkPayloadContract
                 ValidateObjectInspection
             ),
             "create_subnet" or "update_subnet" or "delete_subnet" =>
-                Decode<SubnetLifecycleResultInfo>(
-                    payload,
-                    value => ValidateSubnetMutation(operation, value)
+                Decode<SubnetLifecycleResultInfo>(payload, value =>
+                    ValidateSubnetMutation(operation, value)
                 ),
             _ => throw new JsonException(
                 $"No declared result contract for network operation '{operation.Operation}'."

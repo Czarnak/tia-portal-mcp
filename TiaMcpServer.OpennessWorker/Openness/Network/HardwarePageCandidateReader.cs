@@ -232,8 +232,7 @@ internal sealed class HardwarePageCandidateMaterialization
     {
         Device = device;
         Subnet = subnet;
-        Messages =
-            messages?.Distinct(StringComparer.Ordinal).ToArray()
+        Messages = messages?.Distinct(StringComparer.Ordinal).ToArray()
             ?? throw new ArgumentNullException(nameof(messages));
     }
 

@@ -457,9 +457,8 @@ public class PlcWorkingStateTests
         var results = Run(State(), Tag("c", "create_tag", "Fresh"), update);
 
         Assert.Equal("c", results[1].DependsOn);
-        Assert.Contains(
-            results[1].Resolution.Effect!.Changes,
-            change => change is { Field: "dataType", Current: "Bool", Requested: "Int" }
+        Assert.Contains(results[1].Resolution.Effect!.Changes, change =>
+            change is { Field: "dataType", Current: "Bool", Requested: "Int" }
         );
     }
 
@@ -476,9 +475,8 @@ public class PlcWorkingStateTests
         var results = Run(state, rename, use);
 
         Assert.Equal("r1", results[1].DependsOn);
-        Assert.Contains(
-            results[0].Resolution.Effect!.Changes,
-            change => change is { Field: "name", Current: "Start", Requested: "Go" }
+        Assert.Contains(results[0].Resolution.Effect!.Changes, change =>
+            change is { Field: "name", Current: "Start", Requested: "Go" }
         );
     }
 

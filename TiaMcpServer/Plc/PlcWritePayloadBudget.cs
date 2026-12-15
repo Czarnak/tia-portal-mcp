@@ -61,8 +61,7 @@ public static class PlcWritePayloadBudget
             var result = current with
             {
                 Effects = effects.ToArray(),
-                Batch =
-                    batch
+                Batch = batch
                     ?? (
                         items is null
                             ? null
@@ -187,32 +186,28 @@ public static class PlcWritePayloadBudget
             {
                 var index = i;
                 if (effects[i].Effect is { ContentDiff: not null } effect)
-                    yield return new(
-                        Size(effect),
-                        (reason, limit) => OmitDiff(index, reason, limit)
+                    yield return new(Size(effect), (reason, limit) =>
+                        OmitDiff(index, reason, limit)
                     );
                 if (effects[i].Effect is { } remaining)
-                    yield return new(
-                        Size(remaining),
-                        (reason, limit) => OmitEffect(index, reason, limit)
+                    yield return new(Size(remaining), (reason, limit) =>
+                        OmitEffect(index, reason, limit)
                     );
             }
             for (var i = 0; i < (compilations?.Length ?? 0); i++)
             {
                 var index = i;
                 if (compilations![i].Report is { } report)
-                    yield return new(
-                        Size(report),
-                        (reason, limit) => OmitCompilationReport(index, reason, limit)
+                    yield return new(Size(report), (reason, limit) =>
+                        OmitCompilationReport(index, reason, limit)
                     );
             }
             for (var i = 0; i < (items?.Length ?? 0); i++)
             {
                 var index = i;
                 if (items![i].Failure?.BlockImportOutcome is { } outcome)
-                    yield return new(
-                        Size(outcome),
-                        (reason, limit) => OmitOutcome(index, reason, limit)
+                    yield return new(Size(outcome), (reason, limit) =>
+                        OmitOutcome(index, reason, limit)
                     );
             }
             if (verification is { Operations.Count: > 0 })
@@ -276,35 +271,30 @@ public static class PlcWritePayloadBudget
                 .ThenByDescending(c => c.Chars)
                 .ThenBy(c => c.Index);
             foreach (var candidate in originalRoots)
-                yield return new(
-                    candidate.Chars,
-                    (reason, limit) =>
+                yield return new(candidate.Chars, (reason, limit) =>
+                {
+                    switch (candidate.Kind)
                     {
-                        switch (candidate.Kind)
-                        {
-                            case 0 when effects[candidate.Index].Effect?.ContentDiff is not null:
-                                OmitDiff(candidate.Index, reason, limit);
-                                break;
-                            case 1:
-                                OmitCompilationReport(candidate.Index, reason, limit);
-                                break;
-                            case 2:
-                                OmitOutcome(candidate.Index, reason, limit);
-                                break;
-                        }
+                        case 0 when effects[candidate.Index].Effect?.ContentDiff is not null:
+                            OmitDiff(candidate.Index, reason, limit);
+                            break;
+                        case 1:
+                            OmitCompilationReport(candidate.Index, reason, limit);
+                            break;
+                        case 2:
+                            OmitOutcome(candidate.Index, reason, limit);
+                            break;
                     }
-                );
+                });
             foreach (var candidate in ReadBackCandidates(excerpts: true))
-                yield return new(
-                    candidate.Chars,
-                    (reason, limit) => OmitReadBackExcerpts(candidate.Index, reason, limit)
+                yield return new(candidate.Chars, (reason, limit) =>
+                    OmitReadBackExcerpts(candidate.Index, reason, limit)
                 );
             // Enumerate summaries only after excerpt removals, so their ordering uses their
             // current encoded sizes rather than the sizes of the original comparisons.
             foreach (var candidate in ReadBackCandidates(excerpts: false))
-                yield return new(
-                    candidate.Chars,
-                    (reason, limit) => OmitReadBack(candidate.Index, reason, limit)
+                yield return new(candidate.Chars, (reason, limit) =>
+                    OmitReadBack(candidate.Index, reason, limit)
                 );
             if (verification is { Operations.Count: > 0 })
                 yield return new(Size(verification.Operations), OmitChecks);
@@ -318,9 +308,8 @@ public static class PlcWritePayloadBudget
                     .OrderByDescending(candidate => candidate.Chars)
                     .ThenBy(candidate => candidate.Index)
             )
-                yield return new(
-                    candidate.Chars,
-                    (reason, limit) => OmitEffect(candidate.Index, reason, limit)
+                yield return new(candidate.Chars, (reason, limit) =>
+                    OmitEffect(candidate.Index, reason, limit)
                 );
         }
 

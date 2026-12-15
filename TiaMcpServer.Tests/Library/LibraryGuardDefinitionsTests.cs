@@ -42,9 +42,8 @@ public sealed class LibraryGuardDefinitionsTests
             WriteGuardSeverities.Info,
             definitions[LibraryGuardDefinitions.DeletesFolderContents]
         );
-        Assert.All(
-            definitions.Values,
-            severity => Assert.NotEqual(WriteGuardSeverities.Acknowledge, severity)
+        Assert.All(definitions.Values, severity =>
+            Assert.NotEqual(WriteGuardSeverities.Acknowledge, severity)
         );
     }
 }

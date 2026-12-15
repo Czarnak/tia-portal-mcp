@@ -26,8 +26,7 @@ internal static class StructuredStandaloneResult
 
         var retainedWarnings = warnings.ToList();
         var valueChars = outcome?.Value is null ? 0 : CanonicalJson.Serialize(outcome.Value).Length;
-        var guidance =
-            omissionGuidance
+        var guidance = omissionGuidance
             ?? (
                 tool switch
                 {

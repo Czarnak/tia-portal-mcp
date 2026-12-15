@@ -54,8 +54,7 @@ internal static class ProjectTreeWorkerPayloadContract
                 workerResult.Payload
             );
             Validate(payload, requestedSelector, requestedDepth);
-            var path =
-                ProjectPathNormalization.Canonicalize(workerResult.ResolvedProjectPath)
+            var path = ProjectPathNormalization.Canonicalize(workerResult.ResolvedProjectPath)
                 ?? throw new JsonException(
                     "The worker did not report a canonical resolved project path."
                 );

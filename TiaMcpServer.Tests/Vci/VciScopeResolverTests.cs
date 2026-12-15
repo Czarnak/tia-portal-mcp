@@ -46,9 +46,8 @@ public class VciScopeResolverTests
     public void Expand_NeverYieldsContainers()
     {
         var f = new Fixture();
-        Assert.All(
-            VciScopeResolver.Expand(f.Project, f.DeviceScope),
-            x => Assert.True(VciScope.IsLeaf(x.Path.Last().NodeType))
+        Assert.All(VciScopeResolver.Expand(f.Project, f.DeviceScope), x =>
+            Assert.True(VciScope.IsLeaf(x.Path.Last().NodeType))
         );
     }
 
@@ -58,9 +57,8 @@ public class VciScopeResolverTests
         var f = new Fixture();
         var leaves = VciScopeResolver.Expand(f.Project, f.PlcScope);
         Assert.Equal(5, leaves.Count);
-        Assert.DoesNotContain(
-            leaves,
-            x => Equals(x.Object, f.UnitBlock) || Equals(x.Object, f.SystemBlock)
+        Assert.DoesNotContain(leaves, x =>
+            Equals(x.Object, f.UnitBlock) || Equals(x.Object, f.SystemBlock)
         );
     }
 
@@ -72,9 +70,8 @@ public class VciScopeResolverTests
     {
         var f = new Fixture();
         f.Device.TypeIdentifier = typeIdentifier;
-        Assert.All(
-            VciScopeResolver.Expand(f.Project, f.BlockScope),
-            x => Assert.Equal(expected, x.IsPcStation)
+        Assert.All(VciScopeResolver.Expand(f.Project, f.BlockScope), x =>
+            Assert.Equal(expected, x.IsPcStation)
         );
     }
 
@@ -110,9 +107,8 @@ public class VciScopeResolverTests
                     },
                 }
             );
-        AssertFailure(
-            WorkerFailureCategories.TargetKindUnsupported,
-            () => VciScopeResolver.Expand(project, Scope(("Device", device.Name)))
+        AssertFailure(WorkerFailureCategories.TargetKindUnsupported, () =>
+            VciScopeResolver.Expand(project, Scope(("Device", device.Name)))
         );
     }
 
@@ -120,9 +116,8 @@ public class VciScopeResolverTests
     public void UnknownDevice_IsTargetNotFoundWordedForScope()
     {
         var f = new Fixture();
-        var ex = AssertFailure(
-            WorkerFailureCategories.TargetNotFound,
-            () => VciScopeResolver.Expand(f.Project, Scope(("Device", "MissingFixture")))
+        var ex = AssertFailure(WorkerFailureCategories.TargetNotFound, () =>
+            VciScopeResolver.Expand(f.Project, Scope(("Device", "MissingFixture")))
         );
         Assert.Contains("scope", ex.Message, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("startSelector", ex.Message);
@@ -133,9 +128,8 @@ public class VciScopeResolverTests
     {
         var f = new Fixture();
         f.Project.Devices.Items.Add(new Device { Name = f.Device.Name.ToLowerInvariant() });
-        AssertFailure(
-            WorkerFailureCategories.TargetAmbiguous,
-            () => VciScopeResolver.Expand(f.Project, f.DeviceScope)
+        AssertFailure(WorkerFailureCategories.TargetAmbiguous, () =>
+            VciScopeResolver.Expand(f.Project, f.DeviceScope)
         );
     }
 
@@ -144,9 +138,8 @@ public class VciScopeResolverTests
     {
         var f = new Fixture();
         f.Plc.BlockGroup.Blocks.Items.Add(new FC { Name = "fixtureblock" });
-        AssertFailure(
-            WorkerFailureCategories.TargetAmbiguous,
-            () => VciScopeResolver.Expand(f.Project, f.BlockScope)
+        AssertFailure(WorkerFailureCategories.TargetAmbiguous, () =>
+            VciScopeResolver.Expand(f.Project, f.BlockScope)
         );
     }
 
@@ -188,13 +181,11 @@ public class VciScopeResolverTests
     public void UnknownChild_IsTargetNotFound()
     {
         var f = new Fixture();
-        AssertFailure(
-            WorkerFailureCategories.TargetNotFound,
-            () =>
-                VciScopeResolver.Expand(
-                    f.Project,
-                    f.PlcScope.Concat(Scope(("BlockFolder", "MissingFixture"))).ToArray()
-                )
+        AssertFailure(WorkerFailureCategories.TargetNotFound, () =>
+            VciScopeResolver.Expand(
+                f.Project,
+                f.PlcScope.Concat(Scope(("BlockFolder", "MissingFixture"))).ToArray()
+            )
         );
     }
 
@@ -222,13 +213,11 @@ public class VciScopeResolverTests
     public void PathOf_DescribesExcludedUnitAndSystemMappings()
     {
         var f = new Fixture();
-        Assert.Contains(
-            VciScopeResolver.PathOf(f.UnitBlock)!,
-            s => s.NodeType == ProjectTreeNodeTypes.SoftwareUnit
+        Assert.Contains(VciScopeResolver.PathOf(f.UnitBlock)!, s =>
+            s.NodeType == ProjectTreeNodeTypes.SoftwareUnit
         );
-        Assert.Contains(
-            VciScopeResolver.PathOf(f.SystemBlock)!,
-            s => s.NodeType == ProjectTreeNodeTypes.SystemBlockFolder
+        Assert.Contains(VciScopeResolver.PathOf(f.SystemBlock)!, s =>
+            s.NodeType == ProjectTreeNodeTypes.SystemBlockFolder
         );
     }
 
@@ -285,13 +274,11 @@ public class VciScopeResolverTests
     public void UnsupportedScope_IsTypedRefusal(string nodeType)
     {
         var f = new Fixture();
-        AssertFailure(
-            WorkerFailureCategories.TargetKindUnsupported,
-            () =>
-                VciScopeResolver.Expand(
-                    f.Project,
-                    f.PlcScope.Concat(Scope((nodeType, "FixtureExcluded"))).ToArray()
-                )
+        AssertFailure(WorkerFailureCategories.TargetKindUnsupported, () =>
+            VciScopeResolver.Expand(
+                f.Project,
+                f.PlcScope.Concat(Scope((nodeType, "FixtureExcluded"))).ToArray()
+            )
         );
     }
 
@@ -299,13 +286,11 @@ public class VciScopeResolverTests
     public void MissingRequiredScope_IsInvalidSelector()
     {
         var f = new Fixture();
-        AssertFailure(
-            WorkerFailureCategories.InvalidSelector,
-            () => VciScopeResolver.Expand(f.Project, null!)
+        AssertFailure(WorkerFailureCategories.InvalidSelector, () =>
+            VciScopeResolver.Expand(f.Project, null!)
         );
-        AssertFailure(
-            WorkerFailureCategories.InvalidSelector,
-            () => VciScopeResolver.Expand(f.Project, Array.Empty<ProjectTreeSelectorSegment>())
+        AssertFailure(WorkerFailureCategories.InvalidSelector, () =>
+            VciScopeResolver.Expand(f.Project, Array.Empty<ProjectTreeSelectorSegment>())
         );
     }
 
@@ -351,9 +336,8 @@ public class VciScopeResolverTests
                 },
             }
         );
-        AssertFailure(
-            WorkerFailureCategories.TargetAmbiguous,
-            () => VciScopeResolver.Expand(f.Project, f.PlcScope)
+        AssertFailure(WorkerFailureCategories.TargetAmbiguous, () =>
+            VciScopeResolver.Expand(f.Project, f.PlcScope)
         );
     }
 
@@ -380,9 +364,8 @@ public class VciScopeResolverTests
         };
         block.Name = "FixtureTypedBlock";
         f.Plc.BlockGroup.Blocks.Items.Add(block);
-        var leaf = Assert.Single(
-            VciScopeResolver.Expand(f.Project, f.PlcScope),
-            x => Equals(x.Object, block)
+        var leaf = Assert.Single(VciScopeResolver.Expand(f.Project, f.PlcScope), x =>
+            Equals(x.Object, block)
         );
         Assert.Equal(kind, leaf.Path.Last().NodeType);
         Assert.Equal(kind, VciScopeResolver.PathOf(block)!.Last().NodeType);

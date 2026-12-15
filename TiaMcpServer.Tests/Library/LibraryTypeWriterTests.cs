@@ -216,9 +216,8 @@ public sealed partial class LibraryTypeWriterTests
     public void CreateType_LinkCheckFails_RollsBack_PostconditionFailedWithOutcome()
     {
         Conversion(false);
-        var error = Failure(
-            WorkerFailureCategories.PostconditionFailed,
-            () => Write(Item("create_type"))
+        var error = Failure(WorkerFailureCategories.PostconditionFailed, () =>
+            Write(Item("create_type"))
         );
         Assert.Equal("Motor", error.LibraryWriteOutcome!.Type!.TypeName);
         Assert.False(Assert.Single(portal.Transactions).CommitRequested);
@@ -374,9 +373,8 @@ public sealed partial class LibraryTypeWriterTests
         var old = VersionImport(true);
         old.TypeObject.Versions.CreateFromDocumentsAction = (_, _, _, _) =>
             throw new EngineeringTargetInvocationException("Native refusal");
-        var failure = Failure(
-            WorkerFailureCategories.EngineeringRejected,
-            () => Write(Item("create_type_version"))
+        var failure = Failure(WorkerFailureCategories.EngineeringRejected, () =>
+            Write(Item("create_type_version"))
         );
         Assert.Equal(nameof(EngineeringTargetInvocationException), failure.EngineeringError!.Type);
         Assert.Equal("Motor", failure.LibraryWriteOutcome!.Type!.TypeName);
@@ -605,9 +603,8 @@ public sealed partial class LibraryTypeWriterTests
     {
         var version = Version();
         version.ReleaseAction = (_, _, _, _) => throw new NonRecoverableException("Lost");
-        var failure = Failure(
-            WorkerFailureCategories.PortalLost,
-            () => Write(Item("release_type_version"))
+        var failure = Failure(WorkerFailureCategories.PortalLost, () =>
+            Write(Item("release_type_version"))
         );
         Assert.Equal("Motor", failure.LibraryWriteOutcome!.Type!.TypeName);
         Assert.Null(failure.EngineeringError);

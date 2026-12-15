@@ -272,17 +272,13 @@ public class BlockSourceGeneratorTests
 
         var members = XDocument.Parse(xml).Descendants(InterfaceNamespace + "Member").ToArray();
         var ackEf = members.Single(member => (string?)member.Attribute("Name") == "ACK_EF");
-        Assert.Contains(
-            ackEf.Descendants(InterfaceNamespace + "BooleanAttribute"),
-            flag =>
-                (string?)flag.Attribute("Name") == "ExternalAccessible"
-                && (string?)flag.Attribute("SystemDefined") == "true"
+        Assert.Contains(ackEf.Descendants(InterfaceNamespace + "BooleanAttribute"), flag =>
+            (string?)flag.Attribute("Name") == "ExternalAccessible"
+            && (string?)flag.Attribute("SystemDefined") == "true"
         );
-        Assert.Contains(
-            members,
-            member =>
-                (string?)member.Attribute("Name") == "RT_DATA"
-                && (string?)member.Attribute("Datatype") == "G7_RTDataPlus_V6"
+        Assert.Contains(members, member =>
+            (string?)member.Attribute("Name") == "RT_DATA"
+            && (string?)member.Attribute("Datatype") == "G7_RTDataPlus_V6"
         );
     }
 

@@ -292,35 +292,32 @@ public sealed class WriteConfirmationPipelineTests
     [InlineData("binding")]
     public async Task StateChangedWhilePromptWasOpen_IsRefusedWithoutMutation(string change)
     {
-        var (result, doc) = await RunAsync(
-            Confirmed(),
-            duringPrompt: () =>
+        var (result, doc) = await RunAsync(Confirmed(), duringPrompt: () =>
+        {
+            switch (change)
             {
-                switch (change)
-                {
-                    case "effect":
-                        _domain.EffectChange = "different consequence";
-                        break;
-                    case "precondition":
-                        _domain.PlannedPreconditions = new[]
-                        {
-                            new CheckedPrecondition("state", "old", "new", false),
-                        };
-                        break;
-                    case "guard":
-                        _domain.PlannedGuards = new[] { Ack, FakeWriteDomain.InfoGuard };
-                        break;
-                    case "binding":
-                        _gate.CurrentBinding = FakeWriteBindingGate.Snapshot(
-                            ProjectBindingSnapshot.VerifiedState,
-                            "different",
-                            99,
-                            FakeWriteBindingGate.ProjectPath
-                        );
-                        break;
-                }
+                case "effect":
+                    _domain.EffectChange = "different consequence";
+                    break;
+                case "precondition":
+                    _domain.PlannedPreconditions = new[]
+                    {
+                        new CheckedPrecondition("state", "old", "new", false),
+                    };
+                    break;
+                case "guard":
+                    _domain.PlannedGuards = new[] { Ack, FakeWriteDomain.InfoGuard };
+                    break;
+                case "binding":
+                    _gate.CurrentBinding = FakeWriteBindingGate.Snapshot(
+                        ProjectBindingSnapshot.VerifiedState,
+                        "different",
+                        99,
+                        FakeWriteBindingGate.ProjectPath
+                    );
+                    break;
             }
-        );
+        });
 
         AssertDenied(result, doc, WorkerFailureCategories.BindingConflict);
         Assert.Single(_prompts);
@@ -334,13 +331,11 @@ public sealed class WriteConfirmationPipelineTests
     [Fact]
     public async Task ResolutionFailsAfterAcceptance_IsRefusedWithoutMutation()
     {
-        var (result, doc) = await RunAsync(
-            Confirmed(),
-            duringPrompt: () =>
-                _domain.PlanFailure = new WriteToolError(
-                    WorkerFailureCategories.TargetNotFound,
-                    "The source disappeared."
-                )
+        var (result, doc) = await RunAsync(Confirmed(), duringPrompt: () =>
+            _domain.PlanFailure = new WriteToolError(
+                WorkerFailureCategories.TargetNotFound,
+                "The source disappeared."
+            )
         );
 
         AssertDenied(result, doc, WorkerFailureCategories.BindingConflict);
@@ -358,10 +353,8 @@ public sealed class WriteConfirmationPipelineTests
         var preconditions = new List<CheckedPrecondition> { new("state", "old", "old", true) };
         _domain.PlannedPreconditions = preconditions;
 
-        var (result, doc) = await RunAsync(
-            Confirmed(),
-            duringPrompt: () =>
-                preconditions[0] = new CheckedPrecondition("state", "new", "new", true)
+        var (result, doc) = await RunAsync(Confirmed(), duringPrompt: () =>
+            preconditions[0] = new CheckedPrecondition("state", "new", "new", true)
         );
 
         AssertDenied(result, doc, WorkerFailureCategories.BindingConflict);
@@ -443,9 +436,8 @@ public sealed class WriteConfirmationPipelineTests
             doc.GetProperty("batch").GetProperty("operations")[0].GetProperty("status").GetString()
         );
         Assert.Equal(1, doc.GetProperty("verification").GetProperty("mutationCount").GetInt32());
-        Assert.Contains(
-            doc.GetProperty("warnings").EnumerateArray(),
-            warning => warning.GetString()!.Contains("before retrying")
+        Assert.Contains(doc.GetProperty("warnings").EnumerateArray(), warning =>
+            warning.GetString()!.Contains("before retrying")
         );
     }
 

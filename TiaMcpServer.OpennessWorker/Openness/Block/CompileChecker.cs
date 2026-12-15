@@ -397,8 +397,7 @@ public static class CompileChecker
     {
         // Counts may include child messages. The row's own State is authoritative.
         // Resolve reflectively because the compile-time stubs may omit this property.
-        var property =
-            message.GetType().GetProperty("State")
+        var property = message.GetType().GetProperty("State")
             ?? throw new InvalidOperationException("Compiler message state is unavailable.");
         var state = ReadMessageProperty(property, message)?.ToString();
         return state == "Error" ? "Error"
@@ -409,8 +408,7 @@ public static class CompileChecker
     private static string ReadMessagePath(CompilerResultMessage message)
     {
         // Path is not declared on the compile-time Openness stub; resolved at runtime from the full V21 assembly.
-        var property =
-            message.GetType().GetProperty("Path")
+        var property = message.GetType().GetProperty("Path")
             ?? throw new InvalidOperationException("Compiler message path is unavailable.");
         return ReadMessageProperty(property, message)?.ToString() ?? string.Empty;
     }

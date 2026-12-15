@@ -694,17 +694,14 @@ public sealed class ProjectLifecyclePreviewSafetyTests
         Assert.NotEqual(oldBinding.BindingId, fixture.Binding.CaptureSnapshot().BindingId);
         Assert.True(fixture.Binding.CaptureSnapshot().Revision > oldBinding.Revision);
         var dispatched = false;
-        var stale = await fixture.Client.ExecuteWithPinnedBindingAsync(
-            oldBinding,
-            async () =>
-            {
-                dispatched = true;
-                return await fixture.Client.OpenProjectAsync(
-                    fixture.Physical(DestinationPath),
-                    forceRebind: true
-                );
-            }
-        );
+        var stale = await fixture.Client.ExecuteWithPinnedBindingAsync(oldBinding, async () =>
+        {
+            dispatched = true;
+            return await fixture.Client.OpenProjectAsync(
+                fixture.Physical(DestinationPath),
+                forceRebind: true
+            );
+        });
 
         Assert.False(dispatched);
         Assert.Equal(WorkerFailureCategories.BindingConflict, stale.Failure!.FailureCategory);

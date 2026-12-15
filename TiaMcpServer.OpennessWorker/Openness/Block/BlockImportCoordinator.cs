@@ -194,8 +194,7 @@ internal static class BlockImportCoordinator
         {
             try
             {
-                evidence =
-                    observePostcondition(invocation.ImportStage == "completed")
+                evidence = observePostcondition(invocation.ImportStage == "completed")
                     ?? throw new InvalidOperationException(
                         "Block update observation returned no evidence."
                     );
@@ -295,8 +294,7 @@ internal static class BlockImportCoordinator
         BlockPostconditionEvidence evidence;
         try
         {
-            var observed =
-                observePostcondition(false)
+            var observed = observePostcondition(false)
                 ?? throw new InvalidOperationException(
                     "Block update observation returned no evidence."
                 );

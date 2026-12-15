@@ -10,8 +10,7 @@ internal sealed class LocalSessionOwner : ProjectLifecycleOwner
         : base(openedByWorker)
     {
         LocalSession = localSession ?? throw new ArgumentNullException(nameof(localSession));
-        Project =
-            localSession.Project
+        Project = localSession.Project
             ?? throw new ArgumentException(
                 "A local session must expose an engineering root.",
                 nameof(localSession)

@@ -424,8 +424,8 @@ public sealed class PersistentWorkerTransport : IDisposable
         {
             FileName = _workerExecutablePath,
             Arguments = _workerArgs ?? string.Empty,
-            WorkingDirectory =
-                Path.GetDirectoryName(_workerExecutablePath) ?? AppContext.BaseDirectory,
+            WorkingDirectory = Path.GetDirectoryName(_workerExecutablePath)
+                ?? AppContext.BaseDirectory,
             RedirectStandardInput = true,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
@@ -435,8 +435,7 @@ public sealed class PersistentWorkerTransport : IDisposable
             StandardErrorEncoding = Encoding.UTF8,
         };
 
-        var process =
-            Process.Start(startInfo)
+        var process = Process.Start(startInfo)
             ?? throw new InvalidOperationException(
                 "Failed to start the TIA Openness worker process."
             );

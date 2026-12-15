@@ -35,10 +35,8 @@ internal static class LibraryTypeTargets
                     : string.Equals(x.Name, typeName, StringComparison.Ordinal)
             )
             .ToList();
-        return Exact(
-            matches,
-            "library type",
-            x => $"/{FormatPath(FolderPath(x))} (typeGuid {x.Guid:D})"
+        return Exact(matches, "library type", x =>
+            $"/{FormatPath(FolderPath(x))} (typeGuid {x.Guid:D})"
         );
     }
 
@@ -65,10 +63,8 @@ internal static class LibraryTypeTargets
                 : x.IsDefault
             )
             .ToList();
-        return Exact(
-            matches,
-            "library type version",
-            x => $"{x.VersionNumber} (versionGuid {x.Guid:D})"
+        return Exact(matches, "library type version", x =>
+            $"{x.VersionNumber} (versionGuid {x.Guid:D})"
         );
     }
 

@@ -59,9 +59,8 @@ public class ProjectTreeCursorCodecTests
             TestKey
         );
 
-        AssertCategory(
-            WorkerFailureCategories.InvalidCursor,
-            () => new ProjectTreeCursorCodec(protector).Decode(cursor)
+        AssertCategory(WorkerFailureCategories.InvalidCursor, () =>
+            new ProjectTreeCursorCodec(protector).Decode(cursor)
         );
     }
 
@@ -98,9 +97,8 @@ public class ProjectTreeCursorCodecTests
                 HostBinding = binding,
             }
         );
-        AssertCategory(
-            WorkerFailureCategories.InvalidCursor,
-            () => new ProjectTreeCursorCodec(protector).Decode(cursor)
+        AssertCategory(WorkerFailureCategories.InvalidCursor, () =>
+            new ProjectTreeCursorCodec(protector).Decode(cursor)
         );
     }
 
@@ -148,12 +146,10 @@ public class ProjectTreeCursorCodecTests
     {
         var binding = (ProjectBindingCursorState?)value;
         using var protector = new AuthenticatedCursorProtector(TestKey, "process-a");
-        AssertCategory(
-            WorkerFailureCategories.InvalidCursor,
-            () =>
-                new ProjectTreeCursorCodec(protector).Encode(
-                    new ProjectTreeCursorState("snapshot-1", QueryHash, 0, binding!)
-                )
+        AssertCategory(WorkerFailureCategories.InvalidCursor, () =>
+            new ProjectTreeCursorCodec(protector).Encode(
+                new ProjectTreeCursorState("snapshot-1", QueryHash, 0, binding!)
+            )
         );
     }
 
@@ -167,9 +163,8 @@ public class ProjectTreeCursorCodecTests
             "project-tree",
             new ProjectTreeCursorState("snapshot-1", QueryHash, 0, binding!)
         );
-        AssertCategory(
-            WorkerFailureCategories.InvalidCursor,
-            () => new ProjectTreeCursorCodec(protector).Decode(cursor)
+        AssertCategory(WorkerFailureCategories.InvalidCursor, () =>
+            new ProjectTreeCursorCodec(protector).Decode(cursor)
         );
     }
 
@@ -187,9 +182,8 @@ public class ProjectTreeCursorCodecTests
         var queryHash = values.Length > 1 ? (string)values[1] : QueryHash;
         var offset = values.Length > 2 ? (int)values[2] : 0;
 
-        AssertCategory(
-            WorkerFailureCategories.InvalidCursor,
-            () => codec.Encode(State(snapshotId, queryHash, offset))
+        AssertCategory(WorkerFailureCategories.InvalidCursor, () =>
+            codec.Encode(State(snapshotId, queryHash, offset))
         );
     }
 
@@ -202,9 +196,8 @@ public class ProjectTreeCursorCodecTests
         var parts = codec.Encode(State("snapshot-1", QueryHash, 0)).Split('.');
 
         AssertCategory(WorkerFailureCategories.InvalidCursor, () => codec.Decode(wrongPurpose));
-        AssertCategory(
-            WorkerFailureCategories.InvalidCursor,
-            () => codec.Decode($"{ChangeByte(parts[0])}.{parts[1]}")
+        AssertCategory(WorkerFailureCategories.InvalidCursor, () =>
+            codec.Decode($"{ChangeByte(parts[0])}.{parts[1]}")
         );
     }
 
@@ -269,12 +262,8 @@ public class ProjectTreeCursorCodecTests
     {
         using var protector = new AuthenticatedCursorProtector(TestKey, "process-a");
 
-        AssertCategory(
-            WorkerFailureCategories.InvalidCursor,
-            () =>
-                new ProjectTreeCursorCodec(protector).Encode(
-                    State("snapshot-1", QueryHash + "\n", 0)
-                )
+        AssertCategory(WorkerFailureCategories.InvalidCursor, () =>
+            new ProjectTreeCursorCodec(protector).Encode(State("snapshot-1", QueryHash + "\n", 0))
         );
     }
 
@@ -284,9 +273,8 @@ public class ProjectTreeCursorCodecTests
         using var protector = new AuthenticatedCursorProtector(TestKey, "process-a");
         var cursor = protector.Protect("project-tree", State("snapshot-1", QueryHash + "\n", 0));
 
-        AssertCategory(
-            WorkerFailureCategories.InvalidCursor,
-            () => new ProjectTreeCursorCodec(protector).Decode(cursor)
+        AssertCategory(WorkerFailureCategories.InvalidCursor, () =>
+            new ProjectTreeCursorCodec(protector).Decode(cursor)
         );
     }
 

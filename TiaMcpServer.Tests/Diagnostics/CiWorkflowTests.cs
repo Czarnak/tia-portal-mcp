@@ -37,13 +37,11 @@ public class CiWorkflowTests
             .ToArray();
 
         Assert.NotEmpty(solutionBuildCommands);
-        Assert.All(
-            solutionBuildCommands,
-            command =>
-                Assert.True(
-                    SingleNodeBuildFlagPattern.IsMatch(command),
-                    $"Expected solution build command to contain the exact '-m:1' flag as a standalone token, but it did not: {command}"
-                )
+        Assert.All(solutionBuildCommands, command =>
+            Assert.True(
+                SingleNodeBuildFlagPattern.IsMatch(command),
+                $"Expected solution build command to contain the exact '-m:1' flag as a standalone token, but it did not: {command}"
+            )
         );
     }
 
@@ -68,16 +66,13 @@ public class CiWorkflowTests
             .SelectMany(block => block.Split('\n'))
             .Select(command => command.Trim())
             .ToArray();
-        var build = Assert.Single(
-            commands,
-            command =>
-                command.StartsWith("dotnet build TiaMcpServer.slnx", StringComparison.Ordinal)
+        var build = Assert.Single(commands, command =>
+            command.StartsWith("dotnet build TiaMcpServer.slnx", StringComparison.Ordinal)
         );
         Assert.Matches(SingleNodeBuildFlagPattern, build);
         Assert.Contains("/p:UseTiaPortalReferenceStubs=true", build, StringComparison.Ordinal);
-        var test = Assert.Single(
-            commands,
-            command => command.StartsWith("dotnet test", StringComparison.Ordinal)
+        var test = Assert.Single(commands, command =>
+            command.StartsWith("dotnet test", StringComparison.Ordinal)
         );
         Assert.Contains("--filter \"Category!=Packaging\"", test, StringComparison.Ordinal);
         Assert.DoesNotContain("--collect", test, StringComparison.Ordinal);
@@ -92,29 +87,21 @@ public class CiWorkflowTests
             .Select(command => command.Trim())
             .ToArray();
 
-        var mainRestore = Assert.Single(
-            commands,
-            command =>
-                command.StartsWith("dotnet restore TiaMcpServer.slnx", StringComparison.Ordinal)
+        var mainRestore = Assert.Single(commands, command =>
+            command.StartsWith("dotnet restore TiaMcpServer.slnx", StringComparison.Ordinal)
         );
-        var referenceRestore = Assert.Single(
-            commands,
-            command =>
-                command.StartsWith(
-                    "dotnet restore reference-stubs/TiaMcpServer.ReferenceStubs.sln",
-                    StringComparison.Ordinal
-                )
+        var referenceRestore = Assert.Single(commands, command =>
+            command.StartsWith(
+                "dotnet restore reference-stubs/TiaMcpServer.ReferenceStubs.sln",
+                StringComparison.Ordinal
+            )
         );
-        var verifier = Assert.Single(
-            commands,
-            command =>
-                command.Contains("scripts/verify-reference-stubs.ps1", StringComparison.Ordinal)
+        var verifier = Assert.Single(commands, command =>
+            command.Contains("scripts/verify-reference-stubs.ps1", StringComparison.Ordinal)
         );
-        var releaseBuild = Assert.Single(
-            commands,
-            command =>
-                command.StartsWith("dotnet build TiaMcpServer.slnx", StringComparison.Ordinal)
-                && command.Contains("--configuration Release", StringComparison.Ordinal)
+        var releaseBuild = Assert.Single(commands, command =>
+            command.StartsWith("dotnet build TiaMcpServer.slnx", StringComparison.Ordinal)
+            && command.Contains("--configuration Release", StringComparison.Ordinal)
         );
 
         Assert.Matches(SingleNodeBuildFlagPattern, mainRestore);
@@ -266,11 +253,9 @@ public class CiWorkflowTests
         );
 
         var workflowText = File.ReadAllText(ciWorkflowPath);
-        var coverageCommand = Assert.Single(
-            ReadRunCommandBlocks(ciWorkflowPath),
-            command =>
-                command.Contains("dotnet test", StringComparison.Ordinal)
-                && command.Contains("--collect:\"XPlat Code Coverage\"", StringComparison.Ordinal)
+        var coverageCommand = Assert.Single(ReadRunCommandBlocks(ciWorkflowPath), command =>
+            command.Contains("dotnet test", StringComparison.Ordinal)
+            && command.Contains("--collect:\"XPlat Code Coverage\"", StringComparison.Ordinal)
         );
         // The coverage run uses xUnit's default parallelism; no serializing runsettings overrides.
         Assert.DoesNotContain("xUnit.", coverageCommand, StringComparison.Ordinal);
@@ -341,9 +326,8 @@ public class CiWorkflowTests
             $"Expected packaging workflow to exist at {packagingWorkflowPath}"
         );
 
-        var testCommand = Assert.Single(
-            ReadRunCommandBlocks(packagingWorkflowPath),
-            command => command.Contains("dotnet test", StringComparison.Ordinal)
+        var testCommand = Assert.Single(ReadRunCommandBlocks(packagingWorkflowPath), command =>
+            command.Contains("dotnet test", StringComparison.Ordinal)
         );
         Assert.Contains("--filter \"Category=Packaging\"", testCommand, StringComparison.Ordinal);
         Assert.DoesNotContain("--collect", testCommand, StringComparison.Ordinal);

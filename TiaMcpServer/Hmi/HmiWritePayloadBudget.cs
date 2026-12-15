@@ -76,9 +76,8 @@ public static class HmiWritePayloadBudget
             };
 
         GuardedWriteBudgetRoot Effect(int i) =>
-            new(
-                effects[i].Effect is null ? 0 : Size(effects[i].Effect),
-                (reason, limit) => OmitEffect(i, reason, limit)
+            new(effects[i].Effect is null ? 0 : Size(effects[i].Effect), (reason, limit) =>
+                OmitEffect(i, reason, limit)
             );
         GuardedWriteBudgetRoot Checks() =>
             new(
@@ -147,25 +146,22 @@ public static class HmiWritePayloadBudget
     )
     {
         var diagnostics = Budget.Diagnostics();
-        var batch = diagnostics.Batch(
-            response.Batch,
-            item =>
-            {
-                if (item.Result is not { } value)
-                    return item.Result;
-                var outcome = CanonicalJson.DeserializeWorkerPayload<HmiWriteOutcomeInfo>(
-                    value.GetRawText()
+        var batch = diagnostics.Batch(response.Batch, item =>
+        {
+            if (item.Result is not { } value)
+                return item.Result;
+            var outcome = CanonicalJson.DeserializeWorkerPayload<HmiWriteOutcomeInfo>(
+                value.GetRawText()
+            );
+            return outcome.CleanupMessage is null
+                ? value
+                : CanonicalJson.ToElement(
+                    outcome with
+                    {
+                        CleanupMessage = diagnostics.Message(outcome.CleanupMessage),
+                    }
                 );
-                return outcome.CleanupMessage is null
-                    ? value
-                    : CanonicalJson.ToElement(
-                        outcome with
-                        {
-                            CleanupMessage = diagnostics.Message(outcome.CleanupMessage),
-                        }
-                    );
-            }
-        );
+        });
         var verification = response.Verification is null
             ? null
             : response.Verification with

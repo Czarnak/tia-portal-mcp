@@ -433,16 +433,13 @@ public class StructuredOperationBatchPayloadBudgetTests
             DocumentChars(bounded) <= 900,
             $"The bounded document was {DocumentChars(bounded)} characters."
         );
-        Assert.All(
-            bounded.Operations,
-            item => Assert.True(item.Failure!.Message.Length < message.Length)
+        Assert.All(bounded.Operations, item =>
+            Assert.True(item.Failure!.Message.Length < message.Length)
         );
 
         // Categories survive shortening: the reason a call failed is never the part that is cut.
-        Assert.All(
-            bounded.Operations,
-            item =>
-                Assert.Equal(WorkerFailureCategories.WorkerOperationFailed, item.Failure!.Category)
+        Assert.All(bounded.Operations, item =>
+            Assert.Equal(WorkerFailureCategories.WorkerOperationFailed, item.Failure!.Category)
         );
 
         var truncation = bounded.Truncation!;
@@ -509,14 +506,11 @@ public class StructuredOperationBatchPayloadBudgetTests
             maxDocumentChars: 1_400
         );
 
-        Assert.All(
-            bounded.Operations,
-            item =>
-            {
-                Assert.Equal(OperationBatchStatus.Omitted, item.Status);
-                Assert.Equal("network_read", item.Omission!.RetryTool);
-            }
-        );
+        Assert.All(bounded.Operations, item =>
+        {
+            Assert.Equal(OperationBatchStatus.Omitted, item.Status);
+            Assert.Equal("network_read", item.Omission!.RetryTool);
+        });
 
         var hardware = bounded.Operations[0].Omission!.Guidance;
         var catalog = bounded.Operations[1].Omission!.Guidance;

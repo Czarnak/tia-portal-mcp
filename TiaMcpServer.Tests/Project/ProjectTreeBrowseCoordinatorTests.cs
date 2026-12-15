@@ -682,9 +682,8 @@ public sealed class ProjectTreeBrowseCoordinatorTests
 
         Assert.True(second.IsSuccess);
         Assert.Equal(new[] { 2, 3 }, Sequences(second));
-        var block = Assert.Single(
-            second.Response.Result!.Nodes,
-            node => node.NodeType == ProjectTreeNodeTypes.Fb
+        var block = Assert.Single(second.Response.Result!.Nodes, node =>
+            node.NodeType == ProjectTreeNodeTypes.Fb
         );
         Assert.Equal("Main", block.Name);
         Assert.Equal("Fake Vendor", block.Details["HeaderAuthor"]);

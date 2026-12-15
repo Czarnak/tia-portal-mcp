@@ -51,8 +51,7 @@ public static class VciDispatch
                 WorkerFailureCategories.UnsupportedCapability,
                 "VCI reads require a standalone project."
             );
-        var service =
-            project.GetService<VersionControlInterface>()
+        var service = project.GetService<VersionControlInterface>()
             ?? throw new WorkerOperationException(
                 WorkerFailureCategories.UnsupportedCapability,
                 "The project does not expose the Version Control Interface."

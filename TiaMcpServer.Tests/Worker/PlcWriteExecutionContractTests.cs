@@ -22,13 +22,11 @@ public sealed class PlcWriteExecutionContractTests
             expected,
             PlcWriteExecutionMethods.All.OrderBy(name => name, StringComparer.Ordinal)
         );
-        Assert.All(
-            PlcWriteExecutionMethods.All,
-            method =>
-                Assert.Equal(
-                    OperationCapability.ProjectMutation,
-                    OperationPolicyCatalog.GetCapability(method)
-                )
+        Assert.All(PlcWriteExecutionMethods.All, method =>
+            Assert.Equal(
+                OperationCapability.ProjectMutation,
+                OperationPolicyCatalog.GetCapability(method)
+            )
         );
         Assert.False(PlcWriteExecutionMethods.Contains("list_tag_tables"));
         Assert.False(PlcWriteExecutionMethods.Contains(null));

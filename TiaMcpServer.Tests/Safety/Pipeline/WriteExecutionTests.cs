@@ -387,9 +387,8 @@ public sealed class WriteExecutionTests
 
         var (_, doc) = await RunAsync(new[] { Item("a", failWith: category), Item("b") });
 
-        Assert.Contains(
-            doc.GetProperty("guards").EnumerateArray(),
-            guard => guard.GetProperty("message").GetString() == WriteExecution.PartialWriteMessage
+        Assert.Contains(doc.GetProperty("guards").EnumerateArray(), guard =>
+            guard.GetProperty("message").GetString() == WriteExecution.PartialWriteMessage
         );
     }
 
@@ -410,9 +409,8 @@ public sealed class WriteExecutionTests
 
         var (_, doc) = await RunAsync(items);
 
-        Assert.DoesNotContain(
-            doc.GetProperty("guards").EnumerateArray(),
-            guard => guard.GetProperty("message").GetString() == WriteExecution.PartialWriteMessage
+        Assert.DoesNotContain(doc.GetProperty("guards").EnumerateArray(), guard =>
+            guard.GetProperty("message").GetString() == WriteExecution.PartialWriteMessage
         );
         if (earlierSuccess)
             Assert.Equal(
@@ -1138,17 +1136,13 @@ public sealed class WriteExecutionTests
         );
         var guards = doc.GetProperty("guards");
         Assert.Equal(new[] { "a", "b" }, Strings(guards, "operationId"));
-        Assert.All(
-            guards.EnumerateArray(),
-            guard =>
-            {
-                Assert.Equal(Ack, guard.GetProperty("id").GetString());
-                Assert.True(guard.GetProperty("acknowledged").GetBoolean());
-            }
-        );
-        Assert.All(
-            Assert.Single(_audit.Records).Guards,
-            guard => Assert.Equal(GuardSatisfactions.Policy, guard.SatisfiedBy)
+        Assert.All(guards.EnumerateArray(), guard =>
+        {
+            Assert.Equal(Ack, guard.GetProperty("id").GetString());
+            Assert.True(guard.GetProperty("acknowledged").GetBoolean());
+        });
+        Assert.All(Assert.Single(_audit.Records).Guards, guard =>
+            Assert.Equal(GuardSatisfactions.Policy, guard.SatisfiedBy)
         );
     }
 
@@ -1461,9 +1455,8 @@ public sealed class WriteExecutionTests
         doc.GetProperty("error").GetProperty("message").GetString()!;
 
     private static JsonElement GuardById(JsonElement doc, string id) =>
-        Assert.Single(
-            doc.GetProperty("guards").EnumerateArray(),
-            g => g.GetProperty("id").GetString() == id
+        Assert.Single(doc.GetProperty("guards").EnumerateArray(), g =>
+            g.GetProperty("id").GetString() == id
         );
 
     private static string[] Strings(JsonElement array) =>

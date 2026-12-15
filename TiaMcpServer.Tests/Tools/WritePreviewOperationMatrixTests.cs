@@ -144,9 +144,8 @@ public sealed class WritePreviewOperationMatrixTests
     [MemberData(nameof(PromptingLibraryCases))]
     public Task Library_ReadWriteReferencePromptsOnceForEachLifecycleOperation(string operation)
     {
-        var row = Assert.Single(
-            LibraryWriteMcpTests.QualificationCases(McpAccessMode.Full),
-            row => row.Item.Operation == operation
+        var row = Assert.Single(LibraryWriteMcpTests.QualificationCases(McpAccessMode.Full), row =>
+            row.Item.Operation == operation
         );
         return AssertLibraryFormsAsync([row], McpAccessMode.ReadWrite, expectedPrompts: 1);
     }
@@ -267,9 +266,8 @@ public sealed class WritePreviewOperationMatrixTests
             await harness.Client.CallToolAsync("vci_write", arguments)
         );
         Assert.Equal("preview", preview.GetProperty("phase").GetString());
-        Assert.Contains(
-            preview.GetProperty("guards").EnumerateArray(),
-            guard => guard.GetProperty("severity").GetString() == "block"
+        Assert.Contains(preview.GetProperty("guards").EnumerateArray(), guard =>
+            guard.GetProperty("severity").GetString() == "block"
         );
         Assert.False(preview.TryGetProperty("previewId", out _));
     }
@@ -406,9 +404,8 @@ public sealed class WritePreviewOperationMatrixTests
                 operations,
                 batch.Select(item => item.GetProperty("operation").GetString())
             );
-            Assert.All(
-                batch,
-                item => Assert.Equal("succeeded", item.GetProperty("status").GetString())
+            Assert.All(batch, item =>
+                Assert.Equal("succeeded", item.GetProperty("status").GetString())
             );
             Assert.Equal(
                 mutationMethods,

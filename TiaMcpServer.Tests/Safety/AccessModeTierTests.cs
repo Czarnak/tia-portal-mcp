@@ -157,9 +157,8 @@ public class AccessModeTierTests
     [Fact]
     public void OnlineControlHasNoOperations()
     {
-        Assert.DoesNotContain(
-            OperationPolicyCatalog.AllOperationNames,
-            name => OperationPolicyCatalog.GetCapability(name) == OperationCapability.OnlineControl
+        Assert.DoesNotContain(OperationPolicyCatalog.AllOperationNames, name =>
+            OperationPolicyCatalog.GetCapability(name) == OperationCapability.OnlineControl
         );
         Assert.False(OperationPolicyCatalog.IsAllowed(Full, "start_plc"));
         Assert.False(OperationPolicyCatalog.IsAllowed(Full, "stop_plc"));

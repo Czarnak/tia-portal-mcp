@@ -149,13 +149,11 @@ public class HmiReadToolsTests
 
         var operations = root.GetProperty("batch").GetProperty("operations");
         Assert.Equal(2, operations.GetArrayLength());
-        Assert.All(
-            operations.EnumerateArray(),
-            item =>
-                Assert.Equal(
-                    WorkerFailureCategories.CursorFilterMismatch,
-                    item.GetProperty("failure").GetProperty("category").GetString()
-                )
+        Assert.All(operations.EnumerateArray(), item =>
+            Assert.Equal(
+                WorkerFailureCategories.CursorFilterMismatch,
+                item.GetProperty("failure").GetProperty("category").GetString()
+            )
         );
     }
 

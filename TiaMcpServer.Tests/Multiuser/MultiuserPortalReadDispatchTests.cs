@@ -32,21 +32,17 @@ public sealed class MultiuserPortalReadDispatchTests
         Assert.Same(
             failure,
             Assert.Throws<NonRecoverableException>(() =>
-                MultiuserPortalReadDispatch.Run(
-                    f.Session,
-                    request,
-                    _ =>
-                    {
-                        bodyCalls++;
-                        if (disposed)
-                            f.Process.Portal.RaiseDisposed();
-                        else
-                            f.Process.Portal.CurrentProcessFailure = new InvalidOperationException(
-                                "must not revalidate after fatal loss"
-                            );
-                        throw failure;
-                    }
-                )
+                MultiuserPortalReadDispatch.Run(f.Session, request, _ =>
+                {
+                    bodyCalls++;
+                    if (disposed)
+                        f.Process.Portal.RaiseDisposed();
+                    else
+                        f.Process.Portal.CurrentProcessFailure = new InvalidOperationException(
+                            "must not revalidate after fatal loss"
+                        );
+                    throw failure;
+                })
             )
         );
         Assert.Equal(1, bodyCalls);
@@ -84,10 +80,8 @@ public sealed class MultiuserPortalReadDispatchTests
                 request.MultiuserGroupIsRoot = true;
             if (method is "list_local_sessions" or "get_lock_state")
                 request.MultiuserServerProjectName = "Demo";
-            var result = MultiuserPortalReadDispatch.Run(
-                f.Session,
-                request,
-                _ => MultiuserPortalReadDispatch.Invoke(service, request)
+            var result = MultiuserPortalReadDispatch.Run(f.Session, request, _ =>
+                MultiuserPortalReadDispatch.Invoke(service, request)
             );
             Assert.True(result.Success);
             Assert.Equal(101, result.PortalProcessId);
@@ -124,23 +118,12 @@ public sealed class MultiuserPortalReadDispatchTests
             Method = "list_server_connections",
             ExpectedSessionIdentity = f.Session.GetSessionIdentity(),
         };
-        Category(
-            "binding_conflict",
-            () =>
-                MultiuserPortalReadDispatch.Run(
-                    f.Session,
-                    request,
-                    _ =>
-                    {
-                        f.Process.Portal.CurrentProcessFailure = new NonRecoverableException(
-                            "closed"
-                        );
-                        throw new WorkerOperationException(
-                            "worker_operation_failed",
-                            "server read failed"
-                        );
-                    }
-                )
+        Category("binding_conflict", () =>
+            MultiuserPortalReadDispatch.Run(f.Session, request, _ =>
+            {
+                f.Process.Portal.CurrentProcessFailure = new NonRecoverableException("closed");
+                throw new WorkerOperationException("worker_operation_failed", "server read failed");
+            })
         );
         Assert.Null(f.Session.CurrentProcessId);
         Assert.Null(f.Session.ActiveContext);
@@ -159,21 +142,15 @@ public sealed class MultiuserPortalReadDispatchTests
             ExpectedSessionIdentity = f.Session.GetSessionIdentity(),
         };
         var bodyCalls = 0;
-        Category(
-            "binding_conflict",
-            () =>
-                MultiuserPortalReadDispatch.Run(
-                    f.Session,
-                    request,
-                    _ =>
-                    {
-                        bodyCalls++;
-                        f.Process.Portal.RaiseDisposed();
-                        if (bodyFails)
-                            throw new WorkerOperationException("worker_operation_failed", "lost");
-                        return new WorkerResponse { Success = true, Payload = "{}" };
-                    }
-                )
+        Category("binding_conflict", () =>
+            MultiuserPortalReadDispatch.Run(f.Session, request, _ =>
+            {
+                bodyCalls++;
+                f.Process.Portal.RaiseDisposed();
+                if (bodyFails)
+                    throw new WorkerOperationException("worker_operation_failed", "lost");
+                return new WorkerResponse { Success = true, Payload = "{}" };
+            })
         );
         Assert.Equal(1, bodyCalls);
         Assert.Equal(1, f.Process.AttachCalls);
@@ -193,14 +170,10 @@ public sealed class MultiuserPortalReadDispatchTests
             Method = "list_server_connections",
             ExpectedSessionIdentity = before,
         };
-        Category(
-            "target_not_found",
-            () =>
-                MultiuserPortalReadDispatch.Run(
-                    f.Session,
-                    request,
-                    _ => throw new WorkerOperationException("target_not_found", "no server")
-                )
+        Category("target_not_found", () =>
+            MultiuserPortalReadDispatch.Run(f.Session, request, _ =>
+                throw new WorkerOperationException("target_not_found", "no server")
+            )
         );
         Assert.Same(context, f.Session.ActiveContext);
         Assert.True(context!.Owner.OpenedByWorker);
@@ -218,18 +191,12 @@ public sealed class MultiuserPortalReadDispatchTests
             Method = "list_server_connections",
             ExpectedSessionIdentity = f.Session.GetSessionIdentity(),
         };
-        Category(
-            "binding_conflict",
-            () =>
-                MultiuserPortalReadDispatch.Run(
-                    f.Session,
-                    request,
-                    _ =>
-                    {
-                        f.Project.PathFailure = new EngineeringException("closed");
-                        return new WorkerResponse { Success = true, Payload = "{}" };
-                    }
-                )
+        Category("binding_conflict", () =>
+            MultiuserPortalReadDispatch.Run(f.Session, request, _ =>
+            {
+                f.Project.PathFailure = new EngineeringException("closed");
+                return new WorkerResponse { Success = true, Payload = "{}" };
+            })
         );
         Assert.Null(f.Session.ActiveContext);
     }
@@ -270,9 +237,8 @@ public sealed class MultiuserPortalReadDispatchTests
         var before = f.Session.GetSessionIdentity();
         var context = f.Session.ActiveContext;
         f.Process.Portal.CurrentProcessFailure = new EngineeringException("should not read");
-        Category(
-            WorkerFailureCategories.BindingConflict,
-            () => f.Session.EnsurePortalConnected(202)
+        Category(WorkerFailureCategories.BindingConflict, () =>
+            f.Session.EnsurePortalConnected(202)
         );
         Assert.Same(context, f.Session.ActiveContext);
         f.Process.Portal.CurrentProcessFailure = null;
@@ -388,10 +354,8 @@ public sealed class MultiuserPortalReadDispatchTests
     }
 
     private static void Run(PortalInventoryFixture f, WorkerRequest request) =>
-        MultiuserPortalReadDispatch.Run(
-            f.Session,
-            request,
-            _ => throw new Xunit.Sdk.XunitException("body must not run")
+        MultiuserPortalReadDispatch.Run(f.Session, request, _ =>
+            throw new Xunit.Sdk.XunitException("body must not run")
         );
 
     internal static void Category(string expected, Action action) =>

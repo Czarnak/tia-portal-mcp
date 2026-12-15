@@ -32,8 +32,8 @@ public sealed class LocalSessionStartupProcessTests
             },
             environmentPath
         );
-        using var process =
-            Process.Start(info) ?? throw new InvalidOperationException("Built host did not start.");
+        using var process = Process.Start(info)
+            ?? throw new InvalidOperationException("Built host did not start.");
         var stderr = process.StandardError.ReadToEndAsync();
         try
         {
@@ -102,8 +102,8 @@ public sealed class LocalSessionStartupProcessTests
     {
         using var bundle = new TempAuditDirectory();
         var info = StartInfo(bundle.Path, alsOption ? ["--project", Als] : [], environmentPath);
-        using var process =
-            Process.Start(info) ?? throw new InvalidOperationException("Built host did not start.");
+        using var process = Process.Start(info)
+            ?? throw new InvalidOperationException("Built host did not start.");
         try
         {
             await process.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(15));
@@ -126,8 +126,8 @@ public sealed class LocalSessionStartupProcessTests
     {
         using var bundle = new TempAuditDirectory();
         var info = StartInfo(bundle.Path, ["--project", Amc, $"--project={Als}"], null);
-        using var process =
-            Process.Start(info) ?? throw new InvalidOperationException("Built host did not start.");
+        using var process = Process.Start(info)
+            ?? throw new InvalidOperationException("Built host did not start.");
         try
         {
             await process.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(15));

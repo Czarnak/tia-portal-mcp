@@ -157,9 +157,8 @@ public sealed class ProjectTreePageProjectorTests
     public void ProjectionUsesNoMoreThanTwoHundredExactSerializations()
     {
         var attempts = 0;
-        var projector = CreateProjector(
-            maxResponseChars: 900,
-            observeSerialization: _ => attempts++
+        var projector = CreateProjector(maxResponseChars: 900, observeSerialization: _ =>
+            attempts++
         );
 
         projector.Project(SnapshotWithNodes(500, detailChars: 300), 0, 200);
@@ -204,8 +203,7 @@ public sealed class ProjectTreePageProjectorTests
         IReadOnlyDictionary<string, string>? nodeDetails = null
     )
     {
-        var details =
-            nodeDetails
+        var details = nodeDetails
             ?? new Dictionary<string, string> { ["detail"] = new string('d', detailChars) };
         var nodes = Enumerable
             .Range(0, count)

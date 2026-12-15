@@ -36,10 +36,8 @@ public sealed class PlcDirectApplyTests
             "plc-write-roundtrip",
             mode
         );
-        var request = await RequestAsync(
-            fixture.Client,
-            operation,
-            async seed => Assert.True((await fixture.RunAsync(false, seed)).Success)
+        var request = await RequestAsync(fixture.Client, operation, async seed =>
+            Assert.True((await fixture.RunAsync(false, seed)).Success)
         );
         var auditCount = NetworkGuardedWriteMcpTests.AuditLines(audit.Path).Count();
         var before = requests.Methods().Length;
@@ -229,9 +227,8 @@ public sealed class PlcDirectApplyTests
             response.Batch.Operations[hasPrefix ? 1 : 0].Failure!.Category
         );
         Assert.DoesNotContain("update_block_logic", requests.Methods());
-        Assert.DoesNotContain(
-            response.Verification!.Operations,
-            item => item.OperationId is "patch" or "after"
+        Assert.DoesNotContain(response.Verification!.Operations, item =>
+            item.OperationId is "patch" or "after"
         );
         var inventory = await fixture.InventoryAsync();
         Assert.Equal(hasPrefix, inventory.Contains("Before", StringComparison.Ordinal));

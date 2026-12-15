@@ -91,9 +91,8 @@ public sealed class VciWritePlannerTests
 
         var complete = domain.Compose(report);
         Assert.Equal(report.PreviewId, complete.PreviewId);
-        Assert.Contains(
-            complete.Warnings,
-            warning => warning.Contains("b after a", StringComparison.Ordinal)
+        Assert.Contains(complete.Warnings, warning =>
+            warning.Contains("b after a", StringComparison.Ordinal)
         );
 
         var compacted = domain.Compose(
@@ -105,9 +104,8 @@ public sealed class VciWritePlannerTests
                 ],
             }
         );
-        Assert.DoesNotContain(
-            compacted.Warnings,
-            warning => warning.Contains("b after a", StringComparison.Ordinal)
+        Assert.DoesNotContain(compacted.Warnings, warning =>
+            warning.Contains("b after a", StringComparison.Ordinal)
         );
         Assert.NotNull(Assert.Single(compacted.Effects).Effect);
         Assert.Null(compacted.PreviewId);
@@ -133,17 +131,14 @@ public sealed class VciWritePlannerTests
         var guards = result.Guards["a"];
         Assert.Equal(3, guards.Count);
         Assert.All(guards, g => Assert.Equal("a", g.OperationId));
-        Assert.Contains(
-            guards,
-            g => g.Id == "vci_workspace_exists" && g.Message.Contains("uses this root: Other")
+        Assert.Contains(guards, g =>
+            g.Id == "vci_workspace_exists" && g.Message.Contains("uses this root: Other")
         );
-        Assert.Contains(
-            guards,
-            g => g.Id == "vci_name_not_representable" && g.Message.Contains("CON")
+        Assert.Contains(guards, g =>
+            g.Id == "vci_name_not_representable" && g.Message.Contains("CON")
         );
-        Assert.Contains(
-            guards,
-            g => g.Id == "vci_state_unverifiable" && g.Message.Contains("unreadable")
+        Assert.Contains(guards, g =>
+            g.Id == "vci_state_unverifiable" && g.Message.Contains("unreadable")
         );
         var name = Assert.Single(guards, g => g.Id == "vci_name_not_representable");
         Assert.Contains("CON9", name.Message);

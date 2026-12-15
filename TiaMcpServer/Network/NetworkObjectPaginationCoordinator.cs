@@ -31,118 +31,113 @@ internal sealed class NetworkObjectPaginationCoordinator(
 
         var binding = workerClient.BindingSnapshot;
         var pinned = await workerClient
-            .ExecuteWithPinnedBindingAsync(
-                binding,
-                async () =>
+            .ExecuteWithPinnedBindingAsync(binding, async () =>
+            {
+                var current = workerClient.BindingSnapshot;
+                if (
+                    !current.IsVerified
+                    || state is not null
+                        && (
+                            !state.HostBinding.Matches(current)
+                            || !SameIdentity(state.SessionIdentity, current.ToWorkerIdentity())
+                        )
+                )
                 {
-                    var current = workerClient.BindingSnapshot;
-                    if (
-                        !current.IsVerified
-                        || state is not null
-                            && (
-                                !state.HostBinding.Matches(current)
-                                || !SameIdentity(state.SessionIdentity, current.ToWorkerIdentity())
-                            )
-                    )
-                    {
-                        return Failed(
-                            operation,
-                            WorkerFailureCategories.CursorBindingMismatch,
-                            "The supplied network object cursor does not match the current host binding or worker session."
-                        );
-                    }
+                    return Failed(
+                        operation,
+                        WorkerFailureCategories.CursorBindingMismatch,
+                        "The supplied network object cursor does not match the current host binding or worker session."
+                    );
+                }
 
-                    var request = new NetworkOperationRequest
+                var request = new NetworkOperationRequest
+                {
+                    OperationId = operation.OperationId,
+                    Operation = operation.Operation,
+                    ObjectKinds = operation.ObjectKinds?.ToArray(),
+                    DeviceName = operation.DeviceName,
+                    PageSize = operation.PageSize,
+                    Cursor = state?.WorkerCursor,
+                };
+                var worker = await NetworkWorkerInvoker
+                    .InvokeReadAsync(workerClient, request)
+                    .ConfigureAwait(false);
+                if (worker.IsPostOperationFailure && !IsCompleteIdentity(worker.SessionIdentity))
+                {
+                    return Failed(
+                        operation,
+                        WorkerFailureCategories.ProtocolError,
+                        "The network object worker response did not include a complete coherent session identity.",
+                        worker.Warnings
+                    );
+                }
+                if (
+                    state is not null
+                    && worker.FailureCategory == WorkerFailureCategories.BindingConflict
+                )
+                {
+                    worker = worker with
                     {
-                        OperationId = operation.OperationId,
-                        Operation = operation.Operation,
-                        ObjectKinds = operation.ObjectKinds?.ToArray(),
-                        DeviceName = operation.DeviceName,
-                        PageSize = operation.PageSize,
-                        Cursor = state?.WorkerCursor,
+                        FailureCategory = WorkerFailureCategories.CursorBindingMismatch,
                     };
-                    var worker = await NetworkWorkerInvoker
-                        .InvokeReadAsync(workerClient, request)
-                        .ConfigureAwait(false);
-                    if (
-                        worker.IsPostOperationFailure && !IsCompleteIdentity(worker.SessionIdentity)
-                    )
+                }
+                var item = NetworkPayloadContract.Project(operation, worker);
+                if (item.Status != OperationBatchStatus.Succeeded)
+                    return item;
+
+                if (
+                    !IsCompleteIdentity(worker.SessionIdentity)
+                    || !SameIdentity(current.ToWorkerIdentity(), worker.SessionIdentity)
+                    || worker.ResolvedProjectPath is not null
+                        && !CursorStateRules.SameProject(
+                            worker.ResolvedProjectPath,
+                            current.ProjectPath
+                        )
+                )
+                {
+                    return Failed(
+                        operation,
+                        WorkerFailureCategories.ProtocolError,
+                        "The network object worker response did not include a complete coherent session identity.",
+                        worker.Warnings
+                    );
+                }
+
+                var payload = CanonicalJson.DeserializeWorkerPayload<NetworkObjectListInfo>(
+                    item.Result!.Value.GetRawText()
+                );
+                if (payload.NextCursor is not null)
+                {
+                    try
                     {
-                        return Failed(
-                            operation,
-                            WorkerFailureCategories.ProtocolError,
-                            "The network object worker response did not include a complete coherent session identity.",
-                            worker.Warnings
+                        payload.NextCursor = cursorCodec.Encode(
+                            new NetworkObjectPageCursorState(
+                                1,
+                                payload.NextCursor,
+                                ProjectBindingCursorState.FromSnapshot(current),
+                                worker.SessionIdentity!
+                            )
                         );
                     }
-                    if (
-                        state is not null
-                        && worker.FailureCategory == WorkerFailureCategories.BindingConflict
-                    )
+                    catch (CursorException exception)
+                        when (exception.InnerException is AuthenticatedCursorSizeException size)
                     {
-                        worker = worker with
+                        return item with
                         {
-                            FailureCategory = WorkerFailureCategories.CursorBindingMismatch,
+                            Status = OperationBatchStatus.Omitted,
+                            Result = null,
+                            Omission = new StructuredOperationOmission(
+                                "networkObjectCursorExceededCharLimit",
+                                size.LimitChars,
+                                size.CursorChars,
+                                "network_read",
+                                "Shorten the project path and start a new sequence, or narrow the request until it fits one terminal page."
+                            ),
                         };
                     }
-                    var item = NetworkPayloadContract.Project(operation, worker);
-                    if (item.Status != OperationBatchStatus.Succeeded)
-                        return item;
-
-                    if (
-                        !IsCompleteIdentity(worker.SessionIdentity)
-                        || !SameIdentity(current.ToWorkerIdentity(), worker.SessionIdentity)
-                        || worker.ResolvedProjectPath is not null
-                            && !CursorStateRules.SameProject(
-                                worker.ResolvedProjectPath,
-                                current.ProjectPath
-                            )
-                    )
-                    {
-                        return Failed(
-                            operation,
-                            WorkerFailureCategories.ProtocolError,
-                            "The network object worker response did not include a complete coherent session identity.",
-                            worker.Warnings
-                        );
-                    }
-
-                    var payload = CanonicalJson.DeserializeWorkerPayload<NetworkObjectListInfo>(
-                        item.Result!.Value.GetRawText()
-                    );
-                    if (payload.NextCursor is not null)
-                    {
-                        try
-                        {
-                            payload.NextCursor = cursorCodec.Encode(
-                                new NetworkObjectPageCursorState(
-                                    1,
-                                    payload.NextCursor,
-                                    ProjectBindingCursorState.FromSnapshot(current),
-                                    worker.SessionIdentity!
-                                )
-                            );
-                        }
-                        catch (CursorException exception)
-                            when (exception.InnerException is AuthenticatedCursorSizeException size)
-                        {
-                            return item with
-                            {
-                                Status = OperationBatchStatus.Omitted,
-                                Result = null,
-                                Omission = new StructuredOperationOmission(
-                                    "networkObjectCursorExceededCharLimit",
-                                    size.LimitChars,
-                                    size.CursorChars,
-                                    "network_read",
-                                    "Shorten the project path and start a new sequence, or narrow the request until it fits one terminal page."
-                                ),
-                            };
-                        }
-                    }
-                    return item with { Result = CanonicalJson.ToElement(payload) };
                 }
-            )
+                return item with { Result = CanonicalJson.ToElement(payload) };
+            })
             .ConfigureAwait(false);
 
         return pinned.Success

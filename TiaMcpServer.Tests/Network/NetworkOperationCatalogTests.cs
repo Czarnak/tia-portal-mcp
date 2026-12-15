@@ -270,18 +270,11 @@ public class NetworkOperationCatalogTests
             }
         );
         var wrongCategory = NetworkOperationCatalog.ValidateRead(
-            new[]
-            {
-                Op(
-                    "w1",
-                    "add_network_device",
-                    operation =>
-                    {
-                        operation.TypeIdentifier = "OrderNumber:6ES7";
-                        operation.DeviceName = "PLC_1";
-                    }
-                ),
-            }
+            new[] { Op("w1", "add_network_device", operation =>
+                {
+                    operation.TypeIdentifier = "OrderNumber:6ES7";
+                    operation.DeviceName = "PLC_1";
+                }) }
         );
 
         Assert.False(duplicates.IsValid);
@@ -330,19 +323,12 @@ public class NetworkOperationCatalogTests
     public void ValidateRead_HardwarePaginationFieldsAreInvalidForOtherOperations()
     {
         var result = NetworkOperationCatalog.ValidateRead(
-            new[]
-            {
-                Op(
-                    "catalog",
-                    "search_equipment_catalog",
-                    operation =>
-                    {
-                        operation.Query = "CPU";
-                        operation.PageSize = 10;
-                        operation.Cursor = "opaque";
-                    }
-                ),
-            }
+            new[] { Op("catalog", "search_equipment_catalog", operation =>
+                {
+                    operation.Query = "CPU";
+                    operation.PageSize = 10;
+                    operation.Cursor = "opaque";
+                }) }
         );
 
         Assert.False(result.IsValid);
@@ -358,15 +344,11 @@ public class NetworkOperationCatalogTests
             {
                 Op("missing", "search_equipment_catalog"),
                 Op("inapplicable", "read_hardware_config", operation => operation.Query = "CPU"),
-                Op(
-                    "bounds",
-                    "search_equipment_catalog",
-                    operation =>
-                    {
-                        operation.Query = "CPU";
-                        operation.MaxResults = 0;
-                    }
-                ),
+                Op("bounds", "search_equipment_catalog", operation =>
+                {
+                    operation.Query = "CPU";
+                    operation.MaxResults = 0;
+                }),
             }
         );
 
@@ -401,18 +383,11 @@ public class NetworkOperationCatalogTests
     public void ValidateWrite_RequiresTargetAndChangesOnlyForConfigure()
     {
         var result = NetworkOperationCatalog.ValidateWrite(
-            new[]
-            {
-                Op(
-                    "add",
-                    "add_network_device",
-                    operation =>
-                    {
-                        operation.TypeIdentifier = "OrderNumber:6ES7";
-                        operation.DeviceName = "PLC_1";
-                    }
-                ),
-            }
+            new[] { Op("add", "add_network_device", operation =>
+                {
+                    operation.TypeIdentifier = "OrderNumber:6ES7";
+                    operation.DeviceName = "PLC_1";
+                }) }
         );
 
         Assert.True(result.IsValid, result.Error);
@@ -424,19 +399,12 @@ public class NetworkOperationCatalogTests
     public void ValidateWrite_RejectsBlankDeviceItemNameOnAddNetworkDevice(string deviceItemName)
     {
         var result = NetworkOperationCatalog.ValidateWrite(
-            new[]
-            {
-                Op(
-                    "add",
-                    "add_network_device",
-                    operation =>
-                    {
-                        operation.TypeIdentifier = "OrderNumber:6ES7";
-                        operation.DeviceName = "PLC_1";
-                        operation.DeviceItemName = deviceItemName;
-                    }
-                ),
-            }
+            new[] { Op("add", "add_network_device", operation =>
+                {
+                    operation.TypeIdentifier = "OrderNumber:6ES7";
+                    operation.DeviceName = "PLC_1";
+                    operation.DeviceItemName = deviceItemName;
+                }) }
         );
 
         Assert.False(result.IsValid);
@@ -447,24 +415,17 @@ public class NetworkOperationCatalogTests
     public void ValidateWrite_RejectsTargetAndChangesOnAddNetworkDevice()
     {
         var result = NetworkOperationCatalog.ValidateWrite(
-            new[]
-            {
-                Op(
-                    "add",
-                    "add_network_device",
-                    operation =>
+            new[] { Op("add", "add_network_device", operation =>
+                {
+                    operation.TypeIdentifier = "OrderNumber:6ES7";
+                    operation.DeviceName = "PLC_1";
+                    operation.Target = new NetworkObjectTarget
                     {
-                        operation.TypeIdentifier = "OrderNumber:6ES7";
-                        operation.DeviceName = "PLC_1";
-                        operation.Target = new NetworkObjectTarget
-                        {
-                            DeviceName = "PLC_1",
-                            NodeId = "7",
-                        };
-                        operation.Changes = new NetworkDeviceChanges { IpAddress = "192.168.0.10" };
-                    }
-                ),
-            }
+                        DeviceName = "PLC_1",
+                        NodeId = "7",
+                    };
+                    operation.Changes = new NetworkDeviceChanges { IpAddress = "192.168.0.10" };
+                }) }
         );
 
         Assert.False(result.IsValid);

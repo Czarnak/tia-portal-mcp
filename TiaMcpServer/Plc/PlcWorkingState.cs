@@ -109,12 +109,10 @@ internal sealed class PlcWorkingState
         };
         _basePath = basePath;
         _hasTree = tree is not null;
-        _skipped =
-            tree?.Skipped.Where(s =>
-                    s.ParentPath.Count >= 2
-                    && SameSelector(s.ParentPath.Take(2).ToArray(), basePath)
-                )
-                .ToArray()
+        _skipped = tree?.Skipped.Where(s =>
+                s.ParentPath.Count >= 2 && SameSelector(s.ParentPath.Take(2).ToArray(), basePath)
+            )
+            .ToArray()
             ?? Array.Empty<ProjectTreeSkippedNodeInfo>();
         var software = tree?.Roots.FirstOrDefault(r =>
             r.NodeType == ProjectTreeNodeTypes.PlcSoftware && Names.Equals(r.Name, _plc)
@@ -910,8 +908,8 @@ internal sealed class PlcWorkingState
     {
         var folder = NormalizeFolder(item.FolderPath);
         return _tables.FirstOrDefault(t =>
-                Names.Equals(t.Folder, folder) && Names.Equals(t.Name, item.TableName)
-            )
+            Names.Equals(t.Folder, folder) && Names.Equals(t.Name, item.TableName)
+        )
             ?? throw NotFound(
                 item,
                 $"tag table '{item.TableName}' was not found in '{folder}' of PLC '{_plc}'.",
@@ -970,8 +968,7 @@ internal sealed class PlcWorkingState
         if (address.IsDeterministic)
         {
             var group = ResolveGroup(item, Owner(item, address), address.FolderPath);
-            var block =
-                group.Blocks.FirstOrDefault(b => Names.Equals(b.Name, address.BlockName))
+            var block = group.Blocks.FirstOrDefault(b => Names.Equals(b.Name, address.BlockName))
                 ?? throw NotFound(
                     item,
                     $"block '{address.BlockName}' was not found at '{group.Path}'.",
@@ -1119,8 +1116,9 @@ internal sealed class PlcWorkingState
     {
         var current = owner;
         foreach (var folder in folders)
-            current =
-                current.Groups.FirstOrDefault(g => !g.IsSystem && Names.Equals(g.Name, folder))
+            current = current.Groups.FirstOrDefault(g =>
+                !g.IsSystem && Names.Equals(g.Name, folder)
+            )
                 ?? throw NotFound(
                     item,
                     $"{kind} group '{current.Path}/{folder}' was not found.",

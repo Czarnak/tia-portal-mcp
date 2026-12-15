@@ -30,15 +30,12 @@ public sealed class HardwarePageWorkerClientTests
         var releaseLease = new TaskCompletionSource<bool>(
             TaskCreationOptions.RunContinuationsAsynchronously
         );
-        var blocker = client.ExecuteWithPinnedBindingAsync(
-            before,
-            async () =>
-            {
-                enteredLease.TrySetResult(true);
-                await releaseLease.Task;
-                return WorkerCallResult.Ok("{}");
-            }
-        );
+        var blocker = client.ExecuteWithPinnedBindingAsync(before, async () =>
+        {
+            enteredLease.TrySetResult(true);
+            await releaseLease.Task;
+            return WorkerCallResult.Ok("{}");
+        });
         await enteredLease.Task.WaitAsync(TimeSpan.FromSeconds(5));
 
         var firstPage = client.ReadHardwarePageCandidatesAsync(
@@ -246,15 +243,12 @@ public sealed class HardwarePageWorkerClientTests
         var releaseLease = new TaskCompletionSource<bool>(
             TaskCreationOptions.RunContinuationsAsynchronously
         );
-        var blocker = client.ExecuteWithPinnedBindingAsync(
-            required,
-            async () =>
-            {
-                enteredLease.TrySetResult(true);
-                await releaseLease.Task;
-                return WorkerCallResult.Ok("{}");
-            }
-        );
+        var blocker = client.ExecuteWithPinnedBindingAsync(required, async () =>
+        {
+            enteredLease.TrySetResult(true);
+            await releaseLease.Task;
+            return WorkerCallResult.Ok("{}");
+        });
         await enteredLease.Task.WaitAsync(TimeSpan.FromSeconds(5));
 
         var continuation = client.ReadHardwarePageCandidatesAsync(

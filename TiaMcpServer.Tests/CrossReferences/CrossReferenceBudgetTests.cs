@@ -107,12 +107,10 @@ public class CrossReferenceBudgetTests
         Assert.False(result.IsComplete);
         Assert.Equal(0, result.OmittedSourceCount);
         Assert.Contains(Narrowing, result.Messages);
-        Assert.Contains(
-            result.Messages,
-            m =>
-                m.Contains("50 child sources")
-                && m.Contains($"{50 + 400 - kept.References.Count} references")
-                && m.Contains("locations")
+        Assert.Contains(result.Messages, m =>
+            m.Contains("50 child sources")
+            && m.Contains($"{50 + 400 - kept.References.Count} references")
+            && m.Contains("locations")
         );
     }
 
@@ -138,9 +136,8 @@ public class CrossReferenceBudgetTests
         Assert.True(
             CanonicalJson.Serialize(result).Length <= Math.Min(maxValueChars, maxDocumentChars)
         );
-        Assert.Contains(
-            result.Messages,
-            m => m.Contains($"{3_000 - reference.Locations.Count} locations")
+        Assert.Contains(result.Messages, m =>
+            m.Contains($"{3_000 - reference.Locations.Count} locations")
         );
     }
 

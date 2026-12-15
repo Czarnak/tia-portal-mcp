@@ -96,10 +96,8 @@ public sealed class CommunicationConnectionSelectorFactoryTests
 
             Assert.False(summary.Selectable);
             Assert.Null(summary.Selector);
-            Assert.Contains(
-                summary.SelectorDiagnostics,
-                diagnostic =>
-                    diagnostic.Contains("local connection ID", StringComparison.OrdinalIgnoreCase)
+            Assert.Contains(summary.SelectorDiagnostics, diagnostic =>
+                diagnostic.Contains("local connection ID", StringComparison.OrdinalIgnoreCase)
             );
         }
     }
@@ -120,9 +118,8 @@ public sealed class CommunicationConnectionSelectorFactoryTests
 
         Assert.False(summary.Selectable);
         Assert.Null(summary.Selector);
-        Assert.Contains(
-            summary.SelectorDiagnostics,
-            diagnostic => diagnostic.Contains("does not expose", StringComparison.OrdinalIgnoreCase)
+        Assert.Contains(summary.SelectorDiagnostics, diagnostic =>
+            diagnostic.Contains("does not expose", StringComparison.OrdinalIgnoreCase)
         );
     }
 
@@ -207,9 +204,8 @@ public sealed class CommunicationConnectionSelectorFactoryTests
         Assert.False(summary.Selectable);
         Assert.Null(summary.Selector);
         Assert.NotEmpty(summary.SelectorDiagnostics);
-        Assert.All(
-            summary.SelectorDiagnostics,
-            diagnostic => Assert.False(string.IsNullOrWhiteSpace(diagnostic))
+        Assert.All(summary.SelectorDiagnostics, diagnostic =>
+            Assert.False(string.IsNullOrWhiteSpace(diagnostic))
         );
     }
 

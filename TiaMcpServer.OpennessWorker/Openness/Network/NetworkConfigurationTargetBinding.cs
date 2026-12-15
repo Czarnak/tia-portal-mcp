@@ -29,8 +29,7 @@ public static class NetworkConfigurationTargetBinding
                 WorkerFailureCategories.ValidationError,
                 "Top-level device/node identity conflicts with networkObjectTarget."
             );
-        var target =
-            supplied
+        var target = supplied
             ?? new NetworkObjectSelectorInfo
             {
                 Kind = NetworkObjectKinds.Node,

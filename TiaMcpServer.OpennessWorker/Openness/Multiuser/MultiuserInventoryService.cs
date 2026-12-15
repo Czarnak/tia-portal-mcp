@@ -41,16 +41,14 @@ internal sealed class MultiuserInventoryService
         Connect(request.PortalProcessId);
         var target = Server(request.ServerAlias);
         var result = new MultiuserServerGroupsInfo { RemoteIdentity = target.Identity };
-        result.ConnectionObservation = Read(
-            target,
-            () =>
-                result.Groups = Groups(target.Server)
-                    .Select(group => new ProjectServerGroupIdentity
-                    {
-                        IsRoot = false,
-                        Name = group.Name,
-                    })
-                    .ToList()
+        result.ConnectionObservation = Read(target, () =>
+            result.Groups = Groups(target.Server)
+                .Select(group => new ProjectServerGroupIdentity
+                {
+                    IsRoot = false,
+                    Name = group.Name,
+                })
+                .ToList()
         );
         return result;
     }
@@ -62,15 +60,10 @@ internal sealed class MultiuserInventoryService
         var target = Server(request.ServerAlias);
         target.Identity.Group = Copy(request.Group!);
         var result = new MultiuserServerProjectsInfo { RemoteIdentity = target.Identity };
-        result.ConnectionObservation = Read(
-            target,
-            () =>
-                result.Projects = Projects(target.Server, request.Group!, request.ServerAlias)
-                    .Select(project => new MultiuserServerProjectInfo
-                    {
-                        Name = project.ProjectName,
-                    })
-                    .ToList()
+        result.ConnectionObservation = Read(target, () =>
+            result.Projects = Projects(target.Server, request.Group!, request.ServerAlias)
+                .Select(project => new MultiuserServerProjectInfo { Name = project.ProjectName })
+                .ToList()
         );
         return result;
     }
@@ -84,35 +77,32 @@ internal sealed class MultiuserInventoryService
         target.Identity.Group = Copy(request.Group!);
         target.Identity.ServerProjectName = request.ServerProjectName;
         var result = new MultiuserLocalSessionsInfo { RemoteIdentity = target.Identity };
-        result.ConnectionObservation = Read(
-            target,
-            () =>
+        result.ConnectionObservation = Read(target, () =>
+        {
+            var project = Project(
+                target.Server,
+                request.Group!,
+                request.ServerAlias,
+                request.ServerProjectName
+            );
+            var rows = target.Server.GetLocalSessions(project) ?? throw Incomplete();
+            var ids = new HashSet<int>();
+            foreach (var row in rows)
             {
-                var project = Project(
-                    target.Server,
-                    request.Group!,
-                    request.ServerAlias,
-                    request.ServerProjectName
+                if (row is null || row.ProjectFileInfo is null || !ids.Add(row.SessionId))
+                    throw Incomplete();
+                var path = WindowsPath.FullNameOf(row.ProjectFileInfo);
+                if (string.IsNullOrWhiteSpace(path) || !WindowsPath.IsPathRooted(path))
+                    throw Incomplete();
+                result.Sessions.Add(
+                    new MultiuserLocalSessionInfo
+                    {
+                        SessionId = row.SessionId,
+                        ProjectPath = WindowsPath.GetFullPath(path),
+                    }
                 );
-                var rows = target.Server.GetLocalSessions(project) ?? throw Incomplete();
-                var ids = new HashSet<int>();
-                foreach (var row in rows)
-                {
-                    if (row is null || row.ProjectFileInfo is null || !ids.Add(row.SessionId))
-                        throw Incomplete();
-                    var path = WindowsPath.FullNameOf(row.ProjectFileInfo);
-                    if (string.IsNullOrWhiteSpace(path) || !WindowsPath.IsPathRooted(path))
-                        throw Incomplete();
-                    result.Sessions.Add(
-                        new MultiuserLocalSessionInfo
-                        {
-                            SessionId = row.SessionId,
-                            ProjectPath = WindowsPath.GetFullPath(path),
-                        }
-                    );
-                }
             }
-        );
+        });
         return result;
     }
 
@@ -125,32 +115,29 @@ internal sealed class MultiuserInventoryService
         target.Identity.Group = Copy(request.Group!);
         target.Identity.ServerProjectName = request.ServerProjectName;
         var result = new MultiuserLockStateInfo { RemoteIdentity = target.Identity };
-        result.ConnectionObservation = Read(
-            target,
-            () =>
+        result.ConnectionObservation = Read(target, () =>
+        {
+            var project = Project(
+                target.Server,
+                request.Group!,
+                request.ServerAlias,
+                request.ServerProjectName
+            );
+            var provider = target.Server.GetLockStateProvider(project) ?? throw Incomplete();
+            result.IsLocked = provider.IsProjectLocked();
+            if (result.IsLocked)
             {
-                var project = Project(
-                    target.Server,
-                    request.Group!,
-                    request.ServerAlias,
-                    request.ServerProjectName
-                );
-                var provider = target.Server.GetLockStateProvider(project) ?? throw Incomplete();
-                result.IsLocked = provider.IsProjectLocked();
-                if (result.IsLocked)
-                {
-                    result.Owner = provider.GetLockOwner();
-                    if (string.IsNullOrWhiteSpace(result.Owner))
-                        throw Incomplete();
-                    if (!provider.IsProjectLocked())
-                        throw new WorkerOperationException(
-                            WorkerFailureCategories.StateChanged,
-                            "The project lock changed during observation. Inspect again before relying on the result."
-                        );
-                }
-                result.ObservedAt = DateTimeOffset.UtcNow;
+                result.Owner = provider.GetLockOwner();
+                if (string.IsNullOrWhiteSpace(result.Owner))
+                    throw Incomplete();
+                if (!provider.IsProjectLocked())
+                    throw new WorkerOperationException(
+                        WorkerFailureCategories.StateChanged,
+                        "The project lock changed during observation. Inspect again before relying on the result."
+                    );
             }
-        );
+            result.ObservedAt = DateTimeOffset.UtcNow;
+        });
         return result;
     }
 
@@ -223,13 +210,12 @@ internal sealed class MultiuserInventoryService
         string alias
     )
     {
-        var rows =
-            (
-                group.IsRoot
-                    ? server.GetServerProjects()
-                    : Exact(Groups(server), candidate => candidate.Name == group.Name)
-                        .GetServerProjects()
-            )?.ToList() ?? throw Incomplete();
+        var rows = (
+            group.IsRoot
+                ? server.GetServerProjects()
+                : Exact(Groups(server), candidate => candidate.Name == group.Name)
+                    .GetServerProjects()
+        )?.ToList() ?? throw Incomplete();
         foreach (var row in rows)
         {
             if (

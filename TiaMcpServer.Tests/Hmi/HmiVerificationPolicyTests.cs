@@ -29,9 +29,8 @@ public class HmiVerificationPolicyTests
                 Completed(Tag, resulting: "Target", device: "Second")
             )
         );
-        Assert.All(
-            verification.Operations,
-            o => Assert.Equal(WriteVerificationChecks.Trusted, o.Check)
+        Assert.All(verification.Operations, o =>
+            Assert.Equal(WriteVerificationChecks.Trusted, o.Check)
         );
     }
 

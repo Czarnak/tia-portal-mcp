@@ -246,13 +246,8 @@ public class BlockPostconditionVerifierTests
             exception.Message
         );
         Assert.DoesNotContain(rawDiagnostic, exception.Message, StringComparison.Ordinal);
-        Assert.Contains(
-            exception.Warnings,
-            warning =>
-                warning.Contains(
-                    "project state may have changed",
-                    StringComparison.OrdinalIgnoreCase
-                )
+        Assert.Contains(exception.Warnings, warning =>
+            warning.Contains("project state may have changed", StringComparison.OrdinalIgnoreCase)
         );
     }
 
@@ -270,13 +265,8 @@ public class BlockPostconditionVerifierTests
             )
         );
 
-        Assert.Contains(
-            exception.Warnings,
-            warning =>
-                warning.Contains(
-                    "project state may have changed",
-                    StringComparison.OrdinalIgnoreCase
-                )
+        Assert.Contains(exception.Warnings, warning =>
+            warning.Contains("project state may have changed", StringComparison.OrdinalIgnoreCase)
         );
     }
 

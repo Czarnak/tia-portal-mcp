@@ -14,13 +14,10 @@ public sealed class ProjectTreeFlattenerTests
 
         Assert.Equal(Enumerable.Range(0, nodes.Count), nodes.Select(node => node.Sequence));
         Assert.Equal(nodes.Select(node => $"n{node.Sequence}"), nodes.Select(node => node.NodeId));
-        Assert.All(
-            nodes.Skip(1),
-            node =>
-                Assert.True(
-                    nodes.Single(parent => parent.NodeId == node.ParentNodeId).Sequence
-                        < node.Sequence
-                )
+        Assert.All(nodes.Skip(1), node =>
+            Assert.True(
+                nodes.Single(parent => parent.NodeId == node.ParentNodeId).Sequence < node.Sequence
+            )
         );
     }
 

@@ -111,13 +111,11 @@ public class HardwarePageCursorCodecTests
         var codec = Codec(TestKey);
         var parts = codec.Encode(State()).Split('.');
 
-        AssertCategory(
-            WorkerFailureCategories.InvalidCursor,
-            () => codec.Decode($"{ChangeByte(parts[0])}.{parts[1]}")
+        AssertCategory(WorkerFailureCategories.InvalidCursor, () =>
+            codec.Decode($"{ChangeByte(parts[0])}.{parts[1]}")
         );
-        AssertCategory(
-            WorkerFailureCategories.InvalidCursor,
-            () => codec.Decode($"{parts[0]}.{ChangeByte(parts[1])}")
+        AssertCategory(WorkerFailureCategories.InvalidCursor, () =>
+            codec.Decode($"{parts[0]}.{ChangeByte(parts[1])}")
         );
     }
 
@@ -138,9 +136,8 @@ public class HardwarePageCursorCodecTests
         var parts = codec.Encode(State()).Split('.');
         var nonCanonicalSignature = ChangeUnusedPadBits(parts[1]);
 
-        AssertCategory(
-            WorkerFailureCategories.InvalidCursor,
-            () => codec.Decode($"{parts[0]}.{nonCanonicalSignature}")
+        AssertCategory(WorkerFailureCategories.InvalidCursor, () =>
+            codec.Decode($"{parts[0]}.{nonCanonicalSignature}")
         );
     }
 
@@ -213,9 +210,8 @@ public class HardwarePageCursorCodecTests
         );
 
         using var document = JsonDocument.Parse(noncanonical);
-        Assert.Single(
-            document.RootElement.GetProperty("state").EnumerateObject(),
-            property => property.Name == "offset"
+        Assert.Single(document.RootElement.GetProperty("state").EnumerateObject(), property =>
+            property.Name == "offset"
         );
         Assert.NotEqual(canonical, noncanonical);
         Assert.Equal(canonical, CanonicalJson.Serialize(document.RootElement));
@@ -274,17 +270,15 @@ public class HardwarePageCursorCodecTests
         using var reader = new AuthenticatedCursorProtector(OtherKey, "process-b");
         var cursor = new HardwarePageCursorCodec(issuer).Encode(State());
 
-        AssertCategory(
-            WorkerFailureCategories.InvalidCursor,
-            () => new HardwarePageCursorCodec(reader).Decode(cursor)
+        AssertCategory(WorkerFailureCategories.InvalidCursor, () =>
+            new HardwarePageCursorCodec(reader).Decode(cursor)
         );
     }
 
     [Fact]
     public void Encode_RejectsQueryHashWithTrailingNewline() =>
-        AssertCategory(
-            WorkerFailureCategories.InvalidCursor,
-            () => Codec(TestKey).Encode(State() with { QueryHash = State().QueryHash + "\n" })
+        AssertCategory(WorkerFailureCategories.InvalidCursor, () =>
+            Codec(TestKey).Encode(State() with { QueryHash = State().QueryHash + "\n" })
         );
 
     [Fact]
@@ -324,9 +318,8 @@ public class HardwarePageCursorCodecTests
         using var protector = new AuthenticatedCursorProtector(TestKey, "process-a");
         var cursor = protector.Protect("project-tree", State());
 
-        AssertCategory(
-            WorkerFailureCategories.InvalidCursor,
-            () => new HardwarePageCursorCodec(protector).Decode(cursor)
+        AssertCategory(WorkerFailureCategories.InvalidCursor, () =>
+            new HardwarePageCursorCodec(protector).Decode(cursor)
         );
     }
 
@@ -476,9 +469,8 @@ public class HardwarePageCursorCodecTests
         payload[..^2] + "," + member + "}}";
 
     private static void AssertInvalidSignedPayload(string payload) =>
-        AssertCategory(
-            WorkerFailureCategories.InvalidCursor,
-            () => Codec(TestKey).Decode(Sign(payload, TestKey))
+        AssertCategory(WorkerFailureCategories.InvalidCursor, () =>
+            Codec(TestKey).Decode(Sign(payload, TestKey))
         );
 
     private static HardwarePageCursorCodec Codec(byte[] key) =>

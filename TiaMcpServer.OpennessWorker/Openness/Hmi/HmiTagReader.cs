@@ -559,14 +559,13 @@ public static class HmiTagReader
         HmiTagTableGroup? current = null;
         foreach (var segment in groupPath.Split('/'))
         {
-            current =
-                level.FirstOrDefault(g =>
-                    string.Equals(
-                        HmiReadLog.Guard(() => g.Name, "A group name"),
-                        segment,
-                        StringComparison.Ordinal
-                    )
+            current = level.FirstOrDefault(g =>
+                string.Equals(
+                    HmiReadLog.Guard(() => g.Name, "A group name"),
+                    segment,
+                    StringComparison.Ordinal
                 )
+            )
                 ?? throw NotFound(
                     $"Tag table group '{groupPath}' was not found. Use list_tag_tables to see the groups."
                 );

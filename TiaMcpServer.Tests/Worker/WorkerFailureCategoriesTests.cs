@@ -28,9 +28,8 @@ public sealed class WorkerFailureCategoriesTests
     [Fact]
     public void PreconditionRefusals_AreAllKnown()
     {
-        Assert.All(
-            WorkerFailureCategories.PreconditionRefusals,
-            c => Assert.True(WorkerFailureCategories.IsKnown(c))
+        Assert.All(WorkerFailureCategories.PreconditionRefusals, c =>
+            Assert.True(WorkerFailureCategories.IsKnown(c))
         );
     }
 

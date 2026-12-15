@@ -45,8 +45,7 @@ public static class VciWriter
                     WorkerFailureCategories.ValidationError,
                     "Unsupported VCI write method or operation."
                 );
-            var service =
-                project.GetService<VersionControlInterface>()
+            var service = project.GetService<VersionControlInterface>()
                 ?? throw new WorkerOperationException(
                     WorkerFailureCategories.UnsupportedCapability,
                     "The project does not expose the Version Control Interface."

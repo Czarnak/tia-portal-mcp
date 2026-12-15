@@ -211,14 +211,11 @@ public sealed class NetworkPortalLossTests
         var failure = new NonRecoverableException("closed");
         var followingReads = 0;
         var first = Entry("A", () => 1);
-        var following = Entry(
-            "B",
-            () =>
-            {
-                followingReads++;
-                return 2;
-            }
-        );
+        var following = Entry("B", () =>
+        {
+            followingReads++;
+            return 2;
+        });
         if (site == "name")
             first.ReadName = () => throw failure;
         if (site == "access")
@@ -347,16 +344,11 @@ public sealed class NetworkPortalLossTests
         Assert.Same(
             failure,
             Assert.Throws<NonRecoverableException>(() =>
-                NetworkNodeReadSelectorBuilder.MatchNode(
-                    new[] { "A", "B" },
-                    "A",
-                    null,
-                    _ =>
-                    {
-                        reads++;
-                        throw failure;
-                    }
-                )
+                NetworkNodeReadSelectorBuilder.MatchNode(new[] { "A", "B" }, "A", null, _ =>
+                {
+                    reads++;
+                    throw failure;
+                })
             )
         );
         Assert.Equal(1, reads);

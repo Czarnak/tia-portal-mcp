@@ -548,11 +548,9 @@ public class VciGuardedWriteMcpTests
         args["dryRun"] = true;
         var preview = CanonicalToolDocument.Read(await h.Client.CallToolAsync("vci_write", args));
         Assert.True(preview.GetProperty("success").GetBoolean(), preview.GetRawText());
-        Assert.Contains(
-            preview.GetProperty("warnings").EnumerateArray(),
-            w =>
-                w.GetString()!.Contains("b after a")
-                && w.GetString()!.StartsWith("Dependent operations [")
+        Assert.Contains(preview.GetProperty("warnings").EnumerateArray(), w =>
+            w.GetString()!.Contains("b after a")
+            && w.GetString()!.StartsWith("Dependent operations [")
         );
         Assert.Single(preview.GetProperty("effects").EnumerateArray());
         Assert.Equal(1, log.Methods().Count(m => m == "vci_plan"));
@@ -648,9 +646,8 @@ public class VciGuardedWriteMcpTests
         Assert.True(applied.GetProperty("verification").GetProperty("success").GetBoolean());
         var items = applied.GetProperty("batch").GetProperty("operations");
         Assert.Equal(16, items.GetArrayLength());
-        Assert.All(
-            items.EnumerateArray(),
-            item => Assert.Equal("succeeded", item.GetProperty("status").GetString())
+        Assert.All(items.EnumerateArray(), item =>
+            Assert.Equal("succeeded", item.GetProperty("status").GetString())
         );
         Assert.Empty(applied.GetProperty("effects").EnumerateArray());
         Assert.Equal(16, log.Methods().Count(m => m == "vci_export"));

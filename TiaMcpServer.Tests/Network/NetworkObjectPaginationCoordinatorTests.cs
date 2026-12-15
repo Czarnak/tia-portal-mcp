@@ -118,15 +118,12 @@ public sealed class NetworkObjectPaginationCoordinatorTests
         var before = fixture.Client.BindingSnapshot;
         var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var blocker = fixture.Client.ExecuteWithPinnedBindingAsync(
-            before,
-            async () =>
-            {
-                entered.SetResult();
-                await release.Task;
-                return WorkerCallResult.Ok("{}");
-            }
-        );
+        var blocker = fixture.Client.ExecuteWithPinnedBindingAsync(before, async () =>
+        {
+            entered.SetResult();
+            await release.Task;
+            return WorkerCallResult.Ok("{}");
+        });
         await entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
         var pending = fixture.Coordinator.ExecuteAsync(Operation(fixture.Cursor()));
         Assert.False(pending.IsCompleted);
@@ -149,15 +146,12 @@ public sealed class NetworkObjectPaginationCoordinatorTests
         var read = fixture.Coordinator.ExecuteAsync(Operation());
         await fixture.WaitForInventoryAsync();
         var bindingEntered = false;
-        var rebind = fixture.Client.ExecuteWithPinnedBindingAsync(
-            before,
-            () =>
-            {
-                bindingEntered = true;
-                fixture.NewEpoch();
-                return Task.FromResult(WorkerCallResult.Ok("{}"));
-            }
-        );
+        var rebind = fixture.Client.ExecuteWithPinnedBindingAsync(before, () =>
+        {
+            bindingEntered = true;
+            fixture.NewEpoch();
+            return Task.FromResult(WorkerCallResult.Ok("{}"));
+        });
         Assert.False(bindingEntered);
         Assert.False(rebind.IsCompleted);
         fixture.ReleaseInventory();

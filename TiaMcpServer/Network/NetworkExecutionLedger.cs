@@ -80,8 +80,7 @@ internal sealed class NetworkExecutionLedger
         )
             return false;
 
-        var requestedPath =
-            requested.InterfacePath
+        var requestedPath = requested.InterfacePath
             ?? requested
                 .ItemPath?.Select(segment => new NetworkInterfacePathSegment
                 {
@@ -98,8 +97,7 @@ internal sealed class NetworkExecutionLedger
         {
             var segment = actualPath[index];
             var constraint = requestedPath[index];
-            var earlierType =
-                segment.TypeIdentifier
+            var earlierType = segment.TypeIdentifier
                 ?? prior.InterfacePath?[index].TypeIdentifier
                 ?? prior.ItemPath?[index].TypeIdentifier;
             if (

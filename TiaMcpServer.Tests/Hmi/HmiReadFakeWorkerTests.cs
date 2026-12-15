@@ -47,15 +47,11 @@ public class HmiReadFakeWorkerTests
             {
                 Op("devices", "list_hmi_devices"),
                 Op("tags", "list_tags", r => r.HmiName = "HMI_1"),
-                Op(
-                    "missing",
-                    "get_tag",
-                    r =>
-                    {
-                        r.HmiName = "HMI_1";
-                        r.TagName = "Missing";
-                    }
-                ),
+                Op("missing", "get_tag", r =>
+                {
+                    r.HmiName = "HMI_1";
+                    r.TagName = "Missing";
+                }),
             }
         );
 
@@ -102,20 +98,13 @@ public class HmiReadFakeWorkerTests
                 new HmiPageCursorCodec(
                     TiaMcpServer.Cursors.AuthenticatedCursorProtector.CreateProcessScoped()
                 ),
-                new[]
-                {
-                    Op(
-                        "tags",
-                        "list_tags",
-                        r =>
-                        {
-                            r.HmiName = "HMI_1";
-                            r.TableName = "Motors";
-                            r.Offset = 5;
-                            r.Limit = 7;
-                        }
-                    ),
-                }
+                new[] { Op("tags", "list_tags", r =>
+                    {
+                        r.HmiName = "HMI_1";
+                        r.TableName = "Motors";
+                        r.Offset = 5;
+                        r.Limit = 7;
+                    }) }
             );
 
             Assert.Contains("hmi_list_tags", await File.ReadAllLinesAsync(log));

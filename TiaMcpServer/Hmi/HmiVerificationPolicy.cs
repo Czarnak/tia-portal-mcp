@@ -75,8 +75,7 @@ internal sealed class HmiVerificationPolicy : IWriteVerificationPolicy<HmiWriteO
         if (attempt.Evidence?.Target is not { } target)
             return asLater && attempt.MayHaveChanged ? PossibleKeys(item) : [];
 
-        var resultingName =
-            target.ResultingName
+        var resultingName = target.ResultingName
             ?? (asLater && attempt.MayHaveChanged ? target.AttemptedName : null);
         var keys = new[] { target.OriginalName, resultingName }
             .OfType<string>()

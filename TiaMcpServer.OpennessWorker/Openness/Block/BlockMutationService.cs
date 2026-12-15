@@ -154,8 +154,7 @@ public static class BlockMutationService
         var allSegments = new List<string>(address.FolderPath) { address.BlockName };
         var rootGroup = ResolveRootGroup(plcSoftware, address, out var canonicalRoot);
         var resolvedNames = PlcWriteExecutionScope.IsEnabled ? new List<string>() : null;
-        var group =
-            FindUserGroupByPath(rootGroup, allSegments, resolvedNames)
+        var group = FindUserGroupByPath(rootGroup, allSegments, resolvedNames)
             ?? throw new WorkerOperationException(
                 WorkerFailureCategories.TargetNotFound,
                 $"Block group '{address.BlockName}' was not found at '{address.ToDisplayPath()}'."

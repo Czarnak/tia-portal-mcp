@@ -25,9 +25,8 @@ public sealed class LibraryTypeTargetsTests
         Assert.Same(type, LibraryTypeTargets.Type(library, "Motor", null, null));
         Assert.Same(type, LibraryTypeTargets.Type(library, null, null, type.Guid.ToString("D")));
         Assert.Equal(new[] { "Area", "Nested" }, LibraryTypeTargets.FolderPath(type));
-        AssertFailure(
-            WorkerFailureCategories.TargetNotFound,
-            () => LibraryTypeTargets.Type(library, "motor", null, null)
+        AssertFailure(WorkerFailureCategories.TargetNotFound, () =>
+            LibraryTypeTargets.Type(library, "motor", null, null)
         );
     }
 
@@ -37,9 +36,8 @@ public sealed class LibraryTypeTargetsTests
         var library = new ProjectLibrary();
         var first = library.TypeFolder.AddFolder("A").AddType("Motor");
         var second = library.TypeFolder.AddFolder("B").AddType("Motor");
-        var error = AssertFailure(
-            WorkerFailureCategories.TargetAmbiguous,
-            () => LibraryTypeTargets.Type(library, "Motor", null, null)
+        var error = AssertFailure(WorkerFailureCategories.TargetAmbiguous, () =>
+            LibraryTypeTargets.Type(library, "Motor", null, null)
         );
         Assert.Contains(first.Guid.ToString("D"), error.Message);
         Assert.Contains(second.Guid.ToString("D"), error.Message);
@@ -59,9 +57,8 @@ public sealed class LibraryTypeTargetsTests
             nested,
             LibraryTypeTargets.Type(library, null, new() { "Area" }, nested.Guid.ToString("D"))
         );
-        AssertFailure(
-            WorkerFailureCategories.TargetNotFound,
-            () => LibraryTypeTargets.Type(library, null, new(), nested.Guid.ToString("D"))
+        AssertFailure(WorkerFailureCategories.TargetNotFound, () =>
+            LibraryTypeTargets.Type(library, null, new(), nested.Guid.ToString("D"))
         );
     }
 
@@ -85,9 +82,8 @@ public sealed class LibraryTypeTargetsTests
         var library = new ProjectLibrary();
         var folder = library.TypeFolder.AddFolder("Area");
         folder.Folders.Items.Add(folder);
-        AssertFailure(
-            WorkerFailureCategories.WorkerOperationFailed,
-            () => LibraryTypeTargets.Type(library, "Motor", null, null)
+        AssertFailure(WorkerFailureCategories.WorkerOperationFailed, () =>
+            LibraryTypeTargets.Type(library, "Motor", null, null)
         );
     }
 
@@ -96,9 +92,8 @@ public sealed class LibraryTypeTargetsTests
     {
         var type = new ProjectLibrary().TypeFolder.AddType("Motor");
         type.AddVersion("1.0.0");
-        AssertFailure(
-            WorkerFailureCategories.TargetNotFound,
-            () => LibraryTypeTargets.Version(type, null, null, null)
+        AssertFailure(WorkerFailureCategories.TargetNotFound, () =>
+            LibraryTypeTargets.Version(type, null, null, null)
         );
         var expected = type.AddVersion("2.0.0", true);
         Assert.Same(expected, LibraryTypeTargets.Version(type, null, null, null));
@@ -115,9 +110,8 @@ public sealed class LibraryTypeTargetsTests
         var type = new ProjectLibrary().TypeFolder.AddType("Motor");
         var first = type.AddVersion("1.0.0");
         var second = type.AddVersion("1.0.0");
-        var error = AssertFailure(
-            WorkerFailureCategories.TargetAmbiguous,
-            () => LibraryTypeTargets.Version(type, "1.0.0", null, null)
+        var error = AssertFailure(WorkerFailureCategories.TargetAmbiguous, () =>
+            LibraryTypeTargets.Version(type, "1.0.0", null, null)
         );
         Assert.Contains(first.Guid.ToString("D"), error.Message);
         Assert.Contains(second.Guid.ToString("D"), error.Message);
@@ -128,17 +122,15 @@ public sealed class LibraryTypeTargetsTests
     {
         var type = new ProjectLibrary().TypeFolder.AddType("Motor");
         var version = type.AddVersion("1.0.0");
-        AssertFailure(
-            WorkerFailureCategories.TargetNotFound,
-            () => LibraryTypeTargets.InWork(type)
+        AssertFailure(WorkerFailureCategories.TargetNotFound, () =>
+            LibraryTypeTargets.InWork(type)
         );
         version.State = LibraryTypeVersionState.InWork;
         Assert.Same(version, LibraryTypeTargets.InWork(type));
         Assert.Same(version, LibraryTypeTargets.Version(type, null, null, true));
         type.AddVersion("2.0.0").State = LibraryTypeVersionState.InWork;
-        AssertFailure(
-            WorkerFailureCategories.TargetAmbiguous,
-            () => LibraryTypeTargets.InWork(type)
+        AssertFailure(WorkerFailureCategories.TargetAmbiguous, () =>
+            LibraryTypeTargets.InWork(type)
         );
     }
 
@@ -146,18 +138,15 @@ public sealed class LibraryTypeTargetsTests
     public void Resolver_InvalidSelectors_AreValidationError()
     {
         var library = new ProjectLibrary();
-        AssertFailure(
-            WorkerFailureCategories.ValidationError,
-            () => LibraryTypeTargets.Type(library, null, null, null)
+        AssertFailure(WorkerFailureCategories.ValidationError, () =>
+            LibraryTypeTargets.Type(library, null, null, null)
         );
         var type = library.TypeFolder.AddType("Motor");
-        AssertFailure(
-            WorkerFailureCategories.ValidationError,
-            () => LibraryTypeTargets.Version(type, "1.0.0", Guid.NewGuid().ToString("D"), null)
+        AssertFailure(WorkerFailureCategories.ValidationError, () =>
+            LibraryTypeTargets.Version(type, "1.0.0", Guid.NewGuid().ToString("D"), null)
         );
-        AssertFailure(
-            WorkerFailureCategories.ValidationError,
-            () => LibraryTypeTargets.Version(type, null, null, false)
+        AssertFailure(WorkerFailureCategories.ValidationError, () =>
+            LibraryTypeTargets.Version(type, null, null, false)
         );
     }
 
@@ -179,9 +168,8 @@ public sealed class LibraryTypeTargetsTests
             PlcKind = "block",
             PlcObjectName = "Motor",
         };
-        AssertFailure(
-            WorkerFailureCategories.TargetKindUnsupported,
-            () => LibraryTypeTargets.Instance(project, item)
+        AssertFailure(WorkerFailureCategories.TargetKindUnsupported, () =>
+            LibraryTypeTargets.Instance(project, item)
         );
         var version = new CodeBlockLibraryTypeVersion();
         block.LibraryTypeInstanceInfo = new LibraryTypeInstanceInfo
@@ -198,9 +186,8 @@ public sealed class LibraryTypeTargetsTests
     [Fact]
     public void Kind_HmiType_Unsupported()
     {
-        AssertFailure(
-            WorkerFailureCategories.TargetKindUnsupported,
-            () => LibraryTypeTargets.Kind(new LibraryTypeVersion())
+        AssertFailure(WorkerFailureCategories.TargetKindUnsupported, () =>
+            LibraryTypeTargets.Kind(new LibraryTypeVersion())
         );
         Assert.Equal("codeBlock", LibraryTypeTargets.Kind(new CodeBlockLibraryTypeVersion()));
         Assert.Equal("plcType", LibraryTypeTargets.Kind(new PlcTypeLibraryTypeVersion()));
@@ -230,9 +217,8 @@ public sealed class LibraryTypeTargetsTests
         var block = new FB { Name = "Motor", Parent = group };
         Assert.Equal("Area%2FOne/Motor", LibraryTypeTargets.InstancePath(block));
         group.Parent = block;
-        AssertFailure(
-            WorkerFailureCategories.WorkerOperationFailed,
-            () => LibraryTypeTargets.InstancePath(block)
+        AssertFailure(WorkerFailureCategories.WorkerOperationFailed, () =>
+            LibraryTypeTargets.InstancePath(block)
         );
         group.Parent = null;
         var fatal = new NonRecoverableException("fatal");

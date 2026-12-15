@@ -103,15 +103,11 @@ public sealed class LibraryReadCatalogTests
     }
 
     [Fact]
-    public void AllMethods_NeedBindingAndIdentity() =>
-        Assert.All(
-            LibraryReadMethods.All,
-            method =>
-            {
-                Assert.True(ProjectCapabilityCatalog.RequiresBoundProject(method), method);
-                Assert.True(OperationPolicyCatalog.RequiresExpectedSessionIdentity(method), method);
-            }
-        );
+    public void AllMethods_NeedBindingAndIdentity() => Assert.All(LibraryReadMethods.All, method =>
+        {
+            Assert.True(ProjectCapabilityCatalog.RequiresBoundProject(method), method);
+            Assert.True(OperationPolicyCatalog.RequiresExpectedSessionIdentity(method), method);
+        });
 
     [Fact]
     public void GlobalReads_StandaloneAndLocalSession()

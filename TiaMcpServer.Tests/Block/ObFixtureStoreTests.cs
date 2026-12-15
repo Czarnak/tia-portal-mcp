@@ -22,9 +22,8 @@ public class ObFixtureStoreTests
             .Elements()
             .Single(section => (string?)section.Attribute("Name") == "Input");
         Assert.NotEmpty(input.Elements());
-        Assert.DoesNotContain(
-            sections.Descendants(),
-            element => element.Name.LocalName == "Comment"
+        Assert.DoesNotContain(sections.Descendants(), element =>
+            element.Name.LocalName == "Comment"
         );
     }
 

@@ -36,13 +36,11 @@ internal static class TagTargetResolver
         var normalizedFolderPath = resolved.FolderPath;
         var group = resolved.Group;
 
-        var table =
-            group.TagTables.Find(tableName)
+        var table = group.TagTables.Find(tableName)
             ?? throw NotFound(
                 $"Tag table '{tableName}' was not found in '{normalizedFolderPath}'."
             );
-        var tag =
-            table.Tags.Find(name)
+        var tag = table.Tags.Find(name)
             ?? throw NotFound($"Tag '{name}' was not found in tag table '{tableName}'.");
 
         return new ResolvedTagTarget(
@@ -66,8 +64,7 @@ internal static class TagTargetResolver
         var names = new List<string>();
         foreach (var segment in SplitFolderPath(folderPath))
         {
-            group =
-                group.Groups.Find(segment)
+            group = group.Groups.Find(segment)
                 ?? throw NotFound(
                     $"Tag table folder '{NormalizeFolderPath(folderPath)}' was not found."
                 );

@@ -287,9 +287,8 @@ public sealed class NetworkGuardedWriteBudgetTests(ITestOutputHelper output)
         Assert.True(bounded.Verification!.Success);
         Assert.Empty(bounded.Verification.Operations);
         Assert.NotNull(bounded.Verification.Omission);
-        Assert.All(
-            bounded.Batch.Operations.Where(i => i.Result is not null),
-            i => Assert.True(CanonicalJson.Serialize(i.Result).Length <= 60000)
+        Assert.All(bounded.Batch.Operations.Where(i => i.Result is not null), i =>
+            Assert.True(CanonicalJson.Serialize(i.Result).Length <= 60000)
         );
         Assert.Equal(canonical.Length, bounded.Batch.Truncation!.PresentedChars);
         Assert.Equal(canonical, CanonicalJson.Serialize(Compose(report)));

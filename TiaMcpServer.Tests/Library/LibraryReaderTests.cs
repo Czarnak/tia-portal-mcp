@@ -287,11 +287,9 @@ public sealed class LibraryReaderTests
         Assert.Equal("project", entry.Identity.Scope);
         Assert.Equal("Bound", entry.Identity.Name);
         Assert.Null(entry.Identity.LibraryName);
-        Assert.Contains(
-            entry.Diagnostics,
-            d =>
-                d.Contains("isModified", StringComparison.Ordinal)
-                && d.Contains("bound project", StringComparison.Ordinal)
+        Assert.Contains(entry.Diagnostics, d =>
+            d.Contains("isModified", StringComparison.Ordinal)
+            && d.Contains("bound project", StringComparison.Ordinal)
         );
     }
 
@@ -442,11 +440,9 @@ public sealed class LibraryReaderTests
         Assert.Null(unopened.IsModified);
         Assert.Null(unopened.IsWriteProtected);
         Assert.Null(unopened.NativeType);
-        Assert.Contains(
-            unopened.Diagnostics,
-            d =>
-                d.Contains("not open in the bound Portal", StringComparison.Ordinal)
-                && d.Contains("No library was opened", StringComparison.Ordinal)
+        Assert.Contains(unopened.Diagnostics, d =>
+            d.Contains("not open in the bound Portal", StringComparison.Ordinal)
+            && d.Contains("No library was opened", StringComparison.Ordinal)
         );
     }
 
@@ -476,9 +472,8 @@ public sealed class LibraryReaderTests
         var entry = Assert.Single(Read(ListGlobal, new LibraryQueryInfo()).Items);
 
         Assert.Null(entry.LibraryType);
-        Assert.Contains(
-            entry.Diagnostics,
-            d => d.StartsWith("libraryType unavailable", StringComparison.Ordinal)
+        Assert.Contains(entry.Diagnostics, d =>
+            d.StartsWith("libraryType unavailable", StringComparison.Ordinal)
         );
     }
 
@@ -492,17 +487,13 @@ public sealed class LibraryReaderTests
         var page = Read(ListGlobal, new LibraryQueryInfo());
 
         Assert.Equal(new[] { "Broken", "NoPath" }, page.Items.Select(i => i.Identity.Name));
-        Assert.All(
-            page.Items,
-            i =>
-            {
-                Assert.Null(i.Identity.LibraryPath);
-                Assert.Contains(
-                    i.Diagnostics,
-                    d => d.StartsWith("libraryPath unavailable", StringComparison.Ordinal)
-                );
-            }
-        );
+        Assert.All(page.Items, i =>
+        {
+            Assert.Null(i.Identity.LibraryPath);
+            Assert.Contains(i.Diagnostics, d =>
+                d.StartsWith("libraryPath unavailable", StringComparison.Ordinal)
+            );
+        });
     }
 
     [Fact]
@@ -574,13 +565,11 @@ public sealed class LibraryReaderTests
         Assert.False(entry.IsOpen);
         Assert.False(entry.IsReadOnly);
         Assert.Null(entry.IsModified);
-        Assert.Contains(
-            entry.Diagnostics,
-            d => d.Contains("not open in the bound Portal", StringComparison.Ordinal)
+        Assert.Contains(entry.Diagnostics, d =>
+            d.Contains("not open in the bound Portal", StringComparison.Ordinal)
         );
-        Assert.DoesNotContain(
-            entry.Diagnostics,
-            d => d.Contains("reported open", StringComparison.Ordinal)
+        Assert.DoesNotContain(entry.Diagnostics, d =>
+            d.Contains("reported open", StringComparison.Ordinal)
         );
     }
 
@@ -591,17 +580,15 @@ public sealed class LibraryReaderTests
         AddGlobal("Dup", @"C:\B\Dup.al21");
         AddAvailable("Dup", null, GlobalLibraryType.Corporate).IsOpen = true;
 
-        var entry = Assert.Single(
-            Read(ListGlobal, new LibraryQueryInfo()).Items,
-            i => i.Identity.LibraryPath is null
+        var entry = Assert.Single(Read(ListGlobal, new LibraryQueryInfo()).Items, i =>
+            i.Identity.LibraryPath is null
         );
 
         Assert.True(entry.IsOpen);
         Assert.Null(entry.IsModified);
         Assert.Null(entry.NativeType);
-        Assert.Contains(
-            entry.Diagnostics,
-            d => d.Contains("reported open but could not be matched", StringComparison.Ordinal)
+        Assert.Contains(entry.Diagnostics, d =>
+            d.Contains("reported open but could not be matched", StringComparison.Ordinal)
         );
     }
 
@@ -632,9 +619,8 @@ public sealed class LibraryReaderTests
         {
             Assert.True(entry.IsOpen);
             Assert.Null(entry.LibraryType);
-            Assert.Contains(
-                entry.Diagnostics,
-                d => d.StartsWith("libraryType unavailable", StringComparison.Ordinal)
+            Assert.Contains(entry.Diagnostics, d =>
+                d.StartsWith("libraryType unavailable", StringComparison.Ordinal)
             );
         }
     }
@@ -846,9 +832,8 @@ public sealed class LibraryReaderTests
         var entry = Assert.Single(Read("library_global_inspect_library", Global("Lib")).Items);
 
         Assert.Null(entry.IsReadOnly);
-        Assert.Contains(
-            entry.Diagnostics,
-            d => d.StartsWith("isReadOnly unavailable", StringComparison.Ordinal)
+        Assert.Contains(entry.Diagnostics, d =>
+            d.StartsWith("isReadOnly unavailable", StringComparison.Ordinal)
         );
         Assert.False(entry.IsWriteProtected);
     }

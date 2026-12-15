@@ -788,8 +788,7 @@ public class DoctorPackageVerificationScriptTests
         string operation
     )
     {
-        using var process =
-            Process.Start(startInfo)
+        using var process = Process.Start(startInfo)
             ?? throw new InvalidOperationException($"Failed to start {operation} process.");
         var standardOutput = process.StandardOutput.ReadToEndAsync();
         var standardError = process.StandardError.ReadToEndAsync();

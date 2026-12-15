@@ -49,9 +49,8 @@ public class ProjectEngineeringTools
         }
 
         var execution = await workerClient
-            .ExecuteWithPinnedBindingAsync(
-                workerClient.BindingSnapshot,
-                () => workerClient.CompileCheckAsync(blockPath: blockPath, plcName: plcName)
+            .ExecuteWithPinnedBindingAsync(workerClient.BindingSnapshot, () =>
+                workerClient.CompileCheckAsync(blockPath: blockPath, plcName: plcName)
             )
             .ConfigureAwait(false);
         var result = execution.Success ? execution.Value! : execution.Failure!;

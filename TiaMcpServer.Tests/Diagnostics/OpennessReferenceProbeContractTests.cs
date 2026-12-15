@@ -35,17 +35,14 @@ public class OpennessReferenceProbeContractTests
             new[] { "Siemens.Engineering.Base", "Siemens.Engineering.Step7" },
             references.Select(r => (string?)r.Attribute("Include")).OrderBy(name => name)
         );
-        Assert.All(
-            references,
-            reference =>
-            {
-                Assert.Equal("False", reference.Element("Private")?.Value, ignoreCase: true);
-                Assert.Equal(
-                    $"$(TiaOpennessReferenceDir)\\{reference.Attribute("Include")!.Value}.dll",
-                    reference.Element("HintPath")?.Value
-                );
-            }
-        );
+        Assert.All(references, reference =>
+        {
+            Assert.Equal("False", reference.Element("Private")?.Value, ignoreCase: true);
+            Assert.Equal(
+                $"$(TiaOpennessReferenceDir)\\{reference.Attribute("Include")!.Value}.dll",
+                reference.Element("HintPath")?.Value
+            );
+        });
     }
 
     [Fact]

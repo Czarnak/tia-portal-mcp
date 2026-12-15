@@ -34,14 +34,11 @@ public class HmiAlarmReaderTests
             TestProject
         );
 
-        Assert.All(
-            info.Alarms,
-            row =>
-            {
-                Assert.Null(row.TriggerBitAddress);
-                Assert.Null(row.TriggerAddress);
-            }
-        );
+        Assert.All(info.Alarms, row =>
+        {
+            Assert.Null(row.TriggerBitAddress);
+            Assert.Null(row.TriggerAddress);
+        });
         Assert.False(info.IsComplete);
         Assert.Contains(info.Messages, m => m.Contains("TriggerBitAddress"));
         Assert.Contains(info.Messages, m => m.Contains("TriggerAddress"));
@@ -269,9 +266,8 @@ public class HmiAlarmReaderTests
         Assert.Equal("Errors", row.AlarmClass);
         Assert.False(info.IsComplete);
         Assert.Equal(2, info.Messages.Count);
-        Assert.Contains(
-            info.Messages,
-            m => m.Contains("AcknowledgmentStateTag") && m.Contains("'bad'")
+        Assert.Contains(info.Messages, m =>
+            m.Contains("AcknowledgmentStateTag") && m.Contains("'bad'")
         );
     }
 
@@ -372,9 +368,8 @@ public class HmiAlarmReaderTests
 
         Assert.Null(detail.AlarmParameterTags);
         Assert.False(detail.IsComplete);
-        Assert.Contains(
-            detail.Messages,
-            m => m.Contains("alarm 'a'") && m.Contains("AlarmParameterTags")
+        Assert.Contains(detail.Messages, m =>
+            m.Contains("alarm 'a'") && m.Contains("AlarmParameterTags")
         );
     }
 

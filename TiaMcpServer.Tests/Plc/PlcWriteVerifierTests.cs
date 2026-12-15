@@ -242,16 +242,13 @@ public sealed class PlcWriteVerifierTests
         var (verification, postWrite) = await VerifyAsync(fixture, requests, mutate: true, items);
 
         Assert.True(verification.Success);
-        Assert.All(
-            verification.Operations,
-            o =>
-            {
-                Assert.Equal("trusted", o.Check);
-                Assert.True(o.Success);
-                Assert.Contains("without rejection", o.Message);
-                Assert.Null(o.TagStateDifferences);
-            }
-        );
+        Assert.All(verification.Operations, o =>
+        {
+            Assert.Equal("trusted", o.Check);
+            Assert.True(o.Success);
+            Assert.Contains("without rejection", o.Message);
+            Assert.Null(o.TagStateDifferences);
+        });
         Assert.Equal(4, verification.Operations.Count);
         Assert.Empty(postWrite);
     }

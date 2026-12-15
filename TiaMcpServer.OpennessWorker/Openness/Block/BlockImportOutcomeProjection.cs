@@ -95,8 +95,8 @@ internal static class BlockImportOutcomeProjection
             Scope = SafeMetadata(source.Scope, required: true, ref omitted) ?? string.Empty,
             TotalErrorCount = source.TotalErrorCount,
             TotalWarningCount = source.TotalWarningCount,
-            OverallState =
-                SafeMetadata(source.OverallState, required: true, ref omitted) ?? string.Empty,
+            OverallState = SafeMetadata(source.OverallState, required: true, ref omitted)
+                ?? string.Empty,
         };
 
         var messageCount = 0;
@@ -124,8 +124,8 @@ internal static class BlockImportOutcomeProjection
 
             var plc = new PlcCompileInfo
             {
-                PlcName =
-                    SafeMetadata(sourcePlc.PlcName, required: true, ref omitted) ?? string.Empty,
+                PlcName = SafeMetadata(sourcePlc.PlcName, required: true, ref omitted)
+                    ?? string.Empty,
                 DeviceName = SafeMetadata(sourcePlc.DeviceName, required: false, ref omitted),
                 State = SafeMetadata(sourcePlc.State, required: true, ref omitted) ?? string.Empty,
                 ErrorCount = sourcePlc.ErrorCount,
@@ -160,8 +160,7 @@ internal static class BlockImportOutcomeProjection
                             ref omitted
                         ),
                         Path = Diagnostic(sourceMessage.Path, ref diagnosticChars, ref omitted),
-                        Severity =
-                            SafeMetadata(sourceMessage.Severity, required: true, ref omitted)
+                        Severity = SafeMetadata(sourceMessage.Severity, required: true, ref omitted)
                             ?? string.Empty,
                         Owner = sourceMessage.Owner is "target" or "other"
                             ? sourceMessage.Owner

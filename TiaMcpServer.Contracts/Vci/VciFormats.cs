@@ -21,10 +21,9 @@ public static class VciFormats
     )
     {
         var preferred = requested ?? "SimaticML";
-        var format =
-            supported.FirstOrDefault(candidate =>
-                string.Equals(candidate, preferred, StringComparison.OrdinalIgnoreCase)
-            )
+        var format = supported.FirstOrDefault(candidate =>
+            string.Equals(candidate, preferred, StringComparison.OrdinalIgnoreCase)
+        )
             ?? supported.FirstOrDefault(candidate =>
                 string.Equals(candidate, "SimaticML", StringComparison.OrdinalIgnoreCase)
             );

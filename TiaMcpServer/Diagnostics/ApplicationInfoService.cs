@@ -40,8 +40,8 @@ public sealed class ApplicationInfoService : IApplicationInfoService
         _registry = registry ?? throw new ArgumentNullException(nameof(registry));
         _isWindows = isWindows ?? throw new ArgumentNullException(nameof(isWindows));
         _getOsVersion = getOsVersion ?? throw new ArgumentNullException(nameof(getOsVersion));
-        _getEntryAssembly =
-            getEntryAssembly ?? throw new ArgumentNullException(nameof(getEntryAssembly));
+        _getEntryAssembly = getEntryAssembly
+            ?? throw new ArgumentNullException(nameof(getEntryAssembly));
     }
 
     public bool IsWindows => _isWindows();

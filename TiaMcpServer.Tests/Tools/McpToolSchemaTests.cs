@@ -733,14 +733,12 @@ public class McpToolSchemaTests
             "originalChars",
             omission.GetProperty("required").EnumerateArray().Select(member => member.GetString())
         );
-        Assert.All(
-            tools.Where(tool => tool.Name != "plc_write"),
-            tool =>
-                Assert.False(
-                    tool.ProtocolTool.OutputSchema is { } other
-                        && ContainsSchemaProperty(other, "readBack"),
-                    tool.Name
-                )
+        Assert.All(tools.Where(tool => tool.Name != "plc_write"), tool =>
+            Assert.False(
+                tool.ProtocolTool.OutputSchema is { } other
+                    && ContainsSchemaProperty(other, "readBack"),
+                tool.Name
+            )
         );
     }
 
@@ -855,9 +853,8 @@ public class McpToolSchemaTests
             JsonNode.DeepEquals(expected, previewId),
             $"{tool} has an unexpected previewId schema: {previewId}"
         );
-        Assert.DoesNotContain(
-            schema["required"]!.AsArray(),
-            property => property?.GetValue<string>() == "previewId"
+        Assert.DoesNotContain(schema["required"]!.AsArray(), property =>
+            property?.GetValue<string>() == "previewId"
         );
         properties.Remove("previewId");
     }

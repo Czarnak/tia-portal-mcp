@@ -434,10 +434,8 @@ public sealed class LocalSessionLifecycleProtocolTests
             previewDocument.GetRawText()
         );
         Assert.Equal("preview", previewDocument.GetProperty("phase").GetString());
-        Assert.Contains(
-            previewDocument.GetProperty("guards").EnumerateArray(),
-            guard =>
-                guard.GetProperty("id").GetString() == "local_session_source_preservation_unproved"
+        Assert.Contains(previewDocument.GetProperty("guards").EnumerateArray(), guard =>
+            guard.GetProperty("id").GetString() == "local_session_source_preservation_unproved"
         );
         Assert.Equal(
             JsonValueKind.Object,
@@ -454,10 +452,8 @@ public sealed class LocalSessionLifecycleProtocolTests
             WorkerFailureCategories.GuardBlocked,
             document.GetProperty("error").GetProperty("category").GetString()
         );
-        Assert.Contains(
-            document.GetProperty("guards").EnumerateArray(),
-            guard =>
-                guard.GetProperty("id").GetString() == "local_session_source_preservation_unproved"
+        Assert.Contains(document.GetProperty("guards").EnumerateArray(), guard =>
+            guard.GetProperty("id").GetString() == "local_session_source_preservation_unproved"
         );
         Assert.DoesNotContain("open_project", log.Methods());
         var auditRecords = File.ReadAllLines(
@@ -650,10 +646,8 @@ public sealed class LocalSessionLifecycleProtocolTests
         var document = blocked.StructuredContent!.Value;
         Assert.False(document.GetProperty("success").GetBoolean(), document.GetRawText());
         Assert.Equal("blocked", document.GetProperty("phase").GetString());
-        Assert.Contains(
-            document.GetProperty("guards").EnumerateArray(),
-            guard =>
-                guard.GetProperty("id").GetString() == "local_session_requires_terminal_operation"
+        Assert.Contains(document.GetProperty("guards").EnumerateArray(), guard =>
+            guard.GetProperty("id").GetString() == "local_session_requires_terminal_operation"
         );
         Assert.Equal(1, log.Methods().Count(method => method == "open_project"));
         Assert.Equal(
@@ -890,9 +884,8 @@ public sealed class LocalSessionLifecycleProtocolTests
             document.GetRawText(),
             StringComparison.Ordinal
         );
-        Assert.Contains(
-            document.GetProperty("warnings").EnumerateArray(),
-            warning => warning.GetString()!.Contains("Inspect", StringComparison.OrdinalIgnoreCase)
+        Assert.Contains(document.GetProperty("warnings").EnumerateArray(), warning =>
+            warning.GetString()!.Contains("Inspect", StringComparison.OrdinalIgnoreCase)
         );
         Assert.Equal(1, log.Methods().Count(method => method == "open_project"));
         Assert.Single(
@@ -946,9 +939,8 @@ public sealed class LocalSessionLifecycleProtocolTests
                 .GetProperty("category")
                 .GetString()
         );
-        Assert.Contains(
-            document.GetProperty("warnings").EnumerateArray(),
-            warning => warning.GetString()!.Contains("Inspect", StringComparison.OrdinalIgnoreCase)
+        Assert.Contains(document.GetProperty("warnings").EnumerateArray(), warning =>
+            warning.GetString()!.Contains("Inspect", StringComparison.OrdinalIgnoreCase)
         );
         Assert.Equal(
             ProjectBindingSnapshot.InvalidatedState,
@@ -1012,9 +1004,8 @@ public sealed class LocalSessionLifecycleProtocolTests
             document.GetRawText(),
             StringComparison.Ordinal
         );
-        Assert.Contains(
-            document.GetProperty("warnings").EnumerateArray(),
-            warning => warning.GetString()!.Contains("Inspect", StringComparison.OrdinalIgnoreCase)
+        Assert.Contains(document.GetProperty("warnings").EnumerateArray(), warning =>
+            warning.GetString()!.Contains("Inspect", StringComparison.OrdinalIgnoreCase)
         );
         Assert.Equal(
             ProjectBindingSnapshot.InvalidatedState,
@@ -1070,9 +1061,8 @@ public sealed class LocalSessionLifecycleProtocolTests
             failure.GetProperty("category").GetString()
         );
         Assert.DoesNotContain(privateOwner, document.GetRawText(), StringComparison.Ordinal);
-        Assert.Contains(
-            document.GetProperty("warnings").EnumerateArray(),
-            warning => warning.GetString()!.Contains("Inspect", StringComparison.OrdinalIgnoreCase)
+        Assert.Contains(document.GetProperty("warnings").EnumerateArray(), warning =>
+            warning.GetString()!.Contains("Inspect", StringComparison.OrdinalIgnoreCase)
         );
         Assert.False(harness.WorkerClient.BindingSnapshot.IsVerified);
         Assert.Equal(1, log.Methods().Count(method => method == "open_project"));
@@ -1149,9 +1139,8 @@ public sealed class LocalSessionLifecycleProtocolTests
                 .GetProperty("category")
                 .GetString()
         );
-        Assert.Contains(
-            document.GetProperty("warnings").EnumerateArray(),
-            warning => warning.GetString()!.Contains("Inspect", StringComparison.OrdinalIgnoreCase)
+        Assert.Contains(document.GetProperty("warnings").EnumerateArray(), warning =>
+            warning.GetString()!.Contains("Inspect", StringComparison.OrdinalIgnoreCase)
         );
         Assert.True(File.Exists(input + ".attempted"));
         Assert.Equal(1, log.Methods().Count(method => method == "open_project"));

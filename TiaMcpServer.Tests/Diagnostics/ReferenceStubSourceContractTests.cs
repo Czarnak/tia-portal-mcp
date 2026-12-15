@@ -88,11 +88,9 @@ public class ReferenceStubSourceContractTests
             Property("AssemblyOriginatorKeyFile"),
             StringComparison.Ordinal
         );
-        var release = Assert.Single(
-            document.Descendants("PropertyGroup"),
-            g =>
-                ((string?)g.Attribute("Condition"))?.Contains("Release", StringComparison.Ordinal)
-                == true
+        var release = Assert.Single(document.Descendants("PropertyGroup"), g =>
+            ((string?)g.Attribute("Condition"))?.Contains("Release", StringComparison.Ordinal)
+            == true
         );
         Assert.Equal("none", release.Element("DebugType")!.Value);
         Assert.Equal("false", release.Element("DebugSymbols")!.Value);

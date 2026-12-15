@@ -57,13 +57,11 @@ public sealed class LibraryWriteMcpTests
                 .EnumerateArray()
                 .Select(entry => entry.GetProperty("operationId").GetString())
         );
-        Assert.All(
-            verification.EnumerateArray(),
-            entry =>
-                Assert.Contains(
-                    entry.GetProperty("check").GetString(),
-                    new[] { "trusted", "superseded" }
-                )
+        Assert.All(verification.EnumerateArray(), entry =>
+            Assert.Contains(
+                entry.GetProperty("check").GetString(),
+                new[] { "trusted", "superseded" }
+            )
         );
         Assert.Equal(cases.Select(row => row.Method), fixture.Requests.Methods().Skip(before));
         Assert.Empty(prompts);
@@ -510,9 +508,8 @@ public sealed class LibraryWriteMcpTests
     public async Task Mcp_ToolDescription_ListsTwentyTwoOperations()
     {
         await using var fixture = await Fixture.StartAsync(McpAccessMode.ReadWrite);
-        var tool = Assert.Single(
-            await fixture.Harness.Client.ListToolsAsync(),
-            tool => tool.Name == "library_write"
+        var tool = Assert.Single(await fixture.Harness.Client.ListToolsAsync(), tool =>
+            tool.Name == "library_write"
         );
         var description = tool.Description!;
         var operations = description[
@@ -712,9 +709,8 @@ public sealed class LibraryWriteMcpTests
     {
         await using var fixture = await Fixture.StartAsync(McpAccessMode.ReadOnly);
 
-        Assert.DoesNotContain(
-            await fixture.Harness.Client.ListToolsAsync(),
-            tool => tool.Name == "library_write"
+        Assert.DoesNotContain(await fixture.Harness.Client.ListToolsAsync(), tool =>
+            tool.Name == "library_write"
         );
         Assert.Empty(fixture.Mutations());
         Assert.Empty(fixture.AuditLines());
@@ -1314,9 +1310,8 @@ public sealed class LibraryWriteMcpTests
         Assert.Equal("applied", root.GetProperty("phase").GetString());
         var items = root.GetProperty("batch").GetProperty("operations").EnumerateArray().ToArray();
         Assert.Equal(operations, items.Select(item => item.GetProperty("operation").GetString()));
-        Assert.All(
-            items,
-            item => Assert.Equal("succeeded", item.GetProperty("status").GetString())
+        Assert.All(items, item =>
+            Assert.Equal("succeeded", item.GetProperty("status").GetString())
         );
         Assert.True(root.GetProperty("verification").GetProperty("success").GetBoolean());
     }
@@ -1369,9 +1364,8 @@ public sealed class LibraryWriteMcpTests
                 .EnumerateArray()
                 .Select(item => item.GetProperty("status").GetString())
         );
-        Assert.All(
-            root.GetProperty("guards").EnumerateArray(),
-            guard => Assert.Equal(JsonValueKind.Null, guard.GetProperty("satisfiedBy").ValueKind)
+        Assert.All(root.GetProperty("guards").EnumerateArray(), guard =>
+            Assert.Equal(JsonValueKind.Null, guard.GetProperty("satisfiedBy").ValueKind)
         );
     }
 

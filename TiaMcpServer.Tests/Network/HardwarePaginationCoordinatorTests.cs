@@ -71,14 +71,11 @@ public class HardwarePaginationCoordinatorTests
     public async Task Coordinator_InvalidCursorFailsBeforeWorkerAccess()
     {
         var workerCalls = 0;
-        var coordinator = Coordinator(
-            Unbound(),
-            _ =>
-            {
-                workerCalls++;
-                throw new InvalidOperationException("Worker must not be called.");
-            }
-        );
+        var coordinator = Coordinator(Unbound(), _ =>
+        {
+            workerCalls++;
+            throw new InvalidOperationException("Worker must not be called.");
+        });
         var operation = Operation(pageSize: null);
         operation.Cursor = "not-a-cursor";
 
@@ -124,14 +121,11 @@ public class HardwarePaginationCoordinatorTests
         var binding = Unbound();
         var cursor = Cursor(binding, offset: 0, deviceName: "device-a");
         var workerCalls = 0;
-        var coordinator = Coordinator(
-            binding,
-            _ =>
-            {
-                workerCalls++;
-                throw new InvalidOperationException("Worker must not be called.");
-            }
-        );
+        var coordinator = Coordinator(binding, _ =>
+        {
+            workerCalls++;
+            throw new InvalidOperationException("Worker must not be called.");
+        });
         var operation = Operation(pageSize: null);
         operation.DeviceName = "device-b";
         operation.Cursor = cursor;
@@ -147,16 +141,11 @@ public class HardwarePaginationCoordinatorTests
     {
         var binding = Unbound();
         HardwarePageCandidateCall? observed = null;
-        var coordinator = Coordinator(
-            binding,
-            call =>
-            {
-                observed = call;
-                return Task.FromResult(
-                    Success(call, binding, totalDevices: 201, returnedDevices: 100)
-                );
-            }
-        );
+        var coordinator = Coordinator(binding, call =>
+        {
+            observed = call;
+            return Task.FromResult(Success(call, binding, totalDevices: 201, returnedDevices: 100));
+        });
         var operation = Operation(pageSize: null);
         operation.Cursor = Cursor(binding, offset: 0);
 
@@ -177,20 +166,18 @@ public class HardwarePaginationCoordinatorTests
     {
         var binding = Bound();
         var names = Enumerable.Range(0, 351).Select(index => $"device-{index}").ToArray();
-        var coordinator = Coordinator(
-            binding,
-            call =>
-                Task.FromResult(
-                    Success(
-                        call,
-                        binding,
-                        totalDevices: names.Length,
-                        returnedDevices: Math.Min(
-                            call.PageSize,
-                            names.Length - (call.Continuation?.Offset ?? 0)
-                        )
+        var coordinator = Coordinator(binding, call =>
+            Task.FromResult(
+                Success(
+                    call,
+                    binding,
+                    totalDevices: names.Length,
+                    returnedDevices: Math.Min(
+                        call.PageSize,
+                        names.Length - (call.Continuation?.Offset ?? 0)
                     )
                 )
+            )
         );
         var counts = new List<int>();
         var returnedNames = new List<string?>();
@@ -222,9 +209,8 @@ public class HardwarePaginationCoordinatorTests
     public async Task Coordinator_FirstPageCursorRecordsAllAuthoritativeEvidenceAndActualNextOffset()
     {
         var binding = Bound();
-        var coordinator = Coordinator(
-            binding,
-            call => Task.FromResult(Success(call, binding, totalDevices: 2, returnedDevices: 1))
+        var coordinator = Coordinator(binding, call =>
+            Task.FromResult(Success(call, binding, totalDevices: 2, returnedDevices: 1))
         );
         var operation = Operation(pageSize: 1);
 
@@ -250,15 +236,13 @@ public class HardwarePaginationCoordinatorTests
     [InlineData(WorkerFailureCategories.ProtocolError)]
     public async Task Coordinator_RetainsApprovedWorkerFailureCategories(string category)
     {
-        var coordinator = Coordinator(
-            Unbound(),
-            _ =>
-                Task.FromResult(
-                    new HardwarePageWorkerCallResult(
-                        WorkerCallResult.Fail(category, "safe failure"),
-                        Unbound()
-                    )
+        var coordinator = Coordinator(Unbound(), _ =>
+            Task.FromResult(
+                new HardwarePageWorkerCallResult(
+                    WorkerCallResult.Fail(category, "safe failure"),
+                    Unbound()
                 )
+            )
         );
 
         var item = await coordinator.ExecuteAsync(Operation(pageSize: 1));
@@ -272,19 +256,17 @@ public class HardwarePaginationCoordinatorTests
     {
         const string Rejected = "worker-private-locator";
         var binding = Unbound();
-        var coordinator = Coordinator(
-            binding,
-            _ =>
-                Task.FromResult(
-                    new HardwarePageWorkerCallResult(
-                        WorkerCallResult.Ok($"{{\"locator\":\"{Rejected}\"}}") with
-                        {
-                            ResolvedProjectPath = ResolvedPath(),
-                            SessionIdentity = Identity(),
-                        },
-                        binding
-                    )
+        var coordinator = Coordinator(binding, _ =>
+            Task.FromResult(
+                new HardwarePageWorkerCallResult(
+                    WorkerCallResult.Ok($"{{\"locator\":\"{Rejected}\"}}") with
+                    {
+                        ResolvedProjectPath = ResolvedPath(),
+                        SessionIdentity = Identity(),
+                    },
+                    binding
                 )
+            )
         );
 
         var item = await coordinator.ExecuteAsync(Operation(pageSize: 1));
@@ -297,22 +279,19 @@ public class HardwarePaginationCoordinatorTests
     public async Task Coordinator_ContinuationResolvedPathChangeIsCursorBindingMismatch()
     {
         var binding = Unbound();
-        var coordinator = Coordinator(
-            binding,
-            call =>
-            {
-                var success = Success(call, binding, totalDevices: 0);
-                return Task.FromResult(
-                    success with
+        var coordinator = Coordinator(binding, call =>
+        {
+            var success = Success(call, binding, totalDevices: 0);
+            return Task.FromResult(
+                success with
+                {
+                    WorkerResult = success.WorkerResult with
                     {
-                        WorkerResult = success.WorkerResult with
-                        {
-                            ResolvedProjectPath = @"C:\Projects\Different.ap21",
-                        },
-                    }
-                );
-            }
-        );
+                        ResolvedProjectPath = @"C:\Projects\Different.ap21",
+                    },
+                }
+            );
+        });
         var operation = Operation(pageSize: null);
         operation.Cursor = Cursor(binding, offset: 0);
 

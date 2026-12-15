@@ -182,24 +182,21 @@ public class BatchReadToolTests
     {
         using var client = Client();
         var invoked = new List<string>();
-        var result = await Run(
-            client,
-            operation =>
-            {
-                invoked.Add(operation.OperationId);
-                return Task.FromResult(
-                    Item(
-                        operation,
-                        operation.OperationId switch
-                        {
-                            "a" => WorkerFailureCategories.WorkerOperationFailed,
-                            "b" => WorkerFailureCategories.ProtocolError,
-                            _ => null,
-                        }
-                    )
-                );
-            }
-        );
+        var result = await Run(client, operation =>
+        {
+            invoked.Add(operation.OperationId);
+            return Task.FromResult(
+                Item(
+                    operation,
+                    operation.OperationId switch
+                    {
+                        "a" => WorkerFailureCategories.WorkerOperationFailed,
+                        "b" => WorkerFailureCategories.ProtocolError,
+                        _ => null,
+                    }
+                )
+            );
+        });
 
         Assert.Equal(new[] { "a", "b", "c" }, invoked);
         Assert.False(result.IsError);

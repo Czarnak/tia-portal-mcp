@@ -122,15 +122,12 @@ public sealed class PlcWriteBudgetTests
         );
         Assert.True(CanonicalJson.Serialize(bounded).Length <= original * 3 / 4);
         Assert.All(bounded.Effects, e => Assert.NotNull(e.Effect));
-        Assert.Contains(
-            bounded.Effects,
-            e =>
-                e.Effect!.ContentDiff is null
-                && e.Omission!.Reason == StructuredOperationBatchPayloadBudget.DocumentLimitReason
+        Assert.Contains(bounded.Effects, e =>
+            e.Effect!.ContentDiff is null
+            && e.Omission!.Reason == StructuredOperationBatchPayloadBudget.DocumentLimitReason
         );
-        Assert.Contains(
-            bounded.Effects,
-            e => e.Effect!.ContentDiff is not null && e.Omission is null
+        Assert.Contains(bounded.Effects, e =>
+            e.Effect!.ContentDiff is not null && e.Omission is null
         );
     }
 
@@ -724,9 +721,8 @@ public sealed class PlcWriteBudgetTests
             Assert.Single(refused.Batch!.Operations).Failure!.Category
         );
         Assert.Empty(refused.Verification!.Operations);
-        Assert.DoesNotContain(
-            refused.Guards,
-            guard => guard.Id == WriteGuardCatalog.PartialWriteGuardId
+        Assert.DoesNotContain(refused.Guards, guard =>
+            guard.Id == WriteGuardCatalog.PartialWriteGuardId
         );
         Assert.Equal(patchedHash, await fixture.ReadHashAsync(path, "xml"));
     }
@@ -1033,9 +1029,8 @@ public sealed class PlcWriteBudgetTests
         Assert.True(bounded.Success);
         Assert.Null(bounded.Verification!.Omission);
         Assert.Equal(50, bounded.Verification.Operations.Count);
-        Assert.All(
-            bounded.Verification.Operations,
-            check => Assert.Equal(6, check.TagStateDifferences!.Count)
+        Assert.All(bounded.Verification.Operations, check =>
+            Assert.Equal(6, check.TagStateDifferences!.Count)
         );
         Assert.InRange(
             CanonicalJson.Serialize(bounded).Length,
@@ -1129,8 +1124,7 @@ public sealed class PlcWriteBudgetTests
             .Range(0, count)
             .Select(index =>
             {
-                var before =
-                    submitted
+                var before = submitted
                     ?? string.Join(
                         "\n",
                         Enumerable
@@ -1140,8 +1134,7 @@ public sealed class PlcWriteBudgetTests
                                 + new string(escaped ? '\u0001' : 's', 180)
                             )
                     );
-                var after =
-                    observed
+                var after = observed
                     ?? string.Join(
                         "\n",
                         Enumerable
@@ -1203,9 +1196,8 @@ public sealed class PlcWriteBudgetTests
             bounded.Verification.Operations.Select(o => o.Actual)
         );
         Assert.All(bounded.Verification.Operations, o => Assert.True(o.Success));
-        Assert.All(
-            bounded.Batch!.Operations,
-            o => Assert.Equal(OperationBatchStatus.Succeeded, o.Status)
+        Assert.All(bounded.Batch!.Operations, o =>
+            Assert.Equal(OperationBatchStatus.Succeeded, o.Status)
         );
     }
 
@@ -1236,9 +1228,8 @@ public sealed class PlcWriteBudgetTests
     {
         var source = ReadBackResponse(10);
         var itemLimit = CanonicalJson.Serialize(source.Verification!.Operations).Length / 2;
-        Assert.All(
-            source.Verification.Operations,
-            o => Assert.True(CanonicalJson.Serialize(o.ReadBack).Length < itemLimit)
+        Assert.All(source.Verification.Operations, o =>
+            Assert.True(CanonicalJson.Serialize(o.ReadBack).Length < itemLimit)
         );
         Assert.True(CanonicalJson.Serialize(source.Verification.Operations).Length > itemLimit);
 
@@ -1246,9 +1237,8 @@ public sealed class PlcWriteBudgetTests
 
         AssertReadBackPreservesHashes(source, bounded);
         Assert.Contains(bounded.Verification!.Operations, o => o.ReadBack?.Omission is not null);
-        Assert.Contains(
-            bounded.Verification.Operations,
-            o => o.ReadBack?.Submitted.Excerpt.Lines.Count > 0
+        Assert.Contains(bounded.Verification.Operations, o =>
+            o.ReadBack?.Submitted.Excerpt.Lines.Count > 0
         );
         Assert.All(bounded.Verification.Operations, o => Assert.NotNull(o.ReadBack));
         Assert.Null(bounded.Verification.Omission);
@@ -1326,21 +1316,16 @@ public sealed class PlcWriteBudgetTests
 
         AssertReadBackPreservesHashes(source, bounded);
         Assert.Equal(original, CanonicalJson.Serialize(source));
-        Assert.Contains(
-            source.Verification.Operations,
-            o => o.ReadBack!.Submitted.Excerpt.Lines.Count > 0
+        Assert.Contains(source.Verification.Operations, o =>
+            o.ReadBack!.Submitted.Excerpt.Lines.Count > 0
         );
-        Assert.Contains(
-            source.Verification.Operations,
-            o => o.ReadBack!.Observed.Excerpt.Lines.Count > 0
+        Assert.Contains(source.Verification.Operations, o =>
+            o.ReadBack!.Observed.Excerpt.Lines.Count > 0
         );
-        Assert.All(
-            source.Verification.Operations,
-            o =>
-            {
-                Assert.Null(o.ReadBack!.Omission);
-            }
-        );
+        Assert.All(source.Verification.Operations, o =>
+        {
+            Assert.Null(o.ReadBack!.Omission);
+        });
         Assert.Null(source.Verification.Omission);
         Assert.Equal(
             CanonicalJson.Serialize(bounded),
@@ -1427,9 +1412,8 @@ public sealed class PlcWriteBudgetTests
                 StructuredOperationBatchPayloadBudget.DefaultDocumentChars
             );
             AssertReadBackPreservesHashes(large, defaultBounded);
-            Assert.Contains(
-                defaultBounded.Verification!.Operations,
-                o => o.ReadBack?.Omission is not null
+            Assert.Contains(defaultBounded.Verification!.Operations, o =>
+                o.ReadBack?.Omission is not null
             );
             Assert.InRange(
                 CanonicalJson.Serialize(defaultBounded.Verification.Operations).Length,

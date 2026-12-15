@@ -179,9 +179,8 @@ public class NetworkIoMapFakeWorkerTests : IDisposable
             .GetProperty("ioDetails")
             .GetProperty("channels");
 
-        Assert.All(
-            channels.EnumerateArray(),
-            channel => Assert.Empty(channel.GetProperty("tagMatches").EnumerateArray())
+        Assert.All(channels.EnumerateArray(), channel =>
+            Assert.Empty(channel.GetProperty("tagMatches").EnumerateArray())
         );
     }
 
@@ -241,9 +240,8 @@ public class NetworkIoMapFakeWorkerTests : IDisposable
             .GetProperty("ioDetails")
             .GetProperty("channels");
 
-        Assert.All(
-            channels.EnumerateArray(),
-            channel => Assert.Empty(channel.GetProperty("tagMatches").EnumerateArray())
+        Assert.All(channels.EnumerateArray(), channel =>
+            Assert.Empty(channel.GetProperty("tagMatches").EnumerateArray())
         );
         Assert.Contains(
             resultElement

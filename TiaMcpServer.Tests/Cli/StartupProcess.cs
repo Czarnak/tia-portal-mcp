@@ -50,8 +50,7 @@ internal static class StartupProcess
                 startInfo.Environment[name] = value;
             }
         }
-        using var process =
-            Process.Start(startInfo)
+        using var process = Process.Start(startInfo)
             ?? throw new InvalidOperationException("Could not start the MCP host.");
         var standardOutput = process.StandardOutput.ReadToEndAsync();
         var standardError = process.StandardError.ReadToEndAsync();

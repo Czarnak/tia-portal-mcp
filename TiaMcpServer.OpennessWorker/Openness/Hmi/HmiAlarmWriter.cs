@@ -154,42 +154,30 @@ public static class HmiAlarmWriter
         if (alarm is HmiDiscreteAlarm discrete)
         {
             if (write.BitNumber.HasValue)
-                Set(
-                    outcome,
-                    "RaisedStateTagBitNumber",
-                    () => discrete.RaisedStateTagBitNumber = checked((uint)write.BitNumber.Value)
+                Set(outcome, "RaisedStateTagBitNumber", () =>
+                    discrete.RaisedStateTagBitNumber = checked((uint)write.BitNumber.Value)
                 );
             if (write.TriggerMode is not null)
-                Set(
-                    outcome,
-                    "TriggerMode",
-                    () =>
-                        discrete.TriggerMode = (HmiDiscreteAlarmTriggerMode)
-                            Enum.Parse(typeof(HmiDiscreteAlarmTriggerMode), write.TriggerMode)
+                Set(outcome, "TriggerMode", () =>
+                    discrete.TriggerMode = (HmiDiscreteAlarmTriggerMode)
+                        Enum.Parse(typeof(HmiDiscreteAlarmTriggerMode), write.TriggerMode)
                 );
         }
         else
         {
             var analog = (HmiAnalogAlarm)alarm;
             if (write.Condition is not null)
-                Set(
-                    outcome,
-                    "Condition",
-                    () =>
-                        analog.Condition = (HmiAlarmCondition)
-                            Enum.Parse(typeof(HmiAlarmCondition), write.Condition)
+                Set(outcome, "Condition", () =>
+                    analog.Condition = (HmiAlarmCondition)
+                        Enum.Parse(typeof(HmiAlarmCondition), write.Condition)
                 );
             if (write.ConditionValueInt32.HasValue)
-                Set(
-                    outcome,
-                    "ConditionValue",
-                    () => analog.ConditionValue = write.ConditionValueInt32.Value
+                Set(outcome, "ConditionValue", () =>
+                    analog.ConditionValue = write.ConditionValueInt32.Value
                 );
             else if (write.ConditionValueDouble.HasValue)
-                Set(
-                    outcome,
-                    "ConditionValue",
-                    () => analog.ConditionValue = write.ConditionValueDouble.Value
+                Set(outcome, "ConditionValue", () =>
+                    analog.ConditionValue = write.ConditionValueDouble.Value
                 );
         }
         if (write.AlarmClass is not null)

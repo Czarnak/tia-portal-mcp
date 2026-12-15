@@ -14,9 +14,8 @@ public sealed class StructuredPayloadProjectionTests
     {
         string? diagnostic = null;
 
-        StructuredPayloadProjection.TryWriteProtocolDiagnostic(
-            "list_workspaces",
-            text => diagnostic = text
+        StructuredPayloadProjection.TryWriteProtocolDiagnostic("list_workspaces", text =>
+            diagnostic = text
         );
 
         Assert.Equal(
@@ -29,9 +28,8 @@ public sealed class StructuredPayloadProjectionTests
     public void TryWriteProtocolDiagnostic_ThrowingWriterDoesNotEscape()
     {
         var exception = Record.Exception(() =>
-            StructuredPayloadProjection.TryWriteProtocolDiagnostic(
-                "list_workspaces",
-                _ => throw new IOException("private writer failure")
+            StructuredPayloadProjection.TryWriteProtocolDiagnostic("list_workspaces", _ =>
+                throw new IOException("private writer failure")
             )
         );
 

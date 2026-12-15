@@ -107,9 +107,8 @@ public sealed class LifecycleResponseBudgetTests
                 (guard.Id, guard.Severity, guard.OperationId, guard.Acknowledged)
             )
         );
-        Assert.Contains(
-            response.Warnings,
-            warning => warning.Contains("omitted", StringComparison.Ordinal)
+        Assert.Contains(response.Warnings, warning =>
+            warning.Contains("omitted", StringComparison.Ordinal)
         );
         Assert.True(response.Effects is null || response.Effects.SourceStatus is null);
         Assert.Null(response.PreviewId);
@@ -173,11 +172,9 @@ public sealed class LifecycleResponseBudgetTests
             retained.Message,
             StringComparison.Ordinal
         );
-        Assert.Contains(
-            response.Warnings,
-            warning =>
-                warning.Contains("guard", StringComparison.OrdinalIgnoreCase)
-                && warning.Contains("omitted", StringComparison.Ordinal)
+        Assert.Contains(response.Warnings, warning =>
+            warning.Contains("guard", StringComparison.OrdinalIgnoreCase)
+            && warning.Contains("omitted", StringComparison.Ordinal)
         );
         Assert.Equal(report.Phase, response.Phase);
         Assert.Equal(report.Success, response.Success);
@@ -284,9 +281,8 @@ public sealed class LifecycleResponseBudgetTests
                     StructuredOperationBatchPayloadBudget.ItemLimitReason,
                     verification.GetProperty("omission").GetProperty("reason").GetString()
                 );
-                Assert.Contains(
-                    root.GetProperty("warnings").EnumerateArray(),
-                    warning => warning.GetString() == "retained mutation warning"
+                Assert.Contains(root.GetProperty("warnings").EnumerateArray(), warning =>
+                    warning.GetString() == "retained mutation warning"
                 );
             }
         }

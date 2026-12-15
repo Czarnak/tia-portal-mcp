@@ -210,9 +210,8 @@ public sealed class LibraryMetadataWriterTests
                 ReferenceLanguage = "pl-PL",
             }
         );
-        Assert.DoesNotContain(
-            calls,
-            x => x.StartsWith("activate:") || x.StartsWith("editing:") || x.StartsWith("reference:")
+        Assert.DoesNotContain(calls, x =>
+            x.StartsWith("activate:") || x.StartsWith("editing:") || x.StartsWith("reference:")
         );
     }
 

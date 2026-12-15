@@ -222,9 +222,8 @@ internal static partial class Program
                 or "list_server_groups"
                 or "list_server_projects"
                 or "list_local_sessions"
-                or "get_lock_state" => WithPortalRead(
-                    request,
-                    _ => MultiuserPortalReadDispatch.Invoke(_sharedInventory, request)
+                or "get_lock_state" => WithPortalRead(request, _ =>
+                    MultiuserPortalReadDispatch.Invoke(_sharedInventory, request)
                 ),
                 "select_portal_project" => SelectPortalProject(request),
                 "browse_project_tree_v3_snapshot" => BrowseProjectTreeV3Snapshot(request),
@@ -385,26 +384,23 @@ internal static partial class Program
         try
         {
             ProjectTreeNodeTypes.Validate(request.StartSelector);
-            return WithEngineeringRoot(
-                request,
-                project =>
-                {
-                    var selected = new ProjectTreeSnapshotWalker().WalkSnapshot(
-                        project,
-                        request.StartSelector,
-                        request.Depth
-                    );
-                    return Success(
-                        new ProjectTreeBrowseResultInfo
-                        {
-                            StartSelector = selected.CanonicalStartSelector?.ToList(),
-                            Depth = request.Depth,
-                            Roots = selected.Roots.ToList(),
-                            Skipped = selected.Skipped.ToList(),
-                        }
-                    );
-                }
-            );
+            return WithEngineeringRoot(request, project =>
+            {
+                var selected = new ProjectTreeSnapshotWalker().WalkSnapshot(
+                    project,
+                    request.StartSelector,
+                    request.Depth
+                );
+                return Success(
+                    new ProjectTreeBrowseResultInfo
+                    {
+                        StartSelector = selected.CanonicalStartSelector?.ToList(),
+                        Depth = request.Depth,
+                        Roots = selected.Roots.ToList(),
+                        Skipped = selected.Skipped.ToList(),
+                    }
+                );
+            });
         }
         catch (ProjectTreeSelectionException exception)
         {
@@ -436,136 +432,114 @@ internal static partial class Program
             );
         }
 
-        return WithEngineeringRoot(
-            request,
-            project =>
-                Success(
-                    CrossReferenceReader.Read(
-                        project,
-                        request.CrossReferenceSelector,
-                        filter,
-                        request.MaxResults
-                    )
+        return WithEngineeringRoot(request, project =>
+            Success(
+                CrossReferenceReader.Read(
+                    project,
+                    request.CrossReferenceSelector,
+                    filter,
+                    request.MaxResults
                 )
+            )
         );
     }
 
     private static WorkerResponse WriteHmi(WorkerRequest request) =>
-        WithEngineeringRoot(
-            request,
-            project =>
-                Success(
-                    HmiWriteDispatch.Write(
-                        project,
-                        request.Method,
-                        request.HmiWrite ?? new HmiWriteRequestInfo()
-                    )
+        WithEngineeringRoot(request, project =>
+            Success(
+                HmiWriteDispatch.Write(
+                    project,
+                    request.Method,
+                    request.HmiWrite ?? new HmiWriteRequestInfo()
                 )
+            )
         );
 
     private static WorkerResponse ReadHmi(WorkerRequest request)
     {
-        return WithEngineeringRoot(
-            request,
-            project =>
-                Success(
-                    HmiReadDispatch.Read(
-                        project,
-                        request.Method,
-                        request.HmiQuery ?? new HmiQueryInfo()
-                    )
+        return WithEngineeringRoot(request, project =>
+            Success(
+                HmiReadDispatch.Read(
+                    project,
+                    request.Method,
+                    request.HmiQuery ?? new HmiQueryInfo()
                 )
+            )
         );
     }
 
     private static WorkerResponse ReadVci(WorkerRequest request) =>
-        WithEngineeringRoot(
-            request,
-            project =>
-                Success(
-                    VciDispatch.Read(
-                        project,
-                        request.Method,
-                        request.VciQuery ?? new VciQueryInfo()
-                    )
-                )
+        WithEngineeringRoot(request, project =>
+            Success(
+                VciDispatch.Read(project, request.Method, request.VciQuery ?? new VciQueryInfo())
+            )
         );
 
     // Global reads need the bound Portal and project reads the bound root, so both come from the active context.
     private static WorkerResponse ReadLibrary(WorkerRequest request) =>
-        WithActiveContext(
-            request,
-            session =>
-                Success(
-                    LibraryReader.Read(
-                        session.TiaPortal!,
-                        session.EngineeringRoot!,
-                        request.Method,
-                        request.LibraryQuery
-                            ?? throw new WorkerOperationException(
-                                WorkerFailureCategories.ValidationError,
-                                "A library read requires a library query."
-                            ),
-                        LibraryReader.SharedSnapshots
-                    )
+        WithActiveContext(request, session =>
+            Success(
+                LibraryReader.Read(
+                    session.TiaPortal!,
+                    session.EngineeringRoot!,
+                    request.Method,
+                    request.LibraryQuery
+                        ?? throw new WorkerOperationException(
+                            WorkerFailureCategories.ValidationError,
+                            "A library read requires a library query."
+                        ),
+                    LibraryReader.SharedSnapshots
                 )
+            )
         );
 
     private static WorkerResponse PlanLibraryWrite(WorkerRequest request) =>
-        WithActiveContext(
-            request,
-            session =>
-                Success(
-                    LibraryWritePlanReader.Plan(
-                        session.TiaPortal!,
-                        session.EngineeringRoot!,
-                        request.Method,
-                        request.LibraryWrite
-                            ?? throw new WorkerOperationException(
-                                WorkerFailureCategories.ValidationError,
-                                "A library write plan requires a library write request."
-                            )
-                    )
+        WithActiveContext(request, session =>
+            Success(
+                LibraryWritePlanReader.Plan(
+                    session.TiaPortal!,
+                    session.EngineeringRoot!,
+                    request.Method,
+                    request.LibraryWrite
+                        ?? throw new WorkerOperationException(
+                            WorkerFailureCategories.ValidationError,
+                            "A library write plan requires a library write request."
+                        )
                 )
+            )
         );
 
     private static WorkerResponse WriteLibrary(WorkerRequest request) =>
-        WithActiveContext(
-            request,
-            session =>
-                Success(
-                    LibraryWriter.Write(
-                        session.TiaPortal!,
-                        session.EngineeringRoot!,
-                        request.Method,
-                        request.LibraryWrite
-                            ?? throw new WorkerOperationException(
-                                WorkerFailureCategories.ValidationError,
-                                "A library write requires a library write request."
-                            )
-                    )
+        WithActiveContext(request, session =>
+            Success(
+                LibraryWriter.Write(
+                    session.TiaPortal!,
+                    session.EngineeringRoot!,
+                    request.Method,
+                    request.LibraryWrite
+                        ?? throw new WorkerOperationException(
+                            WorkerFailureCategories.ValidationError,
+                            "A library write requires a library write request."
+                        )
                 )
+            )
         );
 
     private static WorkerResponse PlanVci(WorkerRequest request) =>
-        WithEngineeringRoot(
-            request,
-            project =>
-                Success(VciDispatch.Plan(project, request.VciWrite ?? new VciWriteRequestInfo()))
+        WithEngineeringRoot(request, project =>
+            Success(VciDispatch.Plan(project, request.VciWrite ?? new VciWriteRequestInfo()))
         );
 
     private static WorkerResponse WriteVci(WorkerRequest request) =>
-        WithActiveContext(
-            request,
-            session =>
-                Success(
-                    VciDispatch.Write(
-                        session.TiaPortal!,
-                        session.EngineeringRoot!,
-                        request.Method,
-                        request.VciWrite ?? new VciWriteRequestInfo()
-                    )
+        WithActiveContext(request, session =>
+            Success(
+                VciDispatch.Write(
+                    session.TiaPortal!,
+                    session.EngineeringRoot!,
+                    request.Method,
+                    request.VciWrite ?? new VciWriteRequestInfo()
                 )
+            )
         );
 
     private static WorkerResponse GetProjectStatus(WorkerRequest request)
@@ -586,25 +560,22 @@ internal static partial class Program
                     }
                 );
             });
-        return WithSession(
-            request,
-            session =>
-            {
-                var status = ProjectLifecycleService.GetStatusReadOnly(
-                    session,
-                    request.ProjectPath,
-                    _accessMode
-                );
-                return Success(
-                    new ProjectStatusResultInfo
-                    {
-                        Operation = "get_project_status",
-                        ProjectPath = status.Path,
-                        Project = status,
-                    }
-                );
-            }
-        );
+        return WithSession(request, session =>
+        {
+            var status = ProjectLifecycleService.GetStatusReadOnly(
+                session,
+                request.ProjectPath,
+                _accessMode
+            );
+            return Success(
+                new ProjectStatusResultInfo
+                {
+                    Operation = "get_project_status",
+                    ProjectPath = status.Path,
+                    Project = status,
+                }
+            );
+        });
     }
 
     /// <summary>
@@ -617,23 +588,20 @@ internal static partial class Program
     /// </summary>
     private static WorkerResponse GetBasicProjectStatus(WorkerRequest request)
     {
-        return ProjectLifecycle(
-            request,
-            session =>
+        return ProjectLifecycle(request, session =>
+        {
+            var status = ProjectLifecycleService.GetBasicStatusReadOnly(
+                session,
+                request.ProjectPath,
+                _accessMode
+            );
+            return new ProjectLifecycleResultInfo
             {
-                var status = ProjectLifecycleService.GetBasicStatusReadOnly(
-                    session,
-                    request.ProjectPath,
-                    _accessMode
-                );
-                return new ProjectLifecycleResultInfo
-                {
-                    Operation = "get_project_status",
-                    ProjectPath = status.Path,
-                    Project = status,
-                };
-            }
-        );
+                Operation = "get_project_status",
+                ProjectPath = status.Path,
+                Project = status,
+            };
+        });
     }
 
     /// <summary>
@@ -643,22 +611,19 @@ internal static partial class Program
     /// </summary>
     private static WorkerResponse ProbeProjectStatusForLifecycle(WorkerRequest request)
     {
-        return ProjectLifecycle(
-            request,
-            session =>
+        return ProjectLifecycle(request, session =>
+        {
+            var status = ProjectLifecycleService.ProbeStatusForLifecycle(
+                session,
+                request.ProjectPath
+            );
+            return new ProjectLifecycleResultInfo
             {
-                var status = ProjectLifecycleService.ProbeStatusForLifecycle(
-                    session,
-                    request.ProjectPath
-                );
-                return new ProjectLifecycleResultInfo
-                {
-                    Operation = "probe_project_status_for_lifecycle",
-                    ProjectPath = status.Path,
-                    Project = status,
-                };
-            }
-        );
+                Operation = "probe_project_status_for_lifecycle",
+                ProjectPath = status.Path,
+                Project = status,
+            };
+        });
     }
 
     /// <summary>Internal, non-mutating read of the live source before a proposed rebind.</summary>
@@ -672,10 +637,8 @@ internal static partial class Program
             );
         }
 
-        return WithSession(
-            request,
-            session =>
-                Success(session.ReadProjectRebindState(request.RebindDestinationProjectPath!))
+        return WithSession(request, session =>
+            Success(session.ReadProjectRebindState(request.RebindDestinationProjectPath!))
         );
     }
 
@@ -728,61 +691,53 @@ internal static partial class Program
 
     private static WorkerResponse SaveProject(WorkerRequest request)
     {
-        return ProjectLifecycle(
-            request,
-            session =>
-                ProjectLifecycleService.SaveProject(
-                    session,
-                    request.ProjectPath,
-                    request.ExpectedSessionIdentity
-                )
+        return ProjectLifecycle(request, session =>
+            ProjectLifecycleService.SaveProject(
+                session,
+                request.ProjectPath,
+                request.ExpectedSessionIdentity
+            )
         );
     }
 
     private static WorkerResponse SaveProjectAs(WorkerRequest request)
     {
-        return ProjectLifecycle(
-            request,
-            session =>
-                ProjectLifecycleService.SaveProjectAs(
-                    session,
-                    request.ProjectPath,
-                    request.TargetDirectory!,
-                    request.TargetName!,
-                    request.Rebind,
-                    request.ExpectedSessionIdentity
-                )
+        return ProjectLifecycle(request, session =>
+            ProjectLifecycleService.SaveProjectAs(
+                session,
+                request.ProjectPath,
+                request.TargetDirectory!,
+                request.TargetName!,
+                request.Rebind,
+                request.ExpectedSessionIdentity
+            )
         );
     }
 
     private static WorkerResponse ArchiveProject(WorkerRequest request)
     {
-        return ProjectLifecycle(
-            request,
-            session =>
-                ProjectLifecycleService.ArchiveProject(
-                    session,
-                    request.ProjectPath,
-                    request.ArchiveDirectory!,
-                    request.ArchiveName!,
-                    request.ArchiveMode ?? ArchiveModeNames.Compressed,
-                    request.SaveBeforeArchive,
-                    request.ExpectedSessionIdentity
-                )
+        return ProjectLifecycle(request, session =>
+            ProjectLifecycleService.ArchiveProject(
+                session,
+                request.ProjectPath,
+                request.ArchiveDirectory!,
+                request.ArchiveName!,
+                request.ArchiveMode ?? ArchiveModeNames.Compressed,
+                request.SaveBeforeArchive,
+                request.ExpectedSessionIdentity
+            )
         );
     }
 
     private static WorkerResponse CloseProject(WorkerRequest request)
     {
-        return ProjectLifecycle(
-            request,
-            session =>
-                ProjectLifecycleService.CloseProject(
-                    session,
-                    request.ProjectPath,
-                    request.SaveBeforeClose,
-                    request.ExpectedSessionIdentity
-                )
+        return ProjectLifecycle(request, session =>
+            ProjectLifecycleService.CloseProject(
+                session,
+                request.ProjectPath,
+                request.SaveBeforeClose,
+                request.ExpectedSessionIdentity
+            )
         );
     }
 
@@ -810,30 +765,27 @@ internal static partial class Program
         Func<WorkerTiaPortalSession, WorkerResponse> body
     )
     {
-        return WithSession(
-            request,
-            session =>
+        return WithSession(request, session =>
+        {
+            ProjectOpenGate.Require(
+                session.CurrentProjectPath,
+                request.ProjectPath,
+                _accessMode,
+                allowRequestedNotOpen: false,
+                allowNoProject: false
+            );
+            ValidateExpectedAfterProjectResolution(session, request);
+
+            if (session.ActiveContext is null || session.TiaPortal is null)
             {
-                ProjectOpenGate.Require(
-                    session.CurrentProjectPath,
-                    request.ProjectPath,
-                    _accessMode,
-                    allowRequestedNotOpen: false,
-                    allowNoProject: false
+                return Failure(
+                    WorkerFailureCategories.WorkerOperationFailed,
+                    ProjectOpenPolicy.NoProjectOpenMessage(_accessMode)
                 );
-                ValidateExpectedAfterProjectResolution(session, request);
-
-                if (session.ActiveContext is null || session.TiaPortal is null)
-                {
-                    return Failure(
-                        WorkerFailureCategories.WorkerOperationFailed,
-                        ProjectOpenPolicy.NoProjectOpenMessage(_accessMode)
-                    );
-                }
-
-                return body(session);
             }
-        );
+
+            return body(session);
+        });
     }
 
     /// <summary>

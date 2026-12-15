@@ -156,18 +156,13 @@ public sealed class VciSafetyFobExportGuardTests
                 f.Project,
                 VciMethods.ForOperation(f.Request.Operation),
                 f.Request,
-                (leaf, format) =>
-                    VciSafetyFobExportGuard.ShouldRefuse(
-                        leaf,
-                        format,
-                        owner =>
-                        {
-                            f.ServiceReads.Add(owner);
-                            return otherCpuHasMatchingGroup && object.Equals(owner, otherCpu)
-                                ? otherSafety
-                                : f.Safety;
-                        }
-                    )
+                (leaf, format) => VciSafetyFobExportGuard.ShouldRefuse(leaf, format, owner =>
+                    {
+                        f.ServiceReads.Add(owner);
+                        return otherCpuHasMatchingGroup && object.Equals(owner, otherCpu)
+                            ? otherSafety
+                            : f.Safety;
+                    })
             )
         );
 
@@ -254,15 +249,11 @@ public sealed class VciSafetyFobExportGuardTests
         }
 
         public bool ShouldRefuse(VciLeaf leaf, string format) =>
-            VciSafetyFobExportGuard.ShouldRefuse(
-                leaf,
-                format,
-                owner =>
-                {
-                    ServiceReads.Add(owner);
-                    return SafetyAvailable ? Safety : null;
-                }
-            );
+            VciSafetyFobExportGuard.ShouldRefuse(leaf, format, owner =>
+            {
+                ServiceReads.Add(owner);
+                return SafetyAvailable ? Safety : null;
+            });
 
         public VciWriteOutcomeInfo Export() =>
             VciWriter.Write(

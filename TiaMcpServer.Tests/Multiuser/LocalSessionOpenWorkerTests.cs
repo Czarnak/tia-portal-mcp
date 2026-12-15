@@ -47,13 +47,11 @@ public sealed class LocalSessionOpenWorkerTests
         Assert.Equal(1, f.A.AttachCalls);
         Assert.Equal(0, f.A.Portal.DisposeCalls);
         Assert.Equal(0, f.A.Portal.Projects.OpenCalls + f.A.Portal.LocalSessions.OpenCalls);
-        Assert.All(
-            f.A.Portal.Projects.Items,
-            project => Assert.Equal(0, project.SaveCalls + project.CloseCalls)
+        Assert.All(f.A.Portal.Projects.Items, project =>
+            Assert.Equal(0, project.SaveCalls + project.CloseCalls)
         );
-        Assert.All(
-            f.A.Portal.LocalSessions.Items,
-            owner => Assert.Equal(0, owner.SaveCalls + owner.CloseCalls + owner.CommitCalls)
+        Assert.All(f.A.Portal.LocalSessions.Items, owner =>
+            Assert.Equal(0, owner.SaveCalls + owner.CloseCalls + owner.CommitCalls)
         );
     }
 
@@ -156,22 +154,19 @@ public sealed class LocalSessionOpenWorkerTests
         // An unselected owner does not change the selected identity; the opener must enumerate it.
         f.Session.ValidateExpectedSessionIdentity(empty, false);
 
-        LocalSessionSelectionWorkerTests.AssertCategory(
-            WorkerFailureCategories.GuardBlocked,
-            () => f.Session.OpenProject(f.Als)
+        LocalSessionSelectionWorkerTests.AssertCategory(WorkerFailureCategories.GuardBlocked, () =>
+            f.Session.OpenProject(f.Als)
         );
 
         Assert.Null(f.Session.ActiveContext);
         Assert.Equal(1, f.A.AttachCalls);
         Assert.Equal(0, f.A.Portal.DisposeCalls);
         Assert.Equal(0, f.A.Portal.Projects.OpenCalls + f.A.Portal.LocalSessions.OpenCalls);
-        Assert.All(
-            f.A.Portal.Projects.Items,
-            project => Assert.Equal(0, project.SaveCalls + project.CloseCalls)
+        Assert.All(f.A.Portal.Projects.Items, project =>
+            Assert.Equal(0, project.SaveCalls + project.CloseCalls)
         );
-        Assert.All(
-            f.A.Portal.LocalSessions.Items,
-            owner => Assert.Equal(0, owner.SaveCalls + owner.CloseCalls + owner.CommitCalls)
+        Assert.All(f.A.Portal.LocalSessions.Items, owner =>
+            Assert.Equal(0, owner.SaveCalls + owner.CloseCalls + owner.CommitCalls)
         );
     }
 
@@ -218,9 +213,8 @@ public sealed class LocalSessionOpenWorkerTests
         using var f = new Fixture();
         f.AddLocal(f.A, f.Amc);
         f.Session.Connect(f.Amc);
-        LocalSessionSelectionWorkerTests.AssertCategory(
-            WorkerFailureCategories.GuardBlocked,
-            () => f.Session.OpenProject(f.Als)
+        LocalSessionSelectionWorkerTests.AssertCategory(WorkerFailureCategories.GuardBlocked, () =>
+            f.Session.OpenProject(f.Als)
         );
         Assert.Equal(0, f.A.Portal.LocalSessions.OpenCalls);
         Assert.Null(ContainerPath(f.Session.ActiveContext!));
@@ -234,9 +228,8 @@ public sealed class LocalSessionOpenWorkerTests
         f.Session.OpenProject(f.Als);
         var owner = Assert.Single(f.A.Portal.LocalSessions.Items);
         var before = f.Session.GetSessionIdentity();
-        LocalSessionSelectionWorkerTests.AssertCategory(
-            WorkerFailureCategories.GuardBlocked,
-            () => f.Session.OpenProject(f.OtherAls)
+        LocalSessionSelectionWorkerTests.AssertCategory(WorkerFailureCategories.GuardBlocked, () =>
+            f.Session.OpenProject(f.OtherAls)
         );
         Assert.Equal(1, f.A.Portal.LocalSessions.OpenCalls);
         Assert.Equal(before.SessionGeneration, f.Session.GetSessionIdentity().SessionGeneration);
@@ -249,9 +242,8 @@ public sealed class LocalSessionOpenWorkerTests
         using var f = new Fixture();
         var project = f.AddStandalone(f.A, f.Ap);
         f.Session.Connect(f.Ap);
-        LocalSessionSelectionWorkerTests.AssertCategory(
-            WorkerFailureCategories.GuardBlocked,
-            () => f.Session.OpenProject(f.Als)
+        LocalSessionSelectionWorkerTests.AssertCategory(WorkerFailureCategories.GuardBlocked, () =>
+            f.Session.OpenProject(f.Als)
         );
         Assert.Equal(0, f.A.Portal.LocalSessions.OpenCalls);
         Assert.Equal(0, project.SaveCalls + project.CloseCalls);
@@ -296,9 +288,8 @@ public sealed class LocalSessionOpenWorkerTests
             if (count == 3)
                 f.AddLocal(f.A, f.OtherAmc);
         };
-        LocalSessionSelectionWorkerTests.AssertCategory(
-            WorkerFailureCategories.GuardBlocked,
-            () => f.Session.OpenProject(f.Als)
+        LocalSessionSelectionWorkerTests.AssertCategory(WorkerFailureCategories.GuardBlocked, () =>
+            f.Session.OpenProject(f.Als)
         );
         Assert.Equal(0, f.A.Portal.LocalSessions.OpenCalls);
         Assert.Null(f.Session.ActiveContext);

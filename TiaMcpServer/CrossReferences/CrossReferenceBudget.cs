@@ -60,16 +60,14 @@ internal static class CrossReferenceBudget
         CrossReferenceReport With(CrossReferenceSourceInfo trimmed) =>
             Trimmed(report, source, trimmed);
 
-        var children = LargestFitting(
-            source.Children.Count,
-            count => fits(With(Copy(source, source.Children.Take(count), source.References)))
+        var children = LargestFitting(source.Children.Count, count =>
+            fits(With(Copy(source, source.Children.Take(count), source.References)))
         );
         if (children >= 0)
             return With(Copy(source, source.Children.Take(children), source.References));
 
-        var references = LargestFitting(
-            source.References.Count,
-            count => fits(With(Copy(source, [], source.References.Take(count))))
+        var references = LargestFitting(source.References.Count, count =>
+            fits(With(Copy(source, [], source.References.Take(count))))
         );
         if (references != 0 || source.References.Count == 0)
         {
@@ -78,9 +76,8 @@ internal static class CrossReferenceBudget
         }
 
         var first = source.References[0];
-        var locations = LargestFitting(
-            first.Locations.Count,
-            count => fits(With(Copy(source, [], [Copy(first, first.Locations.Take(count))])))
+        var locations = LargestFitting(first.Locations.Count, count =>
+            fits(With(Copy(source, [], [Copy(first, first.Locations.Take(count))])))
         );
         return locations >= 0
             ? With(Copy(source, [], [Copy(first, first.Locations.Take(locations))]))

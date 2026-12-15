@@ -89,9 +89,8 @@ public class NetworkIntrospectionEndToEndTests
             )
         );
         var operations = discovery.GetProperty("batch").GetProperty("operations");
-        Assert.All(
-            operations.EnumerateArray(),
-            operation => Assert.Equal("succeeded", operation.GetProperty("status").GetString())
+        Assert.All(operations.EnumerateArray(), operation =>
+            Assert.Equal("succeeded", operation.GetProperty("status").GetString())
         );
         var owners = operations[0]
             .GetProperty("result")

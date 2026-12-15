@@ -58,24 +58,19 @@ internal static class PlannerScenarios
 
     /// <summary>PLC inventory and type reference replies use separate files; requests are logged.</summary>
     public static int PlcPlanner(ScriptedContext context) =>
-        AnswerFromFiles(
-            context,
-            logRequests: true,
-            (method, _) =>
-                method switch
-                {
-                    "list_tag_tables" => "inventory",
-                    "read_cross_references" => "references",
-                    _ => "status",
-                }
+        AnswerFromFiles(context, logRequests: true, (method, _) =>
+            method switch
+            {
+                "list_tag_tables" => "inventory",
+                "read_cross_references" => "references",
+                _ => "status",
+            }
         );
 
     /// <summary><c>hello</c>, <c>plan</c> for <c>vci_plan</c>, otherwise <c>status</c>; requests logged.</summary>
     public static int VciPlanner(ScriptedContext context) =>
-        AnswerFromFiles(
-            context,
-            logRequests: true,
-            (method, _) => method == "vci_plan" ? "plan" : "status"
+        AnswerFromFiles(context, logRequests: true, (method, _) =>
+            method == "vci_plan" ? "plan" : "status"
         );
 
     /// <summary><c>hello</c>, otherwise <c>response</c>; no request log.</summary>
@@ -87,17 +82,13 @@ internal static class PlannerScenarios
     /// <c>plan</c>; everything else <c>status</c>. Requests logged.
     /// </summary>
     public static int LibraryPlanner(ScriptedContext context) =>
-        AnswerFromFiles(
-            context,
-            logRequests: true,
-            (method, request) =>
-            {
-                if (!IsLibraryPlan(method))
-                    return "status";
-                var specific = "plan-" + OperationId(request);
-                return context.Exists(specific) ? specific : "plan";
-            }
-        );
+        AnswerFromFiles(context, logRequests: true, (method, request) =>
+        {
+            if (!IsLibraryPlan(method))
+                return "status";
+            var specific = "plan-" + OperationId(request);
+            return context.Exists(specific) ? specific : "plan";
+        });
 
     /// <summary>
     /// Requests logged. Global plans answer <c>plan-b</c> for operation <c>b</c>, else <c>plan</c>;
@@ -109,33 +100,27 @@ internal static class PlannerScenarios
     public static int LibraryDomain(ScriptedContext context)
     {
         var typeCreated = false;
-        return AnswerFromFiles(
-            context,
-            logRequests: true,
-            (method, request) =>
+        return AnswerFromFiles(context, logRequests: true, (method, request) =>
+        {
+            var operationId = OperationId(request);
+            var file = method switch
             {
-                var operationId = OperationId(request);
-                var file = method switch
-                {
-                    "library_global_plan" => operationId == "b" ? "plan-b" : "plan",
-                    "library_global_delete_master_copy" => operationId == "b"
-                        ? "failure"
-                        : "mutation",
-                    _ => "status",
-                };
-                if (method == "library_project_create_type")
-                {
-                    typeCreated = true;
-                    file = "type-result";
-                }
-
-                if (method == "library_project_release_type_version")
-                    file = typeCreated ? "type-result" : "missing-type";
-                var recorded =
-                    (IsLibraryPlan(method) ? "recorded-plan-" : "recorded-mutation-") + operationId;
-                return context.Exists(recorded) ? recorded : file;
+                "library_global_plan" => operationId == "b" ? "plan-b" : "plan",
+                "library_global_delete_master_copy" => operationId == "b" ? "failure" : "mutation",
+                _ => "status",
+            };
+            if (method == "library_project_create_type")
+            {
+                typeCreated = true;
+                file = "type-result";
             }
-        );
+
+            if (method == "library_project_release_type_version")
+                file = typeCreated ? "type-result" : "missing-type";
+            var recorded =
+                (IsLibraryPlan(method) ? "recorded-plan-" : "recorded-mutation-") + operationId;
+            return context.Exists(recorded) ? recorded : file;
+        });
     }
 
     /// <summary>

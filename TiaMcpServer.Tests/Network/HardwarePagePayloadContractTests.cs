@@ -377,10 +377,8 @@ public class HardwarePagePayloadContractTests
     {
         var operation = Operation();
 
-        AssertRejectedByTypedRules(
-            operation,
-            DeviceRoot(operation),
-            root => root["messages"]!.AsArray().Add(null)
+        AssertRejectedByTypedRules(operation, DeviceRoot(operation), root =>
+            root["messages"]!.AsArray().Add(null)
         );
     }
 
@@ -389,10 +387,8 @@ public class HardwarePagePayloadContractTests
     {
         var operation = Operation();
 
-        AssertRejectedByTypedRules(
-            operation,
-            DeviceRoot(operation),
-            root => root["deviceCandidates"]!.AsArray()[0] = null
+        AssertRejectedByTypedRules(operation, DeviceRoot(operation), root =>
+            root["deviceCandidates"]!.AsArray()[0] = null
         );
     }
 
@@ -401,10 +397,8 @@ public class HardwarePagePayloadContractTests
     {
         var operation = Operation();
 
-        AssertRejectedByTypedRules(
-            operation,
-            ExplainedSubnetRoot(operation),
-            root => root["subnetCandidates"]!.AsArray()[0] = null
+        AssertRejectedByTypedRules(operation, ExplainedSubnetRoot(operation), root =>
+            root["subnetCandidates"]!.AsArray()[0] = null
         );
     }
 
@@ -413,10 +407,8 @@ public class HardwarePagePayloadContractTests
     {
         var operation = Operation();
 
-        AssertRejectedByTypedRules(
-            operation,
-            DeviceRoot(operation),
-            root => root["deviceCandidates"]!.AsArray()[0]!["messages"]!.AsArray().Add(null)
+        AssertRejectedByTypedRules(operation, DeviceRoot(operation), root =>
+            root["deviceCandidates"]!.AsArray()[0]!["messages"]!.AsArray().Add(null)
         );
     }
 
@@ -425,10 +417,8 @@ public class HardwarePagePayloadContractTests
     {
         var operation = Operation();
 
-        AssertRejectedByTypedRules(
-            operation,
-            ExplainedSubnetRoot(operation),
-            root => root["subnetCandidates"]!.AsArray()[0]!["messages"]!.AsArray().Add(null)
+        AssertRejectedByTypedRules(operation, ExplainedSubnetRoot(operation), root =>
+            root["subnetCandidates"]!.AsArray()[0]!["messages"]!.AsArray().Add(null)
         );
     }
 
@@ -437,10 +427,8 @@ public class HardwarePagePayloadContractTests
     {
         var operation = Operation();
 
-        AssertRejectedByTypedRules(
-            operation,
-            DeviceRoot(operation),
-            root => root["orderingVersion"] = 0
+        AssertRejectedByTypedRules(operation, DeviceRoot(operation), root =>
+            root["orderingVersion"] = 0
         );
     }
 
@@ -449,10 +437,8 @@ public class HardwarePagePayloadContractTests
     {
         var operation = Operation();
 
-        AssertRejectedByTypedRules(
-            operation,
-            DeviceRoot(operation),
-            root => root["queryHash"] = new string('d', 64)
+        AssertRejectedByTypedRules(operation, DeviceRoot(operation), root =>
+            root["queryHash"] = new string('d', 64)
         );
     }
 
@@ -461,10 +447,8 @@ public class HardwarePagePayloadContractTests
     {
         var operation = Operation();
 
-        AssertRejectedByTypedRules(
-            operation,
-            DeviceRoot(operation),
-            root => root["snapshotHash"] = new string('B', 64)
+        AssertRejectedByTypedRules(operation, DeviceRoot(operation), root =>
+            root["snapshotHash"] = new string('B', 64)
         );
     }
 
@@ -473,10 +457,8 @@ public class HardwarePagePayloadContractTests
     {
         var operation = Operation();
 
-        AssertRejectedByTypedRules(
-            operation,
-            DeviceRoot(operation),
-            root => root["snapshotHash"] = SnapshotHash + "\n"
+        AssertRejectedByTypedRules(operation, DeviceRoot(operation), root =>
+            root["snapshotHash"] = SnapshotHash + "\n"
         );
     }
 
@@ -522,10 +504,8 @@ public class HardwarePagePayloadContractTests
             )
         );
 
-        AssertRejectedByTypedRules(
-            operation,
-            baseRoot,
-            root => root["subnetCandidates"]!.AsArray()[0]!["offset"] = 2
+        AssertRejectedByTypedRules(operation, baseRoot, root =>
+            root["subnetCandidates"]!.AsArray()[0]!["offset"] = 2
         );
     }
 
@@ -556,10 +536,8 @@ public class HardwarePagePayloadContractTests
     {
         var operation = Operation();
 
-        AssertRejectedByTypedRules(
-            operation,
-            ExplainedSubnetRoot(operation),
-            root => root["totalSubnets"] = -1
+        AssertRejectedByTypedRules(operation, ExplainedSubnetRoot(operation), root =>
+            root["totalSubnets"] = -1
         );
     }
 
@@ -571,10 +549,8 @@ public class HardwarePagePayloadContractTests
         // one subnet. (The subnet-offset-inside-the-device-range rule is covered separately above.)
         var operation = Operation();
 
-        AssertRejectedByTypedRules(
-            operation,
-            ExplainedSubnetRoot(operation),
-            root => root["totalDevices"] = 1
+        AssertRejectedByTypedRules(operation, ExplainedSubnetRoot(operation), root =>
+            root["totalDevices"] = 1
         );
     }
 
@@ -583,10 +559,8 @@ public class HardwarePagePayloadContractTests
     {
         var operation = Operation();
 
-        AssertRejectedByTypedRules(
-            operation,
-            ExplainedSubnetRoot(operation),
-            root => root["subnetCandidates"]!.AsArray()[0]!["subnet"]!["selectable"] = true
+        AssertRejectedByTypedRules(operation, ExplainedSubnetRoot(operation), root =>
+            root["subnetCandidates"]!.AsArray()[0]!["subnet"]!["selectable"] = true
         );
     }
 

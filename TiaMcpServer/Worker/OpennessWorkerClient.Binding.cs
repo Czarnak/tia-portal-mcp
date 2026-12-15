@@ -312,8 +312,7 @@ public partial class OpennessWorkerClient
                 ),
                 true
             );
-        var assertedPath =
-            projectPath
+        var assertedPath = projectPath
             ?? (
                 before.State == ProjectBindingSnapshot.ConfiguredUnverifiedState
                     ? before.ProjectPath

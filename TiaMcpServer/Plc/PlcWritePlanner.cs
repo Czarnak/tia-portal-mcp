@@ -84,8 +84,7 @@ public sealed class PlcWritePlanner(OpennessWorkerClient client)
             var outcome = await ResolveAsync(item, reads, budget).ConfigureAwait(false);
             if (outcome.Error is { } error)
                 return Failed(error);
-            var effect =
-                outcome.Effect
+            var effect = outcome.Effect
                 ?? throw new InvalidOperationException(
                     $"Operation '{item.OperationId}' resolved without an effect or an error."
                 );

@@ -218,14 +218,11 @@ public class OpennessWorkerClientIntegrationTests
         using var client = FakeWorkerClients.Create(McpAccessMode.Full, binding: binding);
         var invoked = false;
 
-        var execution = await client.ExecuteWithPinnedBindingAsync(
-            projectA,
-            () =>
-            {
-                invoked = true;
-                return Task.FromResult(WorkerCallResult.Ok("{}"));
-            }
-        );
+        var execution = await client.ExecuteWithPinnedBindingAsync(projectA, () =>
+        {
+            invoked = true;
+            return Task.FromResult(WorkerCallResult.Ok("{}"));
+        });
 
         Assert.False(execution.Success);
         Assert.False(invoked);
@@ -259,18 +256,15 @@ public class OpennessWorkerClientIntegrationTests
             TaskCreationOptions.RunContinuationsAsynchronously
         );
 
-        var pinnedTask = client.ExecuteWithPinnedBindingAsync(
-            projectA,
-            async () =>
-            {
-                enteredLease.TrySetResult(true);
-                await runNestedRead.Task;
-                var nestedRead = await client.GetProjectStatusAsync(projectPath: null);
-                nestedReadObserved.TrySetResult(nestedRead);
-                await releaseLease.Task;
-                return nestedRead;
-            }
-        );
+        var pinnedTask = client.ExecuteWithPinnedBindingAsync(projectA, async () =>
+        {
+            enteredLease.TrySetResult(true);
+            await runNestedRead.Task;
+            var nestedRead = await client.GetProjectStatusAsync(projectPath: null);
+            nestedReadObserved.TrySetResult(nestedRead);
+            await releaseLease.Task;
+            return nestedRead;
+        });
 
         await enteredLease.Task.WaitAsync(TimeSpan.FromSeconds(5));
         var rebindTask = client.OpenProjectAsync("C:\\open\\Line.ap21", forceRebind: true);
@@ -878,13 +872,8 @@ public class OpennessWorkerClientIntegrationTests
 
         Assert.False(result.Success);
         Assert.Equal(WorkerFailureCategories.PostconditionFailed, result.FailureCategory);
-        Assert.Contains(
-            result.Warnings,
-            warning =>
-                warning.Contains(
-                    "project state may have changed",
-                    StringComparison.OrdinalIgnoreCase
-                )
+        Assert.Contains(result.Warnings, warning =>
+            warning.Contains("project state may have changed", StringComparison.OrdinalIgnoreCase)
         );
         Assert.Contains("attempt 1", result.Error, StringComparison.OrdinalIgnoreCase);
         Assert.Equal(WorkerDispatchState.Sent, result.DispatchState);
@@ -1225,13 +1214,8 @@ public class OpennessWorkerClientIntegrationTests
 
         Assert.False(result.Success);
         Assert.Equal(WorkerFailureCategories.PostconditionFailed, result.FailureCategory);
-        Assert.Contains(
-            result.Warnings,
-            warning =>
-                warning.Contains(
-                    "project state may have changed",
-                    StringComparison.OrdinalIgnoreCase
-                )
+        Assert.Contains(result.Warnings, warning =>
+            warning.Contains("project state may have changed", StringComparison.OrdinalIgnoreCase)
         );
         Assert.Contains("attempt 1", result.Error, StringComparison.OrdinalIgnoreCase);
     }
@@ -1390,9 +1374,8 @@ public class OpennessWorkerClientIntegrationTests
         var binding = new ProjectSessionBinding(null);
         using var client = FakeWorkerClients.Create(McpAccessMode.Full, binding: binding);
 
-        var execution = await client.ExecuteWithPinnedBindingAsync(
-            binding.CaptureSnapshot(),
-            () => client.ListTagTablesAsync(plcName: null)
+        var execution = await client.ExecuteWithPinnedBindingAsync(binding.CaptureSnapshot(), () =>
+            client.ListTagTablesAsync(plcName: null)
         );
 
         Assert.True(execution.Success);
@@ -1973,9 +1956,8 @@ public class OpennessWorkerClientIntegrationTests
 
         Assert.False(result.Success);
         Assert.Equal(WorkerFailureCategories.PostconditionFailed, result.FailureCategory);
-        Assert.Contains(
-            result.Warnings,
-            w => w.Contains("Project state may have changed", StringComparison.Ordinal)
+        Assert.Contains(result.Warnings, w =>
+            w.Contains("Project state may have changed", StringComparison.Ordinal)
         );
         Assert.True(before.SameBinding(binding.CaptureSnapshot()));
     }
