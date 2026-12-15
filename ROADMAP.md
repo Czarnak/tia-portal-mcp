@@ -1,16 +1,74 @@
 # Roadmap
 
-> Directional roadmap, not a release schedule. Priorities may change as Siemens TIA Portal V21 capabilities, licensing, and real-project validation are confirmed.
+Work proceeds in milestone order. Within each milestone, the highest priority comes first.
+The [improvement log](docs/IMPROVEMENT_LOG.md) connects these priorities to open issues,
+observations and remaining verification. Milestones carry no release dates.
 
-- **Maintain a reliable and safe foundation** — keep lifecycle operations, diagnostics, error handling, packaging, documentation, and live TIA Portal V21 acceptance evidence dependable.
-- **Complete live Openness validation** — resolve remaining hardware-gated API questions and add guarded transaction, exclusive-access, event, and diagnostic capabilities where V21 support is verified.
-- **Evolve PLC source exchange** — introduce practical source formats for UDTs, data blocks, and SCL, then assess graphical LAD/FBD editing through real round trips; XML remains the compatibility fallback.
-- **Broaden engineering data exchange** — add generic SimaticML, project graphics, CAx AutomationML, and project-text import/export workflows.
-- **Expand hardware and network engineering** — support topology, communication connections, and selected advanced device and module configuration workflows.
-- **Extend HMI engineering support** — Unified reads (contract 1.1) and nine controlled content writes (contract 2.0) are implemented, including multilingual text and typed native rejection outcomes. The [native-rejection qualification](docs/superpowers/acceptance/reports/2026-10-30-hmi-write-native-rejections-live-verification.md) is complete within the recorded R1/R2/R3 scope; extend supported import/export and object coverage next. The 35-case matrix used installed .112; focused R1, UI/local-session checks and timing-after used .113, rather than a full matrix rerun.
-- **Enable reusable engineering assets** — add global-library, library-type, and master-copy workflows with explicit version and access controls.
-- **Support collaborative engineering** — add Multiuser/VCI and project-server visibility, session lifecycle, locking, and commit workflows.
-- **Strengthen controlled online and security operations** — maintain guarded PLC online workflows and add least-privilege user, role, function-right, and UMAC capabilities.
-- **Evaluate safety and automated testing extensions** — investigate Safety and TestSuite automation only where prerequisites, isolation, approval, and auditability can be established.
+## M1–M5 · Improve existing workflows
 
-All project-changing capabilities will retain explicit target validation, a preview of consequences, guards against known-dangerous changes, auditability, and proportionate automated plus live TIA Portal verification. Approving an individual write is the MCP client's decision; the server makes the consequence visible and, where the client supports it, asks the user directly (see the [ADR-0004 (write-safety redesign)](docs/adr/0004-guarded-single-call-write-pipeline.md)).
+### M1 · Write reliability
+
+1. Make PLC previews and duplicate checks account for earlier type-group deletions ([#300](https://github.com/Czarnak/tia-portal-mcp/issues/300)).
+2. Invalidate the project binding if Portal is lost during block import or its final checks.
+3. Preserve a successful type update's read-back after a failed group creation ([#301](https://github.com/Czarnak/tia-portal-mcp/issues/301)).
+4. Report when later HMI or Network writes supersede an earlier result, even if the resulting name was unreadable.
+5. Show which tag properties changed before an `update_tag` failure.
+6. Make `open_project` previews account for another project already open in the same Portal.
+7. Show which objects depend on the targets of PLC, Network and Library deletes in previews.
+
+### M2 · TIA Portal V21.1
+
+1. Discover V21.1 installations automatically in `doctor` and the server ([#290](https://github.com/Czarnak/tia-portal-mcp/issues/290)).
+2. Qualify Openness compatibility and project workflows on V21.1 while retaining V21 support.
+
+### M3 · PLC content accessibility
+
+1. Determine how to address PLC data types with literal slashes in their names ([#291](https://github.com/Czarnak/tia-portal-mcp/issues/291)).
+2. Offer smaller LAD/FBD reads using just the `.s7dcl` and `.s7res` documents ([#292](https://github.com/Czarnak/tia-portal-mcp/issues/292)).
+3. Reassess the need for paged content reads using the remaining large-block cases.
+
+### M4 · Diagnostics and operational reliability
+
+1. Investigate the HMI validation slowdown and worker crash.
+2. Establish whether unattended library-instance refusal dialogs stall writes.
+3. Reduce diagnostic-address noise in hardware reads ([#293](https://github.com/Czarnak/tia-portal-mcp/issues/293)).
+4. Isolate invalid read items across HMI, Library, Network and VCI batches.
+5. Preserve native error details from PLC content exporters.
+6. Improve attribution and completeness of import compile diagnostics.
+7. Extend author metadata input limits to the remaining write paths.
+8. Improve Network read completeness and response sizing.
+
+### M5 · Performance
+
+Prioritize measured costs and preserve target identity and final-state verification.
+
+1. Avoid redundant PLC type exports after writes.
+2. Reduce repeated HMI discovery and traversal.
+3. Avoid recompiling the same PLC under different selector names.
+4. Improve Library read and preview performance.
+5. Reassess project-tree resolution costs.
+6. Address remaining VCI throughput bottlenecks.
+
+## M6–M11 · Expand engineering capabilities
+
+| Milestone | Working order within the milestone |
+| --- | --- |
+| **M6 · Hardware and Network** | Public IO-system editing → topology → communication connections → advanced device and module configuration |
+| **M7 · Unified HMI** | Connection editing → tag binding and acknowledgment → alarm text and parameters → broader object coverage and import/export |
+| **M8 · Libraries** | Library access and read coverage → metadata → master-copy operations → type-instance updates |
+| **M9 · Multiuser and Project Server** | Local-session identity → session state and markings → locking and mark changes → discard and commit → server changes |
+| **M10 · VCI** | Export and recovery reliability → workspace connections, groups and settings → additional object scopes → local sessions |
+| **M11 · Organization blocks** | Event parameters and triggers → numbering → remaining OB classes where the required IO configuration is available |
+
+## Ongoing and deferred work
+
+CI, test infrastructure, packaging, documentation, small contract fixes and refactoring continue
+alongside the milestones. Project changes retain target validation, previews, guards, auditability
+and proportionate automated and live verification. See the [write-safety decision](docs/adr/0004-guarded-single-call-write-pipeline.md).
+
+- Existing patch and preview-reuse support addresses [#224](https://github.com/Czarnak/tia-portal-mcp/issues/224).
+  No further work is scheduled while awaiting reporter feedback. File-backed working copies remain deferred.
+- PLCSIM and physical PLC download and RUN/STOP ([#252](https://github.com/Czarnak/tia-portal-mcp/issues/252)) are deferred.
+- Longer-term topics include [graphical source editing](docs/roadmap/export-import-format.md),
+  generic SimaticML, graphics, CAx and project-text exchange, extended Openness transactions and
+  events, user and role management, UMAC, Safety and TestSuite automation.
