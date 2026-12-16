@@ -462,11 +462,13 @@ An HMI `WorkerOperationException` can carry a partial outcome without an enginee
 original category is preserved, including a refusal raised after earlier setters completed.
 Configure stops at the first rejection and carries `ConfigureNetworkDeviceOutcome` through
 `WorkerOperationException`, `WorkerResponse` and `WorkerCallResult`; the host projects its typed
-`appliedSettings` onto the failed item. A wrapped failure with either `EngineeringError` or
-`HmiWriteOutcome` also passes the current-execution disposal check, as does a `VciWriteOutcome`
-whose category is not already `portal_lost`. `portal_lost` is decided first, carries no engineering
-error, and preserves any available partial configure, HMI or VCI outcome. An already classified VCI
-Portal-loss wrapper is preserved unchanged, including its `lastAttempted` context.
+`appliedSettings` onto the failed item. A wrapped failure with `EngineeringError`, `HmiWriteOutcome`
+or `LibraryWriteOutcome` also passes the current-execution disposal check. A wrapped failure with
+`VciWriteOutcome` or `BlockImportOutcome` passes that check while it carries a category other than
+`portal_lost`.
+`portal_lost` takes precedence, carries no engineering error and preserves any available configure,
+block import, HMI, VCI or library outcome. An already classified VCI Portal-loss wrapper preserves
+its `lastAttempted` context.
 Direct fatal loss after a partial configure
 has not been exercised live.
 Broad Network recovery, XML-bundle export, cached HMI liveness and
@@ -1346,8 +1348,9 @@ linkage; the Library type-version workflow remains available. Update-only target
 cleanup and already-classified fatal handling retain their contracts. The
 [raw matrix](superpowers/acceptance/reports/2026-11-28-plc-native-write-behavior.md) and
 [PR1 candidate report](superpowers/acceptance/reports/2026-11-28-plc-native-authority-candidate-verification.md)
-have their own source/scope boundaries and do not qualify direct-apply changes. Known block/type
-import-observation catches that can hide fatal loss remain a separate improvement-log follow-up.
+have their own source/scope boundaries and do not qualify direct-apply changes. The
+[Portal-loss regressions](IMPROVEMENT_LOG.md#completed-portal-loss-during-block-import-2026-12-16)
+cover block import and final checks offline.
 
 Current-item target/hash/anchor preparation refusals are non-throwing failed items in an `applied`
 batch (`success:false`, root `error:null`, MCP `isError:false`), even for the first item. The

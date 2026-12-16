@@ -9,7 +9,7 @@ observations and remaining verification. Milestones carry no release dates.
 ### M1 · Write reliability
 
 1. Make PLC previews and duplicate checks account for earlier type-group deletions ([#300](https://github.com/Czarnak/tia-portal-mcp/issues/300)).
-2. Invalidate the project binding if Portal is lost during block import or its final checks.
+2. Invalidate the project binding if Portal is lost during block import or its final checks ([fixed with offline coverage](docs/IMPROVEMENT_LOG.md#completed-portal-loss-during-block-import-2026-12-16)).
 3. Preserve a successful type update's read-back after a failed group creation ([#301](https://github.com/Czarnak/tia-portal-mcp/issues/301)).
 4. Report when later HMI or Network writes supersede an earlier result, even if the resulting name was unreadable.
 5. Show which tag properties changed before an `update_tag` failure.

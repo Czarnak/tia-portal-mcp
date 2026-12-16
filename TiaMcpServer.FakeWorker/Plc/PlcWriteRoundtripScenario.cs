@@ -43,7 +43,8 @@ sealed class PlcWriteRoundtripScenario(
     bool invalidImportOutcome = false,
     bool normalizeReadBackConstant = false,
     bool transformReadBackOnCompile = false,
-    bool failTagReadBack = false
+    bool failTagReadBack = false,
+    bool losePortalAtFinalRead = false
 )
 {
     private const string TagReadBackError =
@@ -558,7 +559,18 @@ sealed class PlcWriteRoundtripScenario(
                     "The block import was rejected.",
                     RejectedImportOutcome(format)
                 );
-            Throw(importFailure, "The scripted block import failed.");
+            throw new WorkerOperationException(
+                importFailure,
+                "The scripted block import failed.",
+                blockImportOutcome: new BlockImportOutcomeInfo
+                {
+                    ImportStage = "unknown",
+                    CompileStage = "unavailable",
+                    FinalReadStage = "unavailable",
+                    TemporarySourceState =
+                        format == SourceFormatNames.Source ? "unknown" : "not_applicable",
+                }
+            );
         }
         _content[Key(path, format)] = normalizeReadBackConstant
             ? request.Content!.Replace(
@@ -587,7 +599,8 @@ sealed class PlcWriteRoundtripScenario(
                 CompileDetailsOmitted = false,
             };
         if (
-            request.Content.Contains(
+            losePortalAtFinalRead
+            || request.Content.Contains(
                 "// fixture: shared-import-committed-failure",
                 StringComparison.Ordinal
             )
@@ -596,8 +609,12 @@ sealed class PlcWriteRoundtripScenario(
                 new WorkerResponse
                 {
                     Success = false,
-                    FailureCategory = WorkerFailureCategories.WorkerOperationFailed,
-                    Error = "The scripted final read failed after the source import committed.",
+                    FailureCategory = losePortalAtFinalRead
+                        ? WorkerFailureCategories.PortalLost
+                        : WorkerFailureCategories.WorkerOperationFailed,
+                    Error = losePortalAtFinalRead
+                        ? "The scripted Portal connection was lost during the final block read."
+                        : "The scripted final read failed after the source import committed.",
                     BlockImportOutcome = outcome with
                     {
                         FinalReadStage = "unavailable",

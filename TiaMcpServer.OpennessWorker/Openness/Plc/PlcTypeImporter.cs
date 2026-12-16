@@ -310,6 +310,11 @@ internal static class PlcTypeImporter
             boundary.AfterSiemensCallReturned();
             boundary.RecordReturnedResult(BlockImportReturnedState.Success);
         }
+        catch (Exception exception) when (!PlcWriteExecutionScope.IsRecoverable(exception))
+        {
+            scope.DisposeAfterPortalLoss();
+            throw;
+        }
         finally
         {
             scope.Dispose();

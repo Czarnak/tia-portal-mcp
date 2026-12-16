@@ -660,6 +660,148 @@ public sealed class PlcLibraryInstanceImporterTests
         Assert.Same(failure, actual);
     }
 
+    [Fact]
+    public void BlockUpdate_PortalLostWhileRegisteringSourceCleansStaging()
+    {
+        var fixture = new Fixture("FB", "source")
+        {
+            AtSourceCreation = () => throw new NonRecoverableException("Portal closed."),
+        };
+
+        var response = fixture.ImportThroughWorkerExecution();
+
+        Assert.Equal(1, fixture.SourceCreateCalls);
+        Assert.Equal(0, fixture.NativeMutationCalls);
+        fixture.AssertSourcesRemoved();
+        Assert.False(response.Success);
+        Assert.Equal(WorkerFailureCategories.PortalLost, response.FailureCategory);
+        Assert.Null(response.EngineeringError);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void BlockUpdate_PortalLostWhileDeletingSourceCleansStaging(bool useDisposalEvent)
+    {
+        var fixture = new Fixture("FB", "source");
+        var portalDisposalRevision = 0L;
+        fixture.AtSourceDeletion = () =>
+        {
+            if (useDisposalEvent)
+            {
+                portalDisposalRevision++;
+                throw new EngineeringException("Source deletion failed.");
+            }
+            throw new NonRecoverableException("Portal closed.");
+        };
+        long ReadRevision() => portalDisposalRevision;
+        using var execution = new PlcWriteExecutionScope("update_block_logic", ReadRevision);
+
+        var response = fixture.ImportThroughWorkerExecution(ReadRevision);
+
+        Assert.Equal(1, fixture.NativeMutationCalls);
+        Assert.Equal(1, Assert.Single(fixture.Sources).DeleteCalls);
+        fixture.AssertSourceStagingCleaned();
+        Assert.False(response.Success);
+        Assert.Equal(WorkerFailureCategories.PortalLost, response.FailureCategory);
+        Assert.Null(response.EngineeringError);
+    }
+
+    [Theory]
+    [InlineData("FB")]
+    [InlineData("UDT")]
+    public void SourceImport_PortalLostDuringGenerationPreservesFailureAndCleansStaging(string kind)
+    {
+        var generationFailure = new NonRecoverableException("Portal closed during generation.");
+        var fixture = new Fixture(kind, "source")
+        {
+            AtNativeMutation = () => throw generationFailure,
+            AtSourceDeletion = () => throw new NonRecoverableException("Deletion also failed."),
+        };
+
+        var actual = Record.Exception(fixture.Import);
+
+        Assert.Same(generationFailure, actual);
+        Assert.Equal(1, fixture.NativeMutationCalls);
+        Assert.Equal(1, Assert.Single(fixture.Sources).DeleteCalls);
+        fixture.AssertSourceStagingCleaned();
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void BlockUpdate_PortalLostDuringCompilePreservesImportEvidenceAndSkipsFinalRead(
+        bool useDisposalEvent
+    )
+    {
+        var fixture = new Fixture("FB", "xml");
+        var portalDisposalRevision = 0L;
+        Assert.IsType<FB>(fixture.Target).CompilerService = new ThrowingCompiler(() =>
+        {
+            if (useDisposalEvent)
+            {
+                portalDisposalRevision++;
+                return new EngineeringException("Compile failed.");
+            }
+            return new NonRecoverableException("Portal closed.");
+        });
+        long ReadRevision() => portalDisposalRevision;
+        using var execution = new PlcWriteExecutionScope("update_block_logic", ReadRevision);
+
+        var response = fixture.ImportThroughWorkerExecution(ReadRevision);
+
+        Assert.Equal(1, fixture.NativeMutationCalls);
+        Assert.Equal(0, fixture.FinalExportReads);
+        Assert.False(response.Success);
+        Assert.Equal(WorkerFailureCategories.PortalLost, response.FailureCategory);
+        Assert.Null(response.EngineeringError);
+        var outcome = Assert.IsType<BlockImportOutcomeInfo>(response.BlockImportOutcome);
+        Assert.Equal("completed", outcome.ImportStage);
+        Assert.True(outcome.TargetMutationCommitted);
+        Assert.Equal("unavailable", outcome.CompileStage);
+        Assert.Equal("unavailable", outcome.FinalReadStage);
+        Assert.Null(outcome.TargetPresent);
+    }
+
+    [Fact]
+    public void BlockUpdate_PortalLostResolvingFinalTargetSkipsExport()
+    {
+        var fixture = new Fixture("FB", "source") { DeferBlockCompilation = true };
+        fixture.AtNativeMutation = () =>
+            fixture.Target.NameFailure = new NonRecoverableException("Portal closed.");
+
+        var response = fixture.ImportThroughWorkerExecution();
+
+        Assert.Equal(1, fixture.NativeMutationCalls);
+        Assert.Equal(0, fixture.FinalExportReads);
+        fixture.AssertSourcesRemoved();
+        Assert.False(response.Success);
+        Assert.Equal(WorkerFailureCategories.PortalLost, response.FailureCategory);
+        Assert.Null(response.EngineeringError);
+    }
+
+    [Theory]
+    [InlineData("xml")]
+    [InlineData("source")]
+    public void BlockUpdate_PortalLostDuringFinalExportCleansVerificationStaging(string route)
+    {
+        var fixture = new Fixture("FB", route)
+        {
+            FinalExportFailure = new NonRecoverableException("Portal closed."),
+        };
+
+        var response = fixture.ImportThroughWorkerExecution();
+
+        Assert.Equal(1, fixture.NativeMutationCalls);
+        Assert.Equal(1, fixture.FinalExportReads);
+        Assert.NotNull(fixture.FinalExportStagingDirectory);
+        Assert.False(Directory.Exists(fixture.FinalExportStagingDirectory));
+        fixture.AssertSourcesRemoved();
+        Assert.False(response.Success);
+        Assert.Equal(WorkerFailureCategories.PortalLost, response.FailureCategory);
+        Assert.Null(response.EngineeringError);
+    }
+
     private static Exception Fatal(bool wrapped) =>
         wrapped
             ? new WorkerOperationException(
@@ -761,6 +903,11 @@ public sealed class PlcLibraryInstanceImporterTests
             new() { State = CompilerResultState.Error, ErrorCount = 1 };
     }
 
+    private sealed class ThrowingCompiler(Func<Exception> failure) : ICompilable
+    {
+        public CompilerResult Compile() => throw failure();
+    }
+
     private sealed class Fixture
     {
         private readonly string kind;
@@ -784,11 +931,15 @@ public sealed class PlcLibraryInstanceImporterTests
         public NamedObject Target { get; }
         public bool IsType => kind == "UDT";
         public Action? AfterExport { get; set; }
+        public Action? AtSourceCreation { get; set; }
+        public Action? AtSourceDeletion { get; set; }
         public Action? AfterSourceCreated { get; set; }
         public Action? AtNativeMutation { get; set; }
+        public bool DeferBlockCompilation { get; set; }
         public Exception? SourceDeleteFailure { get; set; }
         public List<PlcExternalSource> Sources { get; } = new();
         public int FinalExportReads { get; private set; }
+        public string? FinalExportStagingDirectory { get; private set; }
 
         /// <summary>Thrown by every export once a native mutation ran (the final read).</summary>
         public Exception? FinalExportFailure { get; set; }
@@ -876,6 +1027,7 @@ public sealed class PlcLibraryInstanceImporterTests
             };
             sources.ExternalSources.CreateFromFileAction = (_, _) =>
             {
+                AtSourceCreation?.Invoke();
                 var source = new PlcExternalSource
                 {
                     GenerateAction = (_, _) =>
@@ -886,6 +1038,7 @@ public sealed class PlcLibraryInstanceImporterTests
                 };
                 source.DeleteAction = () =>
                 {
+                    AtSourceDeletion?.Invoke();
                     if (SourceDeleteFailure is not null)
                         throw SourceDeleteFailure;
                     sources.ExternalSources.Items.Remove(source);
@@ -901,14 +1054,14 @@ public sealed class PlcLibraryInstanceImporterTests
             sources.GenerateSourceAction = (_, file, _) =>
             {
                 File.WriteAllText(file.FullName, sourceText);
-                OnExport();
+                OnExport(file.DirectoryName!);
             };
             if (target is PlcType type)
             {
                 type.ExportAction = (file, _) =>
                 {
                     File.WriteAllText(file.FullName, xml);
-                    OnExport();
+                    OnExport(file.DirectoryName!);
                 };
                 return;
             }
@@ -919,7 +1072,7 @@ public sealed class PlcLibraryInstanceImporterTests
                 if (route == "simaticSd")
                     throw new EngineeringNotSupportedException("Companion-only export.");
                 File.WriteAllText(file.FullName, xml);
-                OnExport();
+                OnExport(file.DirectoryName!);
             };
             block.ExportAsDocumentsAction = (directory, name) =>
             {
@@ -931,7 +1084,7 @@ public sealed class PlcLibraryInstanceImporterTests
                     };
                 var document = new FileInfo(Path.Combine(directory.FullName, name + ".s7dcl"));
                 File.WriteAllText(document.FullName, sourceText);
-                OnExport();
+                OnExport(directory.FullName);
                 return new()
                 {
                     State = DocumentResultState.Success,
@@ -940,11 +1093,12 @@ public sealed class PlcLibraryInstanceImporterTests
             };
         }
 
-        private void OnExport()
+        private void OnExport(string stagingDirectory)
         {
             if (NativeMutationCalls > 0)
             {
                 FinalExportReads++;
+                FinalExportStagingDirectory = stagingDirectory;
                 if (FinalExportFailure is not null)
                     throw FinalExportFailure;
             }
@@ -1061,6 +1215,32 @@ public sealed class PlcLibraryInstanceImporterTests
 
         public void Import() => ImportAtPath(path);
 
+        public WorkerResponse ImportThroughWorkerExecution(
+            Func<long>? portalDisposalRevision = null
+        )
+        {
+            try
+            {
+                return WorkerExecution.Execute(
+                    () =>
+                    {
+                        Import();
+                        return new WorkerResponse { Success = true };
+                    },
+                    portalDisposalRevision ?? (() => 0L),
+                    mutates: true
+                );
+            }
+            catch (WorkerOperationException failure)
+            {
+                return BlockUpdateOutcomeDecorator.Decorate(
+                    failure,
+                    route == "source" ? "source" : "xml",
+                    importerEntered: true
+                );
+            }
+        }
+
         public void ReplaceExportedText(string exportedText)
         {
             xml = exportedText;
@@ -1090,7 +1270,8 @@ public sealed class PlcLibraryInstanceImporterTests
                     targetPath,
                     content,
                     route == "source" ? "source" : "xml",
-                    suppliedHash
+                    suppliedHash,
+                    DeferBlockCompilation
                 );
         }
 
@@ -1128,9 +1309,14 @@ public sealed class PlcLibraryInstanceImporterTests
         {
             Assert.All(Sources, source => Assert.Equal(1, source.DeleteCalls));
             Assert.All(sourceGroups, group => Assert.Empty(group.ExternalSources.Items));
+            AssertSourceStagingCleaned();
+        }
+
+        public void AssertSourceStagingCleaned()
+        {
             Assert.All(
                 sourceGroups.SelectMany(group => group.ExternalSources.CreateFromFileCalls),
-                call => Assert.False(File.Exists(call.Path))
+                call => Assert.False(Directory.Exists(Path.GetDirectoryName(call.Path)))
             );
         }
     }

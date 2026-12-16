@@ -276,6 +276,11 @@ public static class BlockImporter
                     boundary.AfterSiemensCallReturned();
                     boundary.RecordReturnedResult(BlockImportReturnedState.Success);
                 }
+                catch (Exception exception) when (!PlcWriteExecutionScope.IsRecoverable(exception))
+                {
+                    scope.DisposeAfterPortalLoss();
+                    throw;
+                }
                 finally
                 {
                     scope.Dispose();
@@ -429,6 +434,14 @@ public static class BlockImporter
                 )
             : BlockCompileObservation.Unavailable(report: null);
 
+        if (!compile.SessionAvailable)
+            return BlockPostconditionEvidence.Import(
+                compile,
+                finalReadStage: "unavailable",
+                targetPresent: null,
+                warnings
+            );
+
         return ObserveFinalState(
             project,
             address,
@@ -455,7 +468,7 @@ public static class BlockImporter
         {
             target = BlockTargetResolver.ResolveForImport(project, address);
         }
-        catch (Exception)
+        catch (Exception exception) when (PlcWriteExecutionScope.IsRecoverable(exception))
         {
             return BlockPostconditionEvidence.Import(
                 compile,
@@ -504,7 +517,7 @@ public static class BlockImporter
                 warnings
             );
         }
-        catch (Exception)
+        catch (Exception exception) when (PlcWriteExecutionScope.IsRecoverable(exception))
         {
             return BlockPostconditionEvidence.Import(
                 compile,

@@ -65,7 +65,7 @@ public static class CompileChecker
                 detailsOmitted
             );
         }
-        catch (NonRecoverableException)
+        catch (Exception exception) when (!PlcWriteExecutionScope.IsRecoverable(exception))
         {
             return new CompileObservationInput(
                 report: null,
@@ -254,8 +254,7 @@ public static class CompileChecker
     }
 
     private static bool IsExpectedCompileFailure(Exception exception) =>
-        // Session loss must propagate even if Siemens derives it from EngineeringException.
-        exception is not NonRecoverableException
+        PlcWriteExecutionScope.IsRecoverable(exception)
         && (
             exception is EngineeringException
             || exception.GetType() == typeof(InvalidOperationException)
