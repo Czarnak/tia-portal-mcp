@@ -15,6 +15,7 @@ namespace TiaMcpServer.Tests.Plc;
 public sealed class PlcGuardedWriteMcpTests
 {
     private const string Scenario = "plc-write-roundtrip";
+    private const string RecipesTypeGroup = "Station_1/Types/Recipes";
 
     [Theory]
     [InlineData("confirm", "false")]
@@ -621,6 +622,156 @@ public sealed class PlcGuardedWriteMcpTests
         Assert.Single(requests.Methods(), method => method == "get_type_content");
         Assert.DoesNotContain("read_cross_references", requests.Methods());
     }
+
+    [Theory]
+    [InlineData("delete_type", RecipesTypeGroup + "/UDT_RecipeRow")]
+    [InlineData("update_type_content", RecipesTypeGroup + "/UDT_RecipeRow")]
+    [InlineData("create_type_group", RecipesTypeGroup + "/Child")]
+    public async Task PlcTypeGroupDeletion_RejectsDependentPreviewWithoutPreviewId(
+        string operation,
+        string typePath
+    )
+    {
+        using var audit = new TempAuditDirectory();
+        Directory.CreateDirectory(audit.Path);
+        using var requests = new FakeWorkerRequestLog(audit.Path);
+        await using var harness = await McpProtocolTestHarness.StartProductionSurfaceAsync(
+            McpAccessMode.ReadWrite,
+            audit.Path,
+            Scenario
+        );
+        var afterDeletion = new Dictionary<string, object?>
+        {
+            ["operationId"] = "dependent",
+            ["operation"] = operation,
+            ["typePath"] = typePath,
+        };
+        if (operation == "update_type_content")
+        {
+            const string original =
+                "<Content of=\"PLC_1/Types/Recipes/UDT_RecipeRow\" format=\"source\"/>";
+            afterDeletion["format"] = "source";
+            afterDeletion["expectedContentHash"] = ContentHashRules.Compute("source", original);
+            afterDeletion["content"] =
+                "TYPE \"UDT_RecipeRow\"\nSTRUCT\n    Enabled : Bool;\nEND_STRUCT;\nEND_TYPE";
+        }
+
+        var reply = await harness.Client.CallToolAsync(
+            "plc_write",
+            new Dictionary<string, object?>
+            {
+                ["dryRun"] = true,
+                ["operations"] = new object[]
+                {
+                    TypeGroupOperation("drop", "delete_type_group", RecipesTypeGroup),
+                    afterDeletion,
+                },
+            }
+        );
+
+        var root = CanonicalToolDocument.Read(reply);
+        Assert.False(root.GetProperty("success").GetBoolean(), root.GetRawText());
+        Assert.True(reply.IsError == true);
+        Assert.Equal("error", root.GetProperty("phase").GetString());
+        var error = root.GetProperty("error");
+        Assert.Equal("target_not_found", error.GetProperty("category").GetString());
+        Assert.Contains("dependent", error.GetProperty("message").GetString());
+        Assert.False(root.TryGetProperty("previewId", out _));
+        Assert.Contains("browse_project_tree_v3_snapshot", requests.Methods());
+        Assert.DoesNotContain("read_cross_references", requests.Methods());
+        Assert.DoesNotContain("get_type_content", requests.Methods());
+    }
+
+    [Fact]
+    public async Task PlcTypeGroupDeletion_RecreatedParentAllowsChildPreview()
+    {
+        using var audit = new TempAuditDirectory();
+        Directory.CreateDirectory(audit.Path);
+        await using var harness = await McpProtocolTestHarness.StartProductionSurfaceAsync(
+            McpAccessMode.ReadWrite,
+            audit.Path,
+            Scenario
+        );
+        var root = CanonicalToolDocument.Read(
+            await harness.Client.CallToolAsync(
+                "plc_write",
+                new Dictionary<string, object?>
+                {
+                    ["dryRun"] = true,
+                    ["operations"] = new[]
+                    {
+                        TypeGroupOperation("drop", "delete_type_group", RecipesTypeGroup),
+                        TypeGroupOperation("recreate", "create_type_group", RecipesTypeGroup),
+                        TypeGroupOperation(
+                            "child",
+                            "create_type_group",
+                            RecipesTypeGroup + "/Child"
+                        ),
+                    },
+                }
+            )
+        );
+
+        Assert.True(root.GetProperty("success").GetBoolean(), root.GetRawText());
+        Assert.Equal("preview", root.GetProperty("phase").GetString());
+        Assert.False(string.IsNullOrEmpty(root.GetProperty("previewId").GetString()));
+    }
+
+    [Fact]
+    public async Task PlcTypeGroupDeletion_ShortTypeSelectorReadsOnlyTheSurvivingMatch()
+    {
+        using var audit = new TempAuditDirectory();
+        Directory.CreateDirectory(audit.Path);
+        using var requests = new FakeWorkerRequestLog(audit.Path);
+        await using var harness = await McpProtocolTestHarness.StartProductionSurfaceAsync(
+            McpAccessMode.ReadWrite,
+            audit.Path,
+            Scenario
+        );
+        var root = CanonicalToolDocument.Read(
+            await harness.Client.CallToolAsync(
+                "plc_write",
+                new Dictionary<string, object?>
+                {
+                    ["dryRun"] = true,
+                    ["operations"] = new[]
+                    {
+                        TypeGroupOperation("drop", "delete_type_group", RecipesTypeGroup),
+                        TypeGroupOperation("survivor", "delete_type", "Station_1/UDT_RecipeRow"),
+                    },
+                }
+            )
+        );
+
+        Assert.True(root.GetProperty("success").GetBoolean(), root.GetRawText());
+        Assert.False(string.IsNullOrEmpty(root.GetProperty("previewId").GetString()));
+        var effect = root.GetProperty("effects")[1].GetProperty("effect");
+        Assert.EndsWith(
+            "/Types/RecipesArchive/UDT_RecipeRow",
+            effect.GetProperty("target").GetProperty("typePath").GetString()
+        );
+        var user = Assert.Single(
+            effect
+                .GetProperty("removes")
+                .GetProperty("users")
+                .GetProperty("listed")
+                .EnumerateArray()
+        );
+        Assert.Equal("FB_RecipeArchive", user.GetProperty("name").GetString());
+        Assert.Single(requests.Methods(), method => method == "read_cross_references");
+    }
+
+    private static object TypeGroupOperation(
+        string operationId,
+        string operation,
+        string typePath
+    ) =>
+        new
+        {
+            operationId,
+            operation,
+            typePath,
+        };
 
     [Fact]
     public async Task RegisteredPatch_EmptyReplacementPassesShapeAndPreviewsWholeScopeDeletion()

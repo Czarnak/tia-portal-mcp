@@ -449,10 +449,10 @@ public class PlcOperationCatalogTests
             BlockType = "FB",
         };
 
-    private static PlcOperationRequest Group(string operation, string path) =>
+    private static PlcOperationRequest Group(string operation, string path, string id = "g") =>
         new()
         {
-            OperationId = "g",
+            OperationId = id,
             Operation = operation,
             BlockPath = operation.Contains("type", StringComparison.Ordinal) ? null : path,
             TypePath = operation.Contains("type", StringComparison.Ordinal) ? path : null,
@@ -723,6 +723,46 @@ public class PlcOperationCatalogTests
                 ])
                 .IsValid
         );
+
+    [Theory]
+    [InlineData("PLC/Types/G/T", "PLC/Types/G")]
+    [InlineData("PLC/Types/G/T", "plc/g")]
+    [InlineData("PLC/Units/U/Types/Parent/G/Child/T", "PLC/Units/U/Types/Parent/G")]
+    public void CreateDeleteGroupRecreateCreate_DescendantType_IsAccepted(
+        string typePath,
+        string groupPath
+    )
+    {
+        var result = PlcOperationCatalog.ValidateWrite([
+            CreateType("first", typePath),
+            Group("delete_type_group", groupPath, "drop"),
+            Group("create_type_group", groupPath, "recreate"),
+            CreateType("second", typePath),
+        ]);
+
+        Assert.True(result.IsValid, result.Error);
+    }
+
+    [Theory]
+    [InlineData("PLC/Types/G2/T", "PLC/Types/G")]
+    [InlineData("PLC/Units/U2/Types/G/T", "PLC/Units/U1/Types/G")]
+    [InlineData("PLC/Units/U/Types/G/T", "PLC/Types/G")]
+    [InlineData("OtherPLC/Types/G/T", "PLC/Types/G")]
+    public void CreateType_TwiceWithUnrelatedGroupDeletion_IsValidationError(
+        string typePath,
+        string groupPath
+    )
+    {
+        var result = PlcOperationCatalog.ValidateWrite([
+            CreateType("first", typePath),
+            Group("delete_type_group", groupPath, "drop"),
+            CreateType("second", typePath),
+        ]);
+
+        Assert.False(result.IsValid);
+        Assert.Equal(WorkerFailureCategories.ValidationError, result.Category);
+        Assert.Contains("created earlier in this call", result.Error);
+    }
 
     [Fact]
     public void RejectsHashFormatMismatch()
