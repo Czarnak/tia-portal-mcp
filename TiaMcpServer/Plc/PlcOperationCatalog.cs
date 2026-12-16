@@ -612,8 +612,36 @@ public static class PlcOperationCatalog
                     }
                     typeMutations.Add(operation);
                     break;
+                case "delete_type_group":
+                    typeMutations.RemoveAll(earlier =>
+                        IsTypeInsideGroup(earlier.TypePath!, typePath)
+                    );
+                    break;
             }
         }
+    }
+
+    private static bool IsTypeInsideGroup(string typePath, string groupPath)
+    {
+        PlcTypeAddress type;
+        PlcTypeAddress group;
+        try
+        {
+            type = PlcTypeAddress.Parse(typePath);
+            group = PlcTypeAddress.Parse(groupPath);
+        }
+        catch (ArgumentException)
+        {
+            // Field validation reports malformed paths.
+            return false;
+        }
+
+        var names = StringComparer.OrdinalIgnoreCase;
+        return type.IsDeterministic
+            && names.Equals(type.PlcName, group.PlcName)
+            && names.Equals(type.UnitName, group.UnitName)
+            && type.FolderPath.Take(group.FolderPath.Count + 1)
+                .SequenceEqual(group.FolderPath.Append(group.TypeName), names);
     }
 
     /// <summary>Spelling-independent identity of a block path ('PLC/Name' equals 'PLC/Blocks/Name').</summary>
