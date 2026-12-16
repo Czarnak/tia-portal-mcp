@@ -202,19 +202,22 @@ public sealed class PlcWritePlanner(OpennessWorkerClient client)
         if (resolution.Error is not null)
             return Fail(resolution.Error);
         var effect = resolution.Effect!;
-        if (item.Operation == "delete_type")
+        if (item.Operation == "delete_type" && !resolution.HasUnverifiedTarget)
             return await ResolveTypeUsageAsync(item, state, effect, resolution.Guards)
                 .ConfigureAwait(false);
-        if (item.Operation is not ("update_block_logic" or "update_type_content"))
-            return new ItemOutcome(
-                state,
-                effect,
-                resolution.Guards,
-                Array.Empty<CheckedPrecondition>(),
-                null
-            );
-        return await ResolveContentAsync(item, state, effect, resolution.Guards, budget)
-            .ConfigureAwait(false);
+        if (
+            item.Operation == "update_block_logic"
+            || item.Operation == "update_type_content" && !resolution.HasUnverifiedTarget
+        )
+            return await ResolveContentAsync(item, state, effect, resolution.Guards, budget)
+                .ConfigureAwait(false);
+        return new ItemOutcome(
+            state,
+            effect,
+            resolution.Guards,
+            Array.Empty<CheckedPrecondition>(),
+            null
+        );
     }
 
     private async Task<ItemOutcome> ResolveTypeUsageAsync(
@@ -224,7 +227,7 @@ public sealed class PlcWritePlanner(OpennessWorkerClient client)
         IReadOnlyList<FiredGuard> guards
     )
     {
-        var typePath = item.TypePath!;
+        var typePath = effect.Target.TypePath!;
         if (state.CreatedInCall(typePath))
             return DescribeTypeDeletion(item, state, effect, guards, new(0, true, []));
 
@@ -443,7 +446,7 @@ public sealed class PlcWritePlanner(OpennessWorkerClient client)
                     .GetBlockContentAsync(item.BlockPath!, format: format)
                     .ConfigureAwait(false)
                 : await client
-                    .GetTypeContentAsync(item.TypePath!, format: format)
+                    .GetTypeContentAsync(effect.Target.TypePath!, format: format)
                     .ConfigureAwait(false);
         var failure = CheckExport(item, state, effect, guards, export);
         if (failure is not null)

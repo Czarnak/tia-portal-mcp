@@ -58,6 +58,7 @@ sealed class PlcWriteRoundtripScenario(
         public string Name { get; } = name;
         public bool IsSystem { get; } = isSystem;
         public List<Group> Groups { get; } = new();
+        public HashSet<string> Types { get; } = new(Names);
         public List<(string Name, string Type, string Language, int Number)> Blocks { get; } =
             new();
     }
@@ -68,7 +69,6 @@ sealed class PlcWriteRoundtripScenario(
         public string Device { get; } = device;
         public List<TagTableInfo> Tables { get; } = new();
         public Group Root { get; } = new("Program blocks");
-        public HashSet<string> Types { get; } = new(Names);
         public Group TypeRoot { get; } = new("PLC data types");
     }
 
@@ -313,7 +313,12 @@ sealed class PlcWriteRoundtripScenario(
         var system = new Group("System blocks", isSystem: true);
         system.Blocks.Add(("TCON", "FB", "STL", 65));
         plc1.Root.Groups.AddRange(new[] { motors, system });
-        plc1.Types.Add("UDT_Settings");
+        plc1.TypeRoot.Types.Add("UDT_Settings");
+        var recipes = new Group("Recipes");
+        recipes.Types.Add("UDT_RecipeRow");
+        var archive = new Group("RecipesArchive");
+        archive.Types.Add("UDT_RecipeRow");
+        plc1.TypeRoot.Groups.AddRange(new[] { recipes, archive });
 
         var plc2 = new Plc("PLC_2", "PLC_1");
         plc2.Tables.Add(
@@ -402,20 +407,7 @@ sealed class PlcWriteRoundtripScenario(
             {
                 GroupNode(plc.Root, ProjectTreeNodeTypes.BlockFolder),
                 tables,
-                new()
-                {
-                    Name = "PLC data types",
-                    NodeType = ProjectTreeNodeTypes.TypeFolder,
-                    Children = plc
-                        .Types.Select(t => new ProjectTreeNode
-                        {
-                            Name = t,
-                            NodeType = ProjectTreeNodeTypes.Type,
-                            Children = new(),
-                        })
-                        .Concat(plc.TypeRoot.Groups.Select(TypeGroupNode))
-                        .ToList(),
-                },
+                TypeGroupNode(plc.TypeRoot),
             },
         };
         return JsonSerializer.Serialize(
@@ -530,10 +522,8 @@ sealed class PlcWriteRoundtripScenario(
 
     private string ExportType(WorkerRequest request)
     {
-        var (plc, type) = ResolveType(request.TypePath!);
-        return Ok(
-            Content(plc, $"{plc.Software}/Types/{type}", request.Format ?? SourceFormatNames.Source)
-        );
+        var (plc, _, _, path) = ResolveType(request.TypePath!);
+        return Ok(Content(plc, path, request.Format ?? SourceFormatNames.Source));
     }
 
     private string UpdateBlock(WorkerRequest request)
@@ -737,20 +727,17 @@ sealed class PlcWriteRoundtripScenario(
     {
         var format = request.Format ?? SourceFormatNames.Source;
         var create = request.Method == "create_type";
-        var (plc, type) = create
-            ? ResolveTypeCreation(request.TypePath!)
-            : ResolveType(request.TypePath!);
-        var path = $"{plc.Software}/Types/{type}";
+        var (plc, group, type, path) = ResolveType(request.TypePath!, create);
         Target(plc, "Type", type, typePath: path);
         if (!create)
             RequireHash(request, format, Content(plc, path, format));
-        if (create && format == SourceFormatNames.Source && plc.Types.Contains(type))
+        if (create && format == SourceFormatNames.Source && group.Types.Contains(type))
             Throw(
                 WorkerFailureCategories.ValidationError,
                 $"PLC data type '{type}' already exists."
             );
         MutationBoundary();
-        if (create && !plc.Types.Add(type))
+        if (create && !group.Types.Add(type))
             throw PortalRejection(
                 $"PLC data type '{type}' already exists.",
                 RejectedImportOutcome(format)
@@ -787,15 +774,13 @@ sealed class PlcWriteRoundtripScenario(
 
     private string DeleteType(WorkerRequest request)
     {
-        var (plc, type) = ResolveType(request.TypePath!);
-        var path = $"{plc.Software}/Types/{type}";
+        var (plc, group, type, path) = ResolveType(request.TypePath!);
         Target(plc, "Type", type, typePath: path);
         MutationBoundary();
         if (Names.Equals(type, "UDT_InWork"))
             throw PortalRejection("The type is linked to an InWork library version.");
-        plc.Types.Remove(type);
-        _content.Remove(Key(path, SourceFormatNames.Source));
-        _content.Remove(Key(path, SourceFormatNames.Xml));
+        group.Types.Remove(type);
+        RemoveTypeContent(path);
         return Ok(
             new PlcTypeMutationResultInfo
             {
@@ -808,7 +793,6 @@ sealed class PlcWriteRoundtripScenario(
         );
     }
 
-    /// <summary>Type groups of the fixture hold no types; the fixture's types stay at the PLC type root.</summary>
     private string TypeGroupWrite(WorkerRequest request)
     {
         var address = PlcTypeAddress.Parse(request.TypePath!);
@@ -839,6 +823,7 @@ sealed class PlcWriteRoundtripScenario(
                 );
             Target(plc, "TypeGroup", doomed.Name, typePath: path);
             MutationBoundary();
+            RemoveGroupTypeContent(doomed, path);
             group.Groups.Remove(doomed);
         }
 
@@ -859,8 +844,30 @@ sealed class PlcWriteRoundtripScenario(
         {
             Name = group.Name,
             NodeType = ProjectTreeNodeTypes.TypeFolder,
-            Children = group.Groups.Select(TypeGroupNode).ToList(),
+            Children = group
+                .Types.Select(type => new ProjectTreeNode
+                {
+                    Name = type,
+                    NodeType = ProjectTreeNodeTypes.Type,
+                    Children = new(),
+                })
+                .Concat(group.Groups.Select(TypeGroupNode))
+                .ToList(),
         };
+
+    private void RemoveGroupTypeContent(Group group, string path)
+    {
+        foreach (var type in group.Types)
+            RemoveTypeContent($"{path}/{type}");
+        foreach (var child in group.Groups)
+            RemoveGroupTypeContent(child, $"{path}/{child.Name}");
+    }
+
+    private void RemoveTypeContent(string path)
+    {
+        _content.Remove(Key(path, SourceFormatNames.Source));
+        _content.Remove(Key(path, SourceFormatNames.Xml));
+    }
 
     private static Group WalkTypes(Group root, IEnumerable<string> folders)
     {
@@ -881,14 +888,35 @@ sealed class PlcWriteRoundtripScenario(
                 WorkerFailureCategories.InvalidSelector,
                 "Expected a PLC type selector."
             );
-        var (plc, type) = ResolveType(selector.TypePath);
-        CrossReferenceTargetInfo[] references = Names.Equals(type, "UDT_Settings")
-            ?
-            [
-                TypeUser("FB_Motor", "FB", $"{plc.Software}/Blocks/Motors/FB_Motor", "UsedBy"),
-                TypeUser("DB_Settings", "DB", $"{plc.Software}/Blocks/DB_Settings", "TypeInstance"),
-                TypeUser("UDT_Recipe", "Type", $"{plc.Software}/Types/UDT_Recipe", "TypeInstance"),
-            ]
+        var (plc, _, type, path) = ResolveType(selector.TypePath);
+        CrossReferenceTargetInfo[] references =
+            Names.Equals(type, "UDT_Settings")
+                ?
+                [
+                    TypeUser("FB_Motor", "FB", $"{plc.Software}/Blocks/Motors/FB_Motor", "UsedBy"),
+                    TypeUser(
+                        "DB_Settings",
+                        "DB",
+                        $"{plc.Software}/Blocks/DB_Settings",
+                        "TypeInstance"
+                    ),
+                    TypeUser(
+                        "UDT_Recipe",
+                        "Type",
+                        $"{plc.Software}/Types/UDT_Recipe",
+                        "TypeInstance"
+                    ),
+                ]
+            : Names.Equals(path, $"{plc.Software}/Types/RecipesArchive/UDT_RecipeRow")
+                ?
+                [
+                    TypeUser(
+                        "FB_RecipeArchive",
+                        "FB",
+                        $"{plc.Software}/Blocks/FB_RecipeArchive",
+                        "UsedBy"
+                    ),
+                ]
             : [];
         return Ok(
             new CrossReferenceReport
@@ -907,7 +935,7 @@ sealed class PlcWriteRoundtripScenario(
                     {
                         Name = type,
                         TypeName = "Type",
-                        Path = $"{plc.Software}/Types/{type}",
+                        Path = path,
                         Device = plc.Device,
                         References = references.ToList(),
                     },
@@ -1297,36 +1325,57 @@ sealed class PlcWriteRoundtripScenario(
                     .SelectMany(g => UserBlocks(g, folders.Append(g.Name).ToList()))
             );
 
-    private (Plc Plc, string Type) ResolveTypeCreation(string typePath)
+    private (Plc Plc, Group Group, string Type, string Path) ResolveType(
+        string typePath,
+        bool create = false
+    )
     {
         var address = PlcTypeAddress.Parse(typePath);
-        if (!address.IsDeterministic)
+        if (create && !address.IsDeterministic)
             Throw(
                 WorkerFailureCategories.ValidationError,
                 "Type creation requires a deterministic path."
             );
         var plc = FindPlc(address.PlcName);
-        if (address.UsesSoftwareUnit || address.FolderPath.Count != 0)
-            Throw(
-                WorkerFailureCategories.TargetNotFound,
-                "The fixture has only root PLC type groups."
+        if (address.UsesSoftwareUnit)
+            Throw(WorkerFailureCategories.TargetNotFound, "The fixture has no software units.");
+        var rootPath = $"{plc.Software}/Types";
+        var groupPath = string.Join("/", new[] { rootPath }.Concat(address.FolderPath));
+        if (create)
+            return (
+                plc,
+                WalkTypes(plc.TypeRoot, address.FolderPath),
+                address.TypeName,
+                $"{groupPath}/{address.TypeName}"
             );
-        return (plc, address.TypeName);
+
+        IEnumerable<(Group Group, string Path)> groups = address.IsDeterministic
+            ? [(WalkTypes(plc.TypeRoot, address.FolderPath), groupPath)]
+            : TypeGroups(plc.TypeRoot, rootPath);
+        var matches = (
+            from candidate in groups
+            from type in candidate.Group.Types
+            where Names.Equals(type, address.TypeName)
+            select (plc, candidate.Group, type, $"{candidate.Path}/{type}")
+        ).ToArray();
+        return matches.Length switch
+        {
+            1 => matches[0],
+            0 => Throw<(Plc, Group, string, string)>(
+                WorkerFailureCategories.TargetNotFound,
+                $"PLC data type '{address.TypeName}' was not found."
+            ),
+            _ => Throw<(Plc, Group, string, string)>(
+                WorkerFailureCategories.TargetAmbiguous,
+                $"PLC data type '{address.TypeName}' is ambiguous."
+            ),
+        };
     }
 
-    private (Plc Plc, string Type) ResolveType(string typePath)
-    {
-        var address = PlcTypeAddress.Parse(typePath);
-        var plc = FindPlc(address.PlcName);
-        return (
-            plc,
-            plc.Types.FirstOrDefault(t => Names.Equals(t, address.TypeName))
-                ?? Throw<string>(
-                    WorkerFailureCategories.TargetNotFound,
-                    $"PLC data type '{address.TypeName}' was not found."
-                )
+    private static IEnumerable<(Group Group, string Path)> TypeGroups(Group group, string path) =>
+        new[] { (group, path) }.Concat(
+            group.Groups.SelectMany(child => TypeGroups(child, $"{path}/{child.Name}"))
         );
-    }
 
     private Plc FindPlc(string? name)
     {

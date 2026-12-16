@@ -70,12 +70,13 @@ internal sealed class PlcWorkingState
     private readonly Dictionary<string, Group> _unitRoots = new(Names);
     private readonly Group _typeRoot;
     private readonly Dictionary<string, Group> _typeUnitRoots = new(Names);
-    private readonly IReadOnlyList<ProjectTreeSkippedNodeInfo> _skipped;
+    private readonly List<ProjectTreeSkippedNodeInfo> _skipped;
     private readonly IReadOnlyList<ProjectTreeSelectorSegment> _basePath;
     private readonly Dictionary<string, (int Sequence, string OperationId)> _touches = new(
         StringComparer.Ordinal
     );
     private readonly List<TypeTouch> _typeTouches = new();
+    private readonly List<Group> _removedTypeGroups = new();
     private int _sequence;
 
     private PlcWorkingState(
@@ -112,8 +113,8 @@ internal sealed class PlcWorkingState
         _skipped = tree?.Skipped.Where(s =>
                 s.ParentPath.Count >= 2 && SameSelector(s.ParentPath.Take(2).ToArray(), basePath)
             )
-            .ToArray()
-            ?? Array.Empty<ProjectTreeSkippedNodeInfo>();
+            .ToList()
+            ?? new();
         var software = tree?.Roots.FirstOrDefault(r =>
             r.NodeType == ProjectTreeNodeTypes.PlcSoftware && Names.Equals(r.Name, _plc)
         );
@@ -181,7 +182,10 @@ internal sealed class PlcWorkingState
                         $"{ex.Message} Part of the evidence is unreadable, so the target may exist but cannot be verified."
                     )
                 );
-            return new PlcResolution(Unresolved(item, _plc, _device), guards, null);
+            return new PlcResolution(Unresolved(item, _plc, _device), guards, null)
+            {
+                HasUnverifiedTarget = true,
+            };
         }
         catch (ResolutionException ex)
         {
@@ -442,6 +446,9 @@ internal sealed class PlcWorkingState
             case "delete_type_group":
                 var doomedTypes = TypeDeletionGroup(item, PlcTypeAddress.Parse(item.TypePath!));
                 doomedTypes.Parent!.Groups.Remove(doomedTypes);
+                _removedTypeGroups.Add(doomedTypes);
+                // The deletion's own preview guard already accounts for the unreadable subtree.
+                _skipped.RemoveAll(node => StartsWith(node.ParentPath, doomedTypes.Selector));
                 foreach (var g in Descendants(doomedTypes).Prepend(doomedTypes))
                     Touch(GroupKey(g.Path), item);
                 foreach (var typePath in DescendantTypes(doomedTypes))
@@ -514,8 +521,32 @@ internal sealed class PlcWorkingState
 
     public bool CreatedInCall(string typePath) => LastTypeTouch(typePath) is { Created: true };
 
-    private TypeTouch? LastTypeTouch(string typePath) =>
-        _typeTouches.FindLast(touch => PlcTypeKey.SameType(touch.TypePath, typePath));
+    private TypeTouch? LastTypeTouch(string typePath)
+    {
+        if (_removedTypeGroups.Count != 0)
+        {
+            PlcTypeAddress address;
+            try
+            {
+                address = PlcTypeAddress.Parse(typePath);
+            }
+            catch (ArgumentException)
+            {
+                return null;
+            }
+            if (address.IsDeterministic)
+            {
+                var canonicalPath = PlannedTypePath(address);
+                return _typeTouches.FindLast(touch =>
+                    PlcTypeKey.SameType(
+                        ScopedTypePath(PlcTypeAddress.Parse(touch.TypePath)),
+                        canonicalPath
+                    )
+                );
+            }
+        }
+        return _typeTouches.FindLast(touch => PlcTypeKey.SameType(touch.TypePath, typePath));
+    }
 
     private PlcWriteEffect ResolveEffect(PlcOperationRequest item, List<FiredGuard> guards)
     {
@@ -820,6 +851,7 @@ internal sealed class PlcWorkingState
             case "create_type_group":
             {
                 var address = PlcTypeAddress.Parse(item.TypePath!);
+                TypeParentAfterGroupDeletion(item, address);
                 var path = PlannedTypePath(address);
                 return Effect(
                     item,
@@ -875,7 +907,9 @@ internal sealed class PlcWorkingState
             {
                 var address = PlcTypeAddress.Parse(item.TypePath!);
                 var path =
-                    item.Operation == "create_type" ? address.ToDisplayPath() : item.TypePath;
+                    item.Operation == "create_type"
+                        ? address.ToDisplayPath()
+                        : ResolveTypeAfterGroupDeletion(item, address) ?? item.TypePath;
                 var changes =
                     item.Operation == "create_type"
                         ? new PlcFieldChange[]
@@ -1021,6 +1055,84 @@ internal sealed class PlcWorkingState
         address.IsDeterministic
             ? ResolveGroup(item, TypeOwner(item, address), address.FolderPath, "type")
             : _typeRoot;
+
+    private bool HasRemovedTypeAncestor(PlcTypeAddress address)
+    {
+        if (_removedTypeGroups.Count == 0 || !address.IsDeterministic)
+            return false;
+
+        var parentKeys = GroupKeys(ParentPath(PlannedTypePath(address)));
+        return _removedTypeGroups.Any(group => parentKeys.Contains(GroupKey(group.Path)));
+    }
+
+    private Group? TypeParentAfterGroupDeletion(PlcOperationRequest item, PlcTypeAddress address) =>
+        HasRemovedTypeAncestor(address) ? TypeCreationParent(item, address) : null;
+
+    private string? ResolveTypeAfterGroupDeletion(PlcOperationRequest item, PlcTypeAddress address)
+    {
+        if (_removedTypeGroups.Count == 0)
+            return null;
+
+        Group? parent;
+        if (address.IsDeterministic)
+        {
+            parent = TypeParentAfterGroupDeletion(item, address);
+            if (parent is null)
+                return null;
+            if (!parent.Types.Contains(address.TypeName, Names))
+                throw NotFound(
+                    item,
+                    $"type '{address.TypeName}' was not found at '{parent.Path}'.",
+                    HiddenAt(parent.Selector)
+                );
+        }
+        else
+        {
+            parent = ResolveLegacyTypeParentAfterGroupDeletion(item, address.TypeName);
+        }
+
+        // A verified device qualifier can select a PLC whose software name is ambiguous.
+        var path = $"{address.PlcName ?? _plc}{parent.Path[_plc.Length..]}/{address.TypeName}";
+        if (item.Operation == "update_type_content" && CreatedInCall(path))
+            throw new ResolutionException(
+                WorkerFailureCategories.ValidationError,
+                $"Operation '{item.OperationId}': type '{item.TypePath}' is created earlier in this call, so no content hash can exist for it. Read it after the call."
+            );
+        return path;
+    }
+
+    private Group ResolveLegacyTypeParentAfterGroupDeletion(PlcOperationRequest item, string name)
+    {
+        var matches = _typeUnitRoots
+            .Values.Prepend(_typeRoot)
+            .SelectMany(group => Descendants(group).Prepend(group))
+            .Where(group => group.Types.Contains(name, Names))
+            .Take(2)
+            .ToArray();
+        if (matches.Length > 1)
+            throw new ResolutionException(
+                WorkerFailureCategories.TargetAmbiguous,
+                $"Operation '{item.OperationId}': type '{name}' is ambiguous in PLC '{_plc}'. Use a deterministic type path."
+            );
+        if (
+            _skipped.Any(node =>
+                node.NodeType
+                    is ProjectTreeNodeTypes.Type
+                        or ProjectTreeNodeTypes.TypeFolder
+                        or ProjectTreeNodeTypes.SoftwareUnit
+            )
+        )
+            throw NotFound(
+                item,
+                $"type '{name}' could not be resolved in PLC '{_plc}'.",
+                hidden: true
+            );
+        return matches.SingleOrDefault()
+            ?? throw NotFound(item, $"type '{name}' was not found in PLC '{_plc}'.");
+    }
+
+    private string ScopedTypePath(PlcTypeAddress address) =>
+        address.IsDeterministic ? PlannedTypePath(address) : address.TypeName;
 
     private Group TypeDeletionGroup(PlcOperationRequest item, PlcTypeAddress address)
     {

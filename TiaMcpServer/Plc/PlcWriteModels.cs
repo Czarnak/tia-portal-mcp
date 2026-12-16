@@ -106,7 +106,10 @@ public sealed record PlcResolution(
     PlcWriteEffect? Effect,
     IReadOnlyList<FiredGuard> Guards,
     WriteToolError? Error
-);
+)
+{
+    internal bool HasUnverifiedTarget { get; init; }
+}
 
 /// <summary>
 /// One post-write check of one attempted item. <see cref="Check"/> is <c>contentHash</c> (a content
