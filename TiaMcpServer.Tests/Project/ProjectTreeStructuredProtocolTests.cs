@@ -84,6 +84,12 @@ public sealed class ProjectTreeStructuredProtocolTests
         Assert.Equal("2.3", details.GetProperty("HeaderVersion").GetString());
         Assert.Equal("Motion", details.GetProperty("HeaderFamily").GetString());
         Assert.Equal("Reusable main cycle", details.GetProperty("HeaderName").GetString());
+        Assert.Equal(
+            "2026-01-02T03:04:05.0000000Z",
+            details.GetProperty("ModifiedDate").GetString()
+        );
+        Assert.Equal("true", details.GetProperty("IsConsistent").GetString());
+        Assert.Equal("false", details.GetProperty("IsKnowHowProtected").GetString());
     }
 
     [Fact]

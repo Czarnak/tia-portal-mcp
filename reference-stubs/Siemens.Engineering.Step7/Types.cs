@@ -6,6 +6,10 @@ namespace Siemens.Engineering.SW.Types
     public abstract class PlcType : global::Siemens.Engineering.IEngineeringObject, global::Siemens.Engineering.IEngineeringInstance, global::Siemens.Engineering.SW.ExternalSources.IGenerateSource, global::Siemens.Engineering.IEngineeringServiceProvider, global::Siemens.Engineering.Library.MasterCopies.IMasterCopySource
     {
         public void Delete() => throw new global::System.NotSupportedException();
+        public global::System.DateTime InterfaceModifiedDate { get => throw new global::System.NotSupportedException(); }
+        public bool IsConsistent { get => throw new global::System.NotSupportedException(); }
+        public bool IsKnowHowProtected { get => throw new global::System.NotSupportedException(); }
+        public global::System.DateTime ModifiedDate { get => throw new global::System.NotSupportedException(); }
         public string Name { get => throw new global::System.NotSupportedException(); }
         public void Export(global::System.IO.FileInfo path, global::Siemens.Engineering.ExportOptions exportOptions) => throw new global::System.NotSupportedException();
         object global::Siemens.Engineering.IEngineeringObject.GetAttribute(string name) => throw new global::System.NotSupportedException();

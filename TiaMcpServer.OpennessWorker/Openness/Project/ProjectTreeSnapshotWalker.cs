@@ -1,3 +1,4 @@
+using System.Globalization;
 using Siemens.Engineering;
 using Siemens.Engineering.HW;
 using Siemens.Engineering.SW;
@@ -258,13 +259,24 @@ public sealed class ProjectTreeSnapshotWalker
         AddNonBlankDetail(details, "HeaderVersion", block.HeaderVersion?.ToString());
         AddNonBlankDetail(details, "HeaderFamily", block.HeaderFamily);
         AddNonBlankDetail(details, "HeaderName", block.HeaderName);
+        var name = block.Name;
+        var blockDescription = $"block '{name}'";
+        AddChangeDetail(details, "ModifiedDate", blockDescription, () =>
+            FormatChangeDate(block.ModifiedDate)
+        );
+        AddChangeDetail(details, "IsConsistent", blockDescription, () =>
+            FormatFlag(block.IsConsistent)
+        );
+        AddChangeDetail(details, "IsKnowHowProtected", blockDescription, () =>
+            FormatFlag(block.IsKnowHowProtected)
+        );
         if (softwareUnitName is not null)
             details["SoftwareUnit"] = softwareUnitName;
         if (isSystemBlock)
             details["IsSystemBlock"] = "true";
         return new ProjectTreeNode
         {
-            Name = block.Name,
+            Name = name,
             NodeType = block switch
             {
                 OB => ProjectTreeNodeTypes.Ob,
@@ -291,6 +303,69 @@ public sealed class ProjectTreeSnapshotWalker
             details[key] = value;
         }
     }
+
+    private static ProjectTreeNode BuildTypeNode(PlcType type)
+    {
+        var name = type.Name;
+        var typeDescription = $"PLC data type '{name}'";
+        var details = new Dictionary<string, string>();
+        AddChangeDetail(details, "ModifiedDate", typeDescription, () =>
+            FormatChangeDate(type.ModifiedDate)
+        );
+        AddChangeDetail(details, "InterfaceModifiedDate", typeDescription, () =>
+            FormatChangeDate(type.InterfaceModifiedDate)
+        );
+        AddChangeDetail(details, "IsConsistent", typeDescription, () =>
+            FormatFlag(type.IsConsistent)
+        );
+        AddChangeDetail(details, "IsKnowHowProtected", typeDescription, () =>
+            FormatFlag(type.IsKnowHowProtected)
+        );
+        return new ProjectTreeNode
+        {
+            Name = name,
+            NodeType = ProjectTreeNodeTypes.Type,
+            Details = details,
+            Children = new List<ProjectTreeNode>(),
+        };
+    }
+
+    /// <summary>
+    /// Adds one change-state detail (modification time, consistency, know-how protection) that
+    /// clients use to decide whether an object must be read again. An unreadable value omits
+    /// only this key: the node itself stays in the tree and is not reported as skipped, because
+    /// a skipped node can block PLC writes with the state-unverifiable guard. A client should
+    /// treat a missing key as unknown and read the object again.
+    /// </summary>
+    private static void AddChangeDetail(
+        IDictionary<string, string> details,
+        string key,
+        string objectDescription,
+        Func<string> read
+    )
+    {
+        try
+        {
+            details[key] = read();
+        }
+        catch (EngineeringException ex)
+        {
+            Console.Error.WriteLine($"Omitting {key} of {objectDescription}: {ex.Message}");
+        }
+    }
+
+    /// <summary>
+    /// Formats an Openness timestamp as ISO 8601 round-trip text. Local times are converted to
+    /// UTC and end in "Z". A time without a declared kind is emitted unchanged and without a
+    /// zone suffix, because converting it would guess the engineering station's time zone.
+    /// </summary>
+    private static string FormatChangeDate(DateTime value) =>
+        (value.Kind == DateTimeKind.Local ? value.ToUniversalTime() : value).ToString(
+            "o",
+            CultureInfo.InvariantCulture
+        );
+
+    private static string FormatFlag(bool value) => value ? "true" : "false";
 
     private static ProjectTreeNode WalkSystemBlockGroup(
         PlcSystemBlockGroup group,
@@ -408,15 +483,7 @@ public sealed class ProjectTreeSnapshotWalker
         {
             try
             {
-                children.Add(
-                    new ProjectTreeNode
-                    {
-                        Name = type.Name,
-                        NodeType = ProjectTreeNodeTypes.Type,
-                        Details = null,
-                        Children = new List<ProjectTreeNode>(),
-                    }
-                );
+                children.Add(BuildTypeNode(type));
             }
             catch (EngineeringException ex)
             {

@@ -65,6 +65,9 @@ namespace Siemens.Engineering.SW.Blocks
         public string HeaderFamily { get => throw new global::System.NotSupportedException(); }
         public string HeaderName { get => throw new global::System.NotSupportedException(); }
         public global::System.Version HeaderVersion { get => throw new global::System.NotSupportedException(); }
+        public bool IsConsistent { get => throw new global::System.NotSupportedException(); }
+        public bool IsKnowHowProtected { get => throw new global::System.NotSupportedException(); }
+        public global::System.DateTime ModifiedDate { get => throw new global::System.NotSupportedException(); }
         public string Name { get => throw new global::System.NotSupportedException(); }
         public int Number { get => throw new global::System.NotSupportedException(); }
         public global::Siemens.Engineering.SW.Blocks.ProgrammingLanguage ProgrammingLanguage { get => throw new global::System.NotSupportedException(); }

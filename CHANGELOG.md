@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Add change state to `browse_project_tree` (#305). PLC block nodes carry `ModifiedDate`,
+  `IsConsistent` and `IsKnowHowProtected` in `details`; PLC data type nodes, which had no details,
+  carry the same fields plus `InterfaceModifiedDate`. Dates are ISO 8601, in UTC when Openness
+  declares the kind. An unreadable value omits only its key and does not skip the node.
 - Stop `read_hardware_config` with `includeIoDetails` from adding one or two messages per
   interface and port (#293). A negative start address or length of a `Diagnosis` address is
   reported as null without a message, and so is a dynamic `Context` attribute that Portal reports

@@ -95,6 +95,13 @@ public class ProjectTraversalSourceContractTests
         SourcePins.Contains("block.HeaderVersion", source);
         SourcePins.Contains("block.HeaderFamily", source);
         SourcePins.Contains("block.HeaderName", source);
+        SourcePins.Contains("block.ModifiedDate", source);
+        SourcePins.Contains("block.IsConsistent", source);
+        SourcePins.Contains("block.IsKnowHowProtected", source);
+        SourcePins.Contains("type.ModifiedDate", source);
+        SourcePins.Contains("type.InterfaceModifiedDate", source);
+        SourcePins.Contains("type.IsConsistent", source);
+        SourcePins.Contains("type.IsKnowHowProtected", source);
         SourcePins.DoesNotContain("GetAttribute(", source);
     }
 

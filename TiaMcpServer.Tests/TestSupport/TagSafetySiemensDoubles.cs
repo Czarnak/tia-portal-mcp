@@ -673,6 +673,32 @@ namespace Siemens.Engineering.SW.Blocks
         public string? HeaderFamily { get; set; }
         public string? HeaderName { get; set; }
         public System.Version? HeaderVersion { get; set; }
+
+        // Change state; a configured failure makes the getter throw as Openness does.
+        private DateTime modifiedDate;
+        private bool isConsistent = true;
+        private bool isKnowHowProtected;
+        public Exception? ModifiedDateFailure { get; set; }
+        public Exception? IsConsistentFailure { get; set; }
+        public Exception? IsKnowHowProtectedFailure { get; set; }
+        public DateTime ModifiedDate
+        {
+            get => ModifiedDateFailure is null ? modifiedDate : throw ModifiedDateFailure;
+            set => modifiedDate = value;
+        }
+        public bool IsConsistent
+        {
+            get => IsConsistentFailure is null ? isConsistent : throw IsConsistentFailure;
+            set => isConsistent = value;
+        }
+        public bool IsKnowHowProtected
+        {
+            get =>
+                IsKnowHowProtectedFailure is null
+                    ? isKnowHowProtected
+                    : throw IsKnowHowProtectedFailure;
+            set => isKnowHowProtected = value;
+        }
     }
 
     public class CodeBlock : PlcBlock, Library.MasterCopies.IMasterCopySource { }
@@ -854,6 +880,42 @@ namespace Siemens.Engineering.SW.Types
             Deleted = true;
             if (Parent is PlcTypeGroup group)
                 group.Types.Items.Remove(this);
+        }
+
+        // Change state; a configured failure makes the getter throw as Openness does.
+        private DateTime modifiedDate;
+        private DateTime interfaceModifiedDate;
+        private bool isConsistent = true;
+        private bool isKnowHowProtected;
+        public Exception? ModifiedDateFailure { get; set; }
+        public Exception? InterfaceModifiedDateFailure { get; set; }
+        public Exception? IsConsistentFailure { get; set; }
+        public Exception? IsKnowHowProtectedFailure { get; set; }
+        public DateTime ModifiedDate
+        {
+            get => ModifiedDateFailure is null ? modifiedDate : throw ModifiedDateFailure;
+            set => modifiedDate = value;
+        }
+        public DateTime InterfaceModifiedDate
+        {
+            get =>
+                InterfaceModifiedDateFailure is null
+                    ? interfaceModifiedDate
+                    : throw InterfaceModifiedDateFailure;
+            set => interfaceModifiedDate = value;
+        }
+        public bool IsConsistent
+        {
+            get => IsConsistentFailure is null ? isConsistent : throw IsConsistentFailure;
+            set => isConsistent = value;
+        }
+        public bool IsKnowHowProtected
+        {
+            get =>
+                IsKnowHowProtectedFailure is null
+                    ? isKnowHowProtected
+                    : throw IsKnowHowProtectedFailure;
+            set => isKnowHowProtected = value;
         }
 
         public Action<FileInfo, ExportOptions>? ExportAction { get; set; }
