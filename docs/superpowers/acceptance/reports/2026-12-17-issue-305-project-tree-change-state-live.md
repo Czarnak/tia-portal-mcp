@@ -44,7 +44,7 @@ The tag rename changed the FC's export at once. Its `ModifiedDate` stayed the sa
 compile, while `IsConsistent` was `false`. In every other step the dates changed when the write
 completed, and the compile changed no further date or export. The UDT and code-only steps also
 changed dates of objects whose export stayed the same. Renaming a block was not tested, because
-`plc_write` has no block rename.
+`plc_write` has no block rename. Only S7-1500 CPUs were tested; other CPU families were not.
 
 ## Timing and size
 

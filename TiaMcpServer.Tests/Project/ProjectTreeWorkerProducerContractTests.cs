@@ -382,6 +382,57 @@ public class ProjectTreeWorkerProducerContractTests
     }
 
     [Fact]
+    public void ChangeDetails_SystemBlockKeepsMembershipMarkerAfterChangeState()
+    {
+        var project = ProjectWithLeaves(systemBlock: new FC { Name = "SystemCycle", Number = 2 });
+        var snapshot = new ProjectTreeSnapshotWalker().WalkSnapshot(
+            project,
+            startSelector: null,
+            depth: null
+        );
+
+        var observation = Decode(snapshot, selector: null, depth: null);
+        var block = Descendants(observation.Roots).Single(node => node.Name == "SystemCycle");
+
+        Assert.Equal(
+            new[]
+            {
+                "Number",
+                "ProgrammingLanguage",
+                "ModifiedDate",
+                "IsConsistent",
+                "IsKnowHowProtected",
+                "IsSystemBlock",
+            },
+            block.Details!.Keys
+        );
+    }
+
+    [Fact]
+    public void ChangeDetails_TypeWithUnreadableNameIsStillSkipped()
+    {
+        var project = ProjectWithLeaves(
+            type: new PlcType
+            {
+                Name = "Hidden",
+                NameFailure = new Siemens.Engineering.EngineeringException("type hidden"),
+            }
+        );
+        var snapshot = new ProjectTreeSnapshotWalker().WalkSnapshot(
+            project,
+            startSelector: null,
+            depth: null
+        );
+
+        var skipped = Assert.Single(snapshot.Skipped);
+        Assert.Equal(ProjectTreeNodeTypes.Type, skipped.NodeType);
+        Assert.Equal("type hidden", skipped.Reason);
+        Assert.DoesNotContain(Descendants(snapshot.Roots), node =>
+            node.NodeType == ProjectTreeNodeTypes.Type
+        );
+    }
+
+    [Fact]
     public void ChangeDetails_NonEngineeringFailureIsNotSwallowed()
     {
         var project = ProjectWithLeaves(

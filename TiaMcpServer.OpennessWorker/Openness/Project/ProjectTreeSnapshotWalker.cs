@@ -259,7 +259,8 @@ public sealed class ProjectTreeSnapshotWalker
         AddNonBlankDetail(details, "HeaderVersion", block.HeaderVersion?.ToString());
         AddNonBlankDetail(details, "HeaderFamily", block.HeaderFamily);
         AddNonBlankDetail(details, "HeaderName", block.HeaderName);
-        var blockDescription = $"block '{block.Name}'";
+        var name = block.Name;
+        var blockDescription = $"block '{name}'";
         AddChangeDetail(details, "ModifiedDate", blockDescription, () =>
             FormatChangeDate(block.ModifiedDate)
         );
@@ -275,7 +276,7 @@ public sealed class ProjectTreeSnapshotWalker
             details["IsSystemBlock"] = "true";
         return new ProjectTreeNode
         {
-            Name = block.Name,
+            Name = name,
             NodeType = block switch
             {
                 OB => ProjectTreeNodeTypes.Ob,
@@ -333,8 +334,8 @@ public sealed class ProjectTreeSnapshotWalker
     /// Adds one change-state detail (modification time, consistency, know-how protection) that
     /// clients use to decide whether an object must be read again. An unreadable value omits
     /// only this key: the node itself stays in the tree and is not reported as skipped, because
-    /// skipped nodes make write planning treat the whole PLC state as unverifiable. A client
-    /// should treat a missing key as unknown and read the object again.
+    /// a skipped node can block PLC writes with the state-unverifiable guard. A client should
+    /// treat a missing key as unknown and read the object again.
     /// </summary>
     private static void AddChangeDetail(
         IDictionary<string, string> details,
