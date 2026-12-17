@@ -63,13 +63,13 @@ public static class HardwareIoMapReader
                     var info = new IoAddressInfo
                     {
                         IoType = ioType,
-                        StartAddress = ReadOptionalAddressNumber(
+                        StartAddress = ReadOptionalIoAddressInt(
                             () => address.StartAddress,
                             ioType,
                             $"device item '{itemDescription}' address start address",
                             messages
                         ),
-                        Length = ReadOptionalAddressNumber(
+                        Length = ReadOptionalIoAddressInt(
                             () => address.Length,
                             ioType,
                             $"device item '{itemDescription}' address length",
@@ -301,11 +301,8 @@ public static class HardwareIoMapReader
         List<string> messages
     )
     {
-        var engineeringObject = (IEngineeringObject)address;
         return ReadOptionalDynamicAttribute(
-            () => engineeringObject.GetAttributeInfos().Select(info => info.Name),
-            () => engineeringObject.GetAttribute("Context"),
-            "Context",
+            () => ((IEngineeringObject)address).GetAttribute("Context"),
             $"device item '{itemDescription}' address context",
             messages
         )

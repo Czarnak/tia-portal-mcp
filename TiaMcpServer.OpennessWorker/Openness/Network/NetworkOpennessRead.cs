@@ -104,7 +104,7 @@ internal static class NetworkOpennessRead
     /// that is "no address", so it becomes null without a message. Other I/O types keep reporting a
     /// negative value, because no such case has been observed for them.
     /// </summary>
-    public static int? ReadOptionalAddressNumber(
+    public static int? ReadOptionalIoAddressInt(
         Func<int> read,
         string? ioType,
         string description,
@@ -121,39 +121,31 @@ internal static class NetworkOpennessRead
     }
 
     /// <summary>
-    /// Reads a dynamic attribute only where the object lists it. Portal offers some dynamic
-    /// attributes on only part of the objects of one type (Siemens documents the address
-    /// <c>Context</c> for diagnosis addresses and special device items), so an absent attribute is
-    /// null without a message. Failures to list or read the attribute are reported once.
+    /// Reads a dynamic attribute that Portal offers on only some objects of one type (Siemens
+    /// documents the address <c>Context</c> for diagnosis addresses and special device items).
+    /// Portal reports an attribute the object does not have as
+    /// <see cref="EngineeringNotSupportedException"/>; that is null without a message. Other
+    /// recoverable failures are reported once.
     /// </summary>
     public static object? ReadOptionalDynamicAttribute(
-        Func<IEnumerable<string>> readAttributeNames,
-        Func<object?> readValue,
-        string attributeName,
+        Func<object?> read,
         string description,
         List<string>? messages
     )
     {
-        if (
-            !TryRead(
-                () => readAttributeNames().Contains(attributeName, StringComparer.Ordinal),
-                out var listed,
-                out var listError
-            )
-        )
+        try
         {
-            AddReadMessage(messages, description, listError);
-            return null;
+            return read();
         }
-
-        if (!listed)
+        catch (EngineeringNotSupportedException)
         {
             return null;
         }
-
-        var success = TryRead(readValue, out var value, out var readError);
-        AddReadMessage(messages, description, readError);
-        return success ? value : null;
+        catch (Exception exception) when (IsRecoverable(exception))
+        {
+            AddReadMessage(messages, description, exception.Message);
+            return null;
+        }
     }
 
     public static string? ReadOptionalEnumName<TEnum>(

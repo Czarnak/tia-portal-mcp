@@ -319,7 +319,7 @@ A device item with I/O details carries:
         "ioType": "Input",        // AddressIoType: Input, Output, Substitute, Diagnosis
         "startAddress": 4,        // raw Openness start, BYTES
         "length": 2,              // raw Openness length, BYTES
-        "context": "Device",      // dynamic AddressContext where the address has it; null otherwise
+        "context": "Device",      // dynamic AddressContext where readable; null otherwise
         "controllerNames": ["PLC_1"]  // ordinal, deduplicated owning device names
       }
     ],
@@ -363,8 +363,8 @@ A device item with I/O details carries:
 - TIA V21 reports a negative start address (and length) for some `Diagnosis`-type addresses,
   such as those of PROFINET interfaces and ports, which have no I/O address of their own; the
   worker reports these as null without a message. A negative value on any other I/O type is
-  null with a non-fatal `messages` entry. `Context` is read only when the address lists it among
-  its attributes, so an address without it is null without a message. Channel `ChannelAddress`/
+  null with a non-fatal `messages` entry. `Context` is null without a message when Portal reports
+  it as not supported for the address; other failures to read it add a `messages` entry. Channel `ChannelAddress`/
   `ChannelWidth` dynamic attributes are accepted when Openness reports them as 64-bit integers
   (`Int64`/`UInt64`) within the DTO range.
 
