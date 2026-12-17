@@ -5,6 +5,9 @@ namespace TiaMcpServer.OpennessWorker.Openness.Network;
 
 internal static class NetworkOpennessRead
 {
+    // AddressIoType.Diagnosis as ReadOptionalEnumName renders it.
+    private const string DiagnosisIoType = "Diagnosis";
+
     // Property failures may degrade a read; Portal loss and programming errors must propagate.
     internal static bool IsRecoverable(Exception exception) =>
         exception is EngineeringException && OpennessExceptions.IsRecoverable(exception);
@@ -93,6 +96,64 @@ internal static class NetworkOpennessRead
         }
 
         return value;
+    }
+
+    /// <summary>
+    /// Reads the start address or length of an I/O address. Portal reports negative values for a
+    /// diagnosis address that has no I/O address of its own, as on PROFINET interfaces and ports;
+    /// that is "no address", so it becomes null without a message. Other I/O types keep reporting a
+    /// negative value, because no such case has been observed for them.
+    /// </summary>
+    public static int? ReadOptionalAddressNumber(
+        Func<int> read,
+        string? ioType,
+        string description,
+        List<string>? messages
+    )
+    {
+        if (!string.Equals(ioType, DiagnosisIoType, StringComparison.Ordinal))
+        {
+            return ReadOptionalNonNegativeInt(read, description, messages);
+        }
+
+        var value = ReadOptionalInt(read, description, messages);
+        return value < 0 ? null : value;
+    }
+
+    /// <summary>
+    /// Reads a dynamic attribute only where the object lists it. Portal offers some dynamic
+    /// attributes on only part of the objects of one type (Siemens documents the address
+    /// <c>Context</c> for diagnosis addresses and special device items), so an absent attribute is
+    /// null without a message. Failures to list or read the attribute are reported once.
+    /// </summary>
+    public static object? ReadOptionalDynamicAttribute(
+        Func<IEnumerable<string>> readAttributeNames,
+        Func<object?> readValue,
+        string attributeName,
+        string description,
+        List<string>? messages
+    )
+    {
+        if (
+            !TryRead(
+                () => readAttributeNames().Contains(attributeName, StringComparer.Ordinal),
+                out var listed,
+                out var listError
+            )
+        )
+        {
+            AddReadMessage(messages, description, listError);
+            return null;
+        }
+
+        if (!listed)
+        {
+            return null;
+        }
+
+        var success = TryRead(readValue, out var value, out var readError);
+        AddReadMessage(messages, description, readError);
+        return success ? value : null;
     }
 
     public static string? ReadOptionalEnumName<TEnum>(

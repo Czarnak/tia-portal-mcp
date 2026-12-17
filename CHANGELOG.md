@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Stop `read_hardware_config` with `includeIoDetails` from adding one or two messages per
+  interface and port (#293). A negative start address or length of a `Diagnosis` address is
+  reported as null without a message, and the dynamic `Context` attribute is read only when the
+  address lists it. Negative values on other I/O types are still reported.
 - Add `create_type_group` and `delete_type_group` to `plc_write` for user folders under PLC data
   types. They take `typePath` and mirror `create_block_group` / `delete_block_group`, including the
   preview's `removes.types`/`removes.groups` and the `plc_deletes_group_contents` guard.

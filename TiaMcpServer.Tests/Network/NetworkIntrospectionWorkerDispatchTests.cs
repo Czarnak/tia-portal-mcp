@@ -294,10 +294,17 @@ public class NetworkIntrospectionWorkerDispatchTests
         );
 
         // Diagnosis-type addresses can report StartAddress = -1 (and Length = -1) on V21; the
-        // worker turns those into null plus a messages entry, never a negative payload member.
-        SourcePins.Contains("ReadOptionalNonNegativeInt", source);
+        // worker turns those into null without a message, and other I/O types into null plus a
+        // messages entry, never a negative payload member (see NetworkOpennessReadTests).
+        Assert.Equal(2, SourcePins.Count(source, "ReadOptionalAddressNumber("));
         SourcePins.Contains("() => address.StartAddress", source);
         SourcePins.Contains("() => address.Length", source);
+        SourcePins.DoesNotContain("ReadOptionalNonNegativeInt", source);
+
+        // Context is a dynamic attribute that only some addresses list; it is read through the
+        // helper that checks the attribute list first instead of catching the refusal.
+        SourcePins.Contains("ReadOptionalDynamicAttribute(", source);
+        SourcePins.Contains("GetAttributeInfos()", source);
 
         // Dynamic ChannelAddress/ChannelWidth values are coerced through the pure helper (which
         // accepts Int64/UInt64 within the DTO range) instead of an exact `is int`/`is uint` test.

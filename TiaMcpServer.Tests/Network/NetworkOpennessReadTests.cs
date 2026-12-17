@@ -64,6 +64,9 @@ public sealed class NetworkOpennessReadTests
     [InlineData("identityAttribute")]
     [InlineData("tryAttribute")]
     [InlineData("tryEnum")]
+    [InlineData("diagnosisAddressNumber")]
+    [InlineData("dynamicAttributeNames")]
+    [InlineData("dynamicAttributeValue")]
     public void SharedReads_PropagatePortalLossAndProgrammingFailures(string kind)
     {
         var messages = new List<string>();
@@ -90,6 +93,9 @@ public sealed class NetworkOpennessReadTests
     [InlineData("nonNegativeInt")]
     [InlineData("enum")]
     [InlineData("attribute")]
+    [InlineData("diagnosisAddressNumber")]
+    [InlineData("dynamicAttributeNames")]
+    [InlineData("dynamicAttributeValue")]
     public void OptionalReads_EngineeringFailureIsNullWithOneDiagnostic(string kind)
     {
         var messages = new List<string>();
@@ -186,6 +192,116 @@ public sealed class NetworkOpennessReadTests
         Assert.Null(NetworkOpennessRead.ReadOptionalNonNegativeInt(() => -1, "length", messages));
 
         Assert.Equal(new[] { "Could not read length: the reported value was negative." }, messages);
+    }
+
+    [Fact]
+    public void AddressNumber_NegativeDiagnosisValueIsNoAddressWithoutAMessage()
+    {
+        var messages = new List<string>();
+
+        Assert.Null(
+            NetworkOpennessRead.ReadOptionalAddressNumber(() => -1, "Diagnosis", "start", messages)
+        );
+
+        Assert.Empty(messages);
+    }
+
+    [Theory]
+    [InlineData("Input")]
+    [InlineData("Output")]
+    [InlineData("Substitute")]
+    [InlineData(null)]
+    public void AddressNumber_NegativeValueOutsideDiagnosisIsStillReported(string? ioType)
+    {
+        var messages = new List<string>();
+
+        Assert.Null(
+            NetworkOpennessRead.ReadOptionalAddressNumber(() => -1, ioType, "start", messages)
+        );
+
+        Assert.Equal(new[] { "Could not read start: the reported value was negative." }, messages);
+    }
+
+    [Theory]
+    [InlineData("Diagnosis")]
+    [InlineData("Input")]
+    public void AddressNumber_PreservesNonNegativeValues(string ioType)
+    {
+        var messages = new List<string>();
+
+        Assert.Equal(
+            0,
+            NetworkOpennessRead.ReadOptionalAddressNumber(() => 0, ioType, "start", messages)
+        );
+        Assert.Equal(
+            12,
+            NetworkOpennessRead.ReadOptionalAddressNumber(() => 12, ioType, "start", messages)
+        );
+        Assert.Empty(messages);
+    }
+
+    [Fact]
+    public void DynamicAttribute_AbsentAttributeIsNullWithoutReadingOrAMessage()
+    {
+        var messages = new List<string>();
+
+        Assert.Null(
+            NetworkOpennessRead.ReadOptionalDynamicAttribute(
+                () => new[] { "IoType", "StartAddress" },
+                () => throw new InvalidOperationException("Must not read an absent attribute."),
+                "Context",
+                "context",
+                messages
+            )
+        );
+
+        Assert.Empty(messages);
+    }
+
+    [Fact]
+    public void DynamicAttribute_PresentAttributeReturnsItsValue()
+    {
+        var messages = new List<string>();
+
+        Assert.Equal(
+            "Device",
+            NetworkOpennessRead.ReadOptionalDynamicAttribute(
+                () => new[] { "IoType", "Context" },
+                () => "Device",
+                "Context",
+                "context",
+                messages
+            )
+        );
+        Assert.Null(
+            NetworkOpennessRead.ReadOptionalDynamicAttribute(
+                () => new[] { "Context" },
+                () => null,
+                "Context",
+                "context",
+                messages
+            )
+        );
+        Assert.Empty(messages);
+    }
+
+    [Fact]
+    public void DynamicAttribute_NameMatchIsOrdinal()
+    {
+        var messages = new List<string>();
+
+        Assert.Null(
+            NetworkOpennessRead.ReadOptionalDynamicAttribute(
+                () => new[] { "context" },
+                () =>
+                    throw new InvalidOperationException("Must not read a differently cased name."),
+                "Context",
+                "context",
+                messages
+            )
+        );
+
+        Assert.Empty(messages);
     }
 
     [Fact]
@@ -330,6 +446,26 @@ public sealed class NetworkOpennessReadTests
                 () => throw failure,
                 out _,
                 out _
+            ),
+            "diagnosisAddressNumber" => NetworkOpennessRead.ReadOptionalAddressNumber(
+                () => throw failure,
+                "Diagnosis",
+                "field",
+                messages
+            ),
+            "dynamicAttributeNames" => NetworkOpennessRead.ReadOptionalDynamicAttribute(
+                () => throw failure,
+                () => "unused",
+                "Context",
+                "field",
+                messages
+            ),
+            "dynamicAttributeValue" => NetworkOpennessRead.ReadOptionalDynamicAttribute(
+                () => new[] { "Context" },
+                () => throw failure,
+                "Context",
+                "field",
+                messages
             ),
             _ => throw new ArgumentException(kind),
         };
