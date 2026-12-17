@@ -95,7 +95,7 @@ public sealed class PlcExecutionLedger
         if (!_byId.TryGetValue(item.OperationId, out var entry))
             return Array.Empty<string>();
         if (entry.Target is not null)
-            return CanonicalKeys(entry);
+            return CanonicalKeys(entry, asLater);
         if (!asLater || !entry.MayHaveChanged)
             return Array.Empty<string>();
 
@@ -104,12 +104,12 @@ public sealed class PlcExecutionLedger
         return _entries
             .TakeWhile(prior => prior != entry)
             .Where(prior => prior.Target is not null && MatchesRequest(entry.Requested, prior))
-            .SelectMany(CanonicalKeys)
+            .SelectMany(prior => CanonicalKeys(prior, asLater: false))
             .Distinct(StringComparer.Ordinal)
             .ToArray();
     }
 
-    private static IReadOnlyList<string> CanonicalKeys(Entry entry)
+    private static IReadOnlyList<string> CanonicalKeys(Entry entry, bool asLater)
     {
         var target = entry.Target!;
         var scope = $"{target.DeviceName}\n{target.PlcName}\n";
@@ -126,7 +126,8 @@ public sealed class PlcExecutionLedger
                     "type",
                     target,
                     target.TypePath!,
-                    target.Kind == PlcNameRules.TypeGroup
+                    target.Kind == PlcNameRules.TypeGroup,
+                    exactGroup: !asLater || entry.Requested.Operation != "delete_type_group"
                 ),
             },
             _ => new[]
@@ -159,7 +160,8 @@ public sealed class PlcExecutionLedger
         string kind,
         PlcWriteExecutionTargetInfo target,
         string path,
-        bool group
+        bool group,
+        bool exactGroup = false
     )
     {
         var (unit, parts) = Location(target, path);
@@ -168,6 +170,9 @@ public sealed class PlcExecutionLedger
         var segments = parents.Select(part => "group:" + part);
         if (!group)
             segments = segments.Append(kind + ":" + parts[^1]);
+        else if (exactGroup)
+            // A group identity is a leaf key. Deletion can still use the group path as a prefix.
+            segments = segments.Append("self");
         return prefix + "\n" + string.Join('\n', segments);
     }
 
@@ -196,9 +201,15 @@ public sealed class PlcExecutionLedger
             var (unit, parts) = Location(target, target.TypePath!);
             if (requested.Operation is "create_type_group" or "delete_type_group")
             {
+                if (!Names.Equals(address.UnitName, unit))
+                    return false;
+                var groupPath = address.FolderPath.Append(address.TypeName);
+                if (requested.Operation == "create_type_group")
+                    return target.Kind == PlcNameRules.TypeGroup
+                        && groupPath.SequenceEqual(parts, Names);
+
                 var groups = target.Kind == PlcNameRules.TypeGroup ? parts : parts[..^1];
-                return Names.Equals(address.UnitName, unit)
-                    && StartsWith(groups, address.FolderPath.Append(address.TypeName).ToArray());
+                return StartsWith(groups, groupPath.ToArray());
             }
             if (target.Kind != "Type")
                 return false;
