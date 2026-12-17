@@ -1,3 +1,5 @@
+using TiaMcpServer.OpennessWorker.Openness.Plc;
+
 namespace TiaMcpServer.OpennessWorker.Openness.Block;
 
 public static partial class BlockExporter
@@ -48,7 +50,7 @@ public static partial class BlockExporter
                 ? "Verified."
                 : "Re-export did not produce a non-empty primary document.";
         }
-        catch (Exception exception)
+        catch (Exception exception) when (PlcWriteExecutionScope.IsRecoverable(exception))
         {
             diagnosticMessage =
                 "Re-export could not complete after block import: " + exception.Message;

@@ -724,10 +724,9 @@ of public-response budgets; inspect dispatch and outcome evidence separately.
   import/generation rejection with shared classification, `engineeringError` and the typed partial
   outcome, as described [above](#failures-from-tia-portal). Type-content imports (`create_type` and `update_type_content`)
   report the same way; their whole-PLC compile is informational, and only a refused final read reports
-  `postcondition_failed`. The known block import-observation catches that can hide fatal Portal loss
-  remain an open improvement-log follow-up.
-  Typed execution evidence preserves already-classified fatal paths; it does not repair or qualify
-  every such catch. Broader block-import error enrichment also remains outside this change.
+  `postcondition_failed`. Offline regressions cover `portal_lost` during block import and final
+  checks, including invalidation of the project binding. Live interruption during a block update
+  remains unverified. See the [improvement log](../IMPROVEMENT_LOG.md#completed-portal-loss-during-block-import-2026-12-16).
 - Created OBs use TIA Portal defaults: no event parameters (cyclic time, phase offset, priority,
   time-of-day schedule, hardware-interrupt triggers) and no renumbering of existing blocks. See the
   [improvement log](../IMPROVEMENT_LOG.md).

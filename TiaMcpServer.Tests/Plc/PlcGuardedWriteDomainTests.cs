@@ -1370,12 +1370,18 @@ public sealed class PlcGuardedWriteDomainTests
     }
 
     [Theory]
-    [InlineData("plc-write-import-rejected", "engineering_rejected")]
-    [InlineData("plc-write-import-portal-lost", "portal_lost")]
-    [InlineData("plc-write-invalid-import", "protocol_error")]
+    [InlineData("plc-write-import-rejected", WorkerFailureCategories.EngineeringRejected, null)]
+    [InlineData("plc-write-import-portal-lost", WorkerFailureCategories.PortalLost, "unknown")]
+    [InlineData(
+        "plc-write-final-read-portal-lost",
+        WorkerFailureCategories.PortalLost,
+        "completed"
+    )]
+    [InlineData("plc-write-invalid-import", WorkerFailureCategories.ProtocolError, null)]
     public async Task PatchImportFailuresKeepPublicIdentityAndStopWithoutReplay(
         string scenario,
-        string category
+        string category,
+        string? importStage
     )
     {
         using var audit = new TempAuditDirectory();
@@ -1401,7 +1407,7 @@ public sealed class PlcGuardedWriteDomainTests
         var failed = response.Batch.Operations[1];
         Assert.Equal("patch_block_logic", failed.Operation);
         Assert.Equal(category, failed.Failure!.Category);
-        if (category == "engineering_rejected")
+        if (category == WorkerFailureCategories.EngineeringRejected)
         {
             Assert.Equal(
                 "EngineeringTargetInvocationException",
@@ -1409,6 +1415,7 @@ public sealed class PlcGuardedWriteDomainTests
             );
             Assert.Null(failed.Result);
             Assert.Equal("unknown", failed.Failure.BlockImportOutcome!.ImportStage);
+            Assert.True(fixture.Binding.IsVerified);
         }
         Assert.Single(requests.Methods(), method => method == "update_block_logic");
         Assert.Single(requests.Methods(), method => method == "create_tag");
@@ -1422,6 +1429,36 @@ public sealed class PlcGuardedWriteDomainTests
         Assert.False(
             record.RootElement.GetProperty("items")[2].TryGetProperty("resolvedOperation", out _)
         );
+
+        if (importStage is not null)
+        {
+            Assert.Null(failed.Failure.EngineeringError);
+            var outcome = failed.Failure.BlockImportOutcome!;
+            Assert.Equal("unavailable", outcome.FinalReadStage);
+            Assert.Equal(importStage, outcome.ImportStage);
+            Assert.Equal(
+                importStage == "completed" ? true : (bool?)null,
+                outcome.TargetMutationCommitted
+            );
+            Assert.False(fixture.Binding.IsVerified);
+
+            var beforeRetry = requests.Methods();
+            var rejected = await fixture.RunRawAsync(false, CreateTag("after", "AfterPatch"));
+            Assert.True(rejected.IsError);
+            Assert.Equal(
+                WorkerFailureCategories.BindingConflict,
+                Document(rejected).Error!.Category
+            );
+            Assert.Equal(beforeRetry, requests.Methods());
+
+            var rebind = await fixture.Client.BindOpenProjectAsync(null, forceRebind: true);
+            Assert.Null(rebind.Failure);
+            Assert.True(fixture.Binding.IsVerified);
+            var accepted = await fixture.RunAsync(false, CreateTag("after", "AfterPatch"));
+            Assert.True(accepted.Success);
+            Assert.Single(requests.Methods(), method => method == "update_block_logic");
+            Assert.Equal(2, requests.Methods().Count(method => method == "create_tag"));
+        }
     }
 
     [Fact]

@@ -30,13 +30,16 @@ internal static class WorkerExecution
             var category = Classify(ex, mutates);
             return Failure(category, FailureMessage(ex, category), Describe(ex));
         }
-        // Wrapped Siemens failures and HMI/VCI/library write outcomes are re-checked for
-        // current-execution Portal disposal so portal_lost wins; only HmiWriteRun.Failure sets HmiWriteOutcome. A VCI failure that is already
-        // portal_lost is rethrown unchanged (its message and LastAttempted stand).
+        // Re-check current-execution Portal disposal for wrapped Siemens failures and write
+        // outcomes. Already-classified block import and VCI losses keep their original diagnostics.
         catch (WorkerOperationException ex)
             when (ex.EngineeringError is not null
                 || ex.HmiWriteOutcome is not null
                 || ex.LibraryWriteOutcome is not null
+                || (
+                    ex.BlockImportOutcome is not null
+                    && ex.FailureCategory != WorkerFailureCategories.PortalLost
+                )
                 || (
                     ex.VciWriteOutcome is not null
                     && ex.FailureCategory != WorkerFailureCategories.PortalLost

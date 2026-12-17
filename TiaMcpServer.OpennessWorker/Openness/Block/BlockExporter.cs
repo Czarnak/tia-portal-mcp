@@ -5,6 +5,7 @@ using Siemens.Engineering.SW.ExternalSources;
 using TiaMcpServer.Contracts.Block;
 using TiaMcpServer.Contracts.Worker;
 using TiaMcpServer.OpennessWorker.Openness.Infrastructure;
+using TiaMcpServer.OpennessWorker.Openness.Plc;
 using TiaMcpServer.OpennessWorker.Worker;
 
 namespace TiaMcpServer.OpennessWorker.Openness.Block;
@@ -44,7 +45,7 @@ public static partial class BlockExporter
                 }
             );
         }
-        catch (Exception exception)
+        catch (Exception exception) when (PlcWriteExecutionScope.IsRecoverable(exception))
         {
             return new BlockPostconditionEvidence(
                 compileSucceeded: true,

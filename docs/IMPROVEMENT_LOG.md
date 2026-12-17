@@ -16,7 +16,7 @@ larger section. Other observations in that section keep their existing scope and
 ### M1 · Write reliability
 
 1. [#300](https://github.com/Czarnak/tia-portal-mcp/issues/300) — account for deleted type groups in later preview items and duplicate checks.
-2. [Block import](#open-plc_write-native-rejections-follow-ups-2026-10-26) — report Portal loss and invalidate stale bindings.
+2. [Block import](#completed-portal-loss-during-block-import-2026-12-16) — fixed Portal-loss reporting and binding invalidation. Live verification remains open.
 3. [#301](https://github.com/Czarnak/tia-portal-mcp/issues/301) — retain type read-back when a later group creation fails.
 4. [HMI and Network](#open-direct-apply-verification-follow-ups-2026-12-01) — avoid leaving superseded writes marked `trusted` when a resulting name was unavailable.
 5. [Partial tag updates](#open-plc_write-native-rejections-follow-ups-2026-10-26) — distinguish properties already applied when `update_tag` fails.
@@ -561,16 +561,6 @@ and its [live verification](superpowers/acceptance/reports/2026-10-26-plc-write-
 - **PLC content exporters still flatten Siemens errors.** The block and type exporters keep local
   `worker_operation_failed` wrapping without `engineeringError`. A fresh export after a native
   failure must not convert that failed attempt into success.
-- **Portal loss inside block import observation is not `portal_lost` (review finding, not exercised live).**
-  The import target stage and the coordinator's observation catches let fatal failures escape, and a
-  fatal compile observation reports `portal_lost`, but some later catches still take every exception,
-  `NonRecoverableException` included: `BlockImporter.ObserveFinalState` (a block's final read, which
-  becomes `postcondition_failed`), `BlockExporter.VerifyPrimaryDocument`, and the observer branch of
-  `ExternalSourceScope.Create`, which wraps a fatal `CreateFromFile` as `worker_operation_failed`. Separately,
-  `WorkerExecution`'s current-execution disposal re-check does not consider `BlockImportOutcome`, so a
-  recoverable-looking engineering failure during `Blocks.Import` after Portal disposal stays
-  `worker_operation_failed`. In each case the host keeps a stale binding. Filter these catches with
-  `OpennessExceptions.IsRecoverable` (cleaning staging first) and add the block outcome to the disposal re-check.
 - **`engineeringError` bounds are silent.** `WorkerExecution.Describe` cuts a message at 4,000
   characters and the inner chain at 8 entries without a marker, which contradicts "verbatim". Drop the
   caps or add a truncation marker.
@@ -975,3 +965,16 @@ Obsolete subnet fence/forwarding assertions, the fake-worker confirmation fence 
 Multiuser selector case were removed. Qualification is offline because this removes a constant
 internal gate without changing native engineering calls.
 The frozen simplification review remains a historical record.
+
+## Completed: Portal loss during block import (2026-12-16)
+
+Portal loss during temporary source registration or deletion, final target lookup or re-export
+reaches the worker's `portal_lost` classification. The worker also rechecks cached evidence of
+Portal disposal during the current execution for wrapped block import failures and preserves any
+available `blockImportOutcome`. When compilation establishes Portal loss, the worker preserves
+the import outcome and skips the final read. When source generation establishes Portal loss,
+the worker keeps the original failure even if native cleanup also fails and removes local staging.
+
+Offline worker tests inject Portal loss during block import and final checks. Fake-worker tests
+cover binding invalidation, batch stop and refusal of the next project write with `binding_conflict`
+until an explicit rebind. Live Portal interruption during a block update remains unverified.

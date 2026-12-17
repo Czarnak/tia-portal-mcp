@@ -5,8 +5,7 @@ using TiaMcpServer.OpennessWorker.Worker;
 namespace TiaMcpServer.OpennessWorker.Openness.Plc;
 
 /// <summary>
-/// Owns the temp file and the PlcExternalSource project node created for one import, and
-/// guarantees both are gone afterwards.
+/// Owns the temp file and the PlcExternalSource project node created for one import.
 ///
 /// <para>
 /// ExternalSources.CreateFromFile adds a node under an "External source files" folder — a visible,
@@ -92,7 +91,7 @@ internal sealed class ExternalSourceScope : IDisposable
         catch (Exception exception)
         {
             TryDeleteDirectory(tempDirectory);
-            if (observer is not null)
+            if (observer is not null && PlcWriteExecutionScope.IsRecoverable(exception))
             {
                 throw new WorkerOperationException(
                     TiaMcpServer.Contracts.Worker.WorkerFailureCategories.WorkerOperationFailed,
@@ -144,7 +143,12 @@ internal sealed class ExternalSourceScope : IDisposable
         }
     }
 
-    public void Dispose()
+    public void Dispose() => Dispose(preservePrimaryPortalLoss: false);
+
+    // Keep best-effort native cleanup while the original Portal-loss failure is unwinding.
+    internal void DisposeAfterPortalLoss() => Dispose(preservePrimaryPortalLoss: true);
+
+    private void Dispose(bool preservePrimaryPortalLoss)
     {
         if (_disposed)
         {
@@ -159,6 +163,7 @@ internal sealed class ExternalSourceScope : IDisposable
             ProjectNodeRemoved = true;
         }
         catch (Exception ex)
+            when (preservePrimaryPortalLoss || PlcWriteExecutionScope.IsRecoverable(ex))
         {
             // Surfaced as a worker warning rather than swallowed: a surviving node is a real,
             // user-visible change to their project that they need to know about.

@@ -175,6 +175,10 @@ var plcWriteImportPortalLost = new PlcWriteRoundtripScenario(
     format => CompletedBlockOutcome(format, "succeeded"),
     importFailure: WorkerFailureCategories.PortalLost
 );
+var plcWriteFinalReadPortalLost = new PlcWriteRoundtripScenario(
+    format => CompletedBlockOutcome(format, "succeeded"),
+    losePortalAtFinalRead: true
+);
 var plcWriteInvalidImport = new PlcWriteRoundtripScenario(
     format => CompletedBlockOutcome(format, "succeeded"),
     invalidImportOutcome: true
@@ -1320,7 +1324,20 @@ while ((line = Console.In.ReadLine()) is not null)
             Respond(plcWriteImportRejected.Handle(line, scenario));
             break;
         case "plc-write-import-portal-lost":
-            Respond(plcWriteImportPortalLost.Handle(line, scenario));
+        case "plc-write-final-read-portal-lost":
+            var plcWritePortalLost =
+                scenario == "plc-write-import-portal-lost"
+                    ? plcWriteImportPortalLost
+                    : plcWriteFinalReadPortalLost;
+            Respond(
+                currentMethod == "get_project_status"
+                    ? Success(
+                        DirectStatusPayload(
+                            new ProjectStatusInfo { IsOpen = true, Path = fakeProjectPath }
+                        )
+                    )
+                    : plcWritePortalLost.Handle(line, scenario)
+            );
             break;
         case "plc-write-invalid-import":
             Respond(plcWriteInvalidImport.Handle(line, scenario));

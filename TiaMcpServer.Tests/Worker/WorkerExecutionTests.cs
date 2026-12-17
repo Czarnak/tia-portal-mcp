@@ -107,8 +107,14 @@ public sealed class WorkerExecutionTests
         Assert.Equal("10.0.0.1", result.ConfigureNetworkDeviceOutcome!.AppliedSettings["Address"]);
     }
 
-    [Fact]
-    public void WrappedBlockImportFailure_AfterPortalDisposal_MapsToPortalLostAndKeepsOutcome()
+    [Theory]
+    [InlineData(true, WorkerFailureCategories.EngineeringRejected)]
+    [InlineData(false, WorkerFailureCategories.WorkerOperationFailed)]
+    [InlineData(false, WorkerFailureCategories.PostconditionFailed)]
+    public void WrappedBlockImportFailure_AfterPortalDisposal_MapsToPortalLostAndKeepsOutcome(
+        bool includesEngineeringError,
+        string failureCategory
+    )
     {
         var revision = 0L;
         var outcome = new BlockImportOutcomeInfo
@@ -121,14 +127,16 @@ public sealed class WorkerExecutionTests
             TemporarySourceState = "not_applicable",
         };
         var exception = new WorkerOperationException(
-            WorkerFailureCategories.EngineeringRejected,
+            failureCategory,
             "Block import did not complete.",
             blockImportOutcome: outcome,
-            engineeringError: new EngineeringErrorInfo
-            {
-                Type = "EngineeringTargetInvocationException",
-                Message = "gone",
-            }
+            engineeringError: includesEngineeringError
+                ? new EngineeringErrorInfo
+                {
+                    Type = "EngineeringTargetInvocationException",
+                    Message = "gone",
+                }
+                : null
         );
 
         var result = WorkerExecution.Execute(
