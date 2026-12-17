@@ -97,6 +97,17 @@ Every PLC block node may include these optional, default-on string fields in its
 
 Blank header values are omitted rather than emitted as `null` or empty strings. This is based on the value returned by the typed Openness property: only `null`, empty, or whitespace values are omitted. In the bounded V21 acceptance-project observation, an omitted SimaticML version was exposed by the typed property as `0.1`, while clearing another version produced/exposed `0.0.0.0`. Those concrete values are observations from that project, not universal Siemens guarantees. Therefore, `details.HeaderVersion` means that Openness reported a typed value; it does not prove that the version was explicitly populated in the TIA UI or in XML. Consumers that require XML element-presence semantics should inspect an export instead. Header metadata is descriptive project data, not verified vendor provenance. `HeaderName` never changes selector identity, and `IsSystemBlock` continues to describe hierarchy membership only. The node's engineering-object `name` and `HeaderName` are independent; neither value is a fallback for the other.
 
+PLC block nodes and PLC data type (`Type`) nodes may also include these default-on change-state fields. They are read through typed Openness properties and let a client that keeps exported content decide which objects to read again.
+
+| Change detail | Nodes | Meaning |
+| --- | --- | --- |
+| `ModifiedDate` | blocks, types | `ModifiedDate` as ISO 8601 round-trip text. A UTC or local value is emitted in UTC with a `Z` suffix; a value whose kind Openness leaves unspecified is emitted unchanged without a zone suffix. |
+| `InterfaceModifiedDate` | types | `PlcType.InterfaceModifiedDate` in the same format. |
+| `IsConsistent` | blocks, types | `"true"` or `"false"`. |
+| `IsKnowHowProtected` | blocks, types | `"true"` or `"false"`. |
+
+A value that Openness cannot read is omitted. The node stays in the tree and is not reported in `skipped`, so the omission does not make write planning treat the PLC state as unverifiable. Treat a missing key as unknown and read the object again. Compare `ModifiedDate` for inequality, not ordering. In the bounded V21 observation in the [issue #305 live report](../superpowers/acceptance/reports/2026-12-17-issue-305-project-tree-change-state-live.md), every change that altered a dependent object's export also changed its `ModifiedDate` or set `IsConsistent` to `"false"`. Renaming a PLC tag changed the caller's export at once, but its `ModifiedDate` only after the next compile. A client should therefore also read objects whose `IsConsistent` is `"false"`. These observations come from one project and are not universal Siemens guarantees.
+
 The initial-request fields are:
 
 | Field | Behavior |

@@ -135,6 +135,9 @@ public class ProjectTreeWorkerProducerContractTests
                 "HeaderVersion",
                 "HeaderFamily",
                 "HeaderName",
+                "ModifiedDate",
+                "IsConsistent",
+                "IsKnowHowProtected",
             },
             userBlock.Details!.Keys
         );
@@ -192,6 +195,9 @@ public class ProjectTreeWorkerProducerContractTests
                 "HeaderVersion",
                 "HeaderFamily",
                 "HeaderName",
+                "ModifiedDate",
+                "IsConsistent",
+                "IsKnowHowProtected",
                 "SoftwareUnit",
             },
             block.Details!.Keys
@@ -235,6 +241,161 @@ public class ProjectTreeWorkerProducerContractTests
         Assert.DoesNotContain("HeaderVersion", block.Details.Keys);
         Assert.DoesNotContain("HeaderFamily", block.Details.Keys);
         Assert.DoesNotContain("HeaderName", block.Details.Keys);
+    }
+
+    [Fact]
+    public void ChangeDetails_BlockAndTypeValuesCrossStrictBoundary()
+    {
+        var project = ProjectWithLeaves(
+            userBlock: new FB
+            {
+                Name = "Motor",
+                Number = 1,
+                ModifiedDate = new DateTime(2026, 12, 17, 8, 15, 30, DateTimeKind.Utc).AddTicks(
+                    1234567
+                ),
+                IsConsistent = false,
+                IsKnowHowProtected = true,
+            },
+            type: new PlcType
+            {
+                Name = "State",
+                ModifiedDate = new DateTime(2026, 12, 16, 9, 0, 0, DateTimeKind.Utc),
+                InterfaceModifiedDate = new DateTime(2026, 12, 15, 10, 30, 0, DateTimeKind.Utc),
+                IsConsistent = true,
+                IsKnowHowProtected = false,
+            }
+        );
+        var snapshot = new ProjectTreeSnapshotWalker().WalkSnapshot(
+            project,
+            startSelector: null,
+            depth: null
+        );
+
+        var observation = Decode(snapshot, selector: null, depth: null);
+        var block = Descendants(observation.Roots).Single(node => node.Name == "Motor");
+        var type = Descendants(observation.Roots).Single(node => node.Name == "State");
+
+        Assert.Equal("2026-12-17T08:15:30.1234567Z", block.Details!["ModifiedDate"]);
+        Assert.Equal("false", block.Details["IsConsistent"]);
+        Assert.Equal("true", block.Details["IsKnowHowProtected"]);
+        Assert.Equal(ProjectTreeNodeTypes.Type, type.NodeType);
+        Assert.Equal(
+            new[] { "ModifiedDate", "InterfaceModifiedDate", "IsConsistent", "IsKnowHowProtected" },
+            type.Details!.Keys
+        );
+        Assert.Equal("2026-12-16T09:00:00.0000000Z", type.Details["ModifiedDate"]);
+        Assert.Equal("2026-12-15T10:30:00.0000000Z", type.Details["InterfaceModifiedDate"]);
+        Assert.Equal("true", type.Details["IsConsistent"]);
+        Assert.Equal("false", type.Details["IsKnowHowProtected"]);
+    }
+
+    [Fact]
+    public void ChangeDetails_UnspecifiedKindIsEmittedWithoutZoneOrShift()
+    {
+        var project = ProjectWithLeaves(
+            userBlock: new FB
+            {
+                Name = "Motor",
+                Number = 1,
+                ModifiedDate = new DateTime(2026, 12, 17, 8, 15, 30, DateTimeKind.Unspecified),
+            }
+        );
+        var snapshot = new ProjectTreeSnapshotWalker().WalkSnapshot(
+            project,
+            startSelector: null,
+            depth: null
+        );
+
+        var block = Descendants(snapshot.Roots).Single(node => node.Name == "Motor");
+
+        Assert.Equal("2026-12-17T08:15:30.0000000", block.Details!["ModifiedDate"]);
+    }
+
+    [Fact]
+    public void ChangeDetails_LocalKindIsConvertedToUtc()
+    {
+        // The expected text is derived from the same instant so the test holds in any time zone.
+        var local = new DateTime(2026, 7, 1, 12, 0, 0, DateTimeKind.Local);
+        var project = ProjectWithLeaves(
+            userBlock: new FB
+            {
+                Name = "Motor",
+                Number = 1,
+                ModifiedDate = local,
+            }
+        );
+        var snapshot = new ProjectTreeSnapshotWalker().WalkSnapshot(
+            project,
+            startSelector: null,
+            depth: null
+        );
+
+        var block = Descendants(snapshot.Roots).Single(node => node.Name == "Motor");
+
+        Assert.Equal(
+            local
+                .ToUniversalTime()
+                .ToString("o", System.Globalization.CultureInfo.InvariantCulture),
+            block.Details!["ModifiedDate"]
+        );
+        Assert.EndsWith("Z", block.Details["ModifiedDate"], StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ChangeDetails_UnreadableValueOmitsOnlyThatKeyWithoutSkippingTheNode()
+    {
+        var project = ProjectWithLeaves(
+            userBlock: new FB
+            {
+                Name = "Motor",
+                Number = 1,
+                ModifiedDateFailure = new Siemens.Engineering.EngineeringException(
+                    "modified date hidden"
+                ),
+            },
+            type: new PlcType
+            {
+                Name = "State",
+                InterfaceModifiedDateFailure =
+                    new Siemens.Engineering.EngineeringNotSupportedException("not supported"),
+                IsKnowHowProtectedFailure = new Siemens.Engineering.EngineeringException(
+                    "protection hidden"
+                ),
+            }
+        );
+        var snapshot = new ProjectTreeSnapshotWalker().WalkSnapshot(
+            project,
+            startSelector: null,
+            depth: null
+        );
+
+        // A missing change value must not mark the PLC state unverifiable for write planning.
+        Assert.Empty(snapshot.Skipped);
+        var observation = Decode(snapshot, selector: null, depth: null);
+        var block = Descendants(observation.Roots).Single(node => node.Name == "Motor");
+        var type = Descendants(observation.Roots).Single(node => node.Name == "State");
+        Assert.DoesNotContain("ModifiedDate", block.Details!.Keys);
+        Assert.Equal("true", block.Details["IsConsistent"]);
+        Assert.Equal("false", block.Details["IsKnowHowProtected"]);
+        Assert.Equal(new[] { "ModifiedDate", "IsConsistent" }, type.Details!.Keys);
+    }
+
+    [Fact]
+    public void ChangeDetails_NonEngineeringFailureIsNotSwallowed()
+    {
+        var project = ProjectWithLeaves(
+            userBlock: new FB
+            {
+                Name = "Motor",
+                Number = 1,
+                IsConsistentFailure = new InvalidOperationException("unexpected"),
+            }
+        );
+
+        Assert.Throws<InvalidOperationException>(() =>
+            new ProjectTreeSnapshotWalker().WalkSnapshot(project, startSelector: null, depth: null)
+        );
     }
 
     [Fact]
@@ -385,7 +546,8 @@ public class ProjectTreeWorkerProducerContractTests
         bool includeLeaves = true,
         PlcBlock? userBlock = null,
         PlcBlock? systemBlock = null,
-        PlcUnit? softwareUnit = null
+        PlcUnit? softwareUnit = null,
+        PlcType? type = null
     )
     {
         var project = new Siemens.Engineering.Project();
@@ -398,7 +560,7 @@ public class ProjectTreeWorkerProducerContractTests
         {
             plc.BlockGroup.Blocks.Items.Add(userBlock ?? new FB { Name = "Motor", Number = 1 });
             plc.TagTableGroup.TagTables.Items.Add(new PlcTagTable { Name = "Signals" });
-            plc.TypeGroup.Types.Items.Add(new PlcType { Name = "State" });
+            plc.TypeGroup.Types.Items.Add(type ?? new PlcType { Name = "State" });
         }
 
         if (systemBlock is not null)
