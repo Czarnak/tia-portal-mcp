@@ -5,6 +5,9 @@ namespace TiaMcpServer.OpennessWorker.Openness.Network;
 
 internal static class NetworkOpennessRead
 {
+    // AddressIoType.Diagnosis as ReadOptionalEnumName renders it.
+    private const string DiagnosisIoType = "Diagnosis";
+
     // Property failures may degrade a read; Portal loss and programming errors must propagate.
     internal static bool IsRecoverable(Exception exception) =>
         exception is EngineeringException && OpennessExceptions.IsRecoverable(exception);
@@ -93,6 +96,56 @@ internal static class NetworkOpennessRead
         }
 
         return value;
+    }
+
+    /// <summary>
+    /// Reads the start address or length of an I/O address. Portal reports negative values for a
+    /// diagnosis address that has no I/O address of its own, as on PROFINET interfaces and ports;
+    /// that is "no address", so it becomes null without a message. Other I/O types keep reporting a
+    /// negative value, because no such case has been observed for them.
+    /// </summary>
+    public static int? ReadOptionalIoAddressInt(
+        Func<int> read,
+        string? ioType,
+        string description,
+        List<string>? messages
+    )
+    {
+        if (!string.Equals(ioType, DiagnosisIoType, StringComparison.Ordinal))
+        {
+            return ReadOptionalNonNegativeInt(read, description, messages);
+        }
+
+        var value = ReadOptionalInt(read, description, messages);
+        return value < 0 ? null : value;
+    }
+
+    /// <summary>
+    /// Reads a dynamic attribute that Portal offers on only some objects of one type (Siemens
+    /// documents the address <c>Context</c> for diagnosis addresses and special device items).
+    /// Portal reports an attribute the object does not have as
+    /// <see cref="EngineeringNotSupportedException"/>; that is null without a message. Other
+    /// recoverable failures are reported once.
+    /// </summary>
+    public static object? ReadOptionalDynamicAttribute(
+        Func<object?> read,
+        string description,
+        List<string>? messages
+    )
+    {
+        try
+        {
+            return read();
+        }
+        catch (EngineeringNotSupportedException)
+        {
+            return null;
+        }
+        catch (Exception exception) when (IsRecoverable(exception))
+        {
+            AddReadMessage(messages, description, exception.Message);
+            return null;
+        }
     }
 
     public static string? ReadOptionalEnumName<TEnum>(
