@@ -147,6 +147,151 @@ public sealed class PlcWriteVerifierTests
         Assert.Equal(new[] { "get_type_content" }, postWrite);
     }
 
+    [Theory]
+    [InlineData("create_type_group", PlcWriteMutationStates.Possible, false, false, true)]
+    [InlineData("create_type_group", PlcWriteMutationStates.Possible, true, false, true)]
+    [InlineData("create_type_group", PlcWriteMutationStates.Possible, true, true, true)]
+    [InlineData("delete_type_group", PlcWriteMutationStates.Possible, true, false, false)]
+    [InlineData("delete_type_group", PlcWriteMutationStates.None, true, true, true)]
+    public async Task FailedTypeGroupWriteVerifiesDescendantUnlessItMayHaveDeletedIt(
+        string groupOperation,
+        string mutationState,
+        bool includePriorGroup,
+        bool hasLaterTarget,
+        bool expectsReadBack
+    )
+    {
+        const string groupPath = "Station_1/Types/G";
+        const string typeSelector = "Station_1/UDT_Settings";
+        const string format = "source";
+        using var audit = new TempAuditDirectory();
+        using var requests = new FakeWorkerRequestLog(audit.Path);
+        using var fixture = await PlcGuardedWriteFixture.CreateAsync(audit, Scenario);
+
+        // The short selector resolves the export; the scripted receipts supply the canonical hierarchy.
+        var export = await fixture.Client.GetTypeContentAsync(typeSelector, format: format);
+        Assert.True(export.Success, export.Error);
+        var content = Assert.IsType<string>(export.Payload);
+        var contentHash = ContentHashRules.Compute(format, content);
+        var update = new PlcOperationRequest
+        {
+            OperationId = "update",
+            Operation = "update_type_content",
+            TypePath = typeSelector,
+            Format = format,
+            Content = content,
+            ExpectedContentHash = contentHash,
+        };
+        var groupTarget = new PlcWriteExecutionTargetInfo
+        {
+            DeviceName = "Station_1",
+            PlcName = "PLC_1",
+            Kind = "TypeGroup",
+            Name = "G",
+            TypePath = "PLC_1/Types/G",
+        };
+        var ledger = new PlcExecutionLedger();
+        var items = new List<PlcOperationRequest>();
+        if (includePriorGroup)
+        {
+            var group = new PlcOperationRequest
+            {
+                OperationId = "group",
+                Operation = "create_type_group",
+                TypePath = groupPath,
+            };
+            items.Add(group);
+            ledger.Record(group, group, ReportedSuccess(groupTarget));
+        }
+        items.Add(update);
+        ledger.Record(
+            update,
+            update,
+            ReportedSuccess(
+                new PlcWriteExecutionTargetInfo
+                {
+                    DeviceName = groupTarget.DeviceName,
+                    PlcName = groupTarget.PlcName,
+                    Kind = "Type",
+                    Name = "UDT_Settings",
+                    TypePath = "PLC_1/Types/G/UDT_Settings",
+                }
+            )
+        );
+
+        var later = new PlcOperationRequest
+        {
+            OperationId = "later",
+            Operation = groupOperation,
+            TypePath = groupPath,
+        };
+        var failure = WorkerCallResult.Fail(
+            WorkerFailureCategories.EngineeringRejected,
+            "Group write failed."
+        ) with
+        {
+            PlcWriteExecution = new()
+            {
+                Target = hasLaterTarget ? groupTarget : null,
+                MutationState = mutationState,
+            },
+        };
+        ledger.Record(later, later, failure);
+        var batch = StructuredOperationBatch.FromItems(
+            Succeeded(items.ToArray())
+                .Operations.Append(PlcPayloadContract.ProjectWrite(later, failure))
+                .ToArray()
+        );
+        items.Add(later);
+        var before = requests.Methods().Length;
+
+        var verification = await PlcVerificationPolicy.VerifyAsync(
+            fixture.Client,
+            items,
+            ledger,
+            batch
+        );
+
+        Assert.Equal(1, batch.Counts.Failed);
+        Assert.Equal(
+            WorkerFailureCategories.EngineeringRejected,
+            batch.Operations[^1].Failure!.Category
+        );
+        Assert.True(verification.Success);
+        Assert.DoesNotContain(verification.Operations, check =>
+            check.OperationId == later.OperationId
+        );
+        if (includePriorGroup)
+        {
+            var groupCheck = Assert.Single(verification.Operations, check =>
+                check.OperationId == "group"
+            );
+            Assert.Equal(
+                mutationState == PlcWriteMutationStates.None ? "trusted" : "superseded",
+                groupCheck.Check
+            );
+        }
+
+        var check = Assert.Single(verification.Operations, result =>
+            result.OperationId == update.OperationId
+        );
+        var postWrite = requests.Methods().Skip(before);
+        if (expectsReadBack)
+        {
+            Assert.Equal("contentHash", check.Check);
+            Assert.Equal(contentHash, check.ContentHash);
+            Assert.True(Assert.IsType<PlcReadBackEvidence>(check.ReadBack).RawTextEqual);
+            Assert.Equal(new[] { "get_type_content" }, postWrite);
+        }
+        else
+        {
+            Assert.Equal("superseded", check.Check);
+            Assert.Null(check.ContentHash);
+            Assert.Null(check.ReadBack);
+            Assert.Empty(postWrite);
+        }
+    }
+
     [Fact]
     public async Task CreateTypeReExportsExactlyOnceAndDeleteTypeHasNoReadBack()
     {
