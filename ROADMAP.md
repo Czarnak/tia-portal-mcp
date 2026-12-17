@@ -31,7 +31,7 @@ observations and remaining verification. Milestones carry no release dates.
 
 1. Investigate the HMI validation slowdown and worker crash.
 2. Establish whether unattended library-instance refusal dialogs stall writes.
-3. Reduce diagnostic-address noise in hardware reads ([#293](https://github.com/Czarnak/tia-portal-mcp/issues/293)).
+3. Reduce diagnostic-address noise in hardware reads ([#293](https://github.com/Czarnak/tia-portal-mcp/issues/293), [fixed](docs/IMPROVEMENT_LOG.md#completed-diagnosis-address-messages-in-hardware-reads-2026-12-17)).
 4. Isolate invalid read items across HMI, Library, Network and VCI batches.
 5. Preserve native error details from PLC content exporters.
 6. Improve attribution and completeness of import compile diagnostics.

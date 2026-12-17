@@ -53,20 +53,25 @@ public static class HardwareIoMapReader
             {
                 try
                 {
+                    // The I/O type is read first: it decides whether a negative start address or
+                    // length means "no address" or a read problem.
+                    var ioType = ReadOptionalEnumName(
+                        () => address.IoType,
+                        $"device item '{itemDescription}' address I/O type",
+                        messages
+                    );
                     var info = new IoAddressInfo
                     {
-                        IoType = ReadOptionalEnumName(
-                            () => address.IoType,
-                            $"device item '{itemDescription}' address I/O type",
-                            messages
-                        ),
-                        StartAddress = ReadOptionalNonNegativeInt(
+                        IoType = ioType,
+                        StartAddress = ReadOptionalIoAddressInt(
                             () => address.StartAddress,
+                            ioType,
                             $"device item '{itemDescription}' address start address",
                             messages
                         ),
-                        Length = ReadOptionalNonNegativeInt(
+                        Length = ReadOptionalIoAddressInt(
                             () => address.Length,
+                            ioType,
                             $"device item '{itemDescription}' address length",
                             messages
                         ),
@@ -296,18 +301,12 @@ public static class HardwareIoMapReader
         List<string> messages
     )
     {
-        try
-        {
-            var value = ((IEngineeringObject)address).GetAttribute("Context");
-            return value?.ToString();
-        }
-        catch (EngineeringException exception)
-        {
-            messages.Add(
-                $"Could not read device item '{itemDescription}' address context: {exception.Message}"
-            );
-            return null;
-        }
+        return ReadOptionalDynamicAttribute(
+            () => ((IEngineeringObject)address).GetAttribute("Context"),
+            $"device item '{itemDescription}' address context",
+            messages
+        )
+            ?.ToString();
     }
 
     private static int? ReadDynamicIntAttribute(
