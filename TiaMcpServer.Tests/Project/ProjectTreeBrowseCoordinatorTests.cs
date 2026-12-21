@@ -401,6 +401,59 @@ public sealed class ProjectTreeBrowseCoordinatorTests
     }
 
     [Fact]
+    public async Task ChangeStateOption_DefaultsOffAndIsEchoedInTheQuery()
+    {
+        bool? requested = null;
+        using var fixture = Fixture(
+            (selector, depth, includeChangeState) =>
+            {
+                requested = includeChangeState;
+                return Task.FromResult(Success(selector, depth, 2));
+            }
+        );
+
+        var page = await fixture.Coordinator.BrowseAsync(new ProjectTreeBrowseRequest());
+
+        Assert.True(page.IsSuccess, page.CanonicalText);
+        Assert.False(requested);
+        Assert.False(page.Response.Result!.Query.IncludeChangeState);
+    }
+
+    [Fact]
+    public async Task ChangeStateOption_IsForwardedAndBoundToContinuation()
+    {
+        bool? requested = null;
+        using var fixture = Fixture(
+            (selector, depth, includeChangeState) =>
+            {
+                requested = includeChangeState;
+                return Task.FromResult(Success(selector, depth, 4));
+            }
+        );
+
+        var first = await fixture.Coordinator.BrowseAsync(
+            new ProjectTreeBrowseRequest(PageSize: 1, IncludeChangeState: true)
+        );
+        Assert.True(first.IsSuccess, first.CanonicalText);
+        Assert.True(requested);
+        Assert.True(first.Response.Result!.Query.IncludeChangeState);
+
+        var omitted = await fixture.Coordinator.BrowseAsync(
+            new ProjectTreeBrowseRequest(Cursor: NextCursor(first))
+        );
+        var repeated = await fixture.Coordinator.BrowseAsync(
+            new ProjectTreeBrowseRequest(Cursor: NextCursor(first), IncludeChangeState: true)
+        );
+        var changed = await fixture.Coordinator.BrowseAsync(
+            new ProjectTreeBrowseRequest(Cursor: NextCursor(first), IncludeChangeState: false)
+        );
+
+        Assert.True(omitted.IsSuccess, omitted.CanonicalText);
+        Assert.True(repeated.IsSuccess, repeated.CanonicalText);
+        AssertFailure(changed, WorkerFailureCategories.CursorFilterMismatch);
+    }
+
+    [Fact]
     public async Task OnePageResultIsNotRetainedButFinalMultiPageResultRemainsReplayable()
     {
         using var fixture = Fixture(
@@ -780,6 +833,21 @@ public sealed class ProjectTreeBrowseCoordinatorTests
         ProjectTreeSnapshotStore? store = null,
         int projectorMaxResponseChars = ProjectTreeContract.MaximumResponseChars,
         Func<ProjectBindingSnapshot>? captureBinding = null
+    ) =>
+        Fixture(
+            (selector, depth, _) => read(selector, depth),
+            clock,
+            store,
+            projectorMaxResponseChars,
+            captureBinding
+        );
+
+    private static CoordinatorFixture Fixture(
+        Func<IReadOnlyList<ProjectTreeSelectorSegment>?, int?, bool, Task<WorkerCallResult>> read,
+        ManualTimeProvider? clock = null,
+        ProjectTreeSnapshotStore? store = null,
+        int projectorMaxResponseChars = ProjectTreeContract.MaximumResponseChars,
+        Func<ProjectBindingSnapshot>? captureBinding = null
     )
     {
         clock ??= new ManualTimeProvider(Instant);
@@ -793,9 +861,9 @@ public sealed class ProjectTreeBrowseCoordinatorTests
                 store,
                 projector,
                 clock,
-                async (selector, depth) =>
+                async (selector, depth, includeChangeState) =>
                     new ProjectTreeSnapshotCallResult(
-                        await read(selector, depth),
+                        await read(selector, depth, includeChangeState),
                         captureBinding()
                     ),
                 captureBinding

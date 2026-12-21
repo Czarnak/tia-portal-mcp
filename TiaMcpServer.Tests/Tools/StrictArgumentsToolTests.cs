@@ -88,7 +88,7 @@ public sealed class StrictArgumentsToolTests
         Assert.Contains("unknown argument", message);
         Assert.Contains(
             tool == "browse_project_tree"
-                ? "Accepted arguments: cursor, depth, pageSize, startSelector."
+                ? "Accepted arguments: cursor, depth, includeChangeState, pageSize, startSelector."
                 : "Accepted arguments: dryRun, operations.",
             message
         );

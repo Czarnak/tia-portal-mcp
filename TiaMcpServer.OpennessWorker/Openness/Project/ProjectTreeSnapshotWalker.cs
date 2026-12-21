@@ -1,3 +1,4 @@
+using System.Globalization;
 using Siemens.Engineering;
 using Siemens.Engineering.HW;
 using Siemens.Engineering.SW;
@@ -20,10 +21,16 @@ public sealed class ProjectTreeSnapshotWalker
     private static readonly IReadOnlyList<ProjectTreeSelectorSegment> NoParent =
         Array.Empty<ProjectTreeSelectorSegment>();
 
+    /// <param name="includeChangeState">
+    /// Reads modification dates, consistency and know-how protection of blocks and PLC data
+    /// types. Off by default because these reads make the walk slower and every node larger,
+    /// and write planning, which walks the same tree, does not need them.
+    /// </param>
     public ProjectTreeSelectionResult WalkSnapshot(
         ProjectBase project,
         IReadOnlyList<ProjectTreeSelectorSegment>? startSelector,
-        int? depth
+        int? depth,
+        bool includeChangeState = false
     )
     {
         ProjectTreeNodeTypes.Validate(startSelector);
@@ -32,7 +39,9 @@ public sealed class ProjectTreeSnapshotWalker
 
         if (startSelector is null)
         {
-            var roots = devices.Select(device => WalkDevice(device, skipped)).ToList();
+            var roots = devices
+                .Select(device => WalkDevice(device, skipped, includeChangeState))
+                .ToList();
             return ProjectTreeFilter.Apply(roots, startSelector: null, depth, skipped);
         }
 
@@ -41,7 +50,7 @@ public sealed class ProjectTreeSnapshotWalker
             device => device.Name,
             startSelector[0]
         );
-        var selectedRoot = WalkDevice(selectedDevice, skipped);
+        var selectedRoot = WalkDevice(selectedDevice, skipped, includeChangeState);
         return ProjectTreeFilter.Apply(
             new List<ProjectTreeNode> { selectedRoot },
             startSelector,
@@ -90,14 +99,15 @@ public sealed class ProjectTreeSnapshotWalker
 
     private static ProjectTreeNode WalkDevice(
         Device device,
-        List<ProjectTreeSkippedNodeInfo> skipped
+        List<ProjectTreeSkippedNodeInfo> skipped,
+        bool includeChangeState
     )
     {
         var path = Down(NoParent, ProjectTreeNodeTypes.Device, device.Name);
         var children = new List<ProjectTreeNode>();
         foreach (var plcSoftware in PlcSoftwareLocator.FindInDevice(device))
         {
-            children.Add(WalkPlcSoftware(plcSoftware, path, skipped));
+            children.Add(WalkPlcSoftware(plcSoftware, path, skipped, includeChangeState));
         }
         return new ProjectTreeNode
         {
@@ -111,17 +121,24 @@ public sealed class ProjectTreeSnapshotWalker
     private static ProjectTreeNode WalkPlcSoftware(
         PlcSoftware plcSoftware,
         IReadOnlyList<ProjectTreeSelectorSegment> parent,
-        List<ProjectTreeSkippedNodeInfo> skipped
+        List<ProjectTreeSkippedNodeInfo> skipped,
+        bool includeChangeState
     )
     {
         var path = Down(parent, ProjectTreeNodeTypes.PlcSoftware, plcSoftware.Name);
         var children = new List<ProjectTreeNode>
         {
-            WalkBlockGroup(plcSoftware.BlockGroup, softwareUnitName: null, path, skipped),
+            WalkBlockGroup(
+                plcSoftware.BlockGroup,
+                softwareUnitName: null,
+                path,
+                skipped,
+                includeChangeState
+            ),
             WalkTagTableGroup(plcSoftware.TagTableGroup, path, skipped),
-            WalkTypeGroup(plcSoftware.TypeGroup, path, skipped),
+            WalkTypeGroup(plcSoftware.TypeGroup, path, skipped, includeChangeState),
         };
-        children.AddRange(WalkSoftwareUnits(plcSoftware, path, skipped));
+        children.AddRange(WalkSoftwareUnits(plcSoftware, path, skipped, includeChangeState));
         return new ProjectTreeNode
         {
             Name = plcSoftware.Name,
@@ -134,7 +151,8 @@ public sealed class ProjectTreeSnapshotWalker
     private static IEnumerable<ProjectTreeNode> WalkSoftwareUnits(
         PlcSoftware plcSoftware,
         IReadOnlyList<ProjectTreeSelectorSegment> parent,
-        List<ProjectTreeSkippedNodeInfo> skipped
+        List<ProjectTreeSkippedNodeInfo> skipped,
+        bool includeChangeState
     )
     {
         PlcUnitProvider? unitProvider = null;
@@ -166,9 +184,15 @@ public sealed class ProjectTreeSnapshotWalker
                 Details = null,
                 Children = new List<ProjectTreeNode>
                 {
-                    WalkBlockGroup(unit.BlockGroup, unit.Name, unitPath, skipped),
+                    WalkBlockGroup(
+                        unit.BlockGroup,
+                        unit.Name,
+                        unitPath,
+                        skipped,
+                        includeChangeState
+                    ),
                     WalkTagTableGroup(unit.TagTableGroup, unitPath, skipped),
-                    WalkTypeGroup(unit.TypeGroup, unitPath, skipped),
+                    WalkTypeGroup(unit.TypeGroup, unitPath, skipped, includeChangeState),
                 },
             };
         }
@@ -178,7 +202,8 @@ public sealed class ProjectTreeSnapshotWalker
         PlcBlockGroup group,
         string? softwareUnitName,
         IReadOnlyList<ProjectTreeSelectorSegment> parent,
-        List<ProjectTreeSkippedNodeInfo> skipped
+        List<ProjectTreeSkippedNodeInfo> skipped,
+        bool includeChangeState
     )
     {
         var path = Down(parent, ProjectTreeNodeTypes.BlockFolder, group.Name);
@@ -188,7 +213,14 @@ public sealed class ProjectTreeSnapshotWalker
         {
             try
             {
-                children.Add(BuildBlockNode(block, softwareUnitName, isSystemBlock: false));
+                children.Add(
+                    BuildBlockNode(
+                        block,
+                        softwareUnitName,
+                        isSystemBlock: false,
+                        includeChangeState
+                    )
+                );
             }
             catch (EngineeringException ex)
             {
@@ -199,7 +231,9 @@ public sealed class ProjectTreeSnapshotWalker
         {
             try
             {
-                children.Add(WalkBlockGroup(childGroup, softwareUnitName, path, skipped));
+                children.Add(
+                    WalkBlockGroup(childGroup, softwareUnitName, path, skipped, includeChangeState)
+                );
             }
             catch (EngineeringException ex)
             {
@@ -219,7 +253,15 @@ public sealed class ProjectTreeSnapshotWalker
             {
                 try
                 {
-                    children.Add(WalkSystemBlockGroup(childGroup, softwareUnitName, path, skipped));
+                    children.Add(
+                        WalkSystemBlockGroup(
+                            childGroup,
+                            softwareUnitName,
+                            path,
+                            skipped,
+                            includeChangeState
+                        )
+                    );
                 }
                 catch (EngineeringException ex)
                 {
@@ -246,7 +288,8 @@ public sealed class ProjectTreeSnapshotWalker
     private static ProjectTreeNode BuildBlockNode(
         PlcBlock block,
         string? softwareUnitName,
-        bool isSystemBlock
+        bool isSystemBlock,
+        bool includeChangeState
     )
     {
         var details = new Dictionary<string, string>
@@ -258,13 +301,27 @@ public sealed class ProjectTreeSnapshotWalker
         AddNonBlankDetail(details, "HeaderVersion", block.HeaderVersion?.ToString());
         AddNonBlankDetail(details, "HeaderFamily", block.HeaderFamily);
         AddNonBlankDetail(details, "HeaderName", block.HeaderName);
+        var name = block.Name;
+        if (includeChangeState)
+        {
+            var blockDescription = $"block '{name}'";
+            AddChangeDetail(details, "ModifiedDate", blockDescription, () =>
+                FormatChangeDate(block.ModifiedDate)
+            );
+            AddChangeDetail(details, "IsConsistent", blockDescription, () =>
+                FormatFlag(block.IsConsistent)
+            );
+            AddChangeDetail(details, "IsKnowHowProtected", blockDescription, () =>
+                FormatFlag(block.IsKnowHowProtected)
+            );
+        }
         if (softwareUnitName is not null)
             details["SoftwareUnit"] = softwareUnitName;
         if (isSystemBlock)
             details["IsSystemBlock"] = "true";
         return new ProjectTreeNode
         {
-            Name = block.Name,
+            Name = name,
             NodeType = block switch
             {
                 OB => ProjectTreeNodeTypes.Ob,
@@ -292,11 +349,86 @@ public sealed class ProjectTreeSnapshotWalker
         }
     }
 
+    private static ProjectTreeNode BuildTypeNode(PlcType type, bool includeChangeState)
+    {
+        var name = type.Name;
+        if (!includeChangeState)
+        {
+            return new ProjectTreeNode
+            {
+                Name = name,
+                NodeType = ProjectTreeNodeTypes.Type,
+                Details = null,
+                Children = new List<ProjectTreeNode>(),
+            };
+        }
+
+        var typeDescription = $"PLC data type '{name}'";
+        var details = new Dictionary<string, string>();
+        AddChangeDetail(details, "ModifiedDate", typeDescription, () =>
+            FormatChangeDate(type.ModifiedDate)
+        );
+        AddChangeDetail(details, "InterfaceModifiedDate", typeDescription, () =>
+            FormatChangeDate(type.InterfaceModifiedDate)
+        );
+        AddChangeDetail(details, "IsConsistent", typeDescription, () =>
+            FormatFlag(type.IsConsistent)
+        );
+        AddChangeDetail(details, "IsKnowHowProtected", typeDescription, () =>
+            FormatFlag(type.IsKnowHowProtected)
+        );
+        return new ProjectTreeNode
+        {
+            Name = name,
+            NodeType = ProjectTreeNodeTypes.Type,
+            Details = details,
+            Children = new List<ProjectTreeNode>(),
+        };
+    }
+
+    /// <summary>
+    /// Adds one change-state detail (modification time, consistency, know-how protection) that
+    /// clients use to decide whether an object must be read again. An unreadable value omits
+    /// only this key: the node itself stays in the tree and is not reported as skipped, because
+    /// a skipped node can block PLC writes with the state-unverifiable guard. A client should
+    /// treat a missing key as unknown and read the object again.
+    /// </summary>
+    private static void AddChangeDetail(
+        IDictionary<string, string> details,
+        string key,
+        string objectDescription,
+        Func<string> read
+    )
+    {
+        try
+        {
+            details[key] = read();
+        }
+        catch (EngineeringException ex)
+        {
+            Console.Error.WriteLine($"Omitting {key} of {objectDescription}: {ex.Message}");
+        }
+    }
+
+    /// <summary>
+    /// Formats an Openness timestamp as ISO 8601 round-trip text. Local times are converted to
+    /// UTC and end in "Z". A time without a declared kind is emitted unchanged and without a
+    /// zone suffix, because converting it would guess the engineering station's time zone.
+    /// </summary>
+    private static string FormatChangeDate(DateTime value) =>
+        (value.Kind == DateTimeKind.Local ? value.ToUniversalTime() : value).ToString(
+            "o",
+            CultureInfo.InvariantCulture
+        );
+
+    private static string FormatFlag(bool value) => value ? "true" : "false";
+
     private static ProjectTreeNode WalkSystemBlockGroup(
         PlcSystemBlockGroup group,
         string? softwareUnitName,
         IReadOnlyList<ProjectTreeSelectorSegment> parent,
-        List<ProjectTreeSkippedNodeInfo> skipped
+        List<ProjectTreeSkippedNodeInfo> skipped,
+        bool includeChangeState
     )
     {
         var path = Down(parent, ProjectTreeNodeTypes.SystemBlockFolder, group.Name);
@@ -306,7 +438,9 @@ public sealed class ProjectTreeSnapshotWalker
         {
             try
             {
-                children.Add(BuildBlockNode(block, softwareUnitName, isSystemBlock: true));
+                children.Add(
+                    BuildBlockNode(block, softwareUnitName, isSystemBlock: true, includeChangeState)
+                );
             }
             catch (EngineeringException ex)
             {
@@ -317,7 +451,15 @@ public sealed class ProjectTreeSnapshotWalker
         {
             try
             {
-                children.Add(WalkSystemBlockGroup(childGroup, softwareUnitName, path, skipped));
+                children.Add(
+                    WalkSystemBlockGroup(
+                        childGroup,
+                        softwareUnitName,
+                        path,
+                        skipped,
+                        includeChangeState
+                    )
+                );
             }
             catch (EngineeringException ex)
             {
@@ -398,7 +540,8 @@ public sealed class ProjectTreeSnapshotWalker
     private static ProjectTreeNode WalkTypeGroup(
         PlcTypeGroup group,
         IReadOnlyList<ProjectTreeSelectorSegment> parent,
-        List<ProjectTreeSkippedNodeInfo> skipped
+        List<ProjectTreeSkippedNodeInfo> skipped,
+        bool includeChangeState
     )
     {
         var path = Down(parent, ProjectTreeNodeTypes.TypeFolder, group.Name);
@@ -408,15 +551,7 @@ public sealed class ProjectTreeSnapshotWalker
         {
             try
             {
-                children.Add(
-                    new ProjectTreeNode
-                    {
-                        Name = type.Name,
-                        NodeType = ProjectTreeNodeTypes.Type,
-                        Details = null,
-                        Children = new List<ProjectTreeNode>(),
-                    }
-                );
+                children.Add(BuildTypeNode(type, includeChangeState));
             }
             catch (EngineeringException ex)
             {
@@ -427,7 +562,7 @@ public sealed class ProjectTreeSnapshotWalker
         {
             try
             {
-                children.Add(WalkTypeGroup(childGroup, path, skipped));
+                children.Add(WalkTypeGroup(childGroup, path, skipped, includeChangeState));
             }
             catch (EngineeringException ex)
             {

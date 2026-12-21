@@ -21,7 +21,12 @@ public sealed class ProjectTreeV3ContractTests
             ProjectTreeStatuses.Succeeded,
             new BrowseProjectTreeResult(
                 new ProjectTreeSnapshotMetadata("snapshot-1", CreatedAt, ExpiresAt, 1),
-                new ProjectTreeQuery(@"C:\Projects\Plant.ap21", null, null),
+                new ProjectTreeQuery(
+                    @"C:\Projects\Plant.ap21",
+                    null,
+                    null,
+                    IncludeChangeState: false
+                ),
                 new ProjectTreePagination(0, 100, 1, null),
                 new[]
                 {
@@ -42,7 +47,7 @@ public sealed class ProjectTreeV3ContractTests
         using var document = JsonDocument.Parse(CanonicalJson.Serialize(response));
         var root = document.RootElement;
 
-        Assert.Equal("3.0", root.GetProperty("contractVersion").GetString());
+        Assert.Equal("3.1", root.GetProperty("contractVersion").GetString());
         Assert.Equal("succeeded", root.GetProperty("status").GetString());
         Assert.Equal(JsonValueKind.Null, root.GetProperty("failure").ValueKind);
         AssertExactPropertyNames(
@@ -66,7 +71,13 @@ public sealed class ProjectTreeV3ContractTests
             "totalNodes"
         );
         var query = result.GetProperty("query");
-        AssertExactPropertyNames(query, "projectPath", "startSelector", "depth");
+        AssertExactPropertyNames(
+            query,
+            "projectPath",
+            "startSelector",
+            "depth",
+            "includeChangeState"
+        );
         Assert.Equal(JsonValueKind.Null, query.GetProperty("startSelector").ValueKind);
         Assert.Equal(JsonValueKind.Null, query.GetProperty("depth").ValueKind);
         var pagination = result.GetProperty("pagination");

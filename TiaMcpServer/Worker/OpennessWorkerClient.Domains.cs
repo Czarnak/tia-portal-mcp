@@ -9,7 +9,8 @@ public partial class OpennessWorkerClient
 {
     public Task<ProjectTreeSnapshotCallResult> BrowseProjectTreeV3SnapshotAsync(
         IReadOnlyList<ProjectTreeSelectorSegment>? startSelector = null,
-        int? depth = null
+        int? depth = null,
+        bool includeChangeState = false
     )
     {
         ProjectTreeNodeTypes.Validate(startSelector);
@@ -22,6 +23,7 @@ public partial class OpennessWorkerClient
                     {
                         request.StartSelector = startSelector?.ToList();
                         request.Depth = depth;
+                        request.IncludeChangeState = includeChangeState;
                     },
                     "{}",
                     BindingTransition.None

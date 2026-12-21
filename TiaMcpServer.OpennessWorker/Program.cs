@@ -389,7 +389,8 @@ internal static partial class Program
                 var selected = new ProjectTreeSnapshotWalker().WalkSnapshot(
                     project,
                     request.StartSelector,
-                    request.Depth
+                    request.Depth,
+                    request.IncludeChangeState
                 );
                 return Success(
                     new ProjectTreeBrowseResultInfo

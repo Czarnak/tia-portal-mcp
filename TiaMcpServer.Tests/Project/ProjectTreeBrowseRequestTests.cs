@@ -59,7 +59,12 @@ public class ProjectTreeBrowseRequestTests
     [Fact]
     public void ValidateRepeatedQuery_AllowsEquivalentSelectorNameCasing()
     {
-        var query = new ProjectTreeQuery(ProjectPath, Selector(("Device", "PLC_1")), Depth: 2);
+        var query = new ProjectTreeQuery(
+            ProjectPath,
+            Selector(("Device", "PLC_1")),
+            Depth: 2,
+            IncludeChangeState: false
+        );
 
         var error = new ProjectTreeBrowseRequest(
             Selector(("Device", "plc_1")),
@@ -72,7 +77,12 @@ public class ProjectTreeBrowseRequestTests
     [Fact]
     public void ValidateRepeatedQuery_RequiresExactNodeTypeAndDepth()
     {
-        var query = new ProjectTreeQuery(ProjectPath, Selector(("Device", "PLC_1")), Depth: 2);
+        var query = new ProjectTreeQuery(
+            ProjectPath,
+            Selector(("Device", "PLC_1")),
+            Depth: 2,
+            IncludeChangeState: false
+        );
 
         var nodeTypeError = new ProjectTreeBrowseRequest(
             StartSelector: Selector(("device", "PLC_1"))
@@ -84,9 +94,40 @@ public class ProjectTreeBrowseRequestTests
     }
 
     [Fact]
+    public void ValidateRepeatedQuery_RequiresTheSameChangeStateOptionWhenRepeated()
+    {
+        var query = new ProjectTreeQuery(ProjectPath, null, null, IncludeChangeState: true);
+
+        Assert.Null(new ProjectTreeBrowseRequest().ValidateRepeatedQuery(query));
+        Assert.Null(
+            new ProjectTreeBrowseRequest(IncludeChangeState: true).ValidateRepeatedQuery(query)
+        );
+        Assert.Equal(
+            WorkerFailureCategories.CursorFilterMismatch,
+            new ProjectTreeBrowseRequest(IncludeChangeState: false).ValidateRepeatedQuery(query)
+        );
+    }
+
+    [Fact]
+    public void CreateQueryHash_BindsChangeStateOption()
+    {
+        var query = new ProjectTreeQuery(ProjectPath, null, null, IncludeChangeState: false);
+
+        Assert.NotEqual(
+            ProjectTreeBrowseRequest.CreateQueryHash(query),
+            ProjectTreeBrowseRequest.CreateQueryHash(query with { IncludeChangeState = true })
+        );
+    }
+
+    [Fact]
     public void CreateQueryHash_ExcludesPageSizeButBindsQueryFields()
     {
-        var query = new ProjectTreeQuery(ProjectPath, Selector(("Device", "PLC_1")), Depth: 2);
+        var query = new ProjectTreeQuery(
+            ProjectPath,
+            Selector(("Device", "PLC_1")),
+            Depth: 2,
+            IncludeChangeState: false
+        );
 
         var first = ProjectTreeBrowseRequest.CreateQueryHash(query);
         var second = ProjectTreeBrowseRequest.CreateQueryHash(query);
@@ -94,11 +135,16 @@ public class ProjectTreeBrowseRequestTests
 
         Assert.Equal(first, second);
         Assert.NotEqual(first, changedDepth);
-        Assert.Equal("44f70a270d24ec72e67a952e221160525364e6d1e70f9bcfef0d8d20dc9e535a", first);
+        Assert.Equal("f7d448c8ecfd71810a7385d15b34becc7b598bdc55ca1344a07b48713a410ccf", first);
         Assert.Equal(
             first,
             ProjectTreeBrowseRequest.CreateQueryHash(
-                new ProjectTreeQuery(ProjectPath, Selector(("Device", "PLC_1")), Depth: 2)
+                new ProjectTreeQuery(
+                    ProjectPath,
+                    Selector(("Device", "PLC_1")),
+                    Depth: 2,
+                    IncludeChangeState: false
+                )
             )
         );
     }
@@ -106,10 +152,15 @@ public class ProjectTreeBrowseRequestTests
     [Fact]
     public void CreateQueryHash_PreservesCanonicalNullFields()
     {
-        var query = new ProjectTreeQuery(@"C:\Projects\Sample.ap21", null, null);
+        var query = new ProjectTreeQuery(
+            @"C:\Projects\Sample.ap21",
+            null,
+            null,
+            IncludeChangeState: false
+        );
 
         Assert.Equal(
-            "f522232b73532f285a1d5565c41ccbe0b14c92519c437939bc4c1dc287f0227c",
+            "7a5337f49185288db957f5e421fcc98952cdbf298a4f5a1a3f06bf9bf68e5f10",
             ProjectTreeBrowseRequest.CreateQueryHash(query)
         );
     }

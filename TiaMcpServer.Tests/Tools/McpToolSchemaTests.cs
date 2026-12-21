@@ -427,7 +427,7 @@ public class McpToolSchemaTests
         var properties = schema.GetProperty("properties");
 
         Assert.Equal(
-            new[] { "cursor", "depth", "pageSize", "startSelector" },
+            new[] { "cursor", "depth", "includeChangeState", "pageSize", "startSelector" },
             properties.EnumerateObject().Select(property => property.Name).Order().ToArray()
         );
         Assert.False(schema.GetProperty("additionalProperties").GetBoolean());

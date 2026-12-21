@@ -21,6 +21,7 @@ public sealed class ProjectTreeBrowseCoordinator
     private readonly Func<
         IReadOnlyList<ProjectTreeSelectorSegment>?,
         int?,
+        bool,
         Task<ProjectTreeSnapshotCallResult>
     > _browseSnapshot;
     private readonly Func<ProjectBindingSnapshot> _captureBinding;
@@ -37,10 +38,11 @@ public sealed class ProjectTreeBrowseCoordinator
             store,
             projector,
             timeProvider,
-            (startSelector, depth) =>
+            (startSelector, depth, includeChangeState) =>
                 workerClient.BrowseProjectTreeV3SnapshotAsync(
                     startSelector: startSelector,
-                    depth: depth
+                    depth: depth,
+                    includeChangeState: includeChangeState
                 ),
             () => workerClient.BindingSnapshot
         )
@@ -56,6 +58,7 @@ public sealed class ProjectTreeBrowseCoordinator
         Func<
             IReadOnlyList<ProjectTreeSelectorSegment>?,
             int?,
+            bool,
             Task<ProjectTreeSnapshotCallResult>
         > browseSnapshot,
         Func<ProjectBindingSnapshot> captureBinding
@@ -122,7 +125,8 @@ public sealed class ProjectTreeBrowseCoordinator
     )
     {
         ProjectTreeNodeTypes.Validate(request.StartSelector);
-        var call = await _browseSnapshot(request.StartSelector, request.Depth)
+        var includeChangeState = request.IncludeChangeState ?? false;
+        var call = await _browseSnapshot(request.StartSelector, request.Depth, includeChangeState)
             .ConfigureAwait(false);
         var worker = call.WorkerResult;
         if (!worker.Success)
@@ -142,7 +146,8 @@ public sealed class ProjectTreeBrowseCoordinator
         var query = new ProjectTreeQuery(
             observation.ResolvedProjectPath,
             observation.CanonicalStartSelector,
-            observation.Depth
+            observation.Depth,
+            includeChangeState
         );
         var nodes = ProjectTreeFlattener.Flatten(observation.Roots);
         var content = new ProjectTreeSnapshotContent(query, nodes);

@@ -84,6 +84,57 @@ public sealed class ProjectTreeStructuredProtocolTests
         Assert.Equal("2.3", details.GetProperty("HeaderVersion").GetString());
         Assert.Equal("Motion", details.GetProperty("HeaderFamily").GetString());
         Assert.Equal("Reusable main cycle", details.GetProperty("HeaderName").GetString());
+        Assert.False(details.TryGetProperty("ModifiedDate", out _));
+        Assert.False(details.TryGetProperty("IsConsistent", out _));
+        Assert.False(details.TryGetProperty("IsKnowHowProtected", out _));
+        Assert.False(
+            structured
+                .GetProperty("result")
+                .GetProperty("query")
+                .GetProperty("includeChangeState")
+                .GetBoolean()
+        );
+    }
+
+    [Fact]
+    public async Task BrowseProjectTree_ChangeStateIsReturnedOnlyWhenRequested()
+    {
+        await using var harness = await McpProtocolTestHarness.StartAsync<ProjectReadTools>(
+            startupProjectPath: "project-tree-v3-small"
+        );
+        var tool = Assert.Single(await harness.Client.ListToolsAsync(), candidate =>
+            candidate.Name == "browse_project_tree"
+        );
+        Assert.True(
+            tool.ProtocolTool.InputSchema.GetProperty("properties")
+                .TryGetProperty("includeChangeState", out _)
+        );
+
+        var result = await CallAsync(
+            harness,
+            new Dictionary<string, object?> { ["pageSize"] = 4, ["includeChangeState"] = true }
+        );
+
+        var structured = CanonicalToolDocument.Read(result);
+        Assert.False(result.IsError, structured.GetRawText());
+        Assert.True(
+            structured
+                .GetProperty("result")
+                .GetProperty("query")
+                .GetProperty("includeChangeState")
+                .GetBoolean()
+        );
+        var block = Assert.Single(
+            structured.GetProperty("result").GetProperty("nodes").EnumerateArray(),
+            node => node.GetProperty("nodeType").GetString() == ProjectTreeNodeTypes.Fb
+        );
+        var details = block.GetProperty("details");
+        Assert.Equal(
+            "2026-01-02T03:04:05.0000000Z",
+            details.GetProperty("ModifiedDate").GetString()
+        );
+        Assert.Equal("true", details.GetProperty("IsConsistent").GetString());
+        Assert.Equal("false", details.GetProperty("IsKnowHowProtected").GetString());
     }
 
     [Fact]
@@ -215,6 +266,8 @@ public sealed class ProjectTreeStructuredProtocolTests
     [InlineData("cursor", "\" \"", "invalid_cursor")]
     [InlineData("cursor", "123", "invalid_cursor")]
     [InlineData("depth", "\"two\"", "validation_error")]
+    [InlineData("includeChangeState", "\"yes\"", "validation_error")]
+    [InlineData("includeChangeState", "1", "validation_error")]
     public async Task BrowseProjectTree_RawArgumentDefectsKeepTheirDomainCategory(
         string argument,
         string json,

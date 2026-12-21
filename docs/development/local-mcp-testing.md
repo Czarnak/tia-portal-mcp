@@ -58,7 +58,7 @@ to the v3 request:
 }
 ```
 
-The v2 `startPath` and project-tree `deviceName` inputs are removed in `v3.0.0`; the old bare nested array is not retained. A successful v3 call returns a `contractVersion: "3.0"` envelope whose flat nodes are parent-first. When `pagination.nextCursor` is non-null, continue with only:
+The v2 `startPath` and project-tree `deviceName` inputs are removed in `v3.0.0`; the old bare nested array is not retained. A successful v3 call returns a `contractVersion: "3.1"` envelope whose flat nodes are parent-first. When `pagination.nextCursor` is non-null, continue with only:
 
 ```json
 { "cursor": "<pagination.nextCursor>" }

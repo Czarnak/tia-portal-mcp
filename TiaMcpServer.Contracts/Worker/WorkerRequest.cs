@@ -196,6 +196,12 @@ public class WorkerRequest
     /// <summary>Forwarded by: browse_project_tree_v3_snapshot.</summary>
     public List<ProjectTreeSelectorSegment>? StartSelector { get; set; }
 
+    /// <summary>
+    /// Forwarded by: browse_project_tree_v3_snapshot. Adds block and PLC data type change state
+    /// to node details; false keeps the walk free of those Openness reads.
+    /// </summary>
+    public bool IncludeChangeState { get; set; }
+
     /// <summary>Forwarded by: search_equipment_catalog.</summary>
     public string? Query { get; set; }
 

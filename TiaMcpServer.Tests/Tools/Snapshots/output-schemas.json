@@ -2442,12 +2442,16 @@
                   "integer",
                   "null"
                 ]
+              },
+              "includeChangeState": {
+                "type": "boolean"
               }
             },
             "required": [
               "projectPath",
               "startSelector",
-              "depth"
+              "depth",
+              "includeChangeState"
             ],
             "additionalProperties": false
           },
