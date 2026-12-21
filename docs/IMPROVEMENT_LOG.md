@@ -41,7 +41,7 @@ Neither has a recorded live reproduction.
 
 1. [HMI validation (O6)](#open-hmi_read-follow-ups-2026-10-12) — unexplained slowdown and worker crash.
 2. [Library-instance refusals](#open-library_write-follow-ups-2026-11-08) — whether modal dialogs block unattended writes.
-3. [#293](https://github.com/Czarnak/tia-portal-mcp/issues/293) — noisy diagnostic-address messages in `read_hardware_config`.
+3. [#293](#completed-diagnosis-address-messages-in-hardware-reads-2026-12-17) — fixed noisy diagnostic-address messages in `read_hardware_config`.
 4. [Per-item read validation](#open-per-item-read-validation-in-the-other-batch-read-tools-2026-12-09) — HMI, Library, Network and VCI.
 5. [PLC exporters](#open-plc_write-native-rejections-follow-ups-2026-10-26) — native error details.
 6. [Import compile diagnostics](#open-import-compile-diagnostics-follow-ups-issue-268-2026-12-11) — target attribution and truncation.
@@ -978,3 +978,12 @@ the worker keeps the original failure even if native cleanup also fails and remo
 Offline worker tests inject Portal loss during block import and final checks. Fake-worker tests
 cover binding invalidation, batch stop and refusal of the next project write with `binding_conflict`
 until an explicit rebind. Live Portal interruption during a block update remains unverified.
+
+## Completed: diagnosis-address messages in hardware reads (2026-12-17)
+
+`read_hardware_config` with `includeIoDetails` no longer adds one or two messages per interface
+and port ([#293](https://github.com/Czarnak/tia-portal-mcp/issues/293)). A negative start address
+or length on a `Diagnosis` address is null without a message; on other I/O types it keeps its
+message. A `Context` that Portal reports as not supported (`EngineeringNotSupportedException`)
+is null without a message, as in `TagTableReader`. Offline tests cover both helpers; a read-only
+live check on TIA Portal V21.1 through the V21 API is described in the pull request.
