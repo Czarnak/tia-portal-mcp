@@ -261,7 +261,12 @@ public sealed class ProjectTreePageProjectorTests
             IdleExpiresAt: new DateTimeOffset(2026, 9, 7, 12, 10, 0, TimeSpan.Zero),
             QueryHash: new string('a', 64),
             Content: new ProjectTreeSnapshotContent(
-                new ProjectTreeQuery("p", StartSelector: null, Depth: null),
+                new ProjectTreeQuery(
+                    "p",
+                    StartSelector: null,
+                    Depth: null,
+                    IncludeChangeState: false
+                ),
                 nodes
             ),
             Warnings: warnings,

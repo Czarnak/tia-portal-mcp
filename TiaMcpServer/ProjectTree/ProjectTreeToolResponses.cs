@@ -27,7 +27,8 @@ public sealed record ProjectTreeSnapshotMetadata(
 public sealed record ProjectTreeQuery(
     string ProjectPath,
     IReadOnlyList<ProjectTreeSelectorSegment>? StartSelector,
-    int? Depth
+    int? Depth,
+    bool IncludeChangeState
 );
 
 public sealed record ProjectTreePagination(

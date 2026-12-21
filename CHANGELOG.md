@@ -2,10 +2,12 @@
 
 ## Unreleased
 
-- Add change state to `browse_project_tree` (#305). PLC block nodes carry `ModifiedDate`,
-  `IsConsistent` and `IsKnowHowProtected` in `details`; PLC data type nodes, which had no details,
-  carry the same fields plus `InterfaceModifiedDate`. Dates are ISO 8601, in UTC when Openness
-  declares the kind. An unreadable value omits only its key and does not skip the node.
+- Add opt-in change state to `browse_project_tree` (#305). With `includeChangeState: true`, PLC
+  block nodes carry `ModifiedDate`, `IsConsistent` and `IsKnowHowProtected` in `details`; PLC data
+  type nodes, which had no details, carry the same fields plus `InterfaceModifiedDate`. Dates are
+  ISO 8601, in UTC when Openness declares the kind. An unreadable value omits only its key and does
+  not skip the node. `result.query` now always includes `includeChangeState`. The option defaults
+  to off, and `plc_write` previews never read these fields.
 - Add `create_type_group` and `delete_type_group` to `plc_write` for user folders under PLC data
   types. They take `typePath` and mirror `create_block_group` / `delete_block_group`, including the
   preview's `removes.types`/`removes.groups` and the `plc_deletes_group_contents` guard.

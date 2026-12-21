@@ -20,7 +20,8 @@ internal sealed record ProjectTreeBrowseRequest(
     IReadOnlyList<ProjectTreeSelectorSegment>? StartSelector = null,
     int? Depth = null,
     int? PageSize = null,
-    string? Cursor = null
+    string? Cursor = null,
+    bool? IncludeChangeState = null
 )
 {
     internal void Validate()
@@ -75,7 +76,12 @@ internal sealed record ProjectTreeBrowseRequest(
             return WorkerFailureCategories.CursorFilterMismatch;
         }
 
-        return Depth is not null && Depth != query.Depth
+        if (Depth is not null && Depth != query.Depth)
+        {
+            return WorkerFailureCategories.CursorFilterMismatch;
+        }
+
+        return IncludeChangeState is not null && IncludeChangeState != query.IncludeChangeState
             ? WorkerFailureCategories.CursorFilterMismatch
             : null;
     }

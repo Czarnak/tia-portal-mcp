@@ -2551,12 +2551,49 @@ string ProjectTreeV3ScenarioResponse(string requestLine, string scenario)
     }
 
     return SuccessWithResolvedPath(
-        WorkerJson.SerializePayload(ProjectTreeV3Fixture()),
+        WorkerJson.SerializePayload(
+            ProjectTreeV3Fixture(IsTrueField(requestLine, "includeChangeState"))
+        ),
         ReadField(requestLine, "projectPath") ?? scenario
     );
 }
 
-ProjectTreeBrowseResultInfo ProjectTreeV3Fixture() =>
+bool IsTrueField(string requestLine, string propertyName)
+{
+    try
+    {
+        using var document = JsonDocument.Parse(requestLine);
+        return document.RootElement.TryGetProperty(propertyName, out var value)
+            && value.ValueKind == JsonValueKind.True;
+    }
+    catch (JsonException)
+    {
+        return false;
+    }
+}
+
+// The real worker adds change state only on request, so the fixture does the same.
+Dictionary<string, string> ProjectTreeV3MainBlockDetails(bool includeChangeState)
+{
+    var details = new Dictionary<string, string>
+    {
+        ["Number"] = "42",
+        ["ProgrammingLanguage"] = "SCL",
+        ["HeaderAuthor"] = "Fake Vendor",
+        ["HeaderVersion"] = "2.3",
+        ["HeaderFamily"] = "Motion",
+        ["HeaderName"] = "Reusable main cycle",
+    };
+    if (includeChangeState)
+    {
+        details["ModifiedDate"] = "2026-01-02T03:04:05.0000000Z";
+        details["IsConsistent"] = "true";
+        details["IsKnowHowProtected"] = "false";
+    }
+    return details;
+}
+
+ProjectTreeBrowseResultInfo ProjectTreeV3Fixture(bool includeChangeState) =>
     new()
     {
         StartSelector = null,
@@ -2589,18 +2626,7 @@ ProjectTreeBrowseResultInfo ProjectTreeV3Fixture() =>
                                     {
                                         Name = "Main",
                                         NodeType = ProjectTreeNodeTypes.Fb,
-                                        Details = new Dictionary<string, string>
-                                        {
-                                            ["Number"] = "42",
-                                            ["ProgrammingLanguage"] = "SCL",
-                                            ["HeaderAuthor"] = "Fake Vendor",
-                                            ["HeaderVersion"] = "2.3",
-                                            ["HeaderFamily"] = "Motion",
-                                            ["HeaderName"] = "Reusable main cycle",
-                                            ["ModifiedDate"] = "2026-01-02T03:04:05.0000000Z",
-                                            ["IsConsistent"] = "true",
-                                            ["IsKnowHowProtected"] = "false",
-                                        },
+                                        Details = ProjectTreeV3MainBlockDetails(includeChangeState),
                                         Children = new List<ProjectTreeNode>(),
                                     },
                                 },

@@ -314,7 +314,12 @@ public class ProjectTreeSnapshotStoreTests
             Instant,
             new string('a', 64),
             new ProjectTreeSnapshotContent(
-                new ProjectTreeQuery(@"C:\Projects\Sample.ap21", null, null),
+                new ProjectTreeQuery(
+                    @"C:\Projects\Sample.ap21",
+                    null,
+                    null,
+                    IncludeChangeState: false
+                ),
                 Array.Empty<ProjectTreeFlatNode>()
             ),
             Array.Empty<string>(),

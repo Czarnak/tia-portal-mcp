@@ -67,7 +67,11 @@ public class ProjectReadTools
         [Description(
             "Opaque cursor for the same point-in-time snapshot. Cursors can be replayed until idle expiry or eviction, but become unavailable after the server process restarts; restart without a cursor to observe again."
         )]
-            string? cursor = null
+            string? cursor = null,
+        [Description(
+            "Optional. True adds ModifiedDate, IsConsistent and IsKnowHowProtected to block details, and the same plus InterfaceModifiedDate to PLC data type details. Defaults to false because it makes the snapshot slower and larger. On continuation, omit it or repeat the same value."
+        )]
+            bool? includeChangeState = null
     )
     {
         var rendered = await coordinator
@@ -76,7 +80,8 @@ public class ProjectReadTools
                     StartSelector: startSelector,
                     Depth: depth,
                     PageSize: pageSize,
-                    Cursor: cursor
+                    Cursor: cursor,
+                    IncludeChangeState: includeChangeState
                 )
             )
             .ConfigureAwait(false);
@@ -172,6 +177,10 @@ internal sealed class ProjectTreeArgumentValidatingTool(McpServerTool innerTool)
                 return Invalid($"argument '{name}' is malformed");
             }
         }
+        if (!IsOptionalBoolean(arguments, "includeChangeState"))
+        {
+            return Invalid("argument 'includeChangeState' is malformed");
+        }
         if (!IsOptionalString(arguments, "cursor"))
         {
             return Fixed(WorkerFailureCategories.InvalidCursor);
@@ -224,6 +233,13 @@ internal sealed class ProjectTreeArgumentValidatingTool(McpServerTool innerTool)
     private static bool IsOptionalString(IDictionary<string, JsonElement> arguments, string name) =>
         !arguments.TryGetValue(name, out var value)
         || value.ValueKind is JsonValueKind.Null or JsonValueKind.String;
+
+    private static bool IsOptionalBoolean(
+        IDictionary<string, JsonElement> arguments,
+        string name
+    ) =>
+        !arguments.TryGetValue(name, out var value)
+        || value.ValueKind is JsonValueKind.Null or JsonValueKind.True or JsonValueKind.False;
 
     private static bool IsOptionalInteger(
         IDictionary<string, JsonElement> arguments,

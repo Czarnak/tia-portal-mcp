@@ -135,9 +135,6 @@ public class ProjectTreeWorkerProducerContractTests
                 "HeaderVersion",
                 "HeaderFamily",
                 "HeaderName",
-                "ModifiedDate",
-                "IsConsistent",
-                "IsKnowHowProtected",
             },
             userBlock.Details!.Keys
         );
@@ -195,9 +192,6 @@ public class ProjectTreeWorkerProducerContractTests
                 "HeaderVersion",
                 "HeaderFamily",
                 "HeaderName",
-                "ModifiedDate",
-                "IsConsistent",
-                "IsKnowHowProtected",
                 "SoftwareUnit",
             },
             block.Details!.Keys
@@ -244,6 +238,42 @@ public class ProjectTreeWorkerProducerContractTests
     }
 
     [Fact]
+    public void ChangeDetails_AreNotReadUnlessRequested()
+    {
+        // Getters that would throw a non-Openness exception prove the default walk never reads them.
+        var unexpected = new InvalidOperationException("change state read without opt-in");
+        var project = ProjectWithLeaves(
+            userBlock: new FB
+            {
+                Name = "Motor",
+                Number = 1,
+                ModifiedDateFailure = unexpected,
+                IsConsistentFailure = unexpected,
+                IsKnowHowProtectedFailure = unexpected,
+            },
+            type: new PlcType
+            {
+                Name = "State",
+                ModifiedDateFailure = unexpected,
+                InterfaceModifiedDateFailure = unexpected,
+                IsConsistentFailure = unexpected,
+                IsKnowHowProtectedFailure = unexpected,
+            }
+        );
+        var snapshot = new ProjectTreeSnapshotWalker().WalkSnapshot(
+            project,
+            startSelector: null,
+            depth: null
+        );
+
+        var observation = Decode(snapshot, selector: null, depth: null);
+        var block = Descendants(observation.Roots).Single(node => node.Name == "Motor");
+        var type = Descendants(observation.Roots).Single(node => node.Name == "State");
+        Assert.Equal(new[] { "Number", "ProgrammingLanguage" }, block.Details!.Keys);
+        Assert.Null(type.Details);
+    }
+
+    [Fact]
     public void ChangeDetails_BlockAndTypeValuesCrossStrictBoundary()
     {
         var project = ProjectWithLeaves(
@@ -269,7 +299,8 @@ public class ProjectTreeWorkerProducerContractTests
         var snapshot = new ProjectTreeSnapshotWalker().WalkSnapshot(
             project,
             startSelector: null,
-            depth: null
+            depth: null,
+            includeChangeState: true
         );
 
         var observation = Decode(snapshot, selector: null, depth: null);
@@ -304,7 +335,8 @@ public class ProjectTreeWorkerProducerContractTests
         var snapshot = new ProjectTreeSnapshotWalker().WalkSnapshot(
             project,
             startSelector: null,
-            depth: null
+            depth: null,
+            includeChangeState: true
         );
 
         var block = Descendants(snapshot.Roots).Single(node => node.Name == "Motor");
@@ -328,7 +360,8 @@ public class ProjectTreeWorkerProducerContractTests
         var snapshot = new ProjectTreeSnapshotWalker().WalkSnapshot(
             project,
             startSelector: null,
-            depth: null
+            depth: null,
+            includeChangeState: true
         );
 
         var block = Descendants(snapshot.Roots).Single(node => node.Name == "Motor");
@@ -367,7 +400,8 @@ public class ProjectTreeWorkerProducerContractTests
         var snapshot = new ProjectTreeSnapshotWalker().WalkSnapshot(
             project,
             startSelector: null,
-            depth: null
+            depth: null,
+            includeChangeState: true
         );
 
         // A missing change value must not mark the PLC state unverifiable for write planning.
@@ -388,7 +422,8 @@ public class ProjectTreeWorkerProducerContractTests
         var snapshot = new ProjectTreeSnapshotWalker().WalkSnapshot(
             project,
             startSelector: null,
-            depth: null
+            depth: null,
+            includeChangeState: true
         );
 
         var observation = Decode(snapshot, selector: null, depth: null);
@@ -421,7 +456,8 @@ public class ProjectTreeWorkerProducerContractTests
         var snapshot = new ProjectTreeSnapshotWalker().WalkSnapshot(
             project,
             startSelector: null,
-            depth: null
+            depth: null,
+            includeChangeState: true
         );
 
         var skipped = Assert.Single(snapshot.Skipped);
@@ -445,7 +481,12 @@ public class ProjectTreeWorkerProducerContractTests
         );
 
         Assert.Throws<InvalidOperationException>(() =>
-            new ProjectTreeSnapshotWalker().WalkSnapshot(project, startSelector: null, depth: null)
+            new ProjectTreeSnapshotWalker().WalkSnapshot(
+                project,
+                startSelector: null,
+                depth: null,
+                includeChangeState: true
+            )
         );
     }
 

@@ -50,7 +50,10 @@ public class ProjectTraversalSourceContractTests
         );
         SourcePins.DoesNotContain("foreach (Device device in project.Devices)", hardware);
         SourcePins.DoesNotContain("foreach (Device device in project.Devices)", tree);
-        SourcePins.Contains("devices.Select(device => WalkDevice(device, skipped)).ToList()", tree);
+        SourcePins.Contains(
+            "devices.Select(device => WalkDevice(device, skipped, includeChangeState)).ToList()",
+            tree
+        );
     }
 
     [Fact]
@@ -86,10 +89,13 @@ public class ProjectTraversalSourceContractTests
         SourcePins.Contains("NodeType = ProjectTreeNodeTypes.SystemBlockFolder", source);
         SourcePins.Contains("details[\"IsSystemBlock\"] = \"true\";", source);
         SourcePins.Contains(
-            "BuildBlockNode(block, softwareUnitName, isSystemBlock: false)",
+            "BuildBlockNode(block, softwareUnitName, isSystemBlock: false, includeChangeState)",
             source
         );
-        SourcePins.Contains("BuildBlockNode(block, softwareUnitName, isSystemBlock: true)", source);
+        SourcePins.Contains(
+            "BuildBlockNode(block, softwareUnitName, isSystemBlock: true, includeChangeState)",
+            source
+        );
         Assert.Equal(1, SourcePins.Count(source, "NodeType = block switch"));
         SourcePins.Contains("block.HeaderAuthor", source);
         SourcePins.Contains("block.HeaderVersion", source);
@@ -106,6 +112,16 @@ public class ProjectTraversalSourceContractTests
     }
 
     [Fact]
+    public void PlcWritePlanner_DoesNotRequestTreeChangeState()
+    {
+        // Write planning reads the same snapshot; change state would only add Openness reads.
+        var source = RepositoryFiles.ReadSource("TiaMcpServer", "Plc", "PlcWritePlanner.cs");
+
+        SourcePins.Contains("BrowseProjectTreeV3SnapshotAsync(startSelector: selector)", source);
+        SourcePins.DoesNotContain("includeChangeState", source);
+    }
+
+    [Fact]
     public void SelectedDevice_IsResolvedBeforeAnyPlcSoftwareDiscovery()
     {
         var source = SourcePins.Read(
@@ -116,7 +132,10 @@ public class ProjectTraversalSourceContractTests
         );
         var enumerate = SourcePins.IndexOf(source, "ProjectDeviceEnumerator.Enumerate(project)");
         var select = SourcePins.IndexOf(source, "ProjectTreeDeviceSelector.Select");
-        var walk = SourcePins.IndexOf(source, "WalkDevice(selectedDevice, skipped)");
+        var walk = SourcePins.IndexOf(
+            source,
+            "WalkDevice(selectedDevice, skipped, includeChangeState)"
+        );
 
         Assert.True(enumerate >= 0 && select > enumerate && walk > select);
         SourcePins.DoesNotContain("[\"Path\"]", source);
