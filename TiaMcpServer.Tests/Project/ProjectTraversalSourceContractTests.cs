@@ -112,6 +112,21 @@ public class ProjectTraversalSourceContractTests
     }
 
     [Fact]
+    public void ChangeStateOption_ReachesTheWalkerAndDefaultsOffInTheClient()
+    {
+        // The protocol tests run against the fake worker, so the real worker hand-off is pinned here.
+        var worker = SourcePins.Read("TiaMcpServer.OpennessWorker", "Program.cs");
+        var client = SourcePins.Read("TiaMcpServer", "Worker", "OpennessWorkerClient.Domains.cs");
+
+        SourcePins.Contains(
+            "WalkSnapshot(project, request.StartSelector, request.Depth, request.IncludeChangeState)",
+            worker
+        );
+        SourcePins.Contains("bool includeChangeState = false", client);
+        SourcePins.Contains("request.IncludeChangeState = includeChangeState;", client);
+    }
+
+    [Fact]
     public void PlcWritePlanner_DoesNotRequestTreeChangeState()
     {
         // Write planning reads the same snapshot; change state would only add Openness reads.
