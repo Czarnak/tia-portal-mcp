@@ -4,7 +4,7 @@ namespace TiaMcpServer.ProjectTree;
 
 public static class ProjectTreeContract
 {
-    public const string Version = "3.0";
+    public const string Version = "3.1";
     public const int DefaultPageSize = 100;
     public const int MinimumPageSize = 1;
     public const int MaximumPageSize = 200;

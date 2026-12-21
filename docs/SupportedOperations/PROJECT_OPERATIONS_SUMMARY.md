@@ -149,7 +149,7 @@ Use `v3.0.0` or newer. The old bare nested array is not retained, and the legacy
 
 ```json
 {
-  "contractVersion": "3.0",
+  "contractVersion": "3.1",
   "status": "succeeded",
   "result": {
     "snapshot": {

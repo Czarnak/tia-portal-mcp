@@ -47,7 +47,7 @@ public sealed class ProjectTreeV3ContractTests
         using var document = JsonDocument.Parse(CanonicalJson.Serialize(response));
         var root = document.RootElement;
 
-        Assert.Equal("3.0", root.GetProperty("contractVersion").GetString());
+        Assert.Equal("3.1", root.GetProperty("contractVersion").GetString());
         Assert.Equal("succeeded", root.GetProperty("status").GetString());
         Assert.Equal(JsonValueKind.Null, root.GetProperty("failure").ValueKind);
         AssertExactPropertyNames(
