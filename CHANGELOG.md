@@ -26,6 +26,8 @@
   rejects; the server still refuses `previewId` combined with direct arguments.
 - Raise the PLC write contract to `3.1`. A successful `update_tag` can report `tagState`
   differences for values Portal changed, including unrequested changes to external-access flags.
+- Report which properties had already changed when an `update_tag` fails partway. The failed item
+  now has a `tagState` check whose `applied` rows list them; nothing is rolled back.
 - Add `list_opcua_server_interfaces` to `plc_read`: exports each PLC's SIMATIC and user-configured
   OPC UA server interface(s) as NodeSet XML under a fresh, GUID-named subfolder it creates under a
   required, validated `exportDirectory`; it never deletes or overwrites a file that already exists.

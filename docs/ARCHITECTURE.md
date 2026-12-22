@@ -1448,9 +1448,11 @@ Content items can report `contentHash` from one re-export. Its generated id make
 unpredictable. Completed `update_tag` items can report `tagState` using property snapshots from
 the same worker call. The snapshots support an observational difference list and are removed
 from the public item result. A recoverable snapshot failure yields `trusted` with a diagnostic.
-Other completed items without read-back are `trusted`. An item a later attempt changed or may
-have changed is `superseded`, and a failed non-content item has no entry. See
-[ADR-0031](adr/0031-plc-update-tag-property-read-back.md) for the scope of tag read-back.
+A failed `update_tag` also reports `tagState`, from snapshots in the execution evidence, when the
+worker could read both states. Other completed items without read-back are `trusted`. An item a
+later attempt changed or may have changed is `superseded`, and other failed non-content items have
+no entry. See [ADR-0031](adr/0031-plc-update-tag-property-read-back.md) and
+[ADR-0032](adr/0032-failed-plc-tag-updates-report-applied-properties.md) for the scope of tag read-back.
 Canonical execution keys match actual owner/path. After uncertain dispatch without identity,
 selector aliases, omitted owners and short paths retain conservative eligible-owner/name/subtree
 matching. Confirmed no-mutation refusals cannot supersede earlier success regardless of category.
@@ -1599,7 +1601,8 @@ are `trusted`, and failed items without one have no entry. Skipped items have no
 
 `PlcVerificationPolicy` uses execution-derived object/container keys and retains content re-export
 hash read-back, excluding confirmed preparation/no-dispatch failures. It projects `tagState`
-only from a completed `update_tag` entry that the shared verifier marked `trusted`. The typed
+from a completed `update_tag` entry that the shared verifier marked `trusted`, and from a failed
+`update_tag` whose execution evidence carries both tag states. The typed
 worker snapshots come from the execution ledger and require no follow-up worker call. Differences
 leave item status, verification success and root success intact. `PlcWriteDomain` maps shared
 `contentHash` entries to its public content hash members. `NetworkVerificationPolicy` has no

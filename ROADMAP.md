@@ -12,7 +12,7 @@ observations and remaining verification. Milestones carry no release dates.
 2. Invalidate the project binding if Portal is lost during block import or its final checks ([fixed with offline coverage](docs/IMPROVEMENT_LOG.md#completed-portal-loss-during-block-import-2026-12-16)).
 3. Preserve a successful type update's read-back after a failed group creation ([#301](https://github.com/Czarnak/tia-portal-mcp/issues/301), [fixed](https://github.com/Czarnak/tia-portal-mcp/pull/310)).
 4. Report when later HMI or Network writes supersede an earlier result, even if the resulting name was unreadable ([fixed with offline coverage](docs/IMPROVEMENT_LOG.md#completed-superseded-writes-with-an-unreadable-name-2026-12-22)).
-5. Show which tag properties changed before an `update_tag` failure.
+5. Show which tag properties changed before an `update_tag` failure ([fixed](docs/IMPROVEMENT_LOG.md#completed-partial-update_tag-failures-2026-12-22)).
 6. Make `open_project` previews account for another project already open in the same Portal.
 7. Show which objects depend on the targets of PLC, Network and Library deletes in previews.
 
