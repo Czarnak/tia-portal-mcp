@@ -12,6 +12,10 @@ public sealed record PlcTagStateDifference(
 
 internal static class PlcTagStateComparison
 {
+    internal const string Applied = "applied";
+    internal const string Mismatch = "mismatch";
+    internal const string UnrequestedChange = "unrequestedChange";
+
     // STEP 7 V21 "Overview of the valid data types" and "Permissible addresses and data types of PLC tags".
     private static readonly HashSet<string> BuiltInTypeNames = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -56,14 +60,22 @@ internal static class PlcTagStateComparison
         "WString",
     };
 
-    public static (IReadOnlyList<PlcTagStateDifference> Differences, int UnreadableCount) Compare(
+    /// <summary>
+    /// Compares the observed tag with the request. <paramref name="includeApplied"/> also lists
+    /// requested properties that reached their requested value, for an update that then failed.
+    /// </summary>
+    public static (
+        IReadOnlyList<PlcTagStateDifference> Differences,
+        IReadOnlyList<string> Unreadable
+    ) Compare(
         PlcOperationRequest request,
         PlcTagStateInfo before,
-        PlcTagStateInfo observed
+        PlcTagStateInfo observed,
+        bool includeApplied = false
     )
     {
         var differences = new List<PlcTagStateDifference>();
-        var unreadableCount = 0;
+        var unreadable = new List<string>();
         Check("newName", NonBlank(request.NewName), before.Name, observed.Name);
         Check("dataType", NonBlank(request.DataType), before.DataTypeName, observed.DataTypeName);
         Check(
@@ -90,13 +102,13 @@ internal static class PlcTagStateComparison
             FormatFlag(before.ExternalWritable),
             FormatFlag(observed.ExternalWritable)
         );
-        return (differences, unreadableCount);
+        return (differences, unreadable);
 
         void Check(string property, string? requested, string? previous, string? current)
         {
             if (previous is null || current is null)
             {
-                unreadableCount++;
+                unreadable.Add(property);
                 return;
             }
 
@@ -108,16 +120,12 @@ internal static class PlcTagStateComparison
                     == PlcAddresses.Normalize(current),
                 _ => string.Equals(expected, current, StringComparison.Ordinal),
             };
-            if (!equal)
-                differences.Add(
-                    new(
-                        property,
-                        requested is null ? "unrequestedChange" : "mismatch",
-                        requested,
-                        previous,
-                        current
-                    )
-                );
+            var kind =
+                !equal ? (requested is null ? UnrequestedChange : Mismatch)
+                : includeApplied && requested is not null && previous != current ? Applied
+                : null;
+            if (kind is not null)
+                differences.Add(new(property, kind, requested, previous, current));
         }
     }
 

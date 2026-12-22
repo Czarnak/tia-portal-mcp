@@ -130,6 +130,10 @@ var plcWriteTagReadBackError = new PlcWriteRoundtripScenario(
     format => CompletedBlockOutcome(format, "succeeded"),
     failTagReadBack: true
 );
+var plcWriteTagFlagRejected = new PlcWriteRoundtripScenario(
+    format => CompletedBlockOutcome(format, "succeeded"),
+    rejectExternalAccessible: true
+);
 var plcWriteReadBackNormalizes = new PlcWriteRoundtripScenario(
     format => CompletedBlockOutcome(format, "succeeded"),
     normalizeReadBackConstant: true
@@ -1292,6 +1296,9 @@ while ((line = Console.In.ReadLine()) is not null)
             break;
         case "plc-write-update-tag-read-back-error":
             Respond(plcWriteTagReadBackError.Handle(line, scenario));
+            break;
+        case "plc-write-update-tag-flag-rejected":
+            Respond(plcWriteTagFlagRejected.Handle(line, scenario));
             break;
         case "plc-write-readback-normalizes":
             Respond(plcWriteReadBackNormalizes.Handle(line, scenario));

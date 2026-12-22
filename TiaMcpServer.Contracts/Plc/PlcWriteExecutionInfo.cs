@@ -11,6 +11,20 @@ public sealed class PlcWriteExecutionInfo
 
     /// <summary>None before the first native mutation boundary; possible from that boundary onward.</summary>
     public string MutationState { get; set; } = PlcWriteMutationStates.None;
+
+    /// <summary>
+    /// Failed update_tag only: the tag before the first setter and after the failure. Absent when
+    /// either state could not be read; a successful update reports its states in its payload.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public PlcTagUpdateEvidenceInfo? TagUpdate { get; set; }
+}
+
+/// <summary>Observed tag states around a failed update_tag, separate from the native failure.</summary>
+public sealed class PlcTagUpdateEvidenceInfo
+{
+    public PlcTagStateInfo Before { get; set; } = new();
+    public PlcTagStateInfo Observed { get; set; } = new();
 }
 
 /// <summary>

@@ -67,7 +67,7 @@ public static class PlcWriteExecutionContract
                 return result.Success ? Reject(result) : result;
             Validate(execution);
             if (
-                result.Success && execution.Target is null
+                result.Success && (execution.Target is null || execution.TagUpdate is not null)
                 || expectedKind is not null
                     && execution.Target is { } target
                     && target.Kind != expectedKind
@@ -155,6 +155,16 @@ public static class PlcWriteExecutionContract
             is not (PlcWriteMutationStates.None or PlcWriteMutationStates.Possible)
         )
             throw new JsonException();
+        if (execution.TagUpdate is { } tagUpdate)
+        {
+            if (
+                execution.MutationState != PlcWriteMutationStates.Possible
+                || execution.Target is { Kind: not "Tag" }
+            )
+                throw new JsonException();
+            RequireText(tagUpdate.Before?.Name);
+            RequireText(tagUpdate.Observed?.Name);
+        }
         if (execution.Target is not { } target)
             return;
         RequireText(target.Kind);

@@ -19,7 +19,7 @@ larger section. Other observations in that section keep their existing scope and
 2. [Block import](#completed-portal-loss-during-block-import-2026-12-16) — fixed Portal-loss reporting and binding invalidation. Live verification remains open.
 3. [#301](https://github.com/Czarnak/tia-portal-mcp/issues/301) — fixed in [PR #310](https://github.com/Czarnak/tia-portal-mcp/pull/310): type read-back is retained when a later group creation fails.
 4. [HMI and Network](#completed-superseded-writes-with-an-unreadable-name-2026-12-22) — fixed superseded writes that stayed `trusted` when a resulting name was unavailable. Offline coverage only.
-5. [Partial tag updates](#open-plc_write-native-rejections-follow-ups-2026-10-26) — distinguish properties already applied when `update_tag` fails.
+5. [Partial tag updates](#completed-partial-update_tag-failures-2026-12-22) — fixed: a failed `update_tag` lists the properties already applied. Verified live, except for an unsupported flag.
 6. [Lifecycle preview (O3)](#open-hmi_read-follow-ups-2026-10-12) — surface the existing open project in `open_project` previews.
 7. [Delete previews](#open-usage-evidence-in-delete-previews-issue-271-2026-12-11) — extend usage evidence across PLC, Network and Library objects.
 
@@ -61,14 +61,14 @@ Use measurements to judge the benefit of each change.
 
 ### M6–M11 · Engineering capabilities
 
-| Milestone | Working order, highest priority first |
-| --- | --- |
-| M6 · Hardware and Network | [Public IO-system editing](#open-network-phase-5-public-io-system-editing) → topology → communication connections → advanced device and module configuration |
-| M7 · [Unified HMI](#open-hmi_read-follow-ups-2026-10-12) | Connection editing → tag binding and acknowledgment → alarm text and parameters → object and import/export coverage |
-| M8 · Libraries | [Read access](#open-library_read-follow-ups-2026-11-06) → [metadata](#open-library_write-follow-ups-2026-11-08) → master-copy operations → updating type instances |
-| M9 · [Multiuser and Project Server](#open-multiuser-successor-operations) | [Local-session identity](#open-reliable-local-session-distinction-for-one-server-project-2026-10-07) → session state and markings → locking and mark changes → discard and commit → server changes |
-| M10 · [VCI](#open-vci-follow-ups-2026-10-16) | Export and recovery reliability → workspace connections, groups and settings → additional object scopes → local sessions |
-| M11 · [Organization blocks](#open-create_block-ob-follow-ups-issue-75-2026-10-09) | Event parameters and triggers → numbering → remaining OB classes subject to IO prerequisites |
+| Milestone                                                                         | Working order, highest priority first                                                                                                                                                              |
+| --------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| M6 · Hardware and Network                                                         | [Public IO-system editing](#open-network-phase-5-public-io-system-editing) → topology → communication connections → advanced device and module configuration                                       |
+| M7 · [Unified HMI](#open-hmi_read-follow-ups-2026-10-12)                          | Connection editing → tag binding and acknowledgment → alarm text and parameters → object and import/export coverage                                                                                |
+| M8 · Libraries                                                                    | [Read access](#open-library_read-follow-ups-2026-11-06) → [metadata](#open-library_write-follow-ups-2026-11-08) → master-copy operations → updating type instances                                 |
+| M9 · [Multiuser and Project Server](#open-multiuser-successor-operations)         | [Local-session identity](#open-reliable-local-session-distinction-for-one-server-project-2026-10-07) → session state and markings → locking and mark changes → discard and commit → server changes |
+| M10 · [VCI](#open-vci-follow-ups-2026-10-16)                                      | Export and recovery reliability → workspace connections, groups and settings → additional object scopes → local sessions                                                                           |
+| M11 · [Organization blocks](#open-create_block-ob-follow-ups-issue-75-2026-10-09) | Event parameters and triggers → numbering → remaining OB classes subject to IO prerequisites                                                                                                       |
 
 ### Outside the milestone sequence
 
@@ -561,13 +561,12 @@ and its [live verification](superpowers/acceptance/reports/2026-10-26-plc-write-
   this native policy evidence.
 - **Namespace coverage remains scoped.** Additional probes cover cross-table tag creation, a constant against an existing tag, a tag against an FC and child-folder tag-table creation against an existing root-table name. Cross-group block duplicates, the reverse cross-kind directions and arbitrary pairs of child
   folders remain unverified; do not generalize those four rejection cases.
-- **`update_tag` partial application (review finding, not exercised live).** An unsupported external-access flag can fail mid-update, after a
-  rename or data-type change in the same item has applied. The rename read-back compares ordinally; if
-  Portal ever normalised the case of a requested name, a case-only rename would fail
-  `postcondition_failed`. Extend property read-back to the failure path after qualifying partial
-  setter failures. The current successful-update snapshots leave failed items without a
-  verification entry.
-- **Failed non-content items have no verification entry** in PLC, Network or HMI. Add a `not_verified`
+- **`update_tag` remaining cases.** An unsupported external-access flag has not been exercised live;
+  the S7-1500 used for the test accepted all three. The rename read-back compares ordinally; if Portal ever
+  normalised the case of a requested name, a case-only rename would fail `postcondition_failed`.
+- **`update_user_constant` partial application.** The data type is set before the value, so a refused
+  value can follow an applied type change. The failure does not report it.
+- **Failed non-content items have no verification entry** in PLC (except `update_tag`), Network or HMI. Add a `not_verified`
   check only if a visible entry is wanted; inspect actual state before retrying a partial failure.
 - **Verification wording and tests.** `BlockMutationService` still logs "resolved and compiled" and
   sets `reExportSucceeded:true` without a re-export; a comment in `PlcWriteRoundtripScenario.cs`
@@ -986,3 +985,16 @@ superseded entry keeps `success:true` and only asks the caller to inspect curren
 Offline tests cover the HMI and Network cases. No recoverable name-read failure has been observed
 live. If a tag's name is still unreadable when its table is deleted, the worker cannot confirm that
 the tag belongs to the table and the tag write stays `trusted`.
+
+## Completed: partial `update_tag` failures (2026-12-22)
+
+When Portal rejects one property of an `update_tag`, the changes made before it stay in the project.
+The worker now reads the tag again after such a failure, and the failed item reports a `tagState`
+check whose `applied` rows list those changes. An earlier write to the same tag in the call points
+to that check. The original error is unchanged and nothing is rolled back. See
+[ADR-0032](adr/0032-failed-plc-tag-updates-report-applied-properties.md).
+
+Refused addresses, data types and names were
+[verified live](superpowers/acceptance/reports/2026-12-22-update-tag-partial-failure-live.md) on an S7-1500. An
+unsupported external-access flag was not. If the tag cannot be read before the update or after the
+failure, the item still has no verification entry.

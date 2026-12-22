@@ -114,7 +114,7 @@ public sealed record PlcResolution(
 /// <summary>
 /// One post-write check of one attempted item. <see cref="Check"/> is <c>contentHash</c> (a content
 /// item reports its new <see cref="ContentHash"/>), <c>tagState</c> (the tag properties were read
-/// before and after an update), <c>trusted</c> (the Openness call completed without rejection,
+/// before and after an update, including a failed one), <c>trusted</c> (the Openness call completed without rejection,
 /// without read-back evidence), or <c>superseded</c>.
 /// </summary>
 public sealed record PlcOperationVerification(
@@ -135,7 +135,7 @@ public sealed record PlcOperationVerification(
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     [Description(
-        "Present only for a tagState check. Lists requested mismatches and unrequested property changes observed after update_tag."
+        "Present only for a tagState check. Lists requested mismatches and unrequested property changes observed after update_tag; for a failed update_tag, also 'applied' rows for requested properties that had already changed."
     )]
     public IReadOnlyList<PlcTagStateDifference>? TagStateDifferences { get; init; }
 }

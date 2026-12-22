@@ -565,6 +565,9 @@ namespace Siemens.Engineering.SW.Tags
             externalVisible,
             externalWritable;
         public Exception? ExternalAccessibleFailure { get; set; }
+
+        /// <summary>Makes the setter throw without applying the value.</summary>
+        internal Exception? ExternalAccessibleWriteFailure { get; set; }
         public Exception? ExternalVisibleFailure { get; set; }
         public Exception? ExternalWritableFailure { get; set; }
         public bool ExternalAccessible
@@ -575,6 +578,8 @@ namespace Siemens.Engineering.SW.Tags
                     : throw ExternalAccessibleFailure;
             set
             {
+                if (ExternalAccessibleWriteFailure is not null)
+                    throw ExternalAccessibleWriteFailure;
                 externalAccessible = value;
                 AfterPropertyWrite?.Invoke();
             }

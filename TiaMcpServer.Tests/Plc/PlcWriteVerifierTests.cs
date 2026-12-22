@@ -665,6 +665,88 @@ public sealed class PlcWriteVerifierTests
     }
 
     [Fact]
+    public async Task UpdateTag_FailedAfterEarlierSetters_ReportsAppliedAndUnappliedProperties()
+    {
+        using var client = new OpennessWorkerClient(new ProjectSessionBinding(null));
+        var create = Tag("create", "create_tag", "Start");
+        var update = Tag("update", "update_tag", "Start", i =>
+        {
+            i.NewName = "Renamed";
+            i.DataType = "Bool";
+            i.ExternalAccessible = false;
+        });
+        var target = new PlcWriteExecutionTargetInfo
+        {
+            Kind = "Tag",
+            DeviceName = "Station_1",
+            PlcName = "PLC_1",
+            FolderPath = "/",
+            TableName = "Default tag table",
+            Name = "Start",
+        };
+        var rejection = WorkerCallResult.Fail(
+            WorkerFailureCategories.EngineeringRejected,
+            "Rejected."
+        ) with
+        {
+            PlcWriteExecution = new()
+            {
+                Target = target,
+                MutationState = PlcWriteMutationStates.Possible,
+                TagUpdate = new() { Before = State("Start"), Observed = State("Renamed") },
+            },
+        };
+        var ledger = new PlcExecutionLedger();
+        ledger.Record(create, create, ReportedSuccess(target));
+        ledger.Record(update, update, rejection);
+        var batch = StructuredOperationBatch.FromItems([
+            Assert.Single(Succeeded(create).Operations),
+            PlcPayloadContract.ProjectWrite(update, rejection),
+        ]);
+
+        var verification = await PlcVerificationPolicy.VerifyAsync(
+            client,
+            [create, update],
+            ledger,
+            batch
+        );
+
+        Assert.Collection(
+            verification.Operations,
+            first =>
+            {
+                Assert.Equal("superseded", first.Check);
+                Assert.Contains("the final state is verified there", first.Message);
+            },
+            failed =>
+            {
+                Assert.Equal(("update", "tagState"), (failed.OperationId, failed.Check));
+                Assert.Contains("engineering_rejected", failed.Message);
+                Assert.Contains("applied: newName", failed.Message);
+                Assert.Contains("not as requested: externalAccessible", failed.Message);
+                Assert.Equal(
+                    [
+                        new("newName", "applied", "Renamed", "Start", "Renamed"),
+                        new("externalAccessible", "mismatch", "false", "true", "true"),
+                    ],
+                    failed.TagStateDifferences!
+                );
+            }
+        );
+
+        static PlcTagStateInfo State(string name) =>
+            new()
+            {
+                Name = name,
+                DataTypeName = "Bool",
+                LogicalAddress = "%I0.0",
+                ExternalAccessible = true,
+                ExternalVisible = true,
+                ExternalWritable = true,
+            };
+    }
+
+    [Fact]
     public async Task TagStateDifferences_NeverChangeVerificationSuccess()
     {
         using var client = new OpennessWorkerClient(new ProjectSessionBinding(null));

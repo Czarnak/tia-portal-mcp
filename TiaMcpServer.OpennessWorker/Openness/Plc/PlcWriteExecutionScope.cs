@@ -21,6 +21,7 @@ internal sealed class PlcWriteExecutionScope : IDisposable
     private bool _possible;
     private bool _disposed;
     private PlcWriteExecutionTargetInfo? _target;
+    private PlcTagUpdateEvidenceInfo? _tagUpdate;
 
     internal PlcWriteExecutionScope(
         string? method = null,
@@ -67,6 +68,17 @@ internal sealed class PlcWriteExecutionScope : IDisposable
             scope._possible = true;
     }
 
+    /// <summary>States already read around a failed update_tag; nothing is read here.</summary>
+    internal static void SetFailedTagUpdate(PlcTagStateInfo before, PlcTagStateInfo observed)
+    {
+        if (_current is { _enabled: true } scope)
+            scope._tagUpdate = new PlcTagUpdateEvidenceInfo
+            {
+                Before = before,
+                Observed = observed,
+            };
+    }
+
     internal PlcWriteExecutionInfo? Snapshot() =>
         !_enabled
             ? null
@@ -76,6 +88,7 @@ internal sealed class PlcWriteExecutionScope : IDisposable
                 MutationState = _possible
                     ? PlcWriteMutationStates.Possible
                     : PlcWriteMutationStates.None,
+                TagUpdate = _tagUpdate,
             };
 
     internal WorkerResponse Complete(WorkerResponse response)

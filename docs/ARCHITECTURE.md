@@ -177,17 +177,17 @@ preview-only live V21 evidence are recorded in the
 
 ### Read-only tool surface
 
-| Tool | Purpose |
-|---|---|
-| `bind_project` | Adopt or switch to an already-open project without opening, creating, saving or closing. |
-| `get_project_status` | Get status and metadata for the bound project, or for the sole open project when none is bound. Never establishes a new binding. |
-| `browse_project_tree` | Return a canonical, paged v3 point-in-time snapshot on the bound project using typed `startSelector`, `depth`, and `pageSize`, or continue it with `cursor`. |
-| `plc_read` | Execute up to 50 validated PLC read operations (`get_block_content`, `get_type_content`, `list_tag_tables`) on the structured contract. |
-| `read_cross_references` | Read the cross-references of one project-tree target (leaf object, member, or container sweep) on the structured contract. |
-| `network_read` | Execute up to 50 validated network observation operations. |
-| `hmi_read` | Execute up to 50 validated read-only WinCC Unified HMI operations on the structured contract. |
-| `vci_read` | Inspect standalone VCI workspaces, mappings and supported leaf formats. |
-| `library_read` | Execute up to 50 validated read-only library operations on global libraries of the bound Portal and the bound project's own library. |
+| Tool                    | Purpose                                                                                                                                                      |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `bind_project`          | Adopt or switch to an already-open project without opening, creating, saving or closing.                                                                     |
+| `get_project_status`    | Get status and metadata for the bound project, or for the sole open project when none is bound. Never establishes a new binding.                             |
+| `browse_project_tree`   | Return a canonical, paged v3 point-in-time snapshot on the bound project using typed `startSelector`, `depth`, and `pageSize`, or continue it with `cursor`. |
+| `plc_read`              | Execute up to 50 validated PLC read operations (`get_block_content`, `get_type_content`, `list_tag_tables`) on the structured contract.                      |
+| `read_cross_references` | Read the cross-references of one project-tree target (leaf object, member, or container sweep) on the structured contract.                                   |
+| `network_read`          | Execute up to 50 validated network observation operations.                                                                                                   |
+| `hmi_read`              | Execute up to 50 validated read-only WinCC Unified HMI operations on the structured contract.                                                                |
+| `vci_read`              | Inspect standalone VCI workspaces, mappings and supported leaf formats.                                                                                      |
+| `library_read`          | Execute up to 50 validated read-only library operations on global libraries of the bound Portal and the bound project's own library.                         |
 
 `execute_read_batch` was retired; its four operations moved to `plc_read` (`get_block_content`,
 `get_type_content`, `list_tag_tables`) and the standalone `read_cross_references`. See the
@@ -233,25 +233,25 @@ A deeper direct-Openness selector resolver and depth-pruned traversal remains a 
 
 ### Additional read-write tools
 
-| Tool | Purpose |
-|---|---|
-| `compile_check` | Compile a PLC or selected block and return compiler messages in read-write or full. |
-| `network_write` | Preview or apply an ordered dedicated-network write request. |
-| `plc_write` | Preview or apply up to 50 ordered PLC software writes (blocks, types, block groups, tag tables, tags, user constants) through the guarded pipeline. |
-| `hmi_write` | Preview or apply ordered Unified HMI tag and alarm writes. |
-| `vci_write` | Preview or apply ordered standalone VCI workspace, export, sync and mapping writes. |
-| `library_write` | Preview or apply up to 50 ordered global-library lifecycle, folder, master-copy and versioned PLC-type writes. |
+| Tool            | Purpose                                                                                                                                             |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `compile_check` | Compile a PLC or selected block and return compiler messages in read-write or full.                                                                 |
+| `network_write` | Preview or apply an ordered dedicated-network write request.                                                                                        |
+| `plc_write`     | Preview or apply up to 50 ordered PLC software writes (blocks, types, block groups, tag tables, tags, user constants) through the guarded pipeline. |
+| `hmi_write`     | Preview or apply ordered Unified HMI tag and alarm writes.                                                                                          |
+| `vci_write`     | Preview or apply ordered standalone VCI workspace, export, sync and mapping writes.                                                                 |
+| `library_write` | Preview or apply up to 50 ordered global-library lifecycle, folder, master-copy and versioned PLC-type writes.                                      |
 
 ### Lifecycle tools in read-write and full
 
-| Tool | Purpose |
-|---|---|
-| `open_project` | Open and bind a project. |
-| `create_project` | Create and bind a project. |
-| `save_project` | Save the active project. |
+| Tool              | Purpose                                                     |
+| ----------------- | ----------------------------------------------------------- |
+| `open_project`    | Open and bind a project.                                    |
+| `create_project`  | Create and bind a project.                                  |
+| `save_project`    | Save the active project.                                    |
 | `save_project_as` | Save a copy and rebind to the worker-reported project path. |
-| `archive_project` | Archive the active project. |
-| `close_project` | Close the active project and clear the binding. |
+| `archive_project` | Archive the active project.                                 |
+| `close_project`   | Close the active project and clear the binding.             |
 
 ## 4. Defense-in-depth access enforcement
 
@@ -547,7 +547,7 @@ registered tool is now structured; the three batch tools were removed rather tha
 - `TiaMcpServer/Json/CanonicalJson.cs` provides strict typed parsing (rejects duplicate
   properties, unmapped members, and case-mismatched names) and a repository-defined canonical
   serialization (recursive ordinal property ordering, preserved array order, explicit nulls,
-  compact UTF-8). It is *not* an RFC 8785 claim — see the plan's Global Constraints.
+  compact UTF-8). It is _not_ an RFC 8785 claim — see the plan's Global Constraints.
 - Both the canonical serializer and its final `Utf8JsonWriter` use
   `JavaScriptEncoder.UnsafeRelaxedJsonEscaping`. XML/SCL punctuation such as `<`, `>`, `&`,
   `'` and `+`, and ordinary BMP text such as `äŁ漢`, are literal; quotes use `\"` rather
@@ -1105,12 +1105,12 @@ Diagnostic omission metadata reports the call's resolved document limit, except 
 512-character diagnostic cap, which reports `512`. Admission reserves the worst-case guard shapes
 before binding, using the longest encoded ID, with `N` items:
 
-| Domain | Guard reserve | Diagnostic policy | Document-root omission priority |
-| --- | --- | --- | --- |
-| PLC | `2N+1` | Preserve diagnostics while they fit; compact under pressure | Content diffs, shared compile reports, failure import outcomes, verification operations, whole effects; size descending, request-order ties within each priority |
-| Network | `2N+1` | 512-character cap first, then full compaction under pressure | Early batch-result pass retaining recovery evidence; verification checks before effects, then size descending with request-order ties |
-| HMI | `4N+3` | Compact only on document/item pressure; includes `CleanupMessage` | Verification operations, then effects largest first with request-order ties |
-| VCI | `5N+5` | Compact only on document/item pressure | Verification operations, then effects largest first with request-order ties |
+| Domain  | Guard reserve | Diagnostic policy                                                 | Document-root omission priority                                                                                                                                  |
+| ------- | ------------- | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| PLC     | `2N+1`        | Preserve diagnostics while they fit; compact under pressure       | Content diffs, shared compile reports, failure import outcomes, verification operations, whole effects; size descending, request-order ties within each priority |
+| Network | `2N+1`        | 512-character cap first, then full compaction under pressure      | Early batch-result pass retaining recovery evidence; verification checks before effects, then size descending with request-order ties                            |
+| HMI     | `4N+3`        | Compact only on document/item pressure; includes `CleanupMessage` | Verification operations, then effects largest first with request-order ties                                                                                      |
+| VCI     | `5N+5`        | Compact only on document/item pressure                            | Verification operations, then effects largest first with request-order ties                                                                                      |
 
 Under item pressure PLC drops an effect's content diff before the whole effect. The reserves are
 upper bounds: for HMI, blockers stop a call at 4N, while an applied call has at most 2N+1 guards.
@@ -1311,15 +1311,15 @@ Portal decides native semantics. See [ADR-0023](adr/0023-direct-plc-apply-with-e
 `PlcWritePlanner`/`PlcWorkingState` serve previews: read evidence, identity overlays, `DependsOn`,
 field changes, consequences and content diffs. Their descriptive guards are preview-only:
 
-| Preview guard | Severity | Evidence described |
-| --- | --- | --- |
-| `plc_state_unverifiable` | block | Incomplete inventory, target, old-value, deletion or export evidence |
-| `plc_deletes_block` | info | Removed block/content |
-| `plc_deletes_type` | info | Removed type and direct users left inconsistent |
-| `plc_deletes_group_contents` | info | Removed blocks/groups |
-| `plc_deletes_table_contents` | info | Removed tags/constants |
-| `plc_address_overlap` | info | An already-used logical address (exact string match) |
-| `plc_ob_singleton_number_held` | info | A singleton OB number already held by an existing or in-call OB |
+| Preview guard                  | Severity | Evidence described                                                   |
+| ------------------------------ | -------- | -------------------------------------------------------------------- |
+| `plc_state_unverifiable`       | block    | Incomplete inventory, target, old-value, deletion or export evidence |
+| `plc_deletes_block`            | info     | Removed block/content                                                |
+| `plc_deletes_type`             | info     | Removed type and direct users left inconsistent                      |
+| `plc_deletes_group_contents`   | info     | Removed blocks/groups                                                |
+| `plc_deletes_table_contents`   | info     | Removed tags/constants                                               |
+| `plc_address_overlap`          | info     | An already-used logical address (exact string match)                 |
+| `plc_ob_singleton_number_held` | info     | A singleton OB number already held by an existing or in-call OB      |
 
 Actual apply collects no consequence inventory or old constant value merely to describe effects.
 Worker old-value/descendant readability gates are removed; inability to establish current selected
@@ -1448,9 +1448,11 @@ Content items can report `contentHash` from one re-export. Its generated id make
 unpredictable. Completed `update_tag` items can report `tagState` using property snapshots from
 the same worker call. The snapshots support an observational difference list and are removed
 from the public item result. A recoverable snapshot failure yields `trusted` with a diagnostic.
-Other completed items without read-back are `trusted`. An item a later attempt changed or may
-have changed is `superseded`, and a failed non-content item has no entry. See
-[ADR-0031](adr/0031-plc-update-tag-property-read-back.md) for the scope of tag read-back.
+A failed `update_tag` also reports `tagState`, from snapshots in the execution evidence, when the
+worker could read both states. Other completed items without read-back are `trusted`. An item a
+later attempt changed or may have changed is `superseded`, and other failed non-content items have
+no entry. See [ADR-0031](adr/0031-plc-update-tag-property-read-back.md) and
+[ADR-0032](adr/0032-failed-plc-tag-updates-report-applied-properties.md) for the scope of tag read-back.
 Canonical execution keys match actual owner/path. After uncertain dispatch without identity,
 selector aliases, omitted owners and short paths retain conservative eligible-owner/name/subtree
 matching. Confirmed no-mutation refusals cannot supersede earlier success regardless of category.
@@ -1599,7 +1601,8 @@ are `trusted`, and failed items without one have no entry. Skipped items have no
 
 `PlcVerificationPolicy` uses execution-derived object/container keys and retains content re-export
 hash read-back, excluding confirmed preparation/no-dispatch failures. It projects `tagState`
-only from a completed `update_tag` entry that the shared verifier marked `trusted`. The typed
+from a completed `update_tag` entry that the shared verifier marked `trusted`, and from a failed
+`update_tag` whose execution evidence carries both tag states. The typed
 worker snapshots come from the execution ledger and require no follow-up worker call. Differences
 leave item status, verification success and root success intact. `PlcWriteDomain` maps shared
 `contentHash` entries to its public content hash members. `NetworkVerificationPolicy` has no
