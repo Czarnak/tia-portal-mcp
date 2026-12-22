@@ -353,6 +353,76 @@ public class NetworkMutationVerificationTests
         Assert.Single(ledger.ObjectKeys(connect, true));
     }
 
+    [Fact]
+    public void AddedDeviceWithUnreadableName_IsKeyedByItsRequestedName()
+    {
+        var configure = Configure();
+        var add = AddDevice("add", "PLC_1");
+        var unreadable = NetworkWriteExecutionContract.Normalize(add, AddWithoutTarget("PLC_1"));
+        var ledger = new NetworkExecutionLedger();
+        ledger.Record(configure, ConfigureSuccess("plc_1", "node-1", "Owner"));
+        ledger.Record(add, unreadable);
+
+        Assert.True(unreadable.Success);
+        Assert.Null(unreadable.NetworkWriteExecution!.Target);
+        var deviceKey = Assert.Single(ledger.ObjectKeys(add, true));
+        Assert.Equal(deviceKey, Assert.Single(ledger.ObjectKeys(add, false)));
+        Assert.StartsWith(
+            deviceKey + "\n",
+            Assert.Single(ledger.ObjectKeys(configure, false)),
+            StringComparison.Ordinal
+        );
+    }
+
+    [Fact]
+    public void FailedAddWithoutObservedDevice_HasNoKey()
+    {
+        var add = AddDevice("add", "PLC_1");
+        var ledger = new NetworkExecutionLedger();
+        ledger.Record(
+            add,
+            WorkerCallResult.Fail(
+                WorkerFailureCategories.EngineeringRejected,
+                "Scripted refusal"
+            ) with
+            {
+                DispatchState = WorkerDispatchState.Sent,
+                NetworkWriteExecution = new()
+                {
+                    MutationState = NetworkWriteExecutionInfo.Possible,
+                },
+            }
+        );
+
+        Assert.True(ledger.MayHaveChanged(add.OperationId));
+        Assert.Empty(ledger.ObjectKeys(add, true));
+    }
+
+    private static NetworkOperationRequest AddDevice(string operationId, string deviceName) =>
+        new()
+        {
+            OperationId = operationId,
+            Operation = "add_network_device",
+            DeviceName = deviceName,
+            TypeIdentifier = "OrderNumber:TEST",
+        };
+
+    private static WorkerCallResult AddWithoutTarget(string deviceName) =>
+        WorkerCallResult.Ok(
+            WorkerJson.SerializePayload(
+                new AddDeviceResultInfo
+                {
+                    DeviceName = deviceName,
+                    RootItemName = "CPU",
+                    TypeIdentifier = "OrderNumber:TEST",
+                    Warnings = ["Could not read created device name."],
+                }
+            )
+        ) with
+        {
+            NetworkWriteExecution = new() { MutationState = NetworkWriteExecutionInfo.Possible },
+        };
+
     private static WorkerCallResult ConfigureSuccess(
         string device,
         string node,

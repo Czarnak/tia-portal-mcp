@@ -24,12 +24,22 @@ internal sealed class NetworkExecutionLedger
             item.OperationId,
             new(
                 item,
-                result.NetworkWriteExecution?.Target,
+                result.NetworkWriteExecution?.Target ?? RequestedDevice(item, result),
                 NetworkWriteExecutionContract.MayHaveMutated(result)
             )
         );
         _items.Add(item);
     }
+
+    // A device can be created while its name is unreadable. The requested name then identifies it.
+    // A failed add stays unidentified: it may not have created the device.
+    private static NetworkWriteExecutionTargetInfo? RequestedDevice(
+        NetworkOperationRequest item,
+        WorkerCallResult result
+    ) =>
+        result.Success && item.Operation == "add_network_device"
+            ? new() { Kind = NetworkWriteExecutionTargetInfo.Device, DeviceName = item.DeviceName }
+            : null;
 
     public bool MayHaveChanged(string operationId) => _entries[operationId].MayHaveChanged;
 

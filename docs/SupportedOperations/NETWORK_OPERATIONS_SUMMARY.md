@@ -553,7 +553,8 @@ Root `verification` is `{ success, operations, omission }`. Each operation entry
 `{ operationId, success, check, expected, actual, message }`. `check:"trusted"` means the Openness
 call completed without rejection; nothing was read back. A successful item changed by a later
 attempted item on the same object is `superseded`, including a later failure that may already have
-mutated it. Verification uses identities observed during execution. A confirmed no-mutation
+mutated it. Verification uses identities observed during execution; a device added with an
+unreadable name is identified by its requested name. A confirmed no-mutation
 refusal cannot supersede. Configure identity includes the device,
 interface path names/positions and raw node ID; equal raw IDs on different interfaces stay distinct.
 A later change to the same device, or to a subnet a configure connected, supersedes that configure.

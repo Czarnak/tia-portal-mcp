@@ -108,6 +108,54 @@ public class HmiVerificationPolicyTests
     }
 
     [Theory]
+    [InlineData(TagTable, null, null)]
+    [InlineData(TagTable, null, "Before")]
+    [InlineData(Tag, null, null)]
+    [InlineData(Tag, null, "Before")]
+    [InlineData(Alarm, "discrete", null)]
+    [InlineData(Alarm, "analog", "Before")]
+    public async Task UnreadableResultingNameFallsBackToTheAttemptedName(
+        string kind,
+        string? alarmKind,
+        string? original
+    )
+    {
+        var (verification, _) = await Verify(
+            (
+                Item("write", original is null ? "create_tag" : "update_tag"),
+                Completed(kind, original, alarmKind: alarmKind, attempted: "Target")
+            ),
+            (Item("later", "delete_tag"), Completed(kind, "target", alarmKind: alarmKind))
+        );
+        Assert.Equal(
+            [WriteVerificationChecks.Superseded, WriteVerificationChecks.Trusted],
+            Checks(verification)
+        );
+    }
+
+    [Fact]
+    public async Task TableDeleteSupersedesTagsWhoseResultingNameWasUnreadable()
+    {
+        var (verification, policy) = await Verify(
+            (Item("create", "create_tag"), Completed(Tag, attempted: "Created")),
+            (Item("rename", "update_tag"), Completed(Tag, "Before", attempted: "Renamed")),
+            (
+                Item("delete", "delete_tag_table"),
+                Completed(TagTable, "Table", removes: ["Created", "Renamed"])
+            )
+        );
+        Assert.Equal(
+            [
+                WriteVerificationChecks.Superseded,
+                WriteVerificationChecks.Superseded,
+                WriteVerificationChecks.Trusted,
+            ],
+            Checks(verification)
+        );
+        Assert.Equal(["Created", "Renamed"], policy.TagCandidates().Select(c => c.TagName));
+    }
+
+    [Theory]
     [InlineData(HmiWriteExecutionInfo.None, false)]
     [InlineData(HmiWriteExecutionInfo.Possible, true)]
     public async Task FailedTargetCanSupersedeOnlyIfMutationWasPossible(

@@ -94,8 +94,8 @@ internal static class NetworkWriteExecutionContract
         result.ConfigureNetworkDeviceOutcome?.AppliedSettings is { Count: > 0 };
 
     // CreateWithItem can succeed while its returned device name is unreadable. The existing
-    // public payload then keeps the requested name and reports the read warning. Only a captured
-    // target goes into exact verification keys.
+    // public payload then keeps the requested name and reports the read warning. The ledger keys
+    // the device by that requested name.
     private static bool IsCreatedDeviceNameFallback(
         NetworkOperationRequest operation,
         WorkerCallResult result
