@@ -51,14 +51,14 @@ Prioritize measured costs and preserve target identity and final-state verificat
 
 ## M6–M11 · Expand engineering capabilities
 
-| Milestone | Working order within the milestone |
-| --- | --- |
-| **M6 · Hardware and Network** | Public IO-system editing → topology → communication connections → advanced device and module configuration |
-| **M7 · Unified HMI** | Connection editing → tag binding and acknowledgment → alarm text and parameters → broader object coverage and import/export |
-| **M8 · Libraries** | Library access and read coverage → metadata → master-copy operations → type-instance updates |
-| **M9 · Multiuser and Project Server** | Local-session identity → session state and markings → locking and mark changes → discard and commit → server changes |
-| **M10 · VCI** | Export and recovery reliability → workspace connections, groups and settings → additional object scopes → local sessions |
-| **M11 · Organization blocks** | Event parameters and triggers → numbering → remaining OB classes where the required IO configuration is available |
+| Milestone                             | Working order within the milestone                                                                                          |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| **M6 · Hardware and Network**         | Public IO-system editing → topology → communication connections → advanced device and module configuration                  |
+| **M7 · Unified HMI**                  | Connection editing → tag binding and acknowledgment → alarm text and parameters → broader object coverage and import/export |
+| **M8 · Libraries**                    | Library access and read coverage → metadata → master-copy operations → type-instance updates                                |
+| **M9 · Multiuser and Project Server** | Local-session identity → session state and markings → locking and mark changes → discard and commit → server changes        |
+| **M10 · VCI**                         | Export and recovery reliability → workspace connections, groups and settings → additional object scopes → local sessions    |
+| **M11 · Organization blocks**         | Event parameters and triggers → numbering → remaining OB classes where the required IO configuration is available           |
 
 ## Ongoing and deferred work
 

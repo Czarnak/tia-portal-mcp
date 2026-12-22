@@ -2,15 +2,15 @@
 
 ## Supported read operations
 
-| Entry point | Operation | Inputs | Behavior |
-|---|---|---|---|
-| `browse_project_tree` | `browse_project_tree` | Optional `depth`, `startSelector`, `pageSize`; continuation `cursor` | Locates PLC software, blocks, groups, types, and other project objects; cursors reject binding changes. |
-| `plc_read` | `get_block_content` | Required `blockPath`; optional `format`, `withDependencies` | Reads an existing block as XML/SimaticML (default) or an eligible external source. See [IMPORT_EXPORT_OPTIONS_SUMMARY.md](IMPORT_EXPORT_OPTIONS_SUMMARY.md). |
-| `plc_read` | `get_type_content` | Required `typePath`; optional `format`, `withDependencies` | Reads an existing PLC type as `.udt` source (default) or XML/SimaticML. |
-| `plc_read` | `list_tag_tables` | Optional `plcName`, `folderPath`, `tableName` | Lists PLC tag tables and the exposed tag and constant information. |
-| `plc_read` | `list_opcua_server_interfaces` | Required `exportDirectory`; optional `plcName` | Exports each PLC's OPC UA server interface(s), including the SIMATIC interface that no other read operation surfaces, as NodeSet XML under a fresh subfolder of `exportDirectory`. |
-| `read_cross_references` | `read_cross_references` | Required `target`; optional `filter`, `maxResults` | Reads the cross-references of one project-tree target. Filters are `AllObjects`, `ObjectsWithReferences` (default), `ObjectsWithoutReferences`, and `UnusedObjects`. |
-| `compile_check` | `compile_check` | Optional `plcName`, `blockPath` | Compiles the PLC or selected block scope and returns compiler messages. |
+| Entry point             | Operation                      | Inputs                                                               | Behavior                                                                                                                                                                           |
+| ----------------------- | ------------------------------ | -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `browse_project_tree`   | `browse_project_tree`          | Optional `depth`, `startSelector`, `pageSize`; continuation `cursor` | Locates PLC software, blocks, groups, types, and other project objects; cursors reject binding changes.                                                                            |
+| `plc_read`              | `get_block_content`            | Required `blockPath`; optional `format`, `withDependencies`          | Reads an existing block as XML/SimaticML (default) or an eligible external source. See [IMPORT_EXPORT_OPTIONS_SUMMARY.md](IMPORT_EXPORT_OPTIONS_SUMMARY.md).                       |
+| `plc_read`              | `get_type_content`             | Required `typePath`; optional `format`, `withDependencies`           | Reads an existing PLC type as `.udt` source (default) or XML/SimaticML.                                                                                                            |
+| `plc_read`              | `list_tag_tables`              | Optional `plcName`, `folderPath`, `tableName`                        | Lists PLC tag tables and the exposed tag and constant information.                                                                                                                 |
+| `plc_read`              | `list_opcua_server_interfaces` | Required `exportDirectory`; optional `plcName`                       | Exports each PLC's OPC UA server interface(s), including the SIMATIC interface that no other read operation surfaces, as NodeSet XML under a fresh subfolder of `exportDirectory`. |
+| `read_cross_references` | `read_cross_references`        | Required `target`; optional `filter`, `maxResults`                   | Reads the cross-references of one project-tree target. Filters are `AllObjects`, `ObjectsWithReferences` (default), `ObjectsWithoutReferences`, and `UnusedObjects`.               |
+| `compile_check`         | `compile_check`                | Optional `plcName`, `blockPath`                                      | Compiles the PLC or selected block scope and returns compiler messages.                                                                                                            |
 
 `plc_read` and `read_cross_references` are registered in every access mode. `execute_read_batch` was
 retired; use these two tools instead. Tree browsing and compilation are standalone tools. `compile_check`
@@ -193,24 +193,24 @@ To apply it, pass the ID in place of `operations`. A referenced content update c
 request's hash against a fresh whole export. A referenced patch also resolves its original anchors
 at the item's execution turn.
 
-| Operation | Required inputs | Optional inputs |
-|---|---|---|
-| `update_block_logic` | `blockPath`, `content`, `expectedContentHash` | `format` (`xml` by default; `source` for global DBs and SCL blocks) |
-| `patch_block_logic` | `blockPath`, `expectedContentHash`, nonempty `edits: [{oldText,newText}]` | `format` (`xml` by default; `source` for eligible blocks) |
-| `update_type_content` | `typePath`, `content`, `expectedContentHash` | `format` (`source` by default) |
-| `create_type` | `typePath`, `content` | `format` (`source` by default) |
-| `delete_type` | `typePath` | — |
-| `create_type_group` / `delete_type_group` | `typePath` | — |
-| `create_block` | `blockPath`, `blockType` | `language`, `obEventClass` |
-| `delete_block` | `blockPath` | — |
-| `create_block_group` / `delete_block_group` | `blockPath` | — |
-| `create_tag_table` / `delete_tag_table` | `tableName` | `plcName`, `folderPath` |
-| `create_tag` | `tableName`, `name`, `dataType` | `plcName`, `folderPath`, `logicalAddress` |
-| `update_tag` | `tableName`, `name` | `plcName`, `folderPath`, `newName`, `dataType`, `logicalAddress`, `externalAccessible`, `externalVisible`, `externalWritable` |
-| `delete_tag` | `tableName`, `name` | `plcName`, `folderPath` |
-| `create_user_constant` | `tableName`, `name`, `dataType`, `value` | `plcName`, `folderPath` |
-| `update_user_constant` | `tableName`, `name` | `plcName`, `folderPath`, `dataType`, `value` |
-| `delete_user_constant` | `tableName`, `name` | `plcName`, `folderPath` |
+| Operation                                   | Required inputs                                                           | Optional inputs                                                                                                               |
+| ------------------------------------------- | ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `update_block_logic`                        | `blockPath`, `content`, `expectedContentHash`                             | `format` (`xml` by default; `source` for global DBs and SCL blocks)                                                           |
+| `patch_block_logic`                         | `blockPath`, `expectedContentHash`, nonempty `edits: [{oldText,newText}]` | `format` (`xml` by default; `source` for eligible blocks)                                                                     |
+| `update_type_content`                       | `typePath`, `content`, `expectedContentHash`                              | `format` (`source` by default)                                                                                                |
+| `create_type`                               | `typePath`, `content`                                                     | `format` (`source` by default)                                                                                                |
+| `delete_type`                               | `typePath`                                                                | —                                                                                                                             |
+| `create_type_group` / `delete_type_group`   | `typePath`                                                                | —                                                                                                                             |
+| `create_block`                              | `blockPath`, `blockType`                                                  | `language`, `obEventClass`                                                                                                    |
+| `delete_block`                              | `blockPath`                                                               | —                                                                                                                             |
+| `create_block_group` / `delete_block_group` | `blockPath`                                                               | —                                                                                                                             |
+| `create_tag_table` / `delete_tag_table`     | `tableName`                                                               | `plcName`, `folderPath`                                                                                                       |
+| `create_tag`                                | `tableName`, `name`, `dataType`                                           | `plcName`, `folderPath`, `logicalAddress`                                                                                     |
+| `update_tag`                                | `tableName`, `name`                                                       | `plcName`, `folderPath`, `newName`, `dataType`, `logicalAddress`, `externalAccessible`, `externalVisible`, `externalWritable` |
+| `delete_tag`                                | `tableName`, `name`                                                       | `plcName`, `folderPath`                                                                                                       |
+| `create_user_constant`                      | `tableName`, `name`, `dataType`, `value`                                  | `plcName`, `folderPath`                                                                                                       |
+| `update_user_constant`                      | `tableName`, `name`                                                       | `plcName`, `folderPath`, `dataType`, `value`                                                                                  |
+| `delete_user_constant`                      | `tableName`, `name`                                                       | `plcName`, `folderPath`                                                                                                       |
 
 `create_block` accepts `FB`, `FC`, `OB`, or `GlobalDB`. `FB`, `FC` and `OB` support `LAD`, `FBD`, `STL` and `SCL`; `GRAPH` is supported only for `FB`. `STL` FB, FC and OB creation works.
 A new GRAPH FB is Portal's default sequence (initial step `Step1`, transition `Trans1`) with the
@@ -407,14 +407,16 @@ A normal workflow is:
 
    ```json
    {
-     "operations": [{
-       "operationId": "raise-limit",
-       "operation": "patch_block_logic",
-       "blockPath": "PLC/Control",
-       "format": "source",
-       "expectedContentHash": "<contentHash from the source read>",
-       "edits": [{"oldText": "LIMIT := 10;", "newText": "LIMIT := 20;"}]
-     }],
+     "operations": [
+       {
+         "operationId": "raise-limit",
+         "operation": "patch_block_logic",
+         "blockPath": "PLC/Control",
+         "format": "source",
+         "expectedContentHash": "<contentHash from the source read>",
+         "edits": [{ "oldText": "LIMIT := 10;", "newText": "LIMIT := 20;" }]
+       }
+     ],
      "dryRun": true
    }
    ```
@@ -443,15 +445,15 @@ request/access/binding checks, fresh selected-target/owner resolution, supported
 whole-export hashes, plus the demonstrated tag-rename postcondition. Unreadability that prevents
 selected-target uniqueness still fails; an unrelated descriptive getter does not veto apply.
 
-| Preview guard | Severity | Fires when |
-|---|---|---|
-| `plc_state_unverifiable` | block | The preview cannot establish its inventory, target, old-value, deletion or export evidence. Unreadable evidence is never treated as empty. |
-| `plc_deletes_block` | info | `delete_block` removes the block and its content. |
-| `plc_deletes_type` | info | `delete_type` removes the type. The preview effect lists direct users and their reported reference types. |
-| `plc_deletes_group_contents` | info | `delete_block_group` or `delete_type_group` removes every block or type and group inside it; the preview effect lists them. |
-| `plc_deletes_table_contents` | info | `delete_tag_table` removes its tags and user constants. |
-| `plc_address_overlap` | info | The requested logical address is already used by another tag; TIA Portal allows the overlap. |
-| `plc_ob_singleton_number_held` | info | `create_block` targets a singleton OB event class whose number an existing or earlier in-call OB holds. Portal accepts the creation; only a whole-PLC `compile_check` reports the multiplicity error. |
+| Preview guard                  | Severity | Fires when                                                                                                                                                                                            |
+| ------------------------------ | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `plc_state_unverifiable`       | block    | The preview cannot establish its inventory, target, old-value, deletion or export evidence. Unreadable evidence is never treated as empty.                                                            |
+| `plc_deletes_block`            | info     | `delete_block` removes the block and its content.                                                                                                                                                     |
+| `plc_deletes_type`             | info     | `delete_type` removes the type. The preview effect lists direct users and their reported reference types.                                                                                             |
+| `plc_deletes_group_contents`   | info     | `delete_block_group` or `delete_type_group` removes every block or type and group inside it; the preview effect lists them.                                                                           |
+| `plc_deletes_table_contents`   | info     | `delete_tag_table` removes its tags and user constants.                                                                                                                                               |
+| `plc_address_overlap`          | info     | The requested logical address is already used by another tag; TIA Portal allows the overlap.                                                                                                          |
+| `plc_ob_singleton_number_held` | info     | `create_block` targets a singleton OB event class whose number an existing or earlier in-call OB holds. Portal accepts the creation; only a whole-PLC `compile_check` reports the multiplicity error. |
 
 These descriptive guards do not appear on actual apply. The shared partial-write warning remains
 when an ordered call stops after possible mutation. The worker no longer requires a readable old
@@ -654,16 +656,16 @@ establish their cause, semantic equivalence, or import success.
 
 The `readBack` object has these required members when present:
 
-| Member | Meaning |
-|---|---|
-| `comparisonScope` | `xmlDocument` for selected XML documents; `wholeText` for source, multiple-document submissions and selection fallbacks. Raw XML and single-XML-document bundles compare with the observed XML member, excluding companions and separators. |
-| `rawTextEqual` | Exact ordinal equality of the selected texts. |
-| `normalizedLinesEqual` | Equality after converting CRLF and lone CR to LF only; whitespace and XML remain otherwise unchanged. Both equality flags describe the selected scope. |
-| `lineEndingOnly` | Raw unequal and newline-normalized equal. |
-| `submitted`, `observed` | Each side has diagnostic `sha256`, raw `characterCount`, raw `lineCount`, and a bounded `excerpt`. These side hashes cover selected text and cannot be used as concurrency hashes. |
-| `submittedChangedSpanLineCount`, `observedChangedSpanLineCount` | Counts from first to last changed line after removing a common prefix and suffix, including unchanged intervening lines; these are not counts of unequal lines or an edit script. |
-| `budgetExhausted` | The common excerpt allowance was exhausted when the evidence was built. Inspect excerpt omission counts; equal text can report true after earlier exhaustion with zero omitted lines and characters. |
-| `omission` | Explicit null normally; delivery omission metadata when retained comparison excerpts were removed to fit encoded response limits. |
+| Member                                                          | Meaning                                                                                                                                                                                                                                     |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `comparisonScope`                                               | `xmlDocument` for selected XML documents; `wholeText` for source, multiple-document submissions and selection fallbacks. Raw XML and single-XML-document bundles compare with the observed XML member, excluding companions and separators. |
+| `rawTextEqual`                                                  | Exact ordinal equality of the selected texts.                                                                                                                                                                                               |
+| `normalizedLinesEqual`                                          | Equality after converting CRLF and lone CR to LF only; whitespace and XML remain otherwise unchanged. Both equality flags describe the selected scope.                                                                                      |
+| `lineEndingOnly`                                                | Raw unequal and newline-normalized equal.                                                                                                                                                                                                   |
+| `submitted`, `observed`                                         | Each side has diagnostic `sha256`, raw `characterCount`, raw `lineCount`, and a bounded `excerpt`. These side hashes cover selected text and cannot be used as concurrency hashes.                                                          |
+| `submittedChangedSpanLineCount`, `observedChangedSpanLineCount` | Counts from first to last changed line after removing a common prefix and suffix, including unchanged intervening lines; these are not counts of unequal lines or an edit script.                                                           |
+| `budgetExhausted`                                               | The common excerpt allowance was exhausted when the evidence was built. Inspect excerpt omission counts; equal text can report true after earlier exhaustion with zero omitted lines and characters.                                        |
+| `omission`                                                      | Explicit null normally; delivery omission metadata when retained comparison excerpts were removed to fit encoded response limits.                                                                                                           |
 
 One call-owned generation allowance bounds preview diffs or actual read-back: 40 excerpt lines
 and 8,192 raw excerpt characters per side, 512 characters per displayed line, and 320 excerpt

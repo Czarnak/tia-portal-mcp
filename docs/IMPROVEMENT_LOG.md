@@ -61,14 +61,14 @@ Use measurements to judge the benefit of each change.
 
 ### M6–M11 · Engineering capabilities
 
-| Milestone | Working order, highest priority first |
-| --- | --- |
-| M6 · Hardware and Network | [Public IO-system editing](#open-network-phase-5-public-io-system-editing) → topology → communication connections → advanced device and module configuration |
-| M7 · [Unified HMI](#open-hmi_read-follow-ups-2026-10-12) | Connection editing → tag binding and acknowledgment → alarm text and parameters → object and import/export coverage |
-| M8 · Libraries | [Read access](#open-library_read-follow-ups-2026-11-06) → [metadata](#open-library_write-follow-ups-2026-11-08) → master-copy operations → updating type instances |
-| M9 · [Multiuser and Project Server](#open-multiuser-successor-operations) | [Local-session identity](#open-reliable-local-session-distinction-for-one-server-project-2026-10-07) → session state and markings → locking and mark changes → discard and commit → server changes |
-| M10 · [VCI](#open-vci-follow-ups-2026-10-16) | Export and recovery reliability → workspace connections, groups and settings → additional object scopes → local sessions |
-| M11 · [Organization blocks](#open-create_block-ob-follow-ups-issue-75-2026-10-09) | Event parameters and triggers → numbering → remaining OB classes subject to IO prerequisites |
+| Milestone                                                                         | Working order, highest priority first                                                                                                                                                              |
+| --------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| M6 · Hardware and Network                                                         | [Public IO-system editing](#open-network-phase-5-public-io-system-editing) → topology → communication connections → advanced device and module configuration                                       |
+| M7 · [Unified HMI](#open-hmi_read-follow-ups-2026-10-12)                          | Connection editing → tag binding and acknowledgment → alarm text and parameters → object and import/export coverage                                                                                |
+| M8 · Libraries                                                                    | [Read access](#open-library_read-follow-ups-2026-11-06) → [metadata](#open-library_write-follow-ups-2026-11-08) → master-copy operations → updating type instances                                 |
+| M9 · [Multiuser and Project Server](#open-multiuser-successor-operations)         | [Local-session identity](#open-reliable-local-session-distinction-for-one-server-project-2026-10-07) → session state and markings → locking and mark changes → discard and commit → server changes |
+| M10 · [VCI](#open-vci-follow-ups-2026-10-16)                                      | Export and recovery reliability → workspace connections, groups and settings → additional object scopes → local sessions                                                                           |
+| M11 · [Organization blocks](#open-create_block-ob-follow-ups-issue-75-2026-10-09) | Event parameters and triggers → numbering → remaining OB classes subject to IO prerequisites                                                                                                       |
 
 ### Outside the milestone sequence
 
