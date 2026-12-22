@@ -24,7 +24,7 @@ public sealed class PlcTagStateComparisonTests
         var (differences, unreadable) = PlcTagStateComparison.Compare(request, before, observed);
 
         Assert.Empty(differences);
-        Assert.Equal(0, unreadable);
+        Assert.Empty(unreadable);
     }
 
     [Fact]
@@ -187,7 +187,38 @@ public sealed class PlcTagStateComparisonTests
         );
 
         Assert.Empty(differences);
-        Assert.Equal(1, unreadable);
+        Assert.Equal(["externalWritable"], unreadable);
+    }
+
+    [Fact]
+    public void IncludeApplied_ListsOnlyRequestedPropertiesThatChanged()
+    {
+        var request = new PlcOperationRequest
+        {
+            NewName = "Renamed",
+            DataType = "byte",
+            LogicalAddress = "%MW2",
+            ExternalWritable = true,
+        };
+        var before = State(address: "%I0.0");
+        var observed = State("Renamed", address: "%I0.0", accessible: true);
+
+        var (differences, _) = PlcTagStateComparison.Compare(
+            request,
+            before,
+            observed,
+            includeApplied: true
+        );
+
+        Assert.Equal(
+            [
+                ("newName", "applied"),
+                ("logicalAddress", "mismatch"),
+                ("externalAccessible", "unrequestedChange"),
+                ("externalWritable", "mismatch"),
+            ],
+            differences.Select(row => (row.Property, row.Kind))
+        );
     }
 
     [Fact]

@@ -1066,6 +1066,61 @@ public sealed class PlcGuardedWriteMcpTests
     }
 
     [Fact]
+    public async Task PlcWrite_UpdateTag_PartialFailureReportsAppliedPropertiesEndToEnd()
+    {
+        using var audit = new TempAuditDirectory();
+        await using var harness = await McpProtocolTestHarness.StartProductionSurfaceAsync(
+            McpAccessMode.ReadWrite,
+            audit.Path,
+            "plc-write-update-tag-flag-rejected"
+        );
+
+        var reply = await harness.Client.CallToolAsync(
+            "plc_write",
+            UpdateStartTag(
+                ("newName", "StartWord"),
+                ("dataType", "Word"),
+                ("externalAccessible", false)
+            )
+        );
+
+        var root = CanonicalToolDocument.Read(reply);
+        Assert.False(reply.IsError == true);
+        Assert.False(root.GetProperty("success").GetBoolean(), root.GetRawText());
+        Assert.Equal(JsonValueKind.Null, root.GetProperty("error").ValueKind);
+        var item = Assert.Single(
+            root.GetProperty("batch").GetProperty("operations").EnumerateArray()
+        );
+        Assert.Equal("failed", item.GetProperty("status").GetString());
+        Assert.Equal(
+            "engineering_rejected",
+            item.GetProperty("failure").GetProperty("category").GetString()
+        );
+        var check = Assert.Single(
+            root.GetProperty("verification").GetProperty("operations").EnumerateArray()
+        );
+        Assert.Equal("tagState", check.GetProperty("check").GetString());
+        Assert.Equal(
+            [
+                ("newName", "applied", "StartWord"),
+                ("dataType", "applied", "Word"),
+                ("externalAccessible", "mismatch", "true"),
+            ],
+            check
+                .GetProperty("tagStateDifferences")
+                .EnumerateArray()
+                .Select(row =>
+                    (
+                        row.GetProperty("property").GetString()!,
+                        row.GetProperty("kind").GetString()!,
+                        row.GetProperty("observed").GetString()!
+                    )
+                )
+        );
+        Assert.DoesNotContain("tagUpdate", root.GetRawText());
+    }
+
+    [Fact]
     public async Task PlcWrite_UpdateTag_ReadBackErrorStillSucceedsEndToEnd()
     {
         using var audit = new TempAuditDirectory();

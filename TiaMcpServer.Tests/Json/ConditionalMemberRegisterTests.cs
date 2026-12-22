@@ -122,6 +122,8 @@ public sealed class ConditionalMemberRegisterTests
         "PlcTagStateInfo.ExternalAccessible",
         "PlcTagStateInfo.ExternalVisible",
         "PlcTagStateInfo.ExternalWritable",
+        // Failed update_tag only, when the tag could be read both before the update and after the failure.
+        "PlcWriteExecutionInfo.TagUpdate",
         // update_tag worker payload only, when the corresponding before or after state was read.
         "TagMutationResultInfo.Before",
         "TagMutationResultInfo.Observed",

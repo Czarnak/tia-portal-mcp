@@ -214,6 +214,126 @@ public sealed class PlcWriteExecutionEvidenceTests
     }
 
     [Fact]
+    public void UpdateTag_LaterSetterFailure_CapturesWhatWasAlreadyApplied()
+    {
+        var f = new Fixture();
+        var failure = new EngineeringTargetInvocationException("flag is not supported");
+        f.Tag.ExternalAccessibleWriteFailure = failure;
+        using var scope = new PlcWriteExecutionScope("update_tag");
+
+        Assert.Same(
+            failure,
+            Assert.Throws<EngineeringTargetInvocationException>(() =>
+                f.UpdateTag("Renamed", "Word", "%IW2", true, true, true)
+            )
+        );
+
+        var execution = scope.Snapshot()!;
+        Assert.Equal("Renamed", execution.Target!.Name);
+        var evidence = execution.TagUpdate!;
+        Assert.Equal(
+            ("ExistingTag", "Bool", "%I0.0"),
+            (evidence.Before.Name, evidence.Before.DataTypeName, evidence.Before.LogicalAddress)
+        );
+        Assert.Equal(
+            ("Renamed", "Word", "%IW2"),
+            (
+                evidence.Observed.Name,
+                evidence.Observed.DataTypeName,
+                evidence.Observed.LogicalAddress
+            )
+        );
+        Assert.False(evidence.Observed.ExternalAccessible);
+        Assert.False(evidence.Observed.ExternalVisible);
+        Assert.False(evidence.Observed.ExternalWritable);
+    }
+
+    [Fact]
+    public void UpdateTag_Success_LeavesFailureEvidenceNull()
+    {
+        var f = new Fixture();
+        using var scope = new PlcWriteExecutionScope("update_tag");
+
+        f.UpdateTag(dataType: "Word");
+
+        Assert.Null(scope.Snapshot()!.TagUpdate);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void UpdateTag_SetterFailure_WithUnreadableState_KeepsTheSetterFailure(bool beforeRead)
+    {
+        var f = new Fixture();
+        var failure = new EngineeringTargetInvocationException("setter failed");
+        var unreadable = new EngineeringException("read failed");
+        var tag = f.Tag;
+        if (beforeRead)
+            tag.ReadDataTypeFailure = () => unreadable;
+        tag.AfterPropertyWrite = () =>
+        {
+            tag.ReadDataTypeFailure = beforeRead ? null : () => unreadable;
+            throw failure;
+        };
+        using var scope = new PlcWriteExecutionScope("update_tag");
+
+        Assert.Same(
+            failure,
+            Assert.Throws<EngineeringTargetInvocationException>(() => f.UpdateTag(dataType: "Word"))
+        );
+        Assert.Null(scope.Snapshot()!.TagUpdate);
+        Assert.Equal(PlcWriteMutationStates.Possible, scope.Snapshot()!.MutationState);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void UpdateTag_PortalLossInSetter_ReadsNothingBack(bool disposedByEvent)
+    {
+        var f = new Fixture();
+        long revision = 12;
+        Exception failure = disposedByEvent
+            ? new EngineeringTargetInvocationException("portal gone")
+            : new NonRecoverableException("portal gone");
+        var reads = 0;
+        var tag = f.Tag;
+        tag.AfterPropertyWrite = () =>
+        {
+            if (disposedByEvent)
+                revision++;
+            tag.ReadDataTypeFailure = () =>
+            {
+                reads++;
+                return null;
+            };
+            throw failure;
+        };
+        using var scope = new PlcWriteExecutionScope("update_tag", () => revision);
+
+        Assert.Same(failure, Assert.ThrowsAny<Exception>(() => f.UpdateTag(dataType: "Word")));
+        Assert.Equal(0, reads);
+        Assert.Null(scope.Snapshot()!.TagUpdate);
+    }
+
+    [Fact]
+    public void UpdateTag_PortalLossDuringFailureReadBack_TakesPrecedence()
+    {
+        var f = new Fixture();
+        var loss = new NonRecoverableException("portal gone");
+        var tag = f.Tag;
+        tag.AfterPropertyWrite = () =>
+        {
+            tag.ReadDataTypeFailure = () => loss;
+            throw new EngineeringTargetInvocationException("setter failed");
+        };
+
+        Assert.Same(
+            loss,
+            Assert.Throws<NonRecoverableException>(() => f.UpdateTag(dataType: "Word"))
+        );
+    }
+
+    [Fact]
     public void CreateTag_LeavesTagStateNull()
     {
         var f = new Fixture();

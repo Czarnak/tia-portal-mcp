@@ -9026,7 +9026,7 @@
                   "type": ["string", "null"]
                 },
                 "tagStateDifferences": {
-                  "description": "Present only for a tagState check. Lists requested mismatches and unrequested property changes observed after update_tag.",
+                  "description": "Present only for a tagState check. Lists requested mismatches and unrequested property changes observed after update_tag; for a failed update_tag, also 'applied' rows for requested properties that had already changed.",
                   "type": ["array", "null"],
                   "items": {
                     "type": "object",

@@ -359,6 +359,67 @@ public sealed class PlcWriteExecutionContractTests
         Assert.Null(result.PlcWriteExecution!.Target);
     }
 
+    [Fact]
+    public void FailedTagUpdateEvidenceIsRetained()
+    {
+        var evidence = Evidence("Tag");
+        evidence.TagUpdate = TagUpdate();
+
+        var result = NormalizeTagUpdate(evidence, success: false);
+
+        Assert.Equal(WorkerFailureCategories.EngineeringRejected, result.FailureCategory);
+        Assert.Same(evidence.TagUpdate, result.PlcWriteExecution!.TagUpdate);
+    }
+
+    [Theory]
+    [InlineData("success")]
+    [InlineData("no-mutation")]
+    [InlineData("wrong-kind")]
+    [InlineData("missing-name")]
+    [InlineData("missing-state")]
+    public void ContradictoryTagUpdateEvidenceIsRejected(string fault)
+    {
+        var evidence = Evidence(
+            fault == "wrong-kind" ? "UserConstant" : "Tag",
+            fault == "no-mutation" ? PlcWriteMutationStates.None : PlcWriteMutationStates.Possible
+        );
+        evidence.TagUpdate = TagUpdate();
+        if (fault == "missing-name")
+            evidence.TagUpdate.Observed.Name = "";
+        if (fault == "missing-state")
+            evidence.TagUpdate.Before = null!;
+
+        var result = NormalizeTagUpdate(evidence, success: fault == "success");
+
+        Assert.Equal(WorkerFailureCategories.ProtocolError, result.FailureCategory);
+        Assert.Null(result.PlcWriteExecution!.TagUpdate);
+        Assert.True(PlcWriteExecutionContract.MayHaveMutated(result));
+    }
+
+    private static WorkerCallResult NormalizeTagUpdate(
+        PlcWriteExecutionInfo evidence,
+        bool success
+    ) =>
+        PlcWriteExecutionContract.Normalize(
+            new PlcOperationRequest { OperationId = "tag", Operation = "update_tag" },
+            (
+                success
+                    ? WorkerCallResult.Ok("{}")
+                    : WorkerCallResult.Fail(WorkerFailureCategories.EngineeringRejected, "rejected")
+            ) with
+            {
+                DispatchState = WorkerDispatchState.Sent,
+                PlcWriteExecution = evidence,
+            }
+        );
+
+    private static PlcTagUpdateEvidenceInfo TagUpdate() =>
+        new()
+        {
+            Before = new() { Name = "Main", DataTypeName = "Bool" },
+            Observed = new() { Name = "Renamed", DataTypeName = "Bool" },
+        };
+
     private static PlcWriteExecutionInfo Evidence(
         string kind,
         string state = PlcWriteMutationStates.Possible

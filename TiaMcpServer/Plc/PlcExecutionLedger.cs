@@ -63,6 +63,14 @@ public sealed class PlcExecutionLedger
         }
     }
 
+    /// <summary>Tag states around a failed update_tag, or null when the worker could not read both.</summary>
+    public PlcTagUpdateEvidenceInfo? FailedTagUpdate(PlcOperationRequest item) =>
+        item.Operation == "update_tag"
+        && _byId.TryGetValue(item.OperationId, out var entry)
+        && !entry.Result.Success
+            ? entry.Result.PlcWriteExecution?.TagUpdate
+            : null;
+
     public IReadOnlyList<PlcOperationRequest> VerificationItems =>
         _entries
             .Where(entry => entry.Result.Success || entry.MayHaveChanged)

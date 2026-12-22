@@ -17,11 +17,16 @@ public sealed class PlcVerificationPolicy(
     private readonly Dictionary<string, PlcReadBackEvidence> _readBack = new(
         StringComparer.Ordinal
     );
+    private readonly Dictionary<
+        string,
+        IReadOnlyList<PlcTagStateDifference>
+    > _failedTagDifferences = new(StringComparer.Ordinal);
 
     public string ReadTool => "plc_read";
 
     public bool HasReadBack(PlcOperationRequest item) =>
-        item.Operation is "update_block_logic" or "update_type_content" or "create_type";
+        item.Operation is "update_block_logic" or "update_type_content" or "create_type"
+        || ledger.FailedTagUpdate(item) is not null;
 
     public static async Task<PlcWriteVerification> VerifyAsync(
         OpennessWorkerClient client,
@@ -49,7 +54,15 @@ public sealed class PlcVerificationPolicy(
                     check.Check == WriteVerificationChecks.Trusted
                     && updates.TryGetValue(check.OperationId, out var item)
                         ? VerifyTagUpdate(check, item, ledger.UpdateTagState(item))
-                        : check
+                    : policy._failedTagDifferences.TryGetValue(
+                        check.OperationId,
+                        out var differences
+                    )
+                        ? check with
+                        {
+                            TagStateDifferences = differences,
+                        }
+                    : check
                 )
                 .ToArray(),
         };
@@ -71,9 +84,9 @@ public sealed class PlcVerificationPolicy(
             };
         }
 
-        var (differences, unreadableCount) = PlcTagStateComparison.Compare(item, before, observed);
+        var (differences, unreadableNames) = PlcTagStateComparison.Compare(item, before, observed);
         var unreadable =
-            unreadableCount == 0 ? "" : $"; {unreadableCount} property(ies) unreadable";
+            unreadableNames.Count == 0 ? "" : $"; {unreadableNames.Count} property(ies) unreadable";
         return check with
         {
             Check = TagState,
@@ -95,6 +108,9 @@ public sealed class PlcVerificationPolicy(
         StructuredOperationFailure? failure
     )
     {
+        if (ledger.FailedTagUpdate(item) is { } tagUpdate)
+            return VerifyFailedTagUpdate(item, tagUpdate, failure);
+
         // The caller's own path: the canonical path can be ambiguous across PLCs.
         var format = PlcFormatNames.Normalize(item.Operation, item.Format);
         var export =
@@ -127,6 +143,40 @@ public sealed class PlcVerificationPolicy(
                 ? null
                 : $"Operation '{item.OperationId}' failed with {failure.Category}; the current content hash is reported."
         );
+    }
+
+    /// <summary>Uses the states the worker read around the failure; no further Portal read runs.</summary>
+    private WriteOperationVerification VerifyFailedTagUpdate(
+        PlcOperationRequest item,
+        PlcTagUpdateEvidenceInfo tagUpdate,
+        StructuredOperationFailure? failure
+    )
+    {
+        var (differences, unreadable) = PlcTagStateComparison.Compare(
+            item,
+            tagUpdate.Before,
+            tagUpdate.Observed,
+            includeApplied: true
+        );
+        _failedTagDifferences[item.OperationId] = differences;
+        return new(
+            item.OperationId,
+            true,
+            TagState,
+            null,
+            null,
+            $"Operation '{item.OperationId}' failed with {failure?.Category}; the tag was read back after the failure"
+                + $" (applied: {Names(PlcTagStateComparison.Applied)}"
+                + $"; not as requested: {Names(PlcTagStateComparison.Mismatch)}"
+                + $"; changed without request: {Names(PlcTagStateComparison.UnrequestedChange)}"
+                + $"; unreadable: {Join(unreadable)}). Applied changes were not rolled back."
+        );
+
+        string Names(string kind) =>
+            Join(differences.Where(row => row.Kind == kind).Select(row => row.Property));
+
+        static string Join(IEnumerable<string> names) =>
+            string.Join(", ", names) is { Length: > 0 } joined ? joined : "none";
     }
 
     private static WriteOperationVerification Fail(PlcOperationRequest item, string message) =>

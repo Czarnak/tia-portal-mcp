@@ -116,55 +116,17 @@ public static class TagMutationService
         );
         var (before, beforeError) = TryReadTagState();
 
-        // A colliding native rename can return without changing Name. Check it before other setters.
-        if (!string.IsNullOrWhiteSpace(newName))
+        try
         {
-            PlcWriteExecutionScope.MarkPossible();
-            PlcWriteExecutionScope.ClearTarget();
-            tag.Name = newName!;
-            actualName = tag.Name;
-            Capture(
-                resolved.DeviceName,
-                resolved.PlcName,
-                resolved.FolderPath,
-                "Tag",
-                actualTableName,
-                actualName
-            );
-            if (!string.Equals(actualName, newName, StringComparison.Ordinal))
-            {
-                throw new WorkerOperationException(
-                    WorkerFailureCategories.PostconditionFailed,
-                    $"update_tag: Portal did not rename tag '{name}' to '{newName}'; the tag is still named '{actualName}'. "
-                        + "Another object may already hold that name. No other property was changed."
-                );
-            }
+            ApplyRequestedProperties();
         }
-
-        if (!string.IsNullOrWhiteSpace(dataType))
+        catch (Exception ex) when (PlcWriteExecutionScope.IsRecoverable(ex))
         {
-            PlcWriteExecutionScope.MarkPossible();
-            tag.DataTypeName = dataType!;
-        }
-        if (logicalAddress is not null)
-        {
-            PlcWriteExecutionScope.MarkPossible();
-            tag.LogicalAddress = logicalAddress;
-        }
-        if (externalAccessible.HasValue)
-        {
-            PlcWriteExecutionScope.MarkPossible();
-            tag.ExternalAccessible = externalAccessible.Value;
-        }
-        if (externalVisible.HasValue)
-        {
-            PlcWriteExecutionScope.MarkPossible();
-            tag.ExternalVisible = externalVisible.Value;
-        }
-        if (externalWritable.HasValue)
-        {
-            PlcWriteExecutionScope.MarkPossible();
-            tag.ExternalWritable = externalWritable.Value;
+            // Earlier setters stay applied. Record what the tag looks like now; the failure is unchanged.
+            var (afterFailure, _) = TryReadTagState();
+            if (before is not null && afterFailure is not null)
+                PlcWriteExecutionScope.SetFailedTagUpdate(before, afterFailure);
+            throw;
         }
 
         var (observed, observedError) = TryReadTagState();
@@ -181,6 +143,60 @@ public static class TagMutationService
         result.Observed = observed;
         result.ReadBackError = beforeError ?? observedError;
         return result;
+
+        void ApplyRequestedProperties()
+        {
+            // A colliding native rename can return without changing Name. Check it before other setters.
+            if (!string.IsNullOrWhiteSpace(newName))
+            {
+                PlcWriteExecutionScope.MarkPossible();
+                PlcWriteExecutionScope.ClearTarget();
+                tag.Name = newName!;
+                actualName = tag.Name;
+                Capture(
+                    resolved.DeviceName,
+                    resolved.PlcName,
+                    resolved.FolderPath,
+                    "Tag",
+                    actualTableName,
+                    actualName
+                );
+                if (!string.Equals(actualName, newName, StringComparison.Ordinal))
+                {
+                    throw new WorkerOperationException(
+                        WorkerFailureCategories.PostconditionFailed,
+                        $"update_tag: Portal did not rename tag '{name}' to '{newName}'; the tag is still named '{actualName}'. "
+                            + "Another object may already hold that name. No other property was changed."
+                    );
+                }
+            }
+
+            if (!string.IsNullOrWhiteSpace(dataType))
+            {
+                PlcWriteExecutionScope.MarkPossible();
+                tag.DataTypeName = dataType!;
+            }
+            if (logicalAddress is not null)
+            {
+                PlcWriteExecutionScope.MarkPossible();
+                tag.LogicalAddress = logicalAddress;
+            }
+            if (externalAccessible.HasValue)
+            {
+                PlcWriteExecutionScope.MarkPossible();
+                tag.ExternalAccessible = externalAccessible.Value;
+            }
+            if (externalVisible.HasValue)
+            {
+                PlcWriteExecutionScope.MarkPossible();
+                tag.ExternalVisible = externalVisible.Value;
+            }
+            if (externalWritable.HasValue)
+            {
+                PlcWriteExecutionScope.MarkPossible();
+                tag.ExternalWritable = externalWritable.Value;
+            }
+        }
 
         (PlcTagStateInfo? State, string? Error) TryReadTagState()
         {
