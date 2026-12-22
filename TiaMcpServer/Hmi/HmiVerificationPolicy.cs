@@ -43,11 +43,7 @@ internal sealed class HmiVerificationPolicy : IWriteVerificationPolicy<HmiWriteO
             .Select(a => a.Evidence?.Target)
             .OfType<HmiWriteExecutionTargetInfo>()
             .Select(t =>
-                (
-                    Target: t,
-                    CurrentName: t.ResultingName
-                        ?? (t.AttemptedName is null ? t.OriginalName : null)
-                )
+                (Target: t, CurrentName: t.ResultingName ?? t.AttemptedName ?? t.OriginalName)
             )
             .Where(t => t.CurrentName is not null)
             .DistinctBy(t => Key(t.Target, Tag, t.CurrentName!))
@@ -75,8 +71,10 @@ internal sealed class HmiVerificationPolicy : IWriteVerificationPolicy<HmiWriteO
         if (attempt.Evidence?.Target is not { } target)
             return asLater && attempt.MayHaveChanged ? PossibleKeys(item) : [];
 
+        // A create or rename can succeed while its resulting name is unreadable. Matching too much
+        // only asks the caller to inspect current state, so the attempted name stands in.
         var resultingName = target.ResultingName
-            ?? (asLater && attempt.MayHaveChanged ? target.AttemptedName : null);
+            ?? (attempt.Success || asLater && attempt.MayHaveChanged ? target.AttemptedName : null);
         var keys = new[] { target.OriginalName, resultingName }
             .OfType<string>()
             .Select(name => Key(target, target.Kind, name, target.AlarmKind));
