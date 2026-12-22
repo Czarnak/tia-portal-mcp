@@ -768,7 +768,8 @@ native mutator and retains that state through cleanup. A table delete probes cur
 for earlier successful tag identities from the same call. The host validates this evidence and
 uses `TrustedWriteVerifier` with `HmiVerificationPolicy`. Completed items are `trusted` or
 `superseded`. Observed old and new names support rename supersession, and captured tag members
-support table-delete supersession. Confirmed no-mutation refusals cannot supersede. Missing or
+support table-delete supersession. The attempted name stands in when a successful create or rename
+leaves its resulting name unreadable. Confirmed no-mutation refusals cannot supersede. Missing or
 unreliable evidence after possible dispatch leaves mutation possible. Failed or skipped items have
 no verification entry. Verification adds no post-write public reads, native read-back or Validate.
 

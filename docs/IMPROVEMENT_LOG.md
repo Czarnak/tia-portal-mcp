@@ -15,10 +15,10 @@ larger section. Other observations in that section keep their existing scope and
 
 ### M1 · Write reliability
 
-1. [#300](https://github.com/Czarnak/tia-portal-mcp/issues/300) — account for deleted type groups in later preview items and duplicate checks.
+1. [#300](https://github.com/Czarnak/tia-portal-mcp/issues/300) — fixed in [PR #308](https://github.com/Czarnak/tia-portal-mcp/pull/308): later preview items and duplicate checks account for deleted type groups.
 2. [Block import](#completed-portal-loss-during-block-import-2026-12-16) — fixed Portal-loss reporting and binding invalidation. Live verification remains open.
-3. [#301](https://github.com/Czarnak/tia-portal-mcp/issues/301) — retain type read-back when a later group creation fails.
-4. [HMI and Network](#open-direct-apply-verification-follow-ups-2026-12-01) — avoid leaving superseded writes marked `trusted` when a resulting name was unavailable.
+3. [#301](https://github.com/Czarnak/tia-portal-mcp/issues/301) — fixed in [PR #310](https://github.com/Czarnak/tia-portal-mcp/pull/310): type read-back is retained when a later group creation fails.
+4. [HMI and Network](#completed-superseded-writes-with-an-unreadable-name-2026-12-22) — fixed superseded writes that stayed `trusted` when a resulting name was unavailable. Offline coverage only.
 5. [Partial tag updates](#open-plc_write-native-rejections-follow-ups-2026-10-26) — distinguish properties already applied when `update_tag` fails.
 6. [Lifecycle preview (O3)](#open-hmi_read-follow-ups-2026-10-12) — surface the existing open project in `open_project` previews.
 7. [Delete previews](#open-usage-evidence-in-delete-previews-issue-271-2026-12-11) — extend usage evidence across PLC, Network and Library objects.
@@ -145,22 +145,6 @@ records the installed-reference tests for both standalone modes, the authorized 
 22 Library writes, and the paired measurements. Archive restoration, dirty borrowed-source
 replacement, and an accepted read-write ALS opener are outside the tested scope. Existing broader
 Library follow-ups are listed below. Keep new raw captures in the private working area.
-
-## Open: direct-apply verification follow-ups (2026-12-01)
-
-From the HMI direct-apply review ([ADR-0025](adr/0025-direct-hmi-apply-with-execution-evidence.md),
-[ADR-0024](adr/0024-direct-network-apply-with-execution-evidence.md)). Shared by HMI and Network:
-
-- **Unobserved resulting names drop supersession keys.** A create or rename can succeed while its
-  resulting name cannot be read back; the success is accepted by design. Its supersession keys then
-  omit the new identity, so a later item on the same object cannot supersede it and the earlier item
-  stays `trusted`. Affected: `HmiVerificationPolicy.ObjectKeys` (a create gets no key, a rename keeps
-  only its old name), `HmiVerificationPolicy.TagCandidates` (the tag is not offered to a later table
-  delete) and `NetworkExecutionLedger.ObjectKeys` (the `add_network_device` name fallback has no
-  captured target). Suggested fix: fall back to the attempted name for a successful create or rename.
-  Over-matching is the safe direction, because a superseded entry keeps `success:true` and only asks
-  the caller to inspect current state. Only offline-reachable; no live recoverable name-read failure
-  has been observed.
 
 ## Open: Linux test support follow-ups (2026-11-29)
 
@@ -987,3 +971,18 @@ or length on a `Diagnosis` address is null without a message; on other I/O types
 message. A `Context` that Portal reports as not supported (`EngineeringNotSupportedException`)
 is null without a message, as in `TagTableReader`. Offline tests cover both helpers; a read-only
 live check on TIA Portal V21.1 through the V21 API is described in the pull request.
+
+## Completed: superseded writes with an unreadable name (2026-12-22)
+
+An HMI create or rename, or an `add_network_device`, can succeed while its resulting name cannot be
+read back. Such an item is now identified by the name it requested, so a later change to the same
+object marks it `superseded` instead of leaving it `trusted`. A later tag table delete also checks
+these tags. A failed `add_network_device` without an observed device still supersedes nothing,
+because it may not have created one.
+
+The fallback can match too much if Portal chose another name. That is the safe direction: a
+superseded entry keeps `success:true` and only asks the caller to inspect current state.
+
+Offline tests cover the HMI and Network cases. No recoverable name-read failure has been observed
+live. If a tag's name is still unreadable when its table is deleted, the worker cannot confirm that
+the tag belongs to the table and the tag write stays `trusted`.

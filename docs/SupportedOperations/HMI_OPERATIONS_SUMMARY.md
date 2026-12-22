@@ -264,7 +264,8 @@ captured message is:
 
 Shared verification records completed items as `trusted` or `superseded` from current execution
 identities. A table deletion can supersede earlier tag writes whose tags are found in the selected
-table at deletion time. A later failure can supersede earlier success when its mutation is possible,
+table at deletion time. If a successful create or rename leaves an unreadable name, the requested
+name identifies the object. A later failure can supersede earlier success when its mutation is possible,
 including an outcome-bearing `target_not_found`. A confirmed pre-mutation refusal leaves prior
 verification unchanged. Failed and skipped items have no verification entry, so
 `verification.success:true` can coexist with root `success:false`. Mutation dispatch invalidates
