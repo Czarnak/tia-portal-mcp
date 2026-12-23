@@ -28,6 +28,28 @@ public sealed class ProjectRebindStatePayloadContractTests
         Assert.False(state.SourceIsModified);
     }
 
+    [Fact]
+    public void Decode_WorkerOwnedV21_1Source_RequiresTheCloseDecision()
+    {
+        const string source = Source + "_1";
+        var payload = Valid.Replace("A.ap21", "A.ap21_1", StringComparison.Ordinal);
+
+        Assert.True(
+            ProjectRebindStatePayloadContract.Decode(payload, source, Destination).WillCloseSource
+        );
+        Assert.Throws<JsonException>(() =>
+            ProjectRebindStatePayloadContract.Decode(
+                payload.Replace(
+                    "\"willCloseSource\":true",
+                    "\"willCloseSource\":false",
+                    StringComparison.Ordinal
+                ),
+                source,
+                Destination
+            )
+        );
+    }
+
     [Theory]
     [InlineData("sourceProjectPath")]
     [InlineData("destinationProjectPath")]

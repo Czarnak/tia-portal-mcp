@@ -255,13 +255,11 @@ public static partial class ProjectLifecycleService
 
         // Siemens SaveAs switches the active project to the copy in place. Do NOT close/reopen: a
         // second lifecycle mutation is exactly what previously stranded host and worker on different
-        // projects. Instead, discover the copied .ap?? file and require the live active project to
+        // projects. Instead, discover the copied project file and require the live active project to
         // BE that file. Program.Stamp then reports it as ResolvedProjectPath (from
         // session.CurrentProjectPath), and the host binds only from that verified field.
         var activeProjectPath = session.CurrentProjectPath;
-        var discoveredProjectPaths = Directory.Exists(copyDirectory)
-            ? Directory.GetFiles(copyDirectory, "*.ap??", SearchOption.AllDirectories)
-            : Array.Empty<string>();
+        var discoveredProjectPaths = FindProjectFiles(copyDirectory);
         var matchingProjectPaths = string.IsNullOrWhiteSpace(activeProjectPath)
             ? new List<string>()
             : discoveredProjectPaths
@@ -279,7 +277,7 @@ public static partial class ProjectLifecycleService
                 WorkerFailureCategories.PostconditionFailed,
                 $"save_project_as saved under '{copyDirectory}' but could not confirm the active project "
                     + $"matches exactly one copied project file (matching copies: {matchingProjectPaths.Count}, "
-                    + $"discovered copies: {discoveredProjectPaths.Length}, "
+                    + $"discovered copies: {discoveredProjectPaths.Count}, "
                     + $"discovered copy: '{copiedProjectPath ?? "(none)"}', "
                     + $"active project: '{activeProjectPath ?? "(none)"}').",
                 warnings: new[]
@@ -353,7 +351,11 @@ public static partial class ProjectLifecycleService
 
         var mode = ParseArchiveMode(archiveMode);
 
-        var resolvedArchiveName = ArchiveModeNames.EnsureArchiveExtension(archiveName, archiveMode);
+        var resolvedArchiveName = ArchiveModeNames.EnsureArchiveExtension(
+            archiveName,
+            archiveMode,
+            WindowsPath.FullNameOf(project.Path)
+        );
 
         if (saveBeforeArchive)
         {

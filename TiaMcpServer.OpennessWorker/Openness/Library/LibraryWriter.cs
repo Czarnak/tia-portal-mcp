@@ -181,9 +181,9 @@ internal static class LibraryWriter
                 }
                 return result;
             case "archive_global":
-                var name = ArchiveModeNames.EnsureExtension(
+                var name = TiaFileExtensions.EnsureLibraryArchiveExtension(
                     item.Name!,
-                    LibraryWriteMethods.ArchiveExtension
+                    WindowsPath.FullNameOf(((UserGlobalLibrary)library).Path)
                 );
                 ((UserGlobalLibrary)library).Archive(
                     new DirectoryInfo(item.Directory!),

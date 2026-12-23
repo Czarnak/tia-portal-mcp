@@ -30,7 +30,7 @@ public class ProjectBindingTools
     public static async Task<CallToolResult> BindProject(
         OpennessWorkerClient workerClient,
         [Description(
-            "Optional absolute .ap21 project or .amc21 local-session engineering path already open in a running TIA Portal."
+            "Optional absolute .ap21 or .ap21_1 project path, or .amc21 or .amc21_1 local-session engineering path, already open in a running TIA Portal."
         )]
             string? projectPath = null,
         [Description(

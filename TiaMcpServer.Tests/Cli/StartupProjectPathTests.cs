@@ -9,8 +9,11 @@ public class StartupProjectPathTests
     [InlineData(@"C:\Projects\Line.ap21")]
     [InlineData(@"C:\Projects\Line.AP21")]
     [InlineData(@"C:\Projects\Local.amc21")]
+    [InlineData(@"C:\Projects\Line.ap21_1")]
+    [InlineData(@"C:\Projects\Line.AP21_1")]
+    [InlineData(@"C:\Projects\Local.amc21_1")]
     [InlineData(@"\\server\share\Line.ap21")]
-    public void Validate_AcceptsAbsoluteAp21OrAmc21(string path)
+    public void Validate_AcceptsAbsoluteEngineeringPath(string path)
     {
         Assert.Null(ConfiguredProjectPath.Validate(path));
     }
@@ -22,12 +25,18 @@ public class StartupProjectPathTests
     [InlineData(@"C:Line.ap21")]
     [InlineData(@"\Projects\Line.ap21")]
     [InlineData(@"C:\Projects\Line.als21")]
+    [InlineData(@"C:\Projects\Line.als21_1")]
     [InlineData(@"C:\Projects\Line.ap20")]
+    [InlineData(@"C:\Projects\Line.ap21_2")]
+    [InlineData(@"C:\Projects\Line.ap211")]
+    [InlineData(@"C:\Projects\Line.ap22")]
+    [InlineData(@"C:\Projects\Line.ap21_1 ")]
+    [InlineData(@"C:\Projects\Line.ap21_1.")]
     [InlineData(@"C:\Projects\Line")]
     public void Validate_RejectsRelativeOrUnsupportedPath(string? path)
     {
         Assert.Equal(
-            "must be an absolute .ap21 or .amc21 engineering path.",
+            "must be an absolute .ap21, .ap21_1, .amc21 or .amc21_1 engineering path.",
             ConfiguredProjectPath.Validate(path)
         );
     }
@@ -42,7 +51,7 @@ public class StartupProjectPathTests
 
         Assert.Equal(1, result.ExitCode);
         Assert.StartsWith(
-            "Error: --project must be an absolute .ap21 or .amc21 engineering path.",
+            "Error: --project must be an absolute .ap21, .ap21_1, .amc21 or .amc21_1 engineering path.",
             result.StandardError,
             StringComparison.Ordinal
         );
@@ -60,7 +69,7 @@ public class StartupProjectPathTests
 
         Assert.Equal(1, result.ExitCode);
         Assert.StartsWith(
-            $"Error: {ConfiguredProjectPath.EnvVar} must be an absolute .ap21 or .amc21 engineering path.",
+            $"Error: {ConfiguredProjectPath.EnvVar} must be an absolute .ap21, .ap21_1, .amc21 or .amc21_1 engineering path.",
             result.StandardError,
             StringComparison.Ordinal
         );
@@ -70,6 +79,7 @@ public class StartupProjectPathTests
     [Theory]
     [InlineData("--project", @"C:\Projects\Line.ap21")]
     [InlineData(@"--project=C:\Projects\Local.amc21")]
+    [InlineData("--project", @"C:\Projects\Line.ap21_1")]
     public async Task StartupAcceptsAbsoluteProjectOption(params string[] args)
     {
         var result = await StartupProcess.RunAsync(null, args);

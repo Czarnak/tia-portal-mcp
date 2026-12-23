@@ -22,11 +22,7 @@ public static class LifecyclePayloadContract
         string? destinationDirectory
     )
     {
-        var localSession = string.Equals(
-            WindowsPath.GetExtension(projectPath),
-            ".als21",
-            StringComparison.OrdinalIgnoreCase
-        );
+        var localSession = TiaFileExtensions.IsLocalSession(projectPath);
         var payload = Decode(
             result,
             operation,

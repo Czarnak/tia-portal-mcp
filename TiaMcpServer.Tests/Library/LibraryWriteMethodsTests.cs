@@ -141,6 +141,15 @@ public sealed class LibraryWriteMethodsTests
     }
 
     [Theory]
+    [InlineData("open_global", "C:\\Libraries\\Fixture.al21")]
+    [InlineData("open_global", "C:\\Libraries\\Fixture.al21_1")]
+    [InlineData("open_global", "C:\\Libraries\\Fixture.AL21_1")]
+    [InlineData("retrieve_global", "C:\\Libraries\\Fixture.zal21")]
+    [InlineData("retrieve_global", "C:\\Libraries\\Fixture.zal21_1")]
+    public void Validate_AcceptsV21AndV21_1Files(string operation, string path) =>
+        Assert.Null(LibraryWriteMethods.Validate(Changed(operation, "filePath", path)));
+
+    [Theory]
     [InlineData("create_global", "directory", "relative")]
     [InlineData("archive_global", "directory", "relative")]
     [InlineData("open_global", "filePath", "relative.al21")]
@@ -155,6 +164,11 @@ public sealed class LibraryWriteMethodsTests
     [Theory]
     [InlineData("open_global", "filePath", "C:\\Libraries\\Fixture.zal21")]
     [InlineData("retrieve_global", "filePath", "C:\\Libraries\\Fixture.al21")]
+    [InlineData("open_global", "filePath", "C:\\Libraries\\Fixture.zal21_1")]
+    [InlineData("open_global", "filePath", "C:\\Libraries\\Fixture.al20")]
+    [InlineData("open_global", "filePath", "C:\\Libraries\\Fixture.al21_2")]
+    [InlineData("retrieve_global", "filePath", "C:\\Libraries\\Fixture.al21_1")]
+    [InlineData("retrieve_global", "filePath", "C:\\Libraries\\Fixture.zal21_2")]
     [InlineData("open_global", "openMode", "ReadOnly")]
     [InlineData("retrieve_global", "openMode", "other")]
     [InlineData("create_global", "name", " ")]

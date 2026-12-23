@@ -224,7 +224,7 @@ public class InstallCliParserTests
 
         Assert.False(result.Valid);
         Assert.Contains(
-            "--tia-project must be an absolute .ap21 or .amc21 engineering path.",
+            "--tia-project must be an absolute .ap21, .ap21_1, .amc21 or .amc21_1 engineering path.",
             result.ParseError
         );
     }

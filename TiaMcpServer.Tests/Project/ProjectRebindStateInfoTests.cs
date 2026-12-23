@@ -23,6 +23,26 @@ public sealed class ProjectRebindStateInfoTests
         Assert.True(state.WillCloseSource);
     }
 
+    // A worker-owned V21.1 source is closed by the opener too; a false here hides the close and
+    // drops the source guards.
+    [Theory]
+    [InlineData(@"C:\Lifecycle\A.ap21_1", @"C:\Lifecycle\B.ap21")]
+    [InlineData(@"C:\Lifecycle\A.ap21_1", @"C:\Lifecycle\B.ap21_1")]
+    [InlineData(@"C:\Lifecycle\A.ap21_1", @"C:\Lifecycle\A.ap21")]
+    [InlineData(@"C:\Lifecycle\A.ap21", @"C:\Lifecycle\B.als21_1")]
+    public void Create_WorkerOwnedV21_1Paths_WillClose(string source, string destination) =>
+        Assert.True(
+            ProjectRebindStateInfo.Create(source, destination, false, true).WillCloseSource
+        );
+
+    [Theory]
+    [InlineData(@"C:\Lifecycle\A.amc21")]
+    [InlineData(@"C:\Lifecycle\A.amc21_1")]
+    public void Create_MultiuserSourceWithoutContext_IsRejected(string source) =>
+        Assert.Throws<ArgumentException>(() =>
+            ProjectRebindStateInfo.Create(source, @"C:\Lifecycle\B.ap21", false, true)
+        );
+
     [Fact]
     public void Create_UiOwnedDifferentPath_LeavesSourceOpen()
     {

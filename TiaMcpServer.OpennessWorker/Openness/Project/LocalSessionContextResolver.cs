@@ -32,15 +32,11 @@ internal static class LocalSessionContextResolver
         if (
             path is null
             || !WindowsPath.IsPathRooted(path)
-            || !string.Equals(
-                WindowsPath.GetExtension(path),
-                ".amc21",
-                StringComparison.OrdinalIgnoreCase
-            )
+            || !TiaFileExtensions.IsMultiuserProject(path)
         )
             throw new WorkerOperationException(
                 WorkerFailureCategories.PostconditionFailed,
-                "The local-session owner did not expose an absolute .amc21 engineering path."
+                "The local-session owner did not expose an absolute .amc21 or .amc21_1 engineering path."
             );
 
         return ActiveProjectContext.ForLocalSession(

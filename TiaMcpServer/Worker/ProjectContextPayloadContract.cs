@@ -13,11 +13,7 @@ internal static class ProjectContextPayloadContract
     internal static void Validate(ProjectContextInfo? context, string bindingPath)
     {
         var path = ProjectPathNormalization.Canonicalize(bindingPath);
-        var localPath = string.Equals(
-            WindowsPath.GetExtension(path),
-            ".amc21",
-            StringComparison.OrdinalIgnoreCase
-        );
+        var localPath = TiaFileExtensions.IsMultiuserProject(path);
         if (!localPath && context is null)
             return;
         if (
@@ -67,11 +63,7 @@ internal static class ProjectContextPayloadContract
             || provenance is not null
                 && (
                     !WindowsPath.IsPathFullyQualified(provenance)
-                    || !string.Equals(
-                        WindowsPath.GetExtension(provenance),
-                        ".als21",
-                        StringComparison.OrdinalIgnoreCase
-                    )
+                    || !TiaFileExtensions.IsLocalSession(provenance)
                 )
         )
             throw new JsonException("The local-session opener provenance is inconsistent.");
@@ -185,11 +177,7 @@ internal static class ProjectContextPayloadContract
     internal static void ValidateEnvelopeIdentity(string responseLine, WorkerResponse response)
     {
         var identity = response.SessionIdentity;
-        var localResolved = string.Equals(
-            WindowsPath.GetExtension(response.ResolvedProjectPath),
-            ".amc21",
-            StringComparison.OrdinalIgnoreCase
-        );
+        var localResolved = TiaFileExtensions.IsMultiuserProject(response.ResolvedProjectPath);
         if (identity is null)
         {
             if (localResolved)
@@ -198,11 +186,7 @@ internal static class ProjectContextPayloadContract
         }
         if (
             !localResolved
-            && !string.Equals(
-                WindowsPath.GetExtension(identity.ProjectPath),
-                ".amc21",
-                StringComparison.OrdinalIgnoreCase
-            )
+            && !TiaFileExtensions.IsMultiuserProject(identity.ProjectPath)
             && identity.Context is null
         )
             return;

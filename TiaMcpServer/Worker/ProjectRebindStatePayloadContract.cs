@@ -1,5 +1,4 @@
 using System.Text.Json;
-using TiaMcpServer.Contracts.Paths;
 using TiaMcpServer.Contracts.Project;
 using TiaMcpServer.Json;
 
@@ -19,11 +18,7 @@ internal static class ProjectRebindStatePayloadContract
         var willCloseSource =
             state.SourceOpenedByWorker
             && state.SourceContext is null
-            && string.Equals(
-                WindowsPath.GetExtension(source),
-                ".ap21",
-                StringComparison.OrdinalIgnoreCase
-            )
+            && TiaFileExtensions.IsProject(source)
             && !SamePath(source, destination);
         if (
             state.SourceProjectPath is null

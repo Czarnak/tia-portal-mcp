@@ -8,6 +8,33 @@ namespace TiaMcpServer.Tests.Project;
 
 public sealed class ProjectLifecycleInputValidationTests
 {
+    // Exact names, so discovery does not depend on 8.3 short names on .NET Framework.
+    [Fact]
+    public void FindProjectFiles_ReturnsOnlyStandaloneV21AndV21_1Projects()
+    {
+        var root = Directory.CreateTempSubdirectory("tia-save-as-").FullName;
+        try
+        {
+            var nested = Directory.CreateDirectory(Path.Combine(root, "Copy")).FullName;
+            var expected = new[]
+            {
+                Path.Combine(nested, "Copy.ap21_1"),
+                Path.Combine(root, "Line.ap21"),
+            };
+            foreach (var path in expected)
+                File.WriteAllText(path, "fixture");
+            foreach (var other in new[] { "Old.ap20", "Next.ap21_2", "Next.ap211", "Tool.app" })
+                File.WriteAllText(Path.Combine(root, other), "fixture");
+
+            Assert.Equal(expected, ProjectLifecycleService.FindProjectFiles(root).Order());
+            Assert.Empty(ProjectLifecycleService.FindProjectFiles(MissingPath()));
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
     [Theory]
     [InlineData(null)]
     [InlineData("")]

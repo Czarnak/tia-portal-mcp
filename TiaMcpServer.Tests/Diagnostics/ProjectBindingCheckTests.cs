@@ -150,21 +150,48 @@ public class ProjectBindingCheckTests
         Assert.Contains("not an absolute path", result.Message);
     }
 
-    [Fact]
-    public void NonAp21Binding_ReturnsFailed()
+    [Theory]
+    [InlineData(@"C:\Projects\Line.ap21")]
+    [InlineData(@"C:\Projects\Line.ap21_1")]
+    [InlineData(@"C:\Projects\Local.amc21")]
+    [InlineData(@"C:\Projects\Local.amc21_1")]
+    public void EveryPathThatStartupAccepts_IsNotAFailure(string path)
+    {
+        var fileSystem = new FakeFileSystemService();
+        fileSystem.AddFile(path);
+        var check = new ProjectBindingCheck(
+            new FakeEnvironmentVariableService(),
+            fileSystem,
+            path,
+            McpAccessMode.ReadOnly
+        );
+
+        var result = check.Run();
+
+        Assert.Null(TiaMcpServer.Cli.ConfiguredProjectPath.Validate(path));
+        Assert.Equal(DiagnosticStatus.Warning, result.Status);
+        Assert.Contains("points to an existing project file", result.Message);
+    }
+
+    [Theory]
+    [InlineData(@"C:\Projects\Line.zap21")]
+    [InlineData(@"C:\Projects\Line.als21_1")]
+    [InlineData(@"C:\Projects\Line.ap20")]
+    [InlineData(@"C:\Projects\Line.ap21_2")]
+    public void UnsupportedFileBinding_ReturnsFailed(string path)
     {
         var env = new FakeEnvironmentVariableService();
         var check = new ProjectBindingCheck(
             env,
             new FakeFileSystemService(),
-            @"C:\Projects\Line.zap21",
+            path,
             McpAccessMode.ReadOnly
         );
 
         var result = check.Run();
 
         Assert.Equal(DiagnosticStatus.Failed, result.Status);
-        Assert.Contains("not a TIA Portal V21 .ap21 file", result.Message);
+        Assert.Contains("is not a supported TIA Portal project file", result.Message);
     }
 
     [Fact]

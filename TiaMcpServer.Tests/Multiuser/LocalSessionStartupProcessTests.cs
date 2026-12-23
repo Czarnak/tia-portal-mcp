@@ -109,7 +109,7 @@ public sealed class LocalSessionStartupProcessTests
             await process.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(15));
             Assert.Equal(1, process.ExitCode);
             Assert.StartsWith(
-                $"Error: {expectedSource} must be an absolute .ap21 or .amc21 engineering path.",
+                $"Error: {expectedSource} must be an absolute .ap21, .ap21_1, .amc21 or .amc21_1 engineering path.",
                 await process.StandardError.ReadToEndAsync(),
                 StringComparison.Ordinal
             );

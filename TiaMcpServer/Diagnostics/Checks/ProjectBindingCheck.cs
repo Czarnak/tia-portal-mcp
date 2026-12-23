@@ -70,25 +70,19 @@ public sealed class ProjectBindingCheck : IDiagnosticCheck
                 Name,
                 DiagnosticStatus.Failed,
                 $"Project binding configured via {bindingSource} is not an absolute path: {configuredPath}",
-                "Use the absolute path of the intended TIA Portal V21 .ap21 project.",
+                "Use the absolute path of the intended TIA Portal project file.",
                 evidence
             );
         }
 
-        if (
-            !string.Equals(
-                WindowsPath.GetExtension(configuredPath),
-                ".ap21",
-                StringComparison.OrdinalIgnoreCase
-            )
-        )
+        if (Cli.ConfiguredProjectPath.Validate(configuredPath) is not null)
         {
             return new DiagnosticCheckResult(
                 Id,
                 Name,
                 DiagnosticStatus.Failed,
-                $"Project binding configured via {bindingSource} is not a TIA Portal V21 .ap21 file: {configuredPath}",
-                "Point the binding at the exact .ap21 project file, not its containing directory or an archive.",
+                $"Project binding configured via {bindingSource} is not a supported TIA Portal project file: {configuredPath}",
+                "Point the binding at the exact project or multiuser engineering file, not its containing directory or an archive.",
                 evidence
             );
         }
@@ -123,7 +117,7 @@ public sealed class ProjectBindingCheck : IDiagnosticCheck
                 Name,
                 DiagnosticStatus.Failed,
                 $"Project binding configured via {bindingSource} does not exist: {fullPath}",
-                "Correct the path or restore the .ap21 project file before starting the MCP server.",
+                "Correct the path or restore the project file before starting the MCP server.",
                 evidence
             );
         }
@@ -132,7 +126,7 @@ public sealed class ProjectBindingCheck : IDiagnosticCheck
             Id,
             Name,
             DiagnosticStatus.Warning,
-            $"Project binding configured via {bindingSource} points to an existing .ap21 file: {fullPath}. "
+            $"Project binding configured via {bindingSource} points to an existing project file: {fullPath}. "
                 + "Doctor did not attach to TIA Portal or verify which process has it open.",
             "Before using project tools, call bind_project with this exact project's path after opening it in one TIA Portal process. A configured --project path can also be verified by the host.",
             evidence
