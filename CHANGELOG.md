@@ -6,6 +6,9 @@
   configuration, and a leftover `Portal V21` folder no longer hides it. V21 is used when both are
   installed; `TiaPortalLocation` selects the other. V21.1 project, local-session, library and
   archive files are accepted, and a compressed archive gets the suffix of its source file's version.
+- Fix `plc_write` reporting a successful XML import as `postcondition_failed`, and stopping the call,
+  for blocks whose document package Portal refuses to export, such as GRAPH blocks. The read-back
+  after the import now also accepts the SimaticML export.
 - Add opt-in change state to `browse_project_tree` (#305). With `includeChangeState: true`, PLC
   block nodes carry `ModifiedDate`, `IsConsistent` and `IsKnowHowProtected` in `details`; PLC data
   type nodes, which had no details, carry the same fields plus `InterfaceModifiedDate`. Dates are

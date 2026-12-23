@@ -18,8 +18,8 @@ observations and remaining verification. Milestones carry no release dates.
 
 ### M2 · TIA Portal V21.1
 
-1. Discover V21.1 installations automatically in `doctor` and the server ([#290](https://github.com/Czarnak/tia-portal-mcp/issues/290)).
-2. Qualify Openness compatibility and project workflows on V21.1 while retaining V21 support.
+1. Discover V21.1 installations automatically in `doctor` and the server ([#290](https://github.com/Czarnak/tia-portal-mcp/issues/290), [implemented](docs/IMPROVEMENT_LOG.md#open-tia-portal-v211-follow-ups-2026-12-23)).
+2. Qualify Openness compatibility and project workflows on V21.1 while retaining V21 support ([verified live except Multiuser](docs/superpowers/acceptance/reports/2026-12-23-tia-portal-v21-1-live-qualification.md)).
 
 ### M3 · PLC content accessibility
 

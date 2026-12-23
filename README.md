@@ -191,13 +191,13 @@ tia-mcp install claude-code
 assemblies, user-group membership, and host/worker compatibility before you connect anything. Run it
 first — it reports exactly which prerequisite is missing.
 
-| Prerequisite                                                          | Notes                                                                       |
-| --------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| Windows                                                               | Windows-only; the Openness API has no other host                            |
-| Siemens TIA Portal V21 or V21.1                                       | with Openness installed and enabled; live qualification on V21.1 is pending |
-| `Siemens TIA Openness` group                                          | the current Windows user must be a member                                   |
-| Framework-dependent global tool: stable .NET 10 SDK 10.0.400 or newer | provides `dotnet tool install` and the supported .NET 10 runtime            |
-| .NET Framework 4.8 runtime                                            | required by the Openness worker process                                     |
+| Prerequisite                                                          | Notes                                                                                                                                                                                                                     |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Windows                                                               | Windows-only; the Openness API has no other host                                                                                                                                                                          |
+| Siemens TIA Portal V21 or V21.1                                       | with Openness installed and enabled; [verified live on V21.1](https://github.com/Czarnak/tia-portal-mcp/blob/main/docs/superpowers/acceptance/reports/2026-12-23-tia-portal-v21-1-live-qualification.md) except Multiuser |
+| `Siemens TIA Openness` group                                          | the current Windows user must be a member                                                                                                                                                                                 |
+| Framework-dependent global tool: stable .NET 10 SDK 10.0.400 or newer | provides `dotnet tool install` and the supported .NET 10 runtime                                                                                                                                                          |
+| .NET Framework 4.8 runtime                                            | required by the Openness worker process                                                                                                                                                                                   |
 
 When both TIA Portal versions are installed, the server uses V21 unless you select V21.1. See
 [TIA Portal discovery](https://github.com/Czarnak/tia-portal-mcp/blob/main/docs/guides/installation.md#tia-portal-discovery).

@@ -24,6 +24,19 @@ variables. Restart the MCP server after you change a variable.
 - Both versions installed, but the wrong Portal processes are visible: the server uses V21 by default and sees only the processes of the installation it uses. A running V21.1 Portal is then missing from the `bind_project` candidates, or a call fails with `No running TIA Portal V21 or V21.1 instance found. Please start TIA Portal before using the MCP server.` Doctor names the other installation with `is also complete, but only Portal processes of the selected installation are visible`. Its process check uses the Windows process list, so it can pass anyway. Set `TiaPortalLocation` to the installation you work with, and clear `TiaPortalV21Dir` if it is set.
 - `TiaPortalV21Dir` points at `PublicAPI\V21.1\net48`: that folder holds Openness version 21.1.0.0. Doctor fails with `Openness assemblies in <folder> have version 21.1.0.0, but 21.0.0.0 is required.` The worker fails with `The TIA Portal Openness assembly in '<folder>' does not match the requested one`. Set the variable to the `PublicAPI\V21\net48` folder of the same installation, or clear it.
 
+### Saving a V21 project in V21.1
+
+`save_project` fails and Portal reports that saving "would change the minimum required version from
+TIA Portal V21 to TIA Portal V21.1". The `.ap21` file is unchanged. Portal suggests
+`ProjectSaveMode.SaveAsNewVersion`, which this server does not offer. Call `save_project_as` to write
+an `.ap21_1` copy with your changes, or make the changes in V21. V21 cannot open the copy.
+
+### Portal closes during a VCI read
+
+In one V21.1 project, `vci_read` `list_workspaces` ended the Portal process because Portal could not
+resolve a stored mapping. The call returns `portal_lost`. Save the project before the first VCI call. If
+Portal closes, do not repeat the call on that project; check its workspaces in the TIA Portal UI.
+
 ### Bound-project failures
 
 - `binding_conflict` on a content read, write or compile: there is no verified project binding. Content tools are gated on the verified binding and may also read Portal-scope global libraries of the bound Portal; with no verified binding (a configured `--project` is grounded by status first) they fail closed with `binding_conflict`; call `bind_project` first. After path, PID or generation drift, call `bind_project` with `forceRebind:true`.

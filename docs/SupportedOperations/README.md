@@ -87,8 +87,10 @@ This reference describes the software contract. A successful build or automated 
 
 ### TIA Portal versions and file extensions
 
-The server uses the Openness V21 API (`21.0.0.0`) on both TIA Portal V21 and V21.1. Live qualification
-on V21.1 is pending. A statement here that something was verified on V21 applies to V21 only. See
+The server uses the Openness V21 API (`21.0.0.0`) on both TIA Portal V21 and V21.1. The main
+project, PLC, Network, Unified HMI, library and VCI workflows were
+[verified live on V21.1](../superpowers/acceptance/reports/2026-12-23-tia-portal-v21-1-live-qualification.md);
+Multiuser was not. Other statements that something was verified on V21 apply to V21 only. See
 [TIA Portal discovery](../guides/installation.md#tia-portal-discovery) for how the server selects an
 installation.
 
@@ -103,3 +105,7 @@ installation.
 
 `.amc21_1` is inferred from the naming pattern and is not confirmed. The server does not compare a
 file's version with the running TIA Portal; TIA Portal decides whether it opens the file.
+
+TIA Portal V21.1 opens an `.ap21` project but refuses to save changes to it in place, so
+`save_project` fails and the file stays unchanged. Use `save_project_as` to write an `.ap21_1` copy;
+V21 cannot open that copy.

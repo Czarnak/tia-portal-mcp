@@ -6,7 +6,7 @@ For a condensed quick start, see the [README](../../README.md).
 ## Requirements
 
 - Windows
-- Siemens TIA Portal V21 or V21.1 installed; live qualification on V21.1 is pending
+- Siemens TIA Portal V21 or V21.1 installed; [verified live on V21.1](../superpowers/acceptance/reports/2026-12-23-tia-portal-v21-1-live-qualification.md) except Multiuser
 - TIA Portal Openness installed and enabled
 - Current Windows user is a member of the `Siemens TIA Openness` user group
 - Stable .NET 10 SDK (`10.0.400` or newer in the .NET 10 feature bands) for `dotnet tool install`
