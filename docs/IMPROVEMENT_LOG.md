@@ -29,7 +29,7 @@ Neither has a recorded live reproduction.
 ### M2 · TIA Portal V21.1
 
 1. [#290](https://github.com/Czarnak/tia-portal-mcp/issues/290) — V21.1 installations are found by `doctor` and the server without a manual path override. Implemented and verified live.
-2. V21.1 Openness and project compatibility were [verified live](#open-tia-portal-v211-follow-ups-2026-12-23), except Multiuser. V21 has automated coverage only for this change.
+2. V21.1 Openness and project compatibility were [verified live](#open-tia-portal-v211-follow-ups-2026-12-23), except Multiuser. A [regression check on V21](superpowers/acceptance/reports/2026-12-23-tia-portal-v21-regression-check.md) passed with the same exception.
 
 ### M3 · PLC content accessibility
 
@@ -277,9 +277,11 @@ The design is in [ADR-0033](adr/0033-tia-portal-versions-and-openness-api.md) an
 [live report](superpowers/acceptance/reports/2026-12-23-tia-portal-v21-1-live-qualification.md). Still open:
 
 - **Portal crash on VCI mappings.** `vci_read` `list_workspaces` counts mappings, which ended the Portal
-  process in one real project.
+  process in one real V21.1 project. The folder of one workspace in that project did not exist. The same
+  condition did not crash [Portal V21](superpowers/acceptance/reports/2026-12-23-tia-portal-v21-regression-check.md#missing-vci-workspace-folder);
+  it was not isolated on V21.1.
 - Verify Multiuser local sessions on V21.1 and the inferred `.amc21_1` extension.
-- Run a short regression check on V21, and check the default selection on a machine with both versions.
+- Check the default selection on a machine with both versions.
 - Portal reports a mapped tag table as `Equal` after a tag is only renamed, so `sync_to_workspace` skips it.
 - The probes under `scripts/probes` and the write-timing script accept only V21 paths and `.ap21`.
 

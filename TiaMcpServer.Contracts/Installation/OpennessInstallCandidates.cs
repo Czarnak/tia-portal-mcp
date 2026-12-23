@@ -77,7 +77,6 @@ public static class OpennessInstallCandidates
 
         AddRoot(tiaPortalLocation, $"env:{TiaPortalLocationVariable}", isExplicit: true);
 
-        // "21.0" follows the documented xx.xx key pattern but was not observed on a V21 machine.
         AddOpennessRegistration("21.0");
         AddRoot(
             Attempt(() => readLocalMachineString(InstalledAppsV21Key, "INSTALLPATH", true)),

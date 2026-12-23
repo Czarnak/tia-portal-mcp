@@ -90,7 +90,9 @@ This reference describes the software contract. A successful build or automated 
 The server uses the Openness V21 API (`21.0.0.0`) on both TIA Portal V21 and V21.1. The main
 project, PLC, Network, Unified HMI, library and VCI workflows were
 [verified live on V21.1](../superpowers/acceptance/reports/2026-12-23-tia-portal-v21-1-live-qualification.md);
-Multiuser was not. Other statements that something was verified on V21 apply to V21 only. See
+Multiuser was not. The same workflows passed a
+[regression check on V21](../superpowers/acceptance/reports/2026-12-23-tia-portal-v21-regression-check.md).
+Other statements that something was verified on V21 apply to V21 only. See
 [TIA Portal discovery](../guides/installation.md#tia-portal-discovery) for how the server selects an
 installation.
 
