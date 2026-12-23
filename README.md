@@ -5,12 +5,12 @@
 [![GitHub Release](https://img.shields.io/github/v/release/Czarnak/tia-portal-mcp?style=flat-square)](https://github.com/Czarnak/tia-portal-mcp/releases)
 [![.NET SDK](https://img.shields.io/badge/.NET-10.0-512BD4.svg?style=flat-square&logo=dotnet)](https://dotnet.microsoft.com/)
 [![.NET Framework](https://img.shields.io/badge/.NET_Framework-4.8-512BD4.svg?style=flat-square&logo=dotnet)](https://dotnet.microsoft.com/)
-[![TIA Portal](https://img.shields.io/badge/TIA_Portal-V21-009999.svg?style=flat-square&logo=siemens)](https://new.siemens.com/global/en/products/automation/industry-software/automation-software/tia-portal.html)
+[![TIA Portal](https://img.shields.io/badge/TIA_Portal-V21%20%7C%20V21.1-009999.svg?style=flat-square&logo=siemens)](https://new.siemens.com/global/en/products/automation/industry-software/automation-software/tia-portal.html)
 [![MCP](https://img.shields.io/badge/MCP-Ready-000000.svg?style=flat-square)](https://modelcontextprotocol.io/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square)](https://github.com/Czarnak/tia-portal-mcp/blob/main/LICENSE)
 ![NuGet Downloads](https://img.shields.io/nuget/dt/TiaMcpServer)
 
-MCP server for Siemens SIMATIC TIA Portal V21. It lets MCP clients and AI agents inspect a running TIA Portal project through the Siemens Openness API.
+MCP server for Siemens SIMATIC TIA Portal V21 and V21.1. It lets MCP clients and AI agents inspect a running TIA Portal project through the Siemens Openness API.
 
 **Use a separate project copy for all agentic work in TIA Portal.** Bind the agent to the copy and
 keep the original project for engineering work.
@@ -26,7 +26,7 @@ The server exposes 9 tools in `read-only` (the startup default), 21 in `read-wri
 safety tokens and no PLC run/stop.
 
 A qualifying dry run returns a short-lived `previewId`. Apply with that ID on the same tool to
-reuse the exact request with current validation and confirmation. See [Apply from a preview](docs/SupportedOperations/PROJECT_OPERATIONS_SUMMARY.md#apply-from-a-preview).
+reuse the exact request with current validation and confirmation. See [Apply from a preview](https://github.com/Czarnak/tia-portal-mcp/blob/main/docs/SupportedOperations/PROJECT_OPERATIONS_SUMMARY.md#apply-from-a-preview).
 
 ### PLC reads and cross-references
 
@@ -98,8 +98,9 @@ Large hardware reads can opt into cursor pagination with `pageSize` (`1..200`) o
 - `compile_check` — compile a PLC or selected block and return compiler messages; available in read-write and full modes.
 - `open_project` / `create_project` / `save_project` / `save_project_as` / `archive_project` / `close_project` - guarded single-call lifecycle writes in read-write and full. Read-write asks once per actual call; full proceeds without server elicitation. Set `dryRun:true` to inspect effects and guards without mutation or elicitation. These tools advertise structured outputs and accept no public confirmation list or safety token; they remain single-tool only.
 
-Local sessions use the observed typed `.amc21` path for adoption, basic status and already-open
-startup assertions; writable `open_project` accepts an exact existing `.als21` file. Content reads
+Local sessions use the typed owner's `.amc21` or `.amc21_1` path for adoption, basic status and
+already-open startup assertions; writable `open_project` accepts an exact existing `.als21` or
+`.als21_1` file. Content reads
 (`browse_project_tree`, `plc_read`, `network_read`, `read_cross_references`, `hmi_read`) work on a
 bound local session, and so do `plc_write`, `network_write`, `hmi_write`, `compile_check` and `save_project`.
 A local `save_project` saves the session through `LocalSession.Save()` and never checks in to the
@@ -143,7 +144,7 @@ A read-write Library lifecycle confirmation records the client outcome.
 The worker never attaches to the first enumerated TIA Portal or selects the first open project. It
 requires an exact path match or a genuinely sole candidate; multiple possible targets fail with
 `target_ambiguous` before Attach or mutation. The server refuses to start when `--project` or
-`TIA_MCP_PROJECT_PATH` is not an absolute `.ap21` or `.amc21` path. A configured `--project` path
+`TIA_MCP_PROJECT_PATH` is not an absolute `.ap21`, `.ap21_1`, `.amc21` or `.amc21_1` path. A configured `--project` path
 becomes write-ready only after a matching worker identity is observed. Later identity drift returns `binding_conflict` and
 invalidates the session until an explicit rebind.
 
@@ -167,14 +168,14 @@ generic batch tools are retired. This step does not publish a package.
 
 ## Architecture
 
-TIA Portal V21 ships its Openness API as .NET Framework 4.8 assemblies. Those assemblies use .NET Framework remoting APIs that cannot run correctly inside a .NET 10 process.
+TIA Portal V21 and V21.1 ship their Openness API as .NET Framework 4.8 assemblies. Those assemblies use .NET Framework remoting APIs that cannot run correctly inside a .NET 10 process.
 
 This project therefore uses two processes:
 
 - `TiaMcpServer` - the .NET 10 MCP stdio server and .NET global tool host.
 - `TiaMcpServer.OpennessWorker` - a .NET Framework 4.8 worker process that loads `Siemens.Engineering.*` and talks to TIA Portal.
 
-The MCP host keeps one persistent .NET Framework 4.8 worker process attached to TIA Portal and exchanges newline-delimited JSON over stdin/stdout. Requests are serialized, and the worker restarts automatically after a crash or timeout. Siemens DLLs are never copied into this repository or the NuGet package; the worker resolves them from the local TIA Portal V21 installation.
+The MCP host keeps one persistent .NET Framework 4.8 worker process attached to TIA Portal and exchanges newline-delimited JSON over stdin/stdout. Requests are serialized, and the worker restarts automatically after a crash or timeout. Siemens DLLs are never copied into this repository or the NuGet package; the worker resolves them from the local TIA Portal V21 or V21.1 installation.
 
 ## Quick start
 
@@ -190,13 +191,16 @@ tia-mcp install claude-code
 assemblies, user-group membership, and host/worker compatibility before you connect anything. Run it
 first — it reports exactly which prerequisite is missing.
 
-| Prerequisite                                                          | Notes                                                            |
-| --------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| Windows                                                               | Windows-only; the Openness API has no other host                 |
-| Siemens TIA Portal V21                                                | with Openness installed and enabled                              |
-| `Siemens TIA Openness` group                                          | the current Windows user must be a member                        |
-| Framework-dependent global tool: stable .NET 10 SDK 10.0.400 or newer | provides `dotnet tool install` and the supported .NET 10 runtime |
-| .NET Framework 4.8 runtime                                            | required by the Openness worker process                          |
+| Prerequisite                                                          | Notes                                                                       |
+| --------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| Windows                                                               | Windows-only; the Openness API has no other host                            |
+| Siemens TIA Portal V21 or V21.1                                       | with Openness installed and enabled; live qualification on V21.1 is pending |
+| `Siemens TIA Openness` group                                          | the current Windows user must be a member                                   |
+| Framework-dependent global tool: stable .NET 10 SDK 10.0.400 or newer | provides `dotnet tool install` and the supported .NET 10 runtime            |
+| .NET Framework 4.8 runtime                                            | required by the Openness worker process                                     |
+
+When both TIA Portal versions are installed, the server uses V21 unless you select V21.1. See
+[TIA Portal discovery](https://github.com/Czarnak/tia-portal-mcp/blob/main/docs/guides/installation.md#tia-portal-discovery).
 
 The framework-dependent `tia-mcp` global tool requires a supported .NET 10 runtime. The separate
 self-contained `win-x64` archive includes the host runtime. Neither installation method requires

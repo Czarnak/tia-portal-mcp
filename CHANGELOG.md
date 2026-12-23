@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Support TIA Portal V21.1 (#290). `doctor` and the worker find a V21.1 installation without
+  configuration, and a leftover `Portal V21` folder no longer hides it. V21 is used when both are
+  installed; `TiaPortalLocation` selects the other. V21.1 project, local-session, library and
+  archive files are accepted, and a compressed archive gets the suffix of its source file's version.
 - Add opt-in change state to `browse_project_tree` (#305). With `includeChangeState: true`, PLC
   block nodes carry `ModifiedDate`, `IsConsistent` and `IsKnowHowProtected` in `details`; PLC data
   type nodes, which had no details, carry the same fields plus `InterfaceModifiedDate`. Dates are

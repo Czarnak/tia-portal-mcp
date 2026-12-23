@@ -18,16 +18,16 @@ Only `open_project` and `create_project` open projects; no request implicitly op
 Read-only never opens, creates, saves or closes, but explicit binding can switch its session.
 
 With an unbound session, omit the path to adopt the sole open project or receive typed
-`target_not_found`/`target_ambiguous` plus candidates. Supply an advertised absolute `.ap21` path
-for a standalone project or the observed typed owner's `.amc21` engineering path for a local
-session. An optional exact `portalProcessId` disambiguates the Portal; PID/path mismatch fails
-closed. `.als21` files and inventory directories are not adoption/status/startup selectors.
-A different configured, verified, or last-bound path requires
+`target_not_found`/`target_ambiguous` plus candidates. Supply an advertised absolute `.ap21` or
+`.ap21_1` path for a standalone project or the observed typed owner's `.amc21` or `.amc21_1`
+engineering path for a local session. An optional exact `portalProcessId` disambiguates the Portal;
+PID/path mismatch fails closed. `.als21`/`.als21_1` files and inventory directories are not
+adoption/status/startup selectors. A different configured, verified, or last-bound path requires
 `forceRebind:true`. A verified same-path/no-path call rechecks status without switching.
-Reattachment may show TIA's Openness access dialog, which a human must answer. Worker ownership
-does not survive detach; a reattached project is treated as UI-owned. Binding leaves UI projects
-open, including unsaved changes. A modified headless project with this worker as its sole
-Openness client blocks detach; that protection is implemented but unqualified by the Oct3 live run.
+Reattachment may show TIA's Openness access dialog, which a human must answer. Worker ownership does
+not survive detach; a reattached project is treated as UI-owned. Binding leaves UI projects open,
+including unsaved changes. A modified headless project with this worker as its sole Openness client
+blocks detach; that protection is implemented but unqualified by the Oct3 live run.
 
 The canonical standalone envelope (`tool`, `contractVersion:"1.0"`, `success`, `error`, `warnings`,
 `result`) uses `StandaloneToolOutcome<ProjectBindingResult>`. Its value contains `transition`
@@ -57,8 +57,8 @@ current discovery is 9/21/21 with the standalone VCI tools, `library_read` and `
 
 ### Local-session identity and basic status
 
-PR4 selects an already-open typed `LocalSession` by its exact `.amc21` engineering path in
-every access mode. `get_project_status` and `--project`/`TIA_MCP_PROJECT_PATH` use that same
+PR4 selects an already-open typed `LocalSession` by its exact `.amc21` or `.amc21_1` engineering
+path in every access mode. `get_project_status` and `--project`/`TIA_MCP_PROJECT_PATH` use that same
 already-open identity; ordinary reads and startup assertions never open or select another owner.
 Local status contains `isOpen`, `path`, nullable `isModified`, `metadata:null`, and conditional
 `context`. Standalone and closed status omit `context`; standalone extended metadata remains
@@ -67,7 +67,7 @@ available. Local fields other than basic status remain null rather than fabricat
 Local `context` describes `containerKind:"localSession"`, `engineeringProjectPath`, nullable
 `sessionContainerPath`, `openedByWorker`, `sessionMode`, capabilities, remote identity and
 connection observation. Cold adoption has `openedByWorker:false` and `sessionContainerPath:null`.
-Only a verified successful exact `.als21` open records that opener provenance; detach loses
+Only a verified successful exact `.als21`/`.als21_1` open records that opener provenance; detach loses
 ownership/provenance. No reverse ALS/inventory join is available: mode remains `unknown`, remote
 identity remains null, and active connection observation remains `unknown`. Descriptive capability
 entries grant no access-mode permission. Local content reads, PLC/Network writes, compilation
@@ -112,7 +112,7 @@ A value that Openness cannot read is omitted. The node stays in the tree and is 
 - a PLC data type's `ModifiedDate` or `InterfaceModifiedDate` changed, or either is missing;
 - `IsConsistent` is `"false"` or missing.
 
-Compare dates for inequality, not ordering. In the bounded V21 observation in the [issue #305 live report](../superpowers/acceptance/reports/2026-12-17-issue-305-project-tree-change-state-live.md), every change that altered a dependent object's export also changed its `ModifiedDate` or set `IsConsistent` to `"false"`. Renaming a PLC tag changed the caller's export at once, but its `ModifiedDate` only after the next compile. These observations come from one project and are not universal Siemens guarantees.
+Compare dates for inequality, not ordering. In the bounded observation in the [issue #305 live report](../superpowers/acceptance/reports/2026-12-17-issue-305-project-tree-change-state-live.md), every change that altered a dependent object's export also changed its `ModifiedDate` or set `IsConsistent` to `"false"`. Renaming a PLC tag changed the caller's export at once, but its `ModifiedDate` only after the next compile. These observations come from one project and are not universal Siemens guarantees.
 
 The initial-request fields are:
 
@@ -294,16 +294,18 @@ and guards again after acceptance. Full runs the required admission checks and e
 under policy without server elicitation. Block guards stop actual calls in either mode. Ordinary reads never bind,
 switch or open; use `bind_project` for already-open projects and open/create for deliberate opening.
 
-| Tool              | Behavior                                                                                          | Main inputs                                                                            |
-| ----------------- | ------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| `open_project`    | Opens a standalone project or existing local session and binds its verified engineering identity. | Absolute `.ap21` or existing file-only `.als21` `projectPath`; optional `forceRebind`. |
-| `create_project`  | Creates a project and binds the session to it.                                                    | Absolute `projectDirectory`, `projectName`; optional `author`, `comment`.              |
-| `save_project`    | Saves the active project.                                                                         | No operation inputs (acts on the bound project).                                       |
-| `save_project_as` | Saves a copy and rebinds the session to the copy.                                                 | `targetDirectory`, `targetName`; `rebind` must remain `true`.                          |
-| `archive_project` | Archives a project.                                                                               | `archiveDirectory`, `archiveName`; optional `mode`, `saveBeforeArchive`.               |
-| `close_project`   | Closes the project and clears the session binding.                                                | Optional `saveBeforeClose`.                                                            |
+| Tool              | Behavior                                                                                          | Main inputs                                                                                                 |
+| ----------------- | ------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `open_project`    | Opens a standalone project or existing local session and binds its verified engineering identity. | Absolute `.ap21`/`.ap21_1` or existing file-only `.als21`/`.als21_1` `projectPath`; optional `forceRebind`. |
+| `create_project`  | Creates a project and binds the session to it.                                                    | Absolute `projectDirectory`, `projectName`; optional `author`, `comment`.                                   |
+| `save_project`    | Saves the active project.                                                                         | No operation inputs (acts on the bound project).                                                            |
+| `save_project_as` | Saves a copy and rebinds the session to the copy.                                                 | `targetDirectory`, `targetName`; `rebind` must remain `true`.                                               |
+| `archive_project` | Archives a project.                                                                               | `archiveDirectory`, `archiveName`; optional `mode`, `saveBeforeArchive`.                                    |
+| `close_project`   | Closes the project and clears the session binding.                                                | Optional `saveBeforeClose`.                                                                                 |
 
 Supported archive modes are `None`, `DiscardRestorableData`, `Compressed`, and `DiscardRestorableDataAndCompressed`. Lifecycle tools are single-tool operations and cannot be included in a batch.
+
+`Compressed` and `DiscardRestorableDataAndCompressed` write one archive file. Its suffix follows the project file: `.zap21` for `.ap21` and `.zap21_1` for `.ap21_1`. The server adds a missing suffix and replaces the other version's suffix. The other two modes write a folder and keep `archiveName` unchanged.
 
 ### Argument strictness
 
@@ -326,7 +328,7 @@ A later call resolves fresh state and guards; the preview provides no continuing
 For example, inspect opening a disposable project with:
 
 ```json
-{ "projectPath": "<absolute .ap21 path>", "dryRun": true }
+{ "projectPath": "<absolute .ap21 or .ap21_1 path>", "dryRun": true }
 ```
 
 Apply with the same operation inputs and `dryRun:false` (or omit `dryRun`), or apply from the

@@ -49,10 +49,10 @@ survive detach. Project-tree cursors reject any binding change, including switch
 
 ### Prerequisites
 
-- TIA Portal V21 installed with Openness enabled, so real `Siemens.Engineering*.dll`
-  compile references exist at `TiaPortalV21Dir` (defaults to
-  `C:\Program Files\Siemens\Automation\Portal V21\PublicAPI\V21\net48`,
-  see `Directory.Build.props`).
+- TIA Portal V21 or V21.1 installed with Openness enabled, so real `Siemens.Engineering*.dll`
+  compile references exist at `TiaPortalV21Dir`. It defaults to the `PublicAPI\V21\net48` folder
+  of `C:\Program Files\Siemens\Automation\Portal V21`, then of `Portal V21.1` in the same
+  directory (see `Directory.Build.props`).
 - Run all `dotnet` commands in **PowerShell, not Git Bash**. MSYS/Git Bash rewrites
   leading `/p:...` MSBuild switches as path-like tokens and drops the `/`, which
   breaks `dotnet pack`'s version overrides silently (MSB1008 or wrong version).
@@ -66,6 +66,11 @@ is running unless you pass `-AllowDirty` or `-StopRunningServer`:
 ```powershell
 ./scripts/install-local-tool.ps1 -StopRunningServer
 ```
+
+The script prints the folder it builds against as `Openness assemblies: <folder>`. Pass
+`-TiaPortalV21Dir` with another `PublicAPI\V21\net48` folder to change it. This selects only the
+compile references; [TIA Portal discovery](../guides/installation.md#tia-portal-discovery) covers the
+installation used at runtime.
 
 ### Steps
 

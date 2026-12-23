@@ -93,7 +93,7 @@
 
 # Anything that runs inside the Openness worker or crosses the host-worker boundary.
 # Contracts is included because its logic (for example IoChannelControllerResolver) executes in the worker.
-# On a PR this label means: verify on a real TIA Portal V21 installation before merging.
+# On a PR this label means: verify on a real TIA Portal V21 or V21.1 installation before merging.
 "area: worker":
   - changed-files:
       - any-glob-to-any-file:

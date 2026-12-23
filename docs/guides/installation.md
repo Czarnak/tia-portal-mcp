@@ -6,7 +6,7 @@ For a condensed quick start, see the [README](../../README.md).
 ## Requirements
 
 - Windows
-- Siemens TIA Portal V21 installed
+- Siemens TIA Portal V21 or V21.1 installed; live qualification on V21.1 is pending
 - TIA Portal Openness installed and enabled
 - Current Windows user is a member of the `Siemens TIA Openness` user group
 - Stable .NET 10 SDK (`10.0.400` or newer in the .NET 10 feature bands) for `dotnet tool install`
@@ -18,21 +18,22 @@ Source builds additionally need:
   requires 10.0.400, rolls forward through stable .NET 10 feature bands, and excludes prerelease SDKs.
 - .NET Framework 4.8 Developer Pack or targeting pack
 
-By default, source builds expect Openness DLLs here:
+By default, source builds use the first of these folders that contains `Siemens.Engineering.Base.dll`:
 
 ```text
 C:\Program Files\Siemens\Automation\Portal V21\PublicAPI\V21\net48
+C:\Program Files\Siemens\Automation\Portal V21.1\PublicAPI\V21\net48
 ```
 
-Local developer builds prefer real TIA Portal V21 assemblies from `TiaPortalV21Dir`. You can override that path with the `TiaPortalV21Dir` MSBuild property or environment variable. It must point to the folder containing `Siemens.Engineering.Base.dll` and `Siemens.Engineering.Step7.dll`.
+Local developer builds prefer real assemblies from `TiaPortalV21Dir`. You can override that path with the `TiaPortalV21Dir` MSBuild property or environment variable. It must point to the `PublicAPI\V21\net48` folder of a V21 or V21.1 installation, with `Siemens.Engineering.Base.dll`, `Siemens.Engineering.Step7.dll` and `Siemens.Engineering.WinCCUnified.dll`. The build fails when the assembly version is not `21.0.0.0`, for example with `PublicAPI\V21.1\net48`. `TiaPortalLocation` has no effect on builds.
 
-The repo contains source-owned, generated compile-time reference stubs in `ref/`, declared under `reference-stubs/`, so CI can build and package the MCP server without installing TIA Portal. They preserve the V21 assembly identity using a public-only key and are never runtime substitutes. See [building from source](../development/building.md#generated-openness-references) for default verification and explicit artifact regeneration. Stub and installed-reference builds are compile evidence; live TIA behavior requires separate acceptance. Those stubs are fallback-only when a local TIA install is not found. To force stub references for CI/package builds:
+The repo contains source-owned, generated compile-time reference stubs in `ref/`, declared under `reference-stubs/`, so CI can build and package the MCP server without installing TIA Portal. They preserve the `21.0.0.0` assembly identity using a public-only key and are never runtime substitutes. See [building from source](../development/building.md#generated-openness-references) for default verification and explicit artifact regeneration. Stub and installed-reference builds are compile evidence; live TIA behavior requires separate acceptance. Those stubs are fallback-only when a local TIA install is not found. To force stub references for CI/package builds:
 
 ```powershell
 dotnet build TiaMcpServer.slnx -m:1 /p:UseTiaPortalReferenceStubs=true
 ```
 
-To force local TIA references:
+To force local TIA references (on V21.1, use the `Portal V21.1` folder shown above):
 
 ```powershell
 dotnet build TiaMcpServer.slnx -m:1 /p:UseTiaPortalReferenceStubs=false /p:TiaPortalV21Dir="C:\Program Files\Siemens\Automation\Portal V21\PublicAPI\V21\net48"
@@ -44,12 +45,55 @@ During build, the worker prints the selected reference directory:
 TIA Openness compile references: C:\Program Files\Siemens\Automation\Portal V21\PublicAPI\V21\net48 (UseTiaPortalReferenceStubs=false)
 ```
 
-Local sessions support exact observed `.amc21` adoption, already-open startup assertions and
-basic status; writable `open_project` accepts an exact existing `.als21` file. Local content,
-compile, save, close/discard/commit and server mutation remain deferred. The
-[Multiuser reference](../SupportedOperations/MULTIUSER_OPERATIONS_SUMMARY.md) records scoped
-live acceptance: offline read-write actual opening required Siemens dialog dismissal in both
+Local sessions support exact observed `.amc21` or `.amc21_1` adoption, already-open startup
+assertions and basic status; writable `open_project` accepts an exact existing `.als21` or
+`.als21_1` file. Local content, compile, save, close/discard/commit and server mutation remain
+deferred. The [Multiuser reference](../SupportedOperations/MULTIUSER_OPERATIONS_SUMMARY.md) records
+scoped live acceptance: offline read-write actual opening required Siemens dialog dismissal in both
 tested fixtures; noninteractive/full-offline support is not established by that run.
+Local sessions have not been tested on V21.1, and the `.amc21_1` extension is inferred.
+
+## TIA Portal discovery
+
+The server uses Openness API version `21.0.0.0`. TIA Portal V21 and V21.1 both contain it in
+`PublicAPI\V21\net48`. The `PublicAPI\V21.1` folder of a V21.1 installation holds version `21.1.0.0`,
+which the server does not use.
+
+The server checks these locations in order:
+
+1. The `TiaPortalV21Dir` environment variable. Its value is the `PublicAPI\V21\net48` folder itself.
+2. The `TiaPortalLocation` environment variable. Its value is the installation root of either version,
+   for example `C:\Program Files\Siemens\Automation\Portal V21.1`.
+3. TIA Portal V21: its registry entries, then `C:\Program Files\Siemens\Automation\Portal V21`.
+4. TIA Portal V21.1: its registry entry, then `C:\Program Files\Siemens\Automation\Portal V21.1`.
+
+The first folder that contains both `Siemens.Engineering.Base.dll` and `Siemens.Engineering.Step7.dll`
+is used. A location without them is skipped, also when a variable names it. If both versions are
+installed and no variable is set, the server uses V21.
+
+The server sees only the TIA Portal processes of the installation it uses. To work with the other
+installation, set `TiaPortalLocation` to its root, for example in the MCP client configuration:
+
+```json
+{
+  "mcpServers": {
+    "tia-portal": {
+      "command": "tia-mcp",
+      "env": {
+        "TiaPortalLocation": "C:\\Program Files\\Siemens\\Automation\\Portal V21.1"
+      }
+    }
+  }
+}
+```
+
+`TiaPortalV21Dir` has priority, so clear it when you use `TiaPortalLocation`. Restart the MCP server
+after a change. `tia-mcp doctor` reports the selected installation and names a second complete one. Its
+`Openness assemblies` check names the folder that the worker uses. Doctor reads the variables of its
+own terminal, not the `env` block of an MCP client.
+
+The accepted project, session, library and archive files of both versions are listed in
+[TIA Portal versions and file extensions](../SupportedOperations/README.md#tia-portal-versions-and-file-extensions).
 
 ## Install
 
@@ -74,7 +118,7 @@ tia-mcp --project 'C:\Disposable\A\Engineering\A.amc21'
 ```
 
 The server refuses to start (exit code 1) when the `--project` or `TIA_MCP_PROJECT_PATH` value is not
-an absolute `.ap21` or `.amc21` path.
+an absolute `.ap21`, `.ap21_1`, `.amc21` or `.amc21_1` path.
 
 `--project` starts as a configured-but-unverified assertion. Before any guarded write preview, the
 host performs a read-only status check and accepts the binding only when the worker reports a complete,
@@ -92,8 +136,9 @@ is read-only, takes no arguments and is non-binding: do not use it to switch pro
 switching to an already-open project; use `open_project` only for opening one.
 
 Call `bind_project` without a path to adopt the sole open project or receive the candidate list;
-with multiple open projects, supply an advertised absolute `.ap21` or typed-owner `.amc21` path
-and optional exact `portalProcessId`. `.als21` is an explicit writable opening input only;
+with multiple open projects, supply an advertised absolute `.ap21`/`.ap21_1` path or typed-owner
+`.amc21`/`.amc21_1` path and optional exact `portalProcessId`. An `.als21`/`.als21_1` file is an
+explicit writable opening input only;
 an inventory directory is neither an opener nor a binding selector. A different configured,
 verified, or last-bound path requires `forceRebind:true`. Reattachment may show TIA's Openness
 access dialog, which a human must answer. Worker ownership is not carried across a detach; after
@@ -107,7 +152,7 @@ Run `tia-mcp --version` (or `tia-mcp -v`) to print the host version and exit wit
 
 Run `tia-mcp doctor` to validate the runtime environment before using the MCP server. It checks the operating system, .NET runtimes, TIA Portal installation, Openness assemblies, user group membership, worker executable, host/worker version compatibility, running TIA Portal processes, and project-binding configuration.
 
-Doctor is non-invasive: it does not start the MCP host, attach to TIA Portal, open a project, or inspect project content. For an explicit binding it verifies that the value is an absolute path to an existing `.ap21` file. Process detection uses the Windows process list, so with multiple TIA Portal processes Doctor cannot prove which process has that file open; it reports that uncertainty instead of passing silently.
+Doctor is non-invasive: it does not start the MCP host, attach to TIA Portal, open a project, or inspect project content. For an explicit binding it verifies that the value is an absolute path to an existing `.ap21`, `.ap21_1`, `.amc21` or `.amc21_1` file. Process detection uses the Windows process list, so with multiple TIA Portal processes Doctor cannot prove which process has that file open; it reports that uncertainty instead of passing silently.
 
 ```powershell
 tia-mcp doctor
@@ -120,7 +165,7 @@ Options:
 
 - `--json` - emit a single JSON document to stdout.
 - `--verbose` - include diagnostic evidence for each check.
-- `--project` - validate the exact absolute path of an existing `.ap21` project without opening or attaching to TIA Portal.
+- `--project` - validate the exact absolute path of an existing project or multiuser engineering file without opening or attaching to TIA Portal.
 
 Doctor reports the resolved access mode and its source: `Access mode: READ-ONLY (default)`
 in text, or adjacent `accessMode` and `accessModeSource` members in JSON. Source values are
@@ -129,7 +174,7 @@ in text, or adjacent `accessMode` and `accessModeSource` members in JSON. Source
 Project-selection diagnostics are access-mode aware:
 
 - no project binding is a Warning in every mode, with remediation naming `bind_project`;
-- an invalid, relative, non-`.ap21`, or missing project path is a failure;
+- an invalid or relative path, an unsupported extension, or a missing file is a failure;
 - multiple TIA Portal processes are a warning when an explicit binding is configured, because Doctor cannot verify the live match without attaching;
 - multiple TIA Portal processes with no binding are a Warning in every mode; select the intended open project with `bind_project`.
 
@@ -138,9 +183,8 @@ Attach and cannot prove which Portal has it open. Before using project tools, op
 in the intended TIA Portal process. Runtime identity checks remain the authority for accepting or
 rejecting a request.
 
-Doctor's file-binding diagnostic still accepts only existing `.ap21` files. Runtime supports
-already-open `.amc21` assertions, but Doctor does not validate them or attach to prove a local
-owner. Inspect the runtime `bind_project`/status result for local-session identity.
+Doctor's file-binding diagnostic accepts the same extensions as `--project`, including `.amc21` and
+`.amc21_1`. It checks only that the file exists; it does not attach to prove a local owner. Inspect the runtime `bind_project`/status result for local-session identity.
 
 Exit codes: `0` (no blocking failures), `1` (one or more checks failed), `2` (invalid arguments).
 
@@ -163,7 +207,7 @@ Options:
 
 - `--name <name>` - server registration name (default: `tia-portal`).
 - `--access-mode <mode>` - access mode: `read-only`, `read-write`, or `full` (default: `read-only`).
-- `--tia-project <path>` - bind to a specific TIA Portal project; must be an absolute `.ap21` or `.amc21` path.
+- `--tia-project <path>` - bind to a specific TIA Portal project; must be an absolute `.ap21`, `.ap21_1`, `.amc21` or `.amc21_1` path.
 - `--server-path <path>` - explicit path to the `tia-mcp` executable.
 - `--dry-run` - print the install command without executing.
 - `--json` - emit JSON output (not supported with MiMoCode).

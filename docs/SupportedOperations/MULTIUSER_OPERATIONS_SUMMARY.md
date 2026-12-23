@@ -1,15 +1,19 @@
 # Multiuser local sessions, inventory and acceptance boundary
 
 `bind_project` exposes explicit Portal discovery and five Project Server inventory actions in
-all modes. Omitted/null `action` or `action:"bind"` selects already-open standalone `.ap21`
-or typed local-session `.amc21` owners. Current discovery is **9/21/21** tools in
-read-only/read-write/full. PR4 adds explicit existing `.als21` opening in writable modes and
+all modes. Omitted/null `action` or `action:"bind"` selects already-open standalone
+`.ap21`/`.ap21_1` or typed local-session `.amc21`/`.amc21_1` owners. Current discovery is **9/21/21** tools in
+read-only/read-write/full. PR4 adds explicit existing `.als21`/`.als21_1` opening in writable modes and
 basic local status; PR5 adds local content reads and PR6 local content writes, compilation and
 `LocalSession.Save()` (see [Internal context](#internal-context)). PR1/PR2 ownership contracts remain the foundation; Issue #65 is incomplete.
 PR 3 has [installed-tool live acceptance](../superpowers/acceptance/reports/2026-10-06-multiuser-pr3-live-verification.md)
 for all six inspection actions against authorized session copies and a standalone `.ap21`,
 including remote reads with zero open projects. The maintainer accepted live testing as finished
 and passed on October 6; the report retains non-blocking unexecuted cases as evidence limitations.
+
+The `_1` extensions belong to TIA Portal V21.1. Local sessions have not been tested on V21.1, and
+`.amc21_1` is inferred from the naming pattern. See
+[TIA Portal versions and file extensions](README.md#tia-portal-versions-and-file-extensions).
 
 ## Inspection actions and selectors
 
@@ -132,7 +136,7 @@ Each session's `projectPath` is the normalized `LocalSessionInfo.ProjectFileInfo
 returned by Siemens. The authorized live fixture returned session directories, rather than
 `.als21` file paths. Treat this field as inventory evidence; it is not a guaranteed opening or
 binding selector, and PR 3 does not enable `.als21` opening or adoption.
-PR4 accepts an independently known exact existing `.als21` file for `open_project`; it never
+PR4 accepts an independently known exact existing `.als21` or `.als21_1` file for `open_project`; it never
 derives that filename from this inventory field.
 
 Standalone budgets are 60,000 characters per whole value and 180,000 per complete document.
@@ -142,19 +146,20 @@ truncated; repeating the same oversized request may still exceed the limit.
 
 ## Internal context
 
-`TiaPortalSession` stores an `ActiveProjectContext` whose `ProjectBase` root comes from its
-typed owner. `StandaloneProjectOwner` retains a `Project`; `LocalSessionOwner` retains a
-`LocalSession` and its `MultiuserProject`. Production selection resolves the exact typed owner
-and its absolute `.amc21` engineering path. Local basic status and explicit `.als21` opening
+`TiaPortalSession` stores an `ActiveProjectContext` whose `ProjectBase` root comes from its typed
+owner. `StandaloneProjectOwner` retains a `Project`; `LocalSessionOwner` retains a `LocalSession`
+and its `MultiuserProject`. Production selection resolves the exact typed owner and its absolute
+`.amc21` or `.amc21_1` engineering path. Local basic status and explicit `.als21`/`.als21_1` opening
 use that owner. PR5 content reads (`browse_project_tree`, `plc_read`, `network_read`,
-`read_cross_references`, `hmi_read`) run against the session's `MultiuserProject` through the
-common `ProjectBase` root and are advertised as `projectContent`. PR6 adds `plc_write` (all
-operations), `network_write` (all operations), `compile_check` and `save_project` on the same root.
-The nine `hmi_write` operations also use this local root; see the [HMI reference](HMI_OPERATIONS_SUMMARY.md)
-and [both-mode write acceptance](../superpowers/acceptance/reports/2026-10-14-hmi-write-live-acceptance.md).
-A local `save_project` calls `LocalSession.Save()`: it persists the local session only and never
-updates from or checks in to the Project Server; read-write confirmation states this. Create,
-save-as, archive, generic close and the internal IO-system/subnet qualification probes reject with
+`read_cross_references`, `hmi_read`) run against the session's `MultiuserProject` through the common
+`ProjectBase` root and are advertised as `projectContent`. PR6 adds `plc_write` (all operations),
+`network_write` (all operations), `compile_check` and `save_project` on the same root. The nine
+`hmi_write` operations also use this local root; see the [HMI reference](HMI_OPERATIONS_SUMMARY.md)
+and
+[both-mode write acceptance](../superpowers/acceptance/reports/2026-10-14-hmi-write-live-acceptance.md). A local
+`save_project` calls `LocalSession.Save()`: it persists the local session only and never updates
+from or checks in to the Project Server; read-write confirmation states this. Create, save-as,
+archive, generic close and the internal IO-system/subnet qualification probes reject with
 `unsupported_capability` before mutation, including previews; server-project contexts deliver no
 content operation. The local owner exposes no close, discard or commit method.
 
@@ -205,8 +210,8 @@ without session save, discard or commit. See the [project reference](PROJECT_OPE
 ## Public Multiuser work still pending
 
 `get_session_state`, `get_markings`, mark/unmark, lock-aware write preconditions, discard,
-commit and server mutation remain undelivered. `.als21` remains an opening input,
-never a bind/status/startup assertion; those use observed `.amc21` identity. Inventory
+commit and server mutation remain undelivered. An `.als21`/`.als21_1` file remains an opening
+input, never a bind/status/startup assertion; those use the observed `.amc21`/`.amc21_1` identity. Inventory
 does not open/bind implicitly to satisfy an open-project prerequisite; current-PR live evidence
 must establish the prerequisite and scope. Generic standalone lifecycle cannot replace a synthetic
 local/server source. Later PRs must individually establish capability, typed contracts,

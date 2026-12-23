@@ -14,7 +14,7 @@ changing code. Per-operation contracts live in the domain references linked belo
 
 ## Project overview
 
-MCP server for Siemens TIA Portal V21. Windows-only at runtime, and Openness must be enabled.
+MCP server for Siemens TIA Portal V21 and V21.1. Windows-only at runtime, and Openness must be enabled.
 Three access modes: `read-only` (startup and installer default), `read-write` (in-project edits,
 compile, lifecycle with one confirmation per lifecycle call) and `full` (same tools, lifecycle
 without server prompts). See [ARCHITECTURE §2–4](docs/ARCHITECTURE.md).
@@ -51,7 +51,8 @@ dotnet tool restore; dotnet csharpier format .   # CI runs `dotnet csharpier che
 ```
 
 - Stub build (no TIA Portal): add `/p:UseTiaPortalReferenceStubs=true`. Real assemblies:
-  `/p:TiaPortalV21Dir="C:\Program Files\Siemens\Automation\Portal V21\PublicAPI\V21\net48"`.
+  `/p:TiaPortalV21Dir="C:\Program Files\Siemens\Automation\Portal V21\PublicAPI\V21\net48"`
+  (V21.1: the same `PublicAPI\V21\net48` folder under `Portal V21.1`, never `PublicAPI\V21.1`).
 - The same build and tests run on Linux/macOS. Tests about Windows itself use `[WindowsFact]` /
   `[WindowsTheory]` with a `Windows-only:` reason, and only for that.
 - When you touch a product `.csproj`, `Directory.Build.props`, `global.json`,

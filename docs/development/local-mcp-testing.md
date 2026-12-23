@@ -7,8 +7,8 @@ disposable copy of a TIA project, without registering it with a daily-use AI cli
 
 For the safest local MCP test loop, use the official MCP Inspector against a disposable copy of a TIA project. The Inspector runs your server as a child stdio process and lets you list/call tools without adding the server to a daily-use AI client.
 
-1. Start TIA Portal V21.
-2. Open a test project, preferably a copied `.ap21` project, not a production project.
+1. Start TIA Portal V21 or V21.1.
+2. Open a test project, preferably a copied `.ap21` or `.ap21_1` project, not a production project.
 3. Build the repo:
 
    ```powershell
@@ -246,7 +246,7 @@ inside those outcomes. Inspect state and persisted artifacts after an uncertain 
 retrying. The client returning acceptance does not prove that a human saw the dialog.
 
 For lifecycle acceptance, freeze the candidate after the serial offline build/test/coverage gates
-and the installed-V21 reference build. Obtain fresh authorization for the exact disposable source
+and the installed-reference build. Obtain fresh authorization for the exact disposable source
 and destinations before running open/create/save/save-as/archive/close, all seven guards (including
 target-exists for both create and save-as), accepted/declined elicitation, unsupported capability,
 and no-mutation/no-prompt dry runs. Record worker runtime, client interaction, persisted artifacts,

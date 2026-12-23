@@ -12,7 +12,7 @@ For the project overview, tool list, and quick start, see the [README](../README
 | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [Installation](guides/installation.md)                         | Requirements, installation/doctor, explicit binding, access modes, and mode-derived lifecycle confirmation                                                          |
 | [MCP client configuration](guides/mcp-client-configuration.md) | Client configuration, bind/open migration, lifecycle confirmation, guarded Network and `plc_write` migration, block paths, response size limits, and worker timeout |
-| [Troubleshooting](guides/troubleshooting.md)                   | Common failures, and TIA Portal V21 behaviors verified against a real installation                                                                                  |
+| [Troubleshooting](guides/troubleshooting.md)                   | Common failures on TIA Portal V21 and V21.1, and V21 behaviors verified against a real installation                                                                 |
 | [Supported operations](SupportedOperations/README.md)          | Every operation by area — project, PLC, devices, network, HMI, and more                                                                                             |
 
 ## Understanding the design
