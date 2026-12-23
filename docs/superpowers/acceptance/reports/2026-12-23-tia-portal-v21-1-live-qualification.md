@@ -3,7 +3,7 @@
 The server found the V21.1 installation without an override and completed the tested project,
 PLC, Network, Unified HMI, library and VCI workflows on V21.1. Two defects appeared. Portal crashes
 when it lists the VCI mappings of one real project. A GRAPH block import was reported as failed
-although it succeeded; that is fixed, and the fix has only offline coverage so far.
+although it succeeded; that is fixed and was verified live.
 
 ## Setup
 
@@ -74,7 +74,11 @@ causes it is unknown. Whether V21 crashes on the same data was not tested.
 Writing a GRAPH block's own XML back imported and compiled, but the item failed with
 `postcondition_failed` and stopped the call. The read-back used only `ExportAsDocuments`, which Portal
 refused for this block. Commit `e8c81494` also accepts the SimaticML export. New offline tests failed
-before the fix and pass after it. The live repeat has not run yet.
+before the fix and pass after it.
+
+A build of that commit (host SHA-256 `6f61ebb2…1214`, worker SHA-256 `a7c6b321…15e8`) repeated the
+update in project B. The item succeeded with `finalReadStage: succeeded`. A patch of the same block also
+succeeded, its new version was read back, and the next item in that call ran.
 
 ## Other observations
 

@@ -276,11 +276,8 @@ inventory and remaining caps stay open here; PR A's scope includes creation and 
 The design is in [ADR-0033](adr/0033-tia-portal-versions-and-openness-api.md) and the results are in the
 [live report](superpowers/acceptance/reports/2026-12-23-tia-portal-v21-1-live-qualification.md). Still open:
 
-- **Portal crash on VCI mappings.** `list_workspaces` reads `MappedObjects.Count`, which ended Portal
-  in one real project. Decide whether to leave the count out of `list_workspaces`. That would change its
-  contract, and `list_mappings` would still crash. Test the same project data on V21 and report the
-  crash to Siemens.
-- **GRAPH import read-back.** The fix has offline coverage. Repeat a GRAPH update live.
+- **Portal crash on VCI mappings.** `vci_read` `list_workspaces` counts mappings, which ended the Portal
+  process in one real project.
 - Verify Multiuser local sessions on V21.1 and the inferred `.amc21_1` extension.
 - Run a short regression check on V21, and check the default selection on a machine with both versions.
 - Portal reports a mapped tag table as `Equal` after a tag is only renamed, so `sync_to_workspace` skips it.
