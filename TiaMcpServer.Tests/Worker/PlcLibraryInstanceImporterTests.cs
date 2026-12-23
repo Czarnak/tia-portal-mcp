@@ -300,6 +300,7 @@ public sealed class PlcLibraryInstanceImporterTests
                 PlcTypeAddress.Parse(targetPath)
             );
             Assert.Same(fixture.Target, target.Type);
+            Assert.Same(unit.ExternalSourceGroup, target.ExternalSourceGroup);
             actual = (target.DeviceName, target.PlcName, target.CanonicalGroupPath);
         }
         else
@@ -339,6 +340,24 @@ public sealed class PlcLibraryInstanceImporterTests
         var expected =
             "PLC/" + (isType ? "Types/" : "Blocks/") + (nested ? "Nested/" : "") + "Object";
         Assert.Equal(expected, isType ? target.TypePath : target.BlockPath);
+    }
+
+    [Theory]
+    [InlineData("FB")]
+    [InlineData("FC")]
+    [InlineData("UDT")]
+    // The hash is valid and PlainControlsReachRealImportOrGeneration imports the same document under
+    // its own name, so only the declared name can cause this refusal.
+    public void SourceDeclaringAnotherNameIsRefusedBeforeAnyMutation(string kind)
+    {
+        var fixture = new Fixture(kind, "source");
+        fixture.SubmitSourceDeclaring("Other");
+
+        var error = Record.Exception(fixture.Import);
+
+        fixture.AssertPreMutationFailure(error, WorkerFailureCategories.ValidationError);
+        Assert.Equal(0, fixture.SourceCreateCalls);
+        Assert.Equal(0, fixture.NativeMutationCalls);
     }
 
     [Theory]
@@ -1170,6 +1189,9 @@ public sealed class PlcLibraryInstanceImporterTests
             );
             Assert.Equal(route == "xml" ? 2 : 1, bundle.Documents.Count);
         }
+
+        public void SubmitSourceDeclaring(string name) =>
+            content = content.Replace("\"Object\"", $"\"{name}\"", StringComparison.Ordinal);
 
         public void RequestMarker()
         {

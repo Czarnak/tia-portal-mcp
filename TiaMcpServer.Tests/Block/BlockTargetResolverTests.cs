@@ -2,6 +2,7 @@ using Siemens.Engineering.HW;
 using Siemens.Engineering.HW.Features;
 using Siemens.Engineering.SW;
 using Siemens.Engineering.SW.Blocks;
+using Siemens.Engineering.SW.Units;
 using TiaMcpServer.Contracts.Block;
 using TiaMcpServer.Contracts.Worker;
 using TiaMcpServer.OpennessWorker.Openness.Block;
@@ -70,6 +71,35 @@ public sealed class BlockTargetResolverTests
 
         Assert.Same(plc.BlockGroup, target.Group);
         Assert.Null(target.Block);
+    }
+
+    // GenerateSource and CreateFromFile run against this group: the wrong one reads from, or
+    // writes a stray block into, another software scope.
+    [Theory]
+    [InlineData("PLC_1/Units/UnitA/Blocks/InUnit", true)]
+    [InlineData("PLC_1/InUnit", true)]
+    [InlineData("PLC_1/Blocks/InPlc", false)]
+    [InlineData("PLC_1/InPlc", false)]
+    public void Resolution_UsesTheExternalSourceGroupOfTheOwningScope(string path, bool inUnit)
+    {
+        var project = new SiemensProject();
+        var plc = AddPlc(project, "Device", "PLC_1");
+        plc.BlockGroup.Blocks.Items.Add(new FB { Name = "InPlc" });
+        var unit = new PlcUnit { Name = "UnitA" };
+        unit.BlockGroup.Blocks.Items.Add(new FB { Name = "InUnit" });
+        plc.UnitProvider = new PlcUnitProvider();
+        plc.UnitProvider.UnitGroup.Units.Items.Add(unit);
+        var expected = inUnit ? unit.ExternalSourceGroup : plc.ExternalSourceGroup;
+        var address = BlockAddress.Parse(path);
+
+        Assert.Same(
+            expected,
+            BlockTargetResolver.ResolveForImport(project, address).ExternalSourceGroup
+        );
+        Assert.Same(
+            expected,
+            BlockTargetResolver.ResolveForExport(project, address).ExternalSourceGroup
+        );
     }
 
     [Theory]
