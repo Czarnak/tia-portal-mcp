@@ -1,3 +1,4 @@
+using TiaMcpServer.Contracts.Installation;
 using TiaMcpServer.Contracts.Paths;
 using TiaMcpServer.Worker;
 
@@ -35,8 +36,8 @@ public sealed class OpennessAssembliesCheck : IDiagnosticCheck
                 Id,
                 Name,
                 DiagnosticStatus.Failed,
-                "No TIA Portal V21 installation was found.",
-                "Install TIA Portal V21 with the Openness option, or set TiaPortalV21Dir to the PublicAPI\\V21\\net48 folder.",
+                "No TIA Portal V21 or V21.1 installation was found.",
+                "Install TIA Portal V21 or V21.1 with the Openness option, or set TiaPortalV21Dir to its PublicAPI\\V21\\net48 folder, which exists in both versions.",
                 evidence
             );
         }
@@ -59,15 +60,15 @@ public sealed class OpennessAssembliesCheck : IDiagnosticCheck
                 Id,
                 Name,
                 DiagnosticStatus.Failed,
-                $"TIA Portal V21 is installed at {selectedCandidate.InstallationPath}, but its Openness API directory was not found at {path}.",
-                "Modify or reinstall TIA Portal V21 with the Openness option, or set TiaPortalV21Dir to a complete PublicAPI\\V21\\net48 folder.",
+                $"TIA Portal is installed at {selectedCandidate.InstallationPath}, but its Openness API directory was not found at {path}.",
+                "Modify or reinstall TIA Portal V21 or V21.1 with the Openness option, or set TiaPortalV21Dir to a complete PublicAPI\\V21\\net48 folder, which exists in both versions.",
                 evidence
             );
         }
 
         var missing = new List<string>();
 
-        foreach (var assembly in TiaPortalInstallationLocator.RequiredAssemblies)
+        foreach (var assembly in OpennessInstallCandidates.RequiredAssemblies)
         {
             var assemblyPath = WindowsPath.Combine(path, assembly);
             var exists = _fileSystem.FileExists(assemblyPath);
@@ -86,7 +87,23 @@ public sealed class OpennessAssembliesCheck : IDiagnosticCheck
                 Name,
                 DiagnosticStatus.Failed,
                 $"Missing Openness assemblies: {string.Join(", ", missing)}.",
-                "Reinstall TIA Portal V21 with the Openness option, or set TiaPortalV21Dir to a complete PublicAPI\\V21\\net48 folder.",
+                "Reinstall TIA Portal V21 or V21.1 with the Openness option, or set TiaPortalV21Dir to a complete PublicAPI\\V21\\net48 folder, which exists in both versions.",
+                evidence
+            );
+        }
+
+        const string baseAssembly = OpennessInstallCandidates.BaseAssemblyFileName;
+        var required = OpennessInstallCandidates.RequiredAssemblyVersion;
+        var version = _fileSystem.GetAssemblyVersion(WindowsPath.Combine(path, baseAssembly));
+        evidence[$"assembly.{baseAssembly}.version"] = version?.ToString();
+        if (version is not null && version != required)
+        {
+            return new DiagnosticCheckResult(
+                Id,
+                Name,
+                DiagnosticStatus.Failed,
+                $"Openness assemblies in {path} have version {version}, but {required} is required.",
+                "Set TiaPortalV21Dir to the PublicAPI\\V21\\net48 folder, which exists in both TIA Portal V21 and V21.1, or clear it to use the detected installation.",
                 evidence
             );
         }

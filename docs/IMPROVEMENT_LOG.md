@@ -28,8 +28,8 @@ Neither has a recorded live reproduction.
 
 ### M2 · TIA Portal V21.1
 
-1. [#290](https://github.com/Czarnak/tia-portal-mcp/issues/290) — recognize V21.1 installations in both `doctor` and the server without a manual path override.
-2. Qualify V21.1 Openness and project compatibility alongside V21. The reporter's success with the bundled V21 API covers only the operations they tried.
+1. [#290](https://github.com/Czarnak/tia-portal-mcp/issues/290) — V21.1 installations are found by `doctor` and the server without a manual path override. Implemented and verified live.
+2. V21.1 Openness and project compatibility were [verified live](#open-tia-portal-v211-follow-ups-2026-12-23), except Multiuser. A [regression check on V21](superpowers/acceptance/reports/2026-12-23-tia-portal-v21-regression-check.md) passed with the same exception.
 
 ### M3 · PLC content accessibility
 
@@ -271,6 +271,20 @@ The owner resolution recorded in commit `dbcb07d3` supplies the creation-author 
 creation/release cap decision; it does not independently qualify every object's native limit. The broader
 inventory and remaining caps stay open here; PR A's scope includes creation and release author caps only.
 
+## Open: TIA Portal V21.1 follow-ups (2026-12-23)
+
+The design is in [ADR-0033](adr/0033-tia-portal-versions-and-openness-api.md) and the results are in the
+[live report](superpowers/acceptance/reports/2026-12-23-tia-portal-v21-1-live-qualification.md). Still open:
+
+- **Portal crash on VCI mappings.** `vci_read` `list_workspaces` counts mappings, which ended the Portal
+  process in one real V21.1 project. The folder of one workspace in that project did not exist. The same
+  condition did not crash [Portal V21](superpowers/acceptance/reports/2026-12-23-tia-portal-v21-regression-check.md#missing-vci-workspace-folder);
+  it was not isolated on V21.1.
+- Verify Multiuser local sessions on V21.1 and the inferred `.amc21_1` extension.
+- Check the default selection on a machine with both versions.
+- Portal reports a mapped tag table as `Equal` after a tag is only renamed, so `sync_to_workspace` skips it.
+- The probes under `scripts/probes` and the write-timing script accept only V21 paths and `.ap21`.
+
 ## Open: VCI follow-ups (2026-10-16)
 
 The [VCI reference](SupportedOperations/VCI_OPERATIONS_SUMMARY.md) documents the delivered
@@ -296,8 +310,8 @@ The following remain open:
   behavior remain unqualified. The [current report](superpowers/acceptance/reports/2026-11-01-vci-write-native-rejections-live-verification.md)
   qualifies only its observed malformed-XML/two-candidate import outcome and targeted compiles.
 - **F28 — XML read after VCI re-import returns `.s7dcl`.** Deferred Stage 0 observation;
-  investigate the content-format/read path. The current run establishes neither reproduction,
-  root cause nor a fix.
+  investigate the content-format/read path. It was reproduced on V21.1 for a LAD block on
+  2026-12-23. Root cause and fix are not established.
 - **F29 — counters appear to carry over between items.** Deferred Stage 0 observation;
   investigate before treating the appearance as an established accounting defect. The current
   run establishes neither root cause nor a fix.

@@ -7,4 +7,7 @@ public interface IFileSystemService
     bool DirectoryExists(string path);
 
     string? GetFileVersion(string path);
+
+    /// <summary>The .NET assembly version, or null when the file is missing or unreadable.</summary>
+    Version? GetAssemblyVersion(string path);
 }

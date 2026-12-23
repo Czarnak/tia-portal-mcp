@@ -7,7 +7,7 @@
 ## Prerequisites
 
 - The tool installed globally at the version you intend to measure (`dotnet tool list --global` shows `tiamcpserver`); see [Packaging](packaging.md).
-- A disposable `.ap21` copy of the fixture project, its SHA-256, and a running Portal with that project open (its process id). The script closes and reopens the project (without saving) before every workload and refuses to start if the file hash differs.
+- A disposable `.ap21` copy of the fixture project, its SHA-256, and a running Portal with that project open (its process id). The script closes and reopens the project (without saving) before every workload and refuses to start if the file hash differs. It accepts only `.ap21` files, so it cannot measure a V21.1 `.ap21_1` project.
 - A workload file mapping case names to tool arguments. [`scripts/timing/workloads/hmi-write.json`](../../scripts/timing/workloads/hmi-write.json) is the HMI example; its `CP1029_*`, `HM1029_*` and `HMI_RT_1` names describe the disposable project it was written for.
 - Optionally a warm-read file (`{"name": "hmi_read", "args": {...}}`) run before each workload so the read snapshot is hot, and an inventory file the read result must equal.
 

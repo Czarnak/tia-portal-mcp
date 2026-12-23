@@ -52,7 +52,7 @@ body:
     attributes:
       label: TIA Portal version
       description: Include the update level. TIA Portal shows it under Help > Installed software.
-      placeholder: V21 Update 1
+      placeholder: V21 Update 1, or V21.1
     validations:
       required: true
 

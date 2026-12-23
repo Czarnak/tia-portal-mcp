@@ -29,7 +29,7 @@ public class ProjectWriteTools
         OpennessWorkerClient workerClient,
         WriteExecution execution,
         [Description(
-            "Absolute path to an existing .ap21 project file or .als21 local-session file."
+            "Absolute path to an existing .ap21 or .ap21_1 project file, or .als21 or .als21_1 local-session file."
         )]
             string projectPath,
         [Description("Allow rebinding from the currently bound project.")] bool forceRebind = false,
@@ -162,7 +162,9 @@ public class ProjectWriteTools
         WriteExecution execution,
         [Description("Existing absolute archive directory outside the project folder.")]
             string archiveDirectory,
-        [Description("Archive name; compressed modes append .zap21 when absent.")]
+        [Description(
+            "Archive name; compressed modes end in .zap21 for a V21 project and .zap21_1 for a V21.1 project; the suffix is added or corrected."
+        )]
             string archiveName,
         [Description(
             "None, DiscardRestorableData, Compressed, or DiscardRestorableDataAndCompressed."

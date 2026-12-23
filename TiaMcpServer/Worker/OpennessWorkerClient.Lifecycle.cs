@@ -1,5 +1,4 @@
 using System.Text.Json;
-using TiaMcpServer.Contracts.Paths;
 using TiaMcpServer.Contracts.Project;
 using TiaMcpServer.Contracts.Worker;
 using TiaMcpServer.ProjectLifecycle;
@@ -182,11 +181,7 @@ public partial class OpennessWorkerClient
                 );
             else if (
                 result.DispatchState == WorkerDispatchState.Sent
-                && string.Equals(
-                    WindowsPath.GetExtension(projectPath),
-                    ".als21",
-                    StringComparison.OrdinalIgnoreCase
-                )
+                && TiaFileExtensions.IsLocalSession(projectPath)
             )
                 // A failed response does not prove that the source survived the attempted replacement.
                 InvalidateVerifiedBinding(

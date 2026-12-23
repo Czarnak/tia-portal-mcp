@@ -1,5 +1,4 @@
 using System.Text.Json.Serialization;
-using TiaMcpServer.Contracts.Paths;
 
 namespace TiaMcpServer.Contracts.Project;
 
@@ -61,11 +60,7 @@ public sealed class ProjectRebindStateInfo
             );
         if (
             source is not null
-            && string.Equals(
-                WindowsPath.GetExtension(source),
-                ".amc21",
-                StringComparison.OrdinalIgnoreCase
-            )
+            && TiaFileExtensions.IsMultiuserProject(source)
             && sourceContext is null
         )
             throw new ArgumentException(
@@ -103,11 +98,7 @@ public sealed class ProjectRebindStateInfo
                 source is not null
                 && sourceOpenedByWorker
                 && sourceContext is null
-                && string.Equals(
-                    WindowsPath.GetExtension(source),
-                    ".ap21",
-                    StringComparison.OrdinalIgnoreCase
-                )
+                && TiaFileExtensions.IsProject(source)
                 && !string.Equals(source, destination, StringComparison.OrdinalIgnoreCase),
         };
     }

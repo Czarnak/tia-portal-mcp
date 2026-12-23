@@ -1,5 +1,6 @@
 using Siemens.Engineering;
 using TiaMcpServer.Contracts.Paths;
+using TiaMcpServer.Contracts.Project;
 using TiaMcpServer.Contracts.Worker;
 using TiaMcpServer.OpennessWorker.Worker;
 
@@ -82,6 +83,15 @@ public static partial class ProjectLifecycleService
             );
         }
     }
+
+    // A three-character "*.ap??" matches .ap21_1 on .NET Framework only through 8.3 short names.
+    internal static List<string> FindProjectFiles(string directory) =>
+        Directory.Exists(directory)
+            ? Directory
+                .GetFiles(directory, "*.ap*", SearchOption.AllDirectories)
+                .Where(TiaFileExtensions.IsProject)
+                .ToList()
+            : new List<string>();
 
     internal static ProjectArchivationMode ParseArchiveMode(string archiveMode)
     {

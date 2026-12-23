@@ -1,3 +1,5 @@
+using System.Reflection;
+using TiaMcpServer.Contracts.Installation;
 using TiaMcpServer.OpennessWorker.Openness.Infrastructure;
 using Xunit;
 
@@ -5,62 +7,81 @@ namespace TiaMcpServer.Tests.Diagnostics;
 
 public class AssemblyResolverTests
 {
-    [Fact]
-    public void TiaPortalLocationRoot_AppendsV21Net48PublicApiSuffix()
-    {
-        var path = AssemblyResolver.ExpandTiaPortalLocation(
-            @"C:\Program Files\Siemens\Automation\Portal V21"
-        );
+    private const string V21Api =
+        @"C:\Program Files\Siemens\Automation\Portal V21\PublicAPI\V21\net48";
+    private const string V211Api =
+        @"C:\Program Files\Siemens\Automation\Portal V21.1\PublicAPI\V21\net48";
+    private const string PublicKeyToken = "Culture=neutral, PublicKeyToken=29bfe5fdf4ba5d3b";
 
-        Assert.Equal(@"C:\Program Files\Siemens\Automation\Portal V21\PublicAPI\V21\net48", path);
+    [Theory]
+    [InlineData(new[] { V21Api, V211Api }, V21Api)]
+    [InlineData(new[] { V211Api }, V211Api)]
+    public void SelectInstallPath_ReturnsTheFirstCompleteCandidate(
+        string[] completePaths,
+        string expected
+    )
+    {
+        Assert.Equal(
+            expected,
+            AssemblyResolver.SelectInstallPath(DefaultCandidates(), completePaths.Contains)
+        );
     }
 
     [Fact]
-    public void CandidatePaths_PreserveEnvironmentRegistryDefaultPrecedence()
+    public void SelectInstallPath_NothingComplete_ListsEveryPathWithItsSource()
     {
-        var paths = AssemblyResolver
-            .CreateCandidatePaths(
-                @"C:\override\net48",
-                @"C:\Portal V21",
-                new[] { @"C:\registry64", @"C:\registry32" },
-                @"C:\default\net48"
+        var exception = Assert.Throws<FileNotFoundException>(() =>
+            AssemblyResolver.SelectInstallPath(DefaultCandidates(), _ => false)
+        );
+
+        Assert.Contains($"{V21Api} (default)", exception.Message);
+        Assert.Contains($"{V211Api} (default:V21.1)", exception.Message);
+        Assert.Contains("V21 or V21.1", exception.Message);
+    }
+
+    [Fact]
+    public void EnsureRequestedAssembly_AnotherVersion_NamesFolderVersionsAndTheRightFolder()
+    {
+        const string folder = @"D:\Portal V21.1\PublicAPI\V21.1\net48";
+
+        var exception = Assert.Throws<FileNotFoundException>(() =>
+            AssemblyResolver.EnsureRequestedAssembly(
+                BaseAssembly("21.0.0.0"),
+                BaseAssembly("21.1.0.0"),
+                folder
             )
-            .ToArray();
-
-        Assert.Equal(
-            new[]
-            {
-                @"C:\override\net48",
-                @"C:\Portal V21\PublicAPI\V21\net48",
-                @"C:\registry64\PublicAPI\V21\net48",
-                @"C:\registry32\PublicAPI\V21\net48",
-                @"C:\default\net48",
-            },
-            paths
         );
+
+        Assert.Contains(folder, exception.Message);
+        Assert.Contains("found version 21.1.0.0", exception.Message);
+        Assert.Contains("required version 21.0.0.0", exception.Message);
+        Assert.Contains(@"PublicAPI\V21\net48", exception.Message);
+        Assert.Contains("V21.1 installation", exception.Message);
     }
 
     [Fact]
-    public void FirstIncompleteCandidate_FallsThroughToNextCompleteCandidate()
-    {
-        var inspected = new List<string>();
-        var candidates = AssemblyResolver.CreateCandidatePaths(
-            @"C:\incomplete\net48",
-            @"C:\Portal V21",
-            new[] { @"C:\registry64" },
-            @"C:\default\net48"
+    public void EnsureRequestedAssembly_SameFullName_IsAccepted() =>
+        AssemblyResolver.EnsureRequestedAssembly(
+            BaseAssembly("21.0.0.0"),
+            BaseAssembly("21.0.0.0"),
+            V211Api
         );
 
-        var selected = AssemblyResolver.SelectFirstCompleteCandidate(
-            candidates,
-            path => path.Contains("Portal V21", StringComparison.Ordinal),
-            inspected.Add
+    [Fact]
+    public void EnsureRequestedAssembly_SameVersionButAnotherIdentity_IsRejected() =>
+        Assert.Throws<FileNotFoundException>(() =>
+            AssemblyResolver.EnsureRequestedAssembly(
+                BaseAssembly("21.0.0.0"),
+                new AssemblyName(
+                    "Siemens.Engineering.Base, Version=21.0.0.0, Culture=neutral, PublicKeyToken=null"
+                ),
+                V211Api
+            )
         );
 
-        Assert.Equal(@"C:\Portal V21\PublicAPI\V21\net48", selected);
-        Assert.Equal(
-            new[] { @"C:\incomplete\net48", @"C:\Portal V21\PublicAPI\V21\net48" },
-            inspected
-        );
-    }
+    private static AssemblyName BaseAssembly(string version) =>
+        new($"Siemens.Engineering.Base, Version={version}, {PublicKeyToken}");
+
+    private static IReadOnlyList<OpennessInstallCandidate> DefaultCandidates() =>
+        OpennessInstallCandidates.Build(null, null, (_, _, _) => null);
 }

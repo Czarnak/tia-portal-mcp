@@ -1,5 +1,4 @@
 using TiaMcpServer.Contracts.Multiuser;
-using TiaMcpServer.Contracts.Paths;
 using TiaMcpServer.Contracts.Worker;
 
 namespace TiaMcpServer.Contracts.Project;
@@ -494,11 +493,7 @@ public sealed class ProjectSessionBinding
         }
 
         var localEngineeringPath = identity.Context?.EngineeringProjectPath;
-        var isLocalPath = string.Equals(
-            WindowsPath.GetExtension(canonicalPath),
-            ".amc21",
-            StringComparison.OrdinalIgnoreCase
-        );
+        var isLocalPath = TiaFileExtensions.IsMultiuserProject(canonicalPath);
         if (isLocalPath || identity.Context is not null)
         {
             if (
@@ -542,17 +537,8 @@ public sealed class ProjectSessionBinding
 
             var provenance = identity.Context.SessionContainerPath;
             if (
-                (
-                    identity.Context.OpenedByWorker
-                    && (
-                        provenance is null
-                        || !string.Equals(
-                            WindowsPath.GetExtension(provenance),
-                            ".als21",
-                            StringComparison.OrdinalIgnoreCase
-                        )
-                    )
-                ) || (!identity.Context.OpenedByWorker && provenance is not null)
+                (identity.Context.OpenedByWorker && !TiaFileExtensions.IsLocalSession(provenance))
+                || (!identity.Context.OpenedByWorker && provenance is not null)
             )
             {
                 error = "The local-session identity has inconsistent exact opener provenance.";

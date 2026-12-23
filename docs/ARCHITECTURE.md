@@ -22,7 +22,7 @@ TiaMcpServer.OpennessWorker (net48 worker)
     |
     | Siemens Openness / .NET Remoting
     v
-TIA Portal V21
+TIA Portal V21 or V21.1
 ```
 
 The host owns the MCP protocol, dependency injection, tool registration,
@@ -39,10 +39,26 @@ assemblies and retain version `21.0.0.0` and public-key token `29bfe5fdf4ba5d3b`
 public-only delay-signing key. Only the net48 worker and compile-only probe reference Siemens;
 the host and shared contracts remain Siemens-free. Generated stubs are never runtime inputs,
 and all Siemens binaries are excluded from packages; the worker loads installed real DLLs.
+
+The worker is compiled against Openness `21.0.0.0`. TIA Portal V21 and V21.1 both ship that version in
+`PublicAPI\V21\net48`, so one worker serves both. `PublicAPI\V21.1` holds `21.1.0.0` and is never a
+discovery candidate. `OpennessInstallCandidates` in Contracts builds the ordered candidate list for
+both the worker's `AssemblyResolver` and the host's `TiaPortalInstallationLocator`: environment
+overrides, then V21, then V21.1. The worker takes the first folder with the required assemblies once
+per process and rejects an assembly whose identity differs from the requested one. Openness shows it
+only the Portal processes of that installation. See
+[TIA Portal discovery](guides/installation.md#tia-portal-discovery) for the order and overrides.
+
+`TiaFileExtensions` in Contracts is the only list of accepted V21 and V21.1 file extensions. The
+server does not compare a file's version with the running Portal; TIA Portal decides whether it opens
+the file. An archive suffix follows the archived project or library file. See the
+[extension table](SupportedOperations/README.md#tia-portal-versions-and-file-extensions).
+
 The worker's active project context supplies typed standalone/local ownership. PR4 selects
-already-open local owners by exact `.amc21` engineering identity and opens existing `.als21`
-files explicitly through the existing guarded lifecycle pipeline. Content/compile/local-save
-and terminal-session operations remain deferred. See [the Multiuser boundary](SupportedOperations/MULTIUSER_OPERATIONS_SUMMARY.md) and
+already-open local owners by exact `.amc21`/`.amc21_1` engineering identity and opens existing
+`.als21`/`.als21_1` files explicitly through the existing guarded lifecycle pipeline.
+Content/compile/local-save and terminal-session operations remain deferred. See
+[the Multiuser boundary](SupportedOperations/MULTIUSER_OPERATIONS_SUMMARY.md) and
 [build boundary and qualification](development/building.md#generated-openness-references).
 
 ### Engineering paths (`WindowsPath`)
@@ -320,10 +336,11 @@ only the uniquely identified project discovered during attachment.
 
 Only `open_project` and `create_project` open projects; no request implicitly opens one.
 Default/null/explicit `action:"bind"` on `bind_project(projectPath?, forceRebind=false, portalProcessId?)`
-selects an exact advertised open `.ap21` standalone or typed `.amc21` local owner. An explicit
-Portal PID must match that engineering owner; `.als21` and inventory directories are never
-adoption/status/startup identities. `--project` and `TIA_MCP_PROJECT_PATH` remain already-open
-assertions, now also for `.amc21`; they never call an opener.
+selects an exact advertised open `.ap21`/`.ap21_1` standalone or typed `.amc21`/`.amc21_1` local
+owner. An explicit Portal PID must match that engineering owner; `.als21`/`.als21_1` files and
+inventory directories are never adoption/status/startup identities. `--project` and
+`TIA_MCP_PROJECT_PATH` remain already-open assertions, also for `.amc21`/`.amc21_1`; they never call an
+opener.
 Without a path an unbound session lists Portals, adopts the sole open project, or reports typed
 `target_not_found`/`target_ambiguous`. Verified same-path/no-path calls reverify through Observe
 `get_project_status`; binding result status has `metadata:null`. A different configured or last-bound
@@ -366,8 +383,8 @@ omission guidance uses applicable exact inventory selectors. See the
 derived from a typed lifecycle owner, so the root and owner cannot disagree. A
 `StandaloneProjectOwner` retains a concrete `Project`; `LocalSessionOwner` retains
 a `LocalSession` and its `MultiuserProject`, with no save, close, discard, or commit methods.
-Production local selection resolves that typed owner and requires its absolute `.amc21`
-engineering path. Basic status/open verification use the local context. Content reads, PLC and
+Production local selection resolves that typed owner and requires its absolute `.amc21` or
+`.amc21_1` engineering path. Basic status/open verification use the local context. Content reads, PLC and
 Network writes and compilation run through the worker's `WithEngineeringRoot` against the common
 `ProjectBase` root of either owner; content services take `ProjectBase`. `save_project` dispatches
 to `Project.Save()` or, for a local owner, `LocalSession.Save()`, re-checking the expected session
@@ -1738,11 +1755,13 @@ The command accepts the same access-mode options as normal startup, in addition
 to `TIA_MCP_ACCESS_MODE`.
 
 Doctor never attaches to TIA Portal or opens a project. Its project-binding check
-validates an absolute, existing `.ap21` file but reports a warning because no live
-project match was inspected. Its process check uses the Windows process list:
-one detected process can pass that process-only check, while multiple processes
-produce a Warning. An unbound project check is a Warning in every mode with remediation naming
-`bind_project`. Invalid paths remain failures. These diagnostics prevent an absent path or ambiguous process set from
+validates an absolute, existing file with an extension that `--project` accepts, but
+reports a warning because no live project match was inspected. Its installation check uses
+the same candidate list as the worker and names a second complete installation when there
+is one. Its process check uses the Windows process list: one detected process can pass
+that process-only check, while multiple processes produce a Warning. An unbound project
+check is a Warning in every mode with remediation naming `bind_project`. Invalid paths
+remain failures. These diagnostics prevent an absent path or ambiguous process set from
 being reported as fully ready without turning Doctor into an Openness client.
 
 ## 10. Testing

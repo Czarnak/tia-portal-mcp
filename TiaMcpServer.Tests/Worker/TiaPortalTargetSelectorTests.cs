@@ -54,6 +54,18 @@ public class TiaPortalTargetSelectorTests
                 .FailureCategory
         );
 
+    [Theory]
+    [InlineData(@"C:\Projects\Local.amc21")]
+    [InlineData(@"C:\Projects\Local.amc21_1")]
+    public void SelectExactProcessId_MultiuserPath_FallsBackToTheSolePortal(string path)
+    {
+        var sole = new TiaPortalProcessCandidate(4100, null);
+        Assert.Equal(4100, SelectExact(new[] { sole }, path));
+        Assert.Throws<WorkerOperationException>(() =>
+            SelectExact(new[] { sole, new TiaPortalProcessCandidate(9200, null) }, path)
+        );
+    }
+
     [Fact]
     public void SelectExactProcessId_NoPortals_TargetNotFound() =>
         Assert.Equal(

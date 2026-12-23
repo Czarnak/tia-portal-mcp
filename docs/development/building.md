@@ -74,12 +74,18 @@ Force stub mode for an offline Release build:
 dotnet build TiaMcpServer.slnx -m:1 --no-restore -c Release /p:UseTiaPortalReferenceStubs=true
 ```
 
-For signature compatibility, build both the solution and locked probe against installed V21:
+For signature compatibility, build both the solution and locked probe against the installed
+`PublicAPI\V21\net48` folder. On V21.1, replace `Portal V21` with `Portal V21.1`; the rest of the path
+stays the same:
 
 ```powershell
 dotnet build TiaMcpServer.slnx -m:1 --no-restore -c Release /p:UseTiaPortalReferenceStubs=false /p:TiaPortalV21Dir="C:\Program Files\Siemens\Automation\Portal V21\PublicAPI\V21\net48"
 dotnet build reference-stubs/TiaMcpServer.OpennessReferenceProbe/TiaMcpServer.OpennessReferenceProbe.csproj -m:1 --no-restore -c Release /p:UseTiaPortalReferenceStubs=false /p:TiaPortalV21Dir="C:\Program Files\Siemens\Automation\Portal V21\PublicAPI\V21\net48"
 ```
+
+The worker build fails when `Siemens.Engineering.Base.dll` in that folder is not version `21.0.0.0`. The
+`PublicAPI\V21.1\net48` folder of a V21.1 installation holds `21.1.0.0` and cannot be used. Without
+`TiaPortalV21Dir`, the build uses the V21 folder, then the V21.1 one (see `Directory.Build.props`).
 
 The worker and probe log the selected reference directory and mode. Stub success proves the
 reviewed declarations compile; installed-reference success proves signature compatibility.
@@ -163,7 +169,7 @@ because product code handles them through `WindowsPath` (see
 
 ## Run Locally
 
-Start TIA Portal V21 first and open a project, then run:
+Start TIA Portal V21 or V21.1 first and open a project, then run:
 
 ```powershell
 dotnet run --project TiaMcpServer
@@ -183,11 +189,14 @@ catalog lookup, device creation, and device configuration.
 Expected successful response shape:
 
 ```json
-{"success":true,"payload":"[...]"}
+{ "success": true, "payload": "[...]" }
 ```
 
 Expected error response shape:
 
 ```json
-{"success":false,"error":"No running TIA Portal V21 instance found. Please start TIA Portal before using the MCP server."}
+{
+  "success": false,
+  "error": "No running TIA Portal V21 or V21.1 instance found. Please start TIA Portal before using the MCP server."
+}
 ```

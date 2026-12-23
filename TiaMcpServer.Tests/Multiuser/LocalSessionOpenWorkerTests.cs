@@ -195,6 +195,57 @@ public sealed class LocalSessionOpenWorkerTests
     }
 
     [Fact]
+    public void V21_1Session_UsesOnlyLocalSessionsOpen()
+    {
+        using var f = new Fixture();
+        var als = f.File("New.als21_1");
+        var amc = f.File("New.amc21_1");
+        f.A.Portal.LocalSessions.NextProjectPath = new FileInfo(amc);
+        f.Session.OpenProject(als);
+        Assert.Equal(1, f.A.Portal.LocalSessions.OpenCalls);
+        Assert.Equal(0, f.A.Portal.Projects.OpenCalls);
+        Assert.Equal(amc, f.Session.GetSessionIdentity().ProjectPath);
+        Assert.Equal(als, ContainerPath(f.Session.ActiveContext!));
+    }
+
+    [Fact]
+    public void V21_1Project_UsesOnlyProjectsOpen()
+    {
+        using var f = new Fixture();
+        var project = f.File("New.ap21_1");
+        f.Session.OpenProject(project);
+        Assert.Equal(1, f.A.Portal.Projects.OpenCalls);
+        Assert.Equal(0, f.A.Portal.LocalSessions.OpenCalls);
+        Assert.Equal(project, f.Session.GetSessionIdentity().ProjectPath);
+    }
+
+    // Selection enumerates every open owner, so one V21.1 session must not break an unrelated one.
+    [Fact]
+    public void ProjectSelection_ToleratesAnUnrelatedOpenV21_1Session()
+    {
+        using var f = new Fixture();
+        f.AddStandalone(f.A, f.Ap);
+        f.AddLocal(f.A, f.File("Other.amc21_1"));
+        f.Session.Connect(f.Ap);
+        Assert.Equal(f.Ap, f.Session.GetSessionIdentity().ProjectPath);
+    }
+
+    [Theory]
+    [InlineData("Old.ap20")]
+    [InlineData("Next.ap21_2")]
+    [InlineData("Next.als21_2")]
+    [InlineData("Engineering.amc21_1")]
+    public void UnsupportedFile_IsRejectedBeforeAnyOpener(string name)
+    {
+        using var f = new Fixture();
+        LocalSessionSelectionWorkerTests.AssertCategory(
+            WorkerFailureCategories.ValidationError,
+            () => f.Session.OpenProject(f.File(name))
+        );
+        Assert.Equal(0, f.A.Portal.Projects.OpenCalls + f.A.Portal.LocalSessions.OpenCalls);
+    }
+
+    [Fact]
     public void ProvedAlsDestinationReuse_DoesNotOpenAgain()
     {
         using var f = new Fixture();

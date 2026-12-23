@@ -555,14 +555,13 @@ public class TiaPortalSession : IDisposable
         if (string.IsNullOrWhiteSpace(projectPath) || !WindowsPath.IsPathRooted(projectPath))
             throw new WorkerOperationException(
                 WorkerFailureCategories.ValidationError,
-                "ProjectPath must be an absolute .ap21 or .als21 file path."
+                "ProjectPath must be an absolute .ap21, .ap21_1, .als21 or .als21_1 file path."
             );
-        var extension = WindowsPath.GetExtension(projectPath);
-        var isLocal = string.Equals(extension, ".als21", StringComparison.OrdinalIgnoreCase);
-        if (!isLocal && !string.Equals(extension, ".ap21", StringComparison.OrdinalIgnoreCase))
+        var isLocal = TiaFileExtensions.IsLocalSession(projectPath);
+        if (!isLocal && !TiaFileExtensions.IsProject(projectPath))
             throw new WorkerOperationException(
                 WorkerFailureCategories.ValidationError,
-                "Only .ap21 and .als21 files can be opened."
+                "Only .ap21, .ap21_1, .als21 and .als21_1 files can be opened."
             );
         if (!File.Exists(projectPath))
             throw new FileNotFoundException("TIA Portal project file was not found.", projectPath);

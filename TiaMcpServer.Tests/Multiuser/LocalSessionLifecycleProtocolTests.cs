@@ -462,15 +462,20 @@ public sealed class LocalSessionLifecycleProtocolTests
         Assert.Equal(2, auditRecords.Length);
     }
 
-    [Fact]
-    public async Task FullAlsOpen_ReturnsTypedAmcIdentityAndExactAlsProvenance()
+    [Theory]
+    [InlineData("local-session-open.ALS21", Amc)]
+    [InlineData("local-session-open.als21_1", Amc + "_1")]
+    public async Task FullAlsOpen_ReturnsTypedAmcIdentityAndExactAlsProvenance(
+        string file,
+        string engineeringPath
+    )
     {
         using var portals = new FakeWorkerPortals(new FakeWorkerPortals.Entry(42, null));
         using var ui = new FakeWorkerUiOpenProject(null);
         using var audit = new TempAuditDirectory();
         Directory.CreateDirectory(audit.Path);
         using var log = new FakeWorkerRequestLog(audit.Path);
-        var input = Path.Combine(audit.Path, "local-session-open.ALS21");
+        var input = Path.Combine(audit.Path, file);
         File.WriteAllText(input, "offline fixture");
         await using var harness = await McpProtocolTestHarness.StartProductionSurfaceAsync(
             McpAccessMode.Full,
@@ -488,7 +493,7 @@ public sealed class LocalSessionLifecycleProtocolTests
         Assert.Equal(JsonValueKind.Null, document.GetProperty("effects").ValueKind);
         var project = document.GetProperty("result").GetProperty("value").GetProperty("project");
         Assert.Equal(
-            ProjectPathNormalization.Canonicalize(Amc),
+            ProjectPathNormalization.Canonicalize(engineeringPath),
             project.GetProperty("path").GetString()
         );
         Assert.Equal(
@@ -496,7 +501,7 @@ public sealed class LocalSessionLifecycleProtocolTests
             project.GetProperty("context").GetProperty("sessionContainerPath").GetString()
         );
         Assert.Equal(
-            ProjectPathNormalization.Canonicalize(Amc),
+            ProjectPathNormalization.Canonicalize(engineeringPath),
             harness.WorkerClient.BindingSnapshot.ProjectPath
         );
         Assert.Equal(new[] { "hello", "open_project", "get_basic_project_status" }, log.Methods());
@@ -901,7 +906,11 @@ public sealed class LocalSessionLifecycleProtocolTests
     [InlineData(WorkerFailureCategories.WorkerOperationFailed)]
     [InlineData(WorkerFailureCategories.PostconditionFailed)]
     [InlineData(WorkerFailureCategories.GuardBlocked)]
-    public async Task SentAlsOpener_CompletedFailureInvalidatesVerifiedSource(string category)
+    [InlineData(WorkerFailureCategories.WorkerOperationFailed, ".als21_1")]
+    public async Task SentAlsOpener_CompletedFailureInvalidatesVerifiedSource(
+        string category,
+        string extension = ".als21"
+    )
     {
         const string source = "C:/Projects/guarded-lifecycle-ui-owned.ap21";
         using var portals = new FakeWorkerPortals(new FakeWorkerPortals.Entry(42, source));
@@ -909,7 +918,7 @@ public sealed class LocalSessionLifecycleProtocolTests
         using var audit = new TempAuditDirectory();
         Directory.CreateDirectory(audit.Path);
         using var log = new FakeWorkerRequestLog(audit.Path);
-        var input = Path.Combine(audit.Path, "local-session-open-failed-" + category + ".als21");
+        var input = Path.Combine(audit.Path, "local-session-open-failed-" + category + extension);
         File.WriteAllText(input, "offline fixture");
         await using var harness = await McpProtocolTestHarness.StartProductionSurfaceAsync(
             McpAccessMode.Full,

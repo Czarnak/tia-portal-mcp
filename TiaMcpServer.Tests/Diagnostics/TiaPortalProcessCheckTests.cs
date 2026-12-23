@@ -23,6 +23,7 @@ public class TiaPortalProcessCheckTests
 
         Assert.Equal(DiagnosticStatus.Warning, result.Status);
         Assert.Contains("Not running on Windows", result.Message);
+        Assert.Contains("V21 or V21.1", result.Remediation);
     }
 
     [Fact]
@@ -164,6 +165,7 @@ public class TiaPortalProcessCheckTests
 
         Assert.Equal(DiagnosticStatus.Warning, result.Status);
         Assert.Contains("No running TIA Portal", result.Message);
+        Assert.Contains("V21 or V21.1", result.Remediation);
     }
 
     [Fact]

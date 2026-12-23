@@ -64,7 +64,7 @@ public sealed class OpennessGroupCheck : IDiagnosticCheck
                 Name,
                 DiagnosticStatus.Failed,
                 $"The local group \"{OpennessGroupName}\" does not exist.",
-                "Install TIA Portal V21 with the Openness option to create the group, then add the current user to it and sign out and sign in again.",
+                "Install TIA Portal V21 or V21.1 with the Openness option to create the group, then add the current user to it and sign out and sign in again.",
                 evidence
             );
         }

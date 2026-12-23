@@ -1,5 +1,7 @@
 <Project>
-  <PropertyGroup>
-    <TiaPortalV21Dir Condition="'$(TiaPortalV21Dir)' == ''">C:\Program Files\Siemens\Automation\Portal V21\PublicAPI\V21\net48</TiaPortalV21Dir>
+  <!-- V21 first, then the same 21.0.0.0 API folder shipped with V21.1. -->
+  <PropertyGroup Condition="'$(TiaPortalV21Dir)' == ''">
+    <TiaPortalV21Dir>C:\Program Files\Siemens\Automation\Portal V21\PublicAPI\V21\net48</TiaPortalV21Dir>
+    <TiaPortalV21Dir Condition="!Exists('$(TiaPortalV21Dir)\Siemens.Engineering.Base.dll') and Exists('C:\Program Files\Siemens\Automation\Portal V21.1\PublicAPI\V21\net48\Siemens.Engineering.Base.dll')">C:\Program Files\Siemens\Automation\Portal V21.1\PublicAPI\V21\net48</TiaPortalV21Dir>
   </PropertyGroup>
 </Project>

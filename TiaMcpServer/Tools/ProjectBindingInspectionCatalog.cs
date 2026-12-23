@@ -1,6 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using TiaMcpServer.Contracts.Paths;
+using TiaMcpServer.Cli;
 using TiaMcpServer.Contracts.Worker;
 using TiaMcpServer.Json;
 
@@ -19,7 +19,7 @@ public sealed class MultiuserGroupSelector
 internal static class ProjectBindingInspectionCatalog
 {
     internal const string InvalidArguments =
-        "Invalid bind_project action or selectors. Use bind with an optional .ap21/.amc21 projectPath, forceRebind and positive portalProcessId; list_portals without selectors; or an inventory action with its exact Portal/server/group/project selectors.";
+        "Invalid bind_project action or selectors. Use bind with an optional .ap21/.ap21_1/.amc21/.amc21_1 projectPath, forceRebind and positive portalProcessId; list_portals without selectors; or an inventory action with its exact Portal/server/group/project selectors.";
 
     internal static bool IsInventory(string action) =>
         action
@@ -72,12 +72,7 @@ internal static class ProjectBindingInspectionCatalog
             )
                 return true;
             return path.ValueKind == JsonValueKind.String
-                && WindowsPath.IsPathFullyQualified(path.GetString()!)
-                && WindowsPath.GetExtension(path.GetString()) is { } extension
-                && (
-                    string.Equals(extension, ".ap21", StringComparison.OrdinalIgnoreCase)
-                    || string.Equals(extension, ".amc21", StringComparison.OrdinalIgnoreCase)
-                );
+                && ConfiguredProjectPath.Validate(path.GetString()) is null;
         }
         if (action == "list_portals")
             return arguments.Keys.All(key => key == "action");

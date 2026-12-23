@@ -14,4 +14,4 @@ contact_links:
     about: Report privately through a security advisory. Never open a public issue for a vulnerability.
   - name: Troubleshooting guide
     url: https://github.com/Czarnak/tia-portal-mcp/blob/main/docs/guides/troubleshooting.md
-    about: Common failures and verified TIA Portal V21 behavior. Check it before filing a bug.
+    about: Common TIA Portal V21 and V21.1 failures and verified V21 behavior. Check it before filing a bug.

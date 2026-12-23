@@ -46,7 +46,7 @@ public sealed class TiaPortalProcessCheck : IDiagnosticCheck
                 Name,
                 DiagnosticStatus.Warning,
                 "Not running on Windows; TIA Portal process detection was skipped.",
-                "Start TIA Portal V21 before operations that attach to an open project.",
+                "Start TIA Portal V21 or V21.1 before operations that attach to an open project.",
                 evidence
             );
         }
@@ -93,7 +93,7 @@ public sealed class TiaPortalProcessCheck : IDiagnosticCheck
                 DiagnosticStatus.Warning,
                 message,
                 _hasConfiguredProjectBinding
-                    ? "Call bind_project with the configured .ap21 project's path after confirming it is open in exactly one TIA Portal process."
+                    ? "Call bind_project with the configured project's path after confirming it is open in exactly one TIA Portal process."
                     : "Call bind_project with the intended already-open project's exact projectPath, or configure --project, before using project tools.",
                 evidence
             );
@@ -104,7 +104,7 @@ public sealed class TiaPortalProcessCheck : IDiagnosticCheck
             Name,
             DiagnosticStatus.Warning,
             "No running TIA Portal instance was detected.",
-            "Start TIA Portal V21 before operations that attach to an open project. This is informational; the installation can still be valid.",
+            "Start TIA Portal V21 or V21.1 before operations that attach to an open project. This is informational; the installation can still be valid.",
             evidence
         );
     }

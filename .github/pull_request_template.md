@@ -44,7 +44,7 @@ that do not apply instead of leaving them unticked.
 
 Live TIA Portal check (tick one; the first is required when the Openness worker is touched, unless the maintainer verifies instead):
 
-- [ ] Tested against a real TIA Portal V21 installation. Update level: <!-- e.g. V21 Update 1 -->. Acceptance report: <!-- path or n/a -->
+- [ ] Tested against a real TIA Portal installation. Version and update level: <!-- e.g. V21 Update 1, or V21.1 -->. Portal build: <!-- file version of Siemens.Automation.Portal.exe -->. Acceptance report: <!-- path or n/a -->
 - [ ] Stub build only; the maintainer verifies on a real installation before merge
 - [ ] Not applicable; no runtime behavior change (docs, CI, or tests only)
 

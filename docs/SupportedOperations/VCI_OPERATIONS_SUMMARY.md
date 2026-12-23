@@ -1,6 +1,6 @@
 # Version Control Interface (VCI) operations
 
-`vci_read` is available in every access mode; `vci_write` is available in read-write and full. Both require a verified, already-open **standalone** project. Local sessions and server projects return `unsupported_capability`. These tools manage TIA Portal V21 VCI workspaces and mappings; they do not run Git, connect an unlinked file, or save the project automatically. Current discovery counts are **9/21/21** (read-only/read-write/full). The installed connector was not changed by the [scoped candidate acceptance](../superpowers/acceptance/reports/2026-10-16-vci-tools-live-acceptance.md).
+`vci_read` is available in every access mode; `vci_write` is available in read-write and full. Both require a verified, already-open **standalone** project. Local sessions and server projects return `unsupported_capability`. These tools manage TIA Portal VCI workspaces and mappings; they do not run Git, connect an unlinked file, or save the project automatically. Current discovery counts are **9/21/21** (read-only/read-write/full). The installed connector was not changed by the [scoped candidate acceptance](../superpowers/acceptance/reports/2026-10-16-vci-tools-live-acceptance.md).
 
 Both tools return one canonical JSON document as matching text and `structuredContent`, with typed results, explicit nulls and no nested JSON strings. `vci_read` uses `contractVersion:"1.0"` and `vci_write` uses `"3.0"`. Calls contain **1–50** operations with unique, nonblank `operationId` values of at most **256 characters**. Unknown operations, missing/extra operation fields, invalid bounds, and malformed scopes fail strict validation. Effective response budgets default to **60,000 characters per value** and **180,000 per document**, and can be raised at startup through the [response size options](../guides/mcp-client-configuration.md#response-size-limits). Whole values may be omitted with narrowing guidance. Inspect `omission` and item status before treating a response as complete.
 
@@ -8,11 +8,11 @@ Both tools return one canonical JSON document as matching text and `structuredCo
 
 Each read item has `operationId` and `operation`; the call acts on the bound project (unbound calls fail with `binding_conflict`; call `bind_project` first). Read items run independently, so one failed item does not stop the others.
 
-| Operation | Allowed fields beyond the common fields | Result |
-| --- | --- | --- |
-| `list_workspaces` | None | `workspaces[]` with `name`, nullable `rootPath`, and `mappingCount` |
-| `list_mappings` | Required `workspaceName`; optional `scope`, `withStatus` (default `false`), `offset` (default `0`), `limit` (default `100`, range **1–200**) | `total`, `offset`, `limit`, and `mappings[]`: relative `fileKey` (`directory`, `fileName` stem), `format`, nullable selector `path`, nullable raw `status` (`compareState`, `details`) |
-| `supported_formats` | Required `scope` naming exactly one leaf; optional `workspaceName` | `formats[]` exactly as the selected workspace's `GetSupportedFileFormats` returns them |
+| Operation           | Allowed fields beyond the common fields                                                                                                      | Result                                                                                                                                                                                 |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `list_workspaces`   | None                                                                                                                                         | `workspaces[]` with `name`, nullable `rootPath`, and `mappingCount`                                                                                                                    |
+| `list_mappings`     | Required `workspaceName`; optional `scope`, `withStatus` (default `false`), `offset` (default `0`), `limit` (default `100`, range **1–200**) | `total`, `offset`, `limit`, and `mappings[]`: relative `fileKey` (`directory`, `fileName` stem), `format`, nullable selector `path`, nullable raw `status` (`compareState`, `details`) |
+| `supported_formats` | Required `scope` naming exactly one leaf; optional `workspaceName`                                                                           | `formats[]` exactly as the selected workspace's `GetSupportedFileFormats` returns them                                                                                                 |
 
 When `supported_formats` omits `workspaceName`, it uses the project's first workspace; if none exists, it returns `target_not_found`. `list_mappings` uses plain offset paging, **without a snapshot**. Mappings added or removed between pages can shift rows. It retains software-unit and system-block mappings, even though those scopes cannot be written; a deleted or library object has `path:null`. An ambiguous or unreadable owner is never guessed into a selector. A scope filter includes only mappings with a resolved matching path.
 
@@ -44,14 +44,14 @@ Binding-gate failures preserve their original category, including `worker_timeou
 `portal_lost` and `protocol_error`, in the top-level error and audit. A gate denial stops before planning
 or mutation; a missing, mismatched or changed binding is `binding_conflict`.
 
-| Operation | Additional fields | Effect |
-| --- | --- | --- |
-| `create_workspace` | Required `rootPath` | Create a missing root directory, then a project VCI workspace |
-| `delete_workspace` | None | Delete the workspace; files remain |
-| `export` | Required `scope`; optional `relativeDirectory`, `format` | Export supported leaves; already mapped leaves skip as `alreadyMapped` |
-| `sync_to_workspace` | Required `scope` | Synchronize eligible mapped leaves from project to workspace |
-| `sync_to_project` | Required `scope` | Synchronize eligible mapped leaves from workspace to project |
-| `delete_mapping` | Required `scope` | Delete mappings for selected leaves; files remain |
+| Operation           | Additional fields                                        | Effect                                                                 |
+| ------------------- | -------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `create_workspace`  | Required `rootPath`                                      | Create a missing root directory, then a project VCI workspace          |
+| `delete_workspace`  | None                                                     | Delete the workspace; files remain                                     |
+| `export`            | Required `scope`; optional `relativeDirectory`, `format` | Export supported leaves; already mapped leaves skip as `alreadyMapped` |
+| `sync_to_workspace` | Required `scope`                                         | Synchronize eligible mapped leaves from project to workspace           |
+| `sync_to_project`   | Required `scope`                                         | Synchronize eligible mapped leaves from workspace to project           |
+| `delete_mapping`    | Required `scope`                                         | Delete mappings for selected leaves; files remain                      |
 
 Preview blocking guards are `vci_name_not_representable`, `vci_workspace_exists` (an exact shared root), and `vci_state_unverifiable`. Name evidence lists at most the first **10** offending leaves. Preview also reports informational `vci_files_remain`, `vci_import_unvalidated`, and `vci_simatic_sd_safety_fob_export` for positively identified hazardous export leaves. Apply returns `effects:[]` and retains delete and import guidance in the item outcome. It can report the shared `partial_write_no_rollback` guard after a failed item leaves an earlier applied prefix.
 
@@ -69,13 +69,13 @@ For example, [case C4](../superpowers/acceptance/reports/2026-11-01-vci-write-na
 
 The sync decision uses a fresh `GetStatus()` result, not `Status`:
 
-| Native compare | To workspace | To project |
-| --- | --- | --- |
-| `Equal` | Skip `equal` | Skip `equal` |
-| `Unequal` / project changed only | Synchronize | Skip `targetChanged` |
-| `Unequal` / workspace file changed only | Skip `targetChanged` | Synchronize |
-| `WorkspaceFileMissing` | Skip `targetChanged` | Count failed |
-| Both changed, `Unknown`, or unrecognized flags | Skip `conflict` | Skip `conflict` |
+| Native compare                                 | To workspace         | To project           |
+| ---------------------------------------------- | -------------------- | -------------------- |
+| `Equal`                                        | Skip `equal`         | Skip `equal`         |
+| `Unequal` / project changed only               | Synchronize          | Skip `targetChanged` |
+| `Unequal` / workspace file changed only        | Skip `targetChanged` | Synchronize          |
+| `WorkspaceFileMissing`                         | Skip `targetChanged` | Count failed         |
+| Both changed, `Unknown`, or unrecognized flags | Skip `conflict`      | Skip `conflict`      |
 
 `sync_to_workspace` re-resolves the original selected leaf, verifies mapping ownership, and reads plain status immediately before each native `Synchronize` call. `sync_to_project` first filters by status **outside** ExclusiveAccess; it then uses one ExclusiveAccess and transaction for candidate leaves. A thrown leaf prevents commit and counts the candidates as failed; the specified prefilter window remains, so concurrent edits can still race between status and import. Import can recreate the engineering object; the worker re-resolves mapping and selector ownership before native use. These sequential checks are not atomic against external remapping or changes between leaves. A successful import is **not validated**: run `compile_check` on the affected PLC. The TIA UI is locked during the import transaction. An all-`Equal` import opens no transaction.
 
@@ -92,7 +92,9 @@ and maintainer-accepted scoped live read testing; native write interruptions
 remain untested. Candidate and fixture limits are retained in the
 [B-16/Q3 verification report](../superpowers/acceptance/reports/2026-10-20-b16-q3-worker-portal-loss-live-verification.md).
 
-A native `NonRecoverableException` is reported as `portal_lost` and invalidates the binding immediately. It is a generic client exception: the real cause may be in the Portal report at `<ProgramData>\Siemens\Automation\Portal V21\Diagnostics\<build>\<id>\<id>.dr`, a ZIP containing `ErrorReport.xml` (`Reason="Openness"` in the observed crash). A worker timeout or crash also invalidates binding. Before each attempted leaf the worker writes a breadcrumb under `%LOCALAPPDATA%\TiaMcpServer`; on timeout/crash the host uses it only if its request ID matches, and may report `lastAttempted` in the error and audit. A missing breadcrumb does not prove that no leaf ran.
+A native `NonRecoverableException` is reported as `portal_lost` and invalidates the binding immediately. It is a generic client exception: the real cause may be in the Portal report at `<ProgramData>\Siemens\Automation\Portal V21\Diagnostics\<build>\<id>\<id>.dr` (the folder is `Portal V21.1` on V21.1), a ZIP containing `ErrorReport.xml` (`Reason="Openness"` in the observed crash). A worker timeout or crash also invalidates binding. Before each attempted leaf the worker writes a breadcrumb under `%LOCALAPPDATA%\TiaMcpServer`; on timeout/crash the host uses it only if its request ID matches, and may report `lastAttempted` in the error and audit. A missing breadcrumb does not prove that no leaf ran.
+
+Reading a workspace's mappings can itself end the Portal process. This happened twice with one real project in V21.1, in `list_workspaces`, which counts mappings; the cause is an unhandled Siemens exception for a mapping that Portal cannot resolve. Workspaces whose folder was missing did not crash [Portal V21](../superpowers/acceptance/reports/2026-12-23-tia-portal-v21-regression-check.md#missing-vci-workspace-folder). Save open work before the first VCI call on an unfamiliar project. See the [V21.1 live report](../superpowers/acceptance/reports/2026-12-23-tia-portal-v21-1-live-qualification.md#portal-crash-while-listing-vci-mappings).
 
 After loss, inspect TIA Portal and files, restart if needed, and prove a **fresh zero-owner attachment** before explicitly opening the exact destination with `forceRebind:true` when required. Use `bind_project` for an already-open exact project; reads and writes never bind, open or replay implicitly. Unknown ownership, another project owner or identity drift must deny recovery. Unsaved workspaces, mappings and project edits may be lost while exported files remain. Inspect exact selectors and status before any retry: the timed-out leaf may still be completing inside Portal. The worker timeout defaults to **5 minutes** and accepts whole minutes **5–60** at startup; it does not extend an MCP client's own request timeout. Configure both for long operations.
 

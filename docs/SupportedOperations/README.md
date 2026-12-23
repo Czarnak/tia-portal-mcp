@@ -39,14 +39,14 @@ see the [nine-operation reference](HMI_OPERATIONS_SUMMARY.md#writes-hmi_write).
 
 The server also provides six single-purpose lifecycle tools:
 
-| Tool | Behavior |
-|---|---|
-| `open_project` | Opens a project and binds the MCP session to it. |
-| `create_project` | Creates a project and binds the session to it. |
-| `save_project` | Saves the active project. |
-| `save_project_as` | Saves a copy and rebinds the session to the copy. |
-| `archive_project` | Archives a project to the requested location. |
-| `close_project` | Closes the active project and clears the session binding. |
+| Tool              | Behavior                                                  |
+| ----------------- | --------------------------------------------------------- |
+| `open_project`    | Opens a project and binds the MCP session to it.          |
+| `create_project`  | Creates a project and binds the session to it.            |
+| `save_project`    | Saves the active project.                                 |
+| `save_project_as` | Saves a copy and rebinds the session to the copy.         |
+| `archive_project` | Archives a project to the requested location.             |
+| `close_project`   | Closes the active project and clears the session binding. |
 
 `get_project_status`, `browse_project_tree`, and `compile_check` are standalone project tools rather than batch operations.
 
@@ -65,22 +65,49 @@ Read responses may include `warnings` for partial or degraded data. Hardware rea
 
 ## Area reference
 
-| Area | Reference |
-|---|---|
-| Project and portal lifecycle | [PROJECT_OPERATIONS_SUMMARY.md](PROJECT_OPERATIONS_SUMMARY.md) |
-| Devices | [DEVICES_OPERATIONS_SUMMARY.md](DEVICES_OPERATIONS_SUMMARY.md) |
-| PLC software | [PLC_OPERATIONS_SUMMARY.md](PLC_OPERATIONS_SUMMARY.md) |
-| HMI | [HMI_OPERATIONS_SUMMARY.md](HMI_OPERATIONS_SUMMARY.md) |
-| Libraries (read-only) | [LIBRARY_OPERATIONS_SUMMARY.md](LIBRARY_OPERATIONS_SUMMARY.md) |
-| Networks and topology | [NETWORK_OPERATIONS_SUMMARY.md](NETWORK_OPERATIONS_SUMMARY.md) |
-| SIMATIC drives / Startdrive | [SIMATIC_DRIVES_OPERATIONS_SUMMARY.md](SIMATIC_DRIVES_OPERATIONS_SUMMARY.md) |
-| PLC import/export formats | [IMPORT_EXPORT_OPTIONS_SUMMARY.md](IMPORT_EXPORT_OPTIONS_SUMMARY.md) |
-| Multiuser inventory through `bind_project`, passive context and acceptance boundary | [MULTIUSER_OPERATIONS_SUMMARY.md](MULTIUSER_OPERATIONS_SUMMARY.md) |
-| Teamcenter | [TEAMCENTER_OPERATIONS_SUMMARY.md](TEAMCENTER_OPERATIONS_SUMMARY.md) |
-| TestSuite | [TESTSUITE_OPERATIONS_SUMMARY.md](TESTSUITE_OPERATIONS_SUMMARY.md) |
+| Area                                                                                | Reference                                                                    |
+| ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| Project and portal lifecycle                                                        | [PROJECT_OPERATIONS_SUMMARY.md](PROJECT_OPERATIONS_SUMMARY.md)               |
+| Devices                                                                             | [DEVICES_OPERATIONS_SUMMARY.md](DEVICES_OPERATIONS_SUMMARY.md)               |
+| PLC software                                                                        | [PLC_OPERATIONS_SUMMARY.md](PLC_OPERATIONS_SUMMARY.md)                       |
+| HMI                                                                                 | [HMI_OPERATIONS_SUMMARY.md](HMI_OPERATIONS_SUMMARY.md)                       |
+| Libraries (read-only)                                                               | [LIBRARY_OPERATIONS_SUMMARY.md](LIBRARY_OPERATIONS_SUMMARY.md)               |
+| Networks and topology                                                               | [NETWORK_OPERATIONS_SUMMARY.md](NETWORK_OPERATIONS_SUMMARY.md)               |
+| SIMATIC drives / Startdrive                                                         | [SIMATIC_DRIVES_OPERATIONS_SUMMARY.md](SIMATIC_DRIVES_OPERATIONS_SUMMARY.md) |
+| PLC import/export formats                                                           | [IMPORT_EXPORT_OPTIONS_SUMMARY.md](IMPORT_EXPORT_OPTIONS_SUMMARY.md)         |
+| Multiuser inventory through `bind_project`, passive context and acceptance boundary | [MULTIUSER_OPERATIONS_SUMMARY.md](MULTIUSER_OPERATIONS_SUMMARY.md)           |
+| Teamcenter                                                                          | [TEAMCENTER_OPERATIONS_SUMMARY.md](TEAMCENTER_OPERATIONS_SUMMARY.md)         |
+| TestSuite                                                                           | [TESTSUITE_OPERATIONS_SUMMARY.md](TESTSUITE_OPERATIONS_SUMMARY.md)           |
 
 ## Runtime requirements
 
-The Openness worker is the only process that loads Siemens assemblies. Using the server requires Windows, TIA Portal V21 with Openness enabled, membership in the Siemens TIA Openness user group, and the supported .NET runtimes. The worker communicates with the .NET 10 host over newline-delimited JSON and is supervised across timeouts and crashes. The framework-dependent global tool requires a supported .NET 10 runtime; the separate self-contained `win-x64` archive includes the host runtime. Both layouts retain the .NET Framework 4.8 Openness worker.
+The Openness worker is the only process that loads Siemens assemblies. Using the server requires Windows, TIA Portal V21 or V21.1 with Openness enabled, membership in the Siemens TIA Openness user group, and the supported .NET runtimes. The worker communicates with the .NET 10 host over newline-delimited JSON and is supervised across timeouts and crashes. The framework-dependent global tool requires a supported .NET 10 runtime; the separate self-contained `win-x64` archive includes the host runtime. Both layouts retain the .NET Framework 4.8 Openness worker.
 
-This reference describes the software contract. A successful build or automated test does not replace validation against the target TIA Portal V21 installation, project, device configuration, or hardware.
+This reference describes the software contract. A successful build or automated test does not replace validation against the target TIA Portal installation, project, device configuration, or hardware.
+
+### TIA Portal versions and file extensions
+
+The server uses the Openness V21 API (`21.0.0.0`) on both TIA Portal V21 and V21.1. The main
+project, PLC, Network, Unified HMI, library and VCI workflows were
+[verified live on V21.1](../superpowers/acceptance/reports/2026-12-23-tia-portal-v21-1-live-qualification.md);
+Multiuser was not. The same workflows passed a
+[regression check on V21](../superpowers/acceptance/reports/2026-12-23-tia-portal-v21-regression-check.md).
+Other statements that something was verified on V21 apply to V21 only. See
+[TIA Portal discovery](../guides/installation.md#tia-portal-discovery) for how the server selects an
+installation.
+
+| File                           | V21      | V21.1      | Used by                                                    |
+| ------------------------------ | -------- | ---------- | ---------------------------------------------------------- |
+| Project                        | `.ap21`  | `.ap21_1`  | `open_project`, `bind_project`, `--project`                |
+| Local-session engineering file | `.amc21` | `.amc21_1` | `bind_project`, `--project`                                |
+| Local session                  | `.als21` | `.als21_1` | `open_project`                                             |
+| Global library                 | `.al21`  | `.al21_1`  | `library_write` `open_global`                              |
+| Project archive                | `.zap21` | `.zap21_1` | `archive_project` output                                   |
+| Library archive                | `.zal21` | `.zal21_1` | `library_write` `retrieve_global`, `archive_global` output |
+
+`.amc21_1` is inferred from the naming pattern and is not confirmed. The server does not compare a
+file's version with the running TIA Portal; TIA Portal decides whether it opens the file.
+
+TIA Portal V21.1 opens an `.ap21` project but refuses to save changes to it in place, so
+`save_project` fails and the file stays unchanged. Use `save_project_as` to write an `.ap21_1` copy;
+V21 cannot open that copy.

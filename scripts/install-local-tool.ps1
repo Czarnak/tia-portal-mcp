@@ -7,8 +7,9 @@ param(
     [ValidateNotNullOrEmpty()]
     [string] $OutputDirectory = 'artifacts/local-install',
 
+    # Defaults to the PublicAPI\V21\net48 folder of the installed Portal V21, else of Portal V21.1.
     [ValidateNotNullOrEmpty()]
-    [string] $TiaPortalV21Dir = 'C:\Program Files\Siemens\Automation\Portal V21\PublicAPI\V21\net48',
+    [string] $TiaPortalV21Dir,
 
     # Stops running tia-mcp processes, which drops any live MCP session and project binding.
     [switch] $StopRunningServer,
@@ -40,9 +41,22 @@ try {
         throw 'Working tree is not clean. Commit or stash changes, or pass -AllowDirty.'
     }
 
-    if (-not (Test-Path -LiteralPath $TiaPortalV21Dir)) {
-        throw "TIA Portal V21 Openness assemblies not found at '$TiaPortalV21Dir'. Pass -TiaPortalV21Dir."
+    if (-not $PSBoundParameters.ContainsKey('TiaPortalV21Dir')) {
+        $defaultDirs = @(
+            'C:\Program Files\Siemens\Automation\Portal V21\PublicAPI\V21\net48',
+            'C:\Program Files\Siemens\Automation\Portal V21.1\PublicAPI\V21\net48')
+        $installedDirs = @($defaultDirs | Where-Object {
+                Test-Path -LiteralPath (Join-Path $_ 'Siemens.Engineering.Base.dll')
+            })
+        if ($installedDirs.Count -eq 0) {
+            throw "TIA Portal V21 or V21.1 Openness assemblies not found at '$($defaultDirs -join "' or '")'. Pass -TiaPortalV21Dir."
+        }
+        $TiaPortalV21Dir = $installedDirs[0]
     }
+    elseif (-not (Test-Path -LiteralPath $TiaPortalV21Dir)) {
+        throw "TIA Portal Openness assemblies not found at '$TiaPortalV21Dir'. Pass the PublicAPI\V21\net48 folder of a V21 or V21.1 installation."
+    }
+    Write-Host "Openness assemblies: $TiaPortalV21Dir"
 
     if (-not $Version) {
         $described = (git describe --tags --long --match 'v[0-9]*').Trim()

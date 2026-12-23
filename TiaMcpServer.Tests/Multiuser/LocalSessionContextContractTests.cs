@@ -9,6 +9,7 @@ using TiaMcpServer.Json;
 using TiaMcpServer.Network;
 using TiaMcpServer.Plc;
 using TiaMcpServer.Tools;
+using TiaMcpServer.Worker;
 using Xunit;
 
 namespace TiaMcpServer.Tests.Multiuser;
@@ -52,7 +53,10 @@ public sealed class LocalSessionContextContractTests
     private const string AmcPath = @"C:\Sessions\Alpha\LS\Alpha.amc21";
     private const string AlsPath = @"C:\Sessions\Alpha\Alpha.als21";
 
-    private static ProjectContextInfo LocalContext(string? containerPath = null) =>
+    private static ProjectContextInfo LocalContext(
+        string? containerPath = null,
+        string engineeringPath = AmcPath
+    ) =>
         new()
         {
             ContainerKind = ProjectContainerKinds.LocalSession,
@@ -62,7 +66,7 @@ public sealed class LocalSessionContextContractTests
                 .ToList(),
             RemoteIdentity = null,
             ConnectionObservation = null,
-            EngineeringProjectPath = AmcPath,
+            EngineeringProjectPath = engineeringPath,
             SessionContainerPath = containerPath,
             OpenedByWorker = containerPath is not null,
         };
@@ -169,6 +173,62 @@ public sealed class LocalSessionContextContractTests
         Assert.Equal(AlsPath, snapshot.Context!.SessionContainerPath);
         Assert.True(snapshot.Context.OpenedByWorker);
         Assert.Equal(AlsPath, snapshot.ToWorkerIdentity()!.Context!.SessionContainerPath);
+    }
+
+    [Theory]
+    [InlineData(AmcPath + "_1", AlsPath + "_1", true)]
+    [InlineData(AmcPath + "_1", null, true)]
+    [InlineData(AmcPath + "_1", AlsPath + "_2", false)]
+    [InlineData(AmcPath + "_2", AlsPath + "_1", false)]
+    public void V21_1LocalSession_IsHeldToTheSameTypedIdentity(
+        string engineeringPath,
+        string? containerPath,
+        bool valid
+    )
+    {
+        var context = LocalContext(containerPath, engineeringPath);
+        var identity = Identity(context);
+        identity.ProjectPath = engineeringPath;
+        var binding = new ProjectSessionBinding(null);
+
+        Assert.Equal(valid, binding.BindVerified(identity, false, out _));
+        var contract = Record.Exception(() =>
+            ProjectContextPayloadContract.Validate(context, engineeringPath)
+        );
+        if (valid)
+            Assert.Null(contract);
+        else
+            Assert.IsType<JsonException>(contract);
+    }
+
+    [Theory]
+    [InlineData(AmcPath)]
+    [InlineData(AmcPath + "_1")]
+    public void MultiuserPathWithoutTypedOwner_IsNeverTreatedAsStandalone(string engineeringPath)
+    {
+        var identity = Identity(LocalContext());
+        identity.ProjectPath = engineeringPath;
+        identity.Context = null;
+
+        Assert.False(new ProjectSessionBinding(null).BindVerified(identity, false, out _));
+        Assert.Throws<JsonException>(() =>
+            ProjectContextPayloadContract.Validate(null, engineeringPath)
+        );
+        Assert.Throws<JsonException>(() =>
+            ProjectContextPayloadContract.ValidateEnvelopeIdentity(
+                "{}",
+                new WorkerResponse { ResolvedProjectPath = engineeringPath }
+            )
+        );
+        Assert.Throws<JsonException>(() =>
+            ProjectContextPayloadContract.ValidateEnvelopeIdentity(
+                JsonSerializer.Serialize(
+                    new WorkerResponse { SessionIdentity = identity },
+                    WorkerJson.Envelope
+                ),
+                new WorkerResponse { SessionIdentity = identity }
+            )
+        );
     }
 
     [Fact]

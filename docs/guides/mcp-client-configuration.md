@@ -72,10 +72,11 @@ different configured or previously bound path requires `forceRebind:true`. Expli
 `action:"list_portals"` only discovers; Project Server inspection actions reuse a persistent
 attachment and cannot switch it or adopt a project. See [Multiuser inventory](../SupportedOperations/MULTIUSER_OPERATIONS_SUMMARY.md)
 for exact selectors, PID continuity, current-user session scope and recorded acceptance limits.
-For local sessions, use the exact observed `.amc21` engineering path for bind/status and
+For local sessions, use the exact observed `.amc21` or `.amc21_1` engineering path for bind/status and
 `--project`/`TIA_MCP_PROJECT_PATH` already-open assertions, with an exact binding PID where
-needed. `.als21` and inventory directories are not adoption selectors. Writable `open_project`
-accepts an independently known exact existing `.als21` file; set `dryRun:true` to preview.
+needed. `.als21`/`.als21_1` files and inventory directories are not adoption selectors. Writable
+`open_project` accepts an independently known exact existing `.als21` or `.als21_1` file; set
+`dryRun:true` to preview.
 Cold adoption reports null opener provenance; successful open records it only after verification.
 Content reads (`browse_project_tree`, `plc_read`, `network_read`, `read_cross_references`,
 `hmi_read`), `plc_write`, `network_write`, `hmi_write`, `compile_check` and `save_project` work on a bound
@@ -111,11 +112,21 @@ With an explicit project binding:
   "mcpServers": {
     "tia-portal-dev": {
       "command": "dotnet",
-      "args": ["run", "--project", "{REPO PATH}\\TiaMcpServer", "--", "--project", "C:\\Projects\\Sandbox\\Line.ap21"]
+      "args": [
+        "run",
+        "--project",
+        "{REPO PATH}\\TiaMcpServer",
+        "--",
+        "--project",
+        "C:\\Projects\\Sandbox\\Line.ap21"
+      ]
     }
   }
 }
 ```
+
+If both TIA Portal V21 and V21.1 are installed, set `TiaPortalLocation` in the client's `env` block to
+select one. See [TIA Portal discovery](installation.md#tia-portal-discovery).
 
 ## Response size limits
 
@@ -129,9 +140,9 @@ A block or type export over the value budget therefore comes back without `conte
 `contentHash`, and `update_block_logic`, `patch_block_logic` and `update_type_content` cannot be used on it. Raise both
 budgets at server startup:
 
-| Setting | Command line | Environment variable | Default |
-| --- | --- | --- | --- |
-| Value budget | `--max-item-chars <n>` | `TIA_MCP_MAX_ITEM_CHARS` | 60,000 |
+| Setting         | Command line               | Environment variable         | Default |
+| --------------- | -------------------------- | ---------------------------- | ------- |
+| Value budget    | `--max-item-chars <n>`     | `TIA_MCP_MAX_ITEM_CHARS`     | 60,000  |
 | Response budget | `--max-document-chars <n>` | `TIA_MCP_MAX_DOCUMENT_CHARS` | 180,000 |
 
 ```json
@@ -139,7 +150,14 @@ budgets at server startup:
   "mcpServers": {
     "tia-portal": {
       "command": "tia-mcp",
-      "args": ["--access-mode", "read-write", "--max-item-chars", "100000", "--max-document-chars", "250000"]
+      "args": [
+        "--access-mode",
+        "read-write",
+        "--max-item-chars",
+        "100000",
+        "--max-document-chars",
+        "250000"
+      ]
     }
   }
 }
@@ -171,9 +189,9 @@ are unaffected: project-tree pages, `network_read` hardware pages and the
 The host waits up to five minutes for each worker request by default. Raise this at server
 startup for operations that need more time:
 
-| Setting | Command line | Environment variable | Default |
-| --- | --- | --- | --- |
-| Worker timeout (minutes) | `--worker-timeout-minutes <n>` | `TIA_MCP_WORKER_TIMEOUT_MINUTES` | 5 |
+| Setting                  | Command line                   | Environment variable             | Default |
+| ------------------------ | ------------------------------ | -------------------------------- | ------- |
+| Worker timeout (minutes) | `--worker-timeout-minutes <n>` | `TIA_MCP_WORKER_TIMEOUT_MINUTES` | 5       |
 
 Use whole minutes from **5 to 60 inclusive**; the setting is raise-only. Both
 `--worker-timeout-minutes 15` and `--worker-timeout-minutes=15` are accepted. The value is

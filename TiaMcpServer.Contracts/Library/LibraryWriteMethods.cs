@@ -1,3 +1,4 @@
+using TiaMcpServer.Contracts.Project;
 using TiaMcpServer.Contracts.Shared;
 
 namespace TiaMcpServer.Contracts.Library;
@@ -7,7 +8,6 @@ public static class LibraryWriteMethods
 {
     public const string GlobalPlan = "library_global_plan";
     public const string ProjectPlan = "library_project_plan";
-    public const string ArchiveExtension = ".zal21";
 
     public static string[] LifecycleOperations { get; } =
         {
@@ -317,12 +317,17 @@ public static class LibraryWriteMethods
             return "directory must be absolute.";
         if (members.Contains("filePath"))
         {
-            var extension = item.Operation == "open_global" ? ".al21" : ArchiveExtension;
+            var opens = item.Operation == "open_global";
             if (
                 !LibraryReadMethods.IsAbsolutePath(item.FilePath)
-                || !item.FilePath!.EndsWith(extension, StringComparison.OrdinalIgnoreCase)
+                || !(
+                    opens
+                        ? TiaFileExtensions.IsGlobalLibrary(item.FilePath)
+                        : TiaFileExtensions.IsLibraryArchive(item.FilePath)
+                )
             )
-                return $"filePath must be absolute and end with {extension}.";
+                return "filePath must be absolute and end with "
+                    + (opens ? ".al21 or .al21_1." : ".zal21 or .zal21_1.");
         }
         if (members.Contains("openMode") && item.OpenMode is not ("readOnly" or "readWrite"))
             return "openMode must be readOnly or readWrite.";

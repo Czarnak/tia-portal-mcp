@@ -1,5 +1,4 @@
 using TiaMcpServer.Contracts.Diagnostics;
-using TiaMcpServer.Contracts.Paths;
 using TiaMcpServer.Contracts.Project;
 using TiaMcpServer.Contracts.Worker;
 using TiaMcpServer.OpennessWorker.Worker;
@@ -53,14 +52,7 @@ internal static class TiaPortalTargetSelector
         {
             // Process metadata advertises only one open project. A sole Portal is safe to
             // inspect for an exact typed local-owner path after attachment.
-            if (
-                candidates.Count == 1
-                && string.Equals(
-                    WindowsPath.GetExtension(projectPath),
-                    ".amc21",
-                    StringComparison.OrdinalIgnoreCase
-                )
-            )
+            if (candidates.Count == 1 && TiaFileExtensions.IsMultiuserProject(projectPath))
                 return candidates[0].Id;
             throw new WorkerOperationException(
                 WorkerFailureCategories.TargetNotFound,
@@ -95,7 +87,7 @@ internal static class TiaPortalTargetSelector
         {
             throw new WorkerOperationException(
                 WorkerFailureCategories.WorkerOperationFailed,
-                "No running TIA Portal V21 instance found. Please start TIA Portal before using the MCP server."
+                "No running TIA Portal V21 or V21.1 instance found. Please start TIA Portal before using the MCP server."
             );
         }
 

@@ -29,6 +29,6 @@
     <Message Importance="High"
              Text="TIA Openness compile references: $(TiaOpennessReferenceDir) (UseTiaPortalReferenceStubs=$(UseTiaPortalReferenceStubs))" />
     <Error Condition="!Exists('$(TiaOpennessReferenceDir)\Siemens.Engineering.Base.dll') or !Exists('$(TiaOpennessReferenceDir)\Siemens.Engineering.Step7.dll')"
-           Text="TIA Portal V21 Openness reference assemblies were not found in '$(TiaOpennessReferenceDir)'. Set TiaPortalV21Dir or build with /p:UseTiaPortalReferenceStubs=true." />
+           Text="TIA Portal Openness reference assemblies were not found in '$(TiaOpennessReferenceDir)'. Set TiaPortalV21Dir or build with /p:UseTiaPortalReferenceStubs=true." />
   </Target>
 </Project>

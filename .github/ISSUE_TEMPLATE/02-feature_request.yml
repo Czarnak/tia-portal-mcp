@@ -73,8 +73,9 @@ body:
     attributes:
       label: Openness API surface
       description: >-
-        TIA Portal V21 Openness classes, methods, or attributes this would use, and whether you
-        have confirmed that they behave as expected on V21. Leave empty if you do not know.
+        Openness V21 API classes, methods, or attributes this would use, and whether you have
+        confirmed that they behave as expected on TIA Portal V21 or V21.1. Leave empty if you do
+        not know.
     validations:
       required: false
 
@@ -91,7 +92,7 @@ body:
     attributes:
       label: Can you help verify it?
       options:
-        - Yes - I have TIA Portal V21 with Openness and can test
+        - Yes - I have TIA Portal V21 or V21.1 with Openness and can test
         - Stub build only - no TIA Portal licence
         - No
     validations:

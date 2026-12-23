@@ -45,15 +45,14 @@ before retrying.`
 Reattachment may show TIA's human-answerable Openness access dialog; worker ownership does not
 survive detach. Project-tree cursors reject any binding change, including switching away and back.
 
-
 ## Installing a local branch build as the `tia-mcp` global tool
 
 ### Prerequisites
 
-- TIA Portal V21 installed with Openness enabled, so real `Siemens.Engineering*.dll`
-  compile references exist at `TiaPortalV21Dir` (defaults to
-  `C:\Program Files\Siemens\Automation\Portal V21\PublicAPI\V21\net48`,
-  see `Directory.Build.props`).
+- TIA Portal V21 or V21.1 installed with Openness enabled, so real `Siemens.Engineering*.dll`
+  compile references exist at `TiaPortalV21Dir`. It defaults to the `PublicAPI\V21\net48` folder
+  of `C:\Program Files\Siemens\Automation\Portal V21`, then of `Portal V21.1` in the same
+  directory (see `Directory.Build.props`).
 - Run all `dotnet` commands in **PowerShell, not Git Bash**. MSYS/Git Bash rewrites
   leading `/p:...` MSBuild switches as path-like tokens and drops the `/`, which
   breaks `dotnet pack`'s version overrides silently (MSB1008 or wrong version).
@@ -67,6 +66,11 @@ is running unless you pass `-AllowDirty` or `-StopRunningServer`:
 ```powershell
 ./scripts/install-local-tool.ps1 -StopRunningServer
 ```
+
+The script prints the folder it builds against as `Openness assemblies: <folder>`. Pass
+`-TiaPortalV21Dir` with another `PublicAPI\V21\net48` folder to change it. This selects only the
+compile references; [TIA Portal discovery](../guides/installation.md#tia-portal-discovery) covers the
+installation used at runtime.
 
 ### Steps
 
@@ -118,7 +122,7 @@ is running unless you pass `-AllowDirty` or `-StopRunningServer`:
 
 6. **Swap the global tool.** `dotnet tool install` ignores prerelease versions
    unless you pin one explicitly — omitting `--version` here will silently fetch
-   the latest *stable* release from nuget.org instead of your local build:
+   the latest _stable_ release from nuget.org instead of your local build:
 
    ```powershell
    dotnet tool uninstall -g TiaMcpServer

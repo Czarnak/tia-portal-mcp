@@ -1,5 +1,6 @@
 using System.Runtime.Versioning;
 using Microsoft.Win32;
+using TiaMcpServer.Contracts.Paths;
 using TiaMcpServer.Diagnostics;
 
 namespace TiaMcpServer.Tests.Diagnostics;
@@ -80,10 +81,23 @@ public sealed class FakeFileSystemService : IFileSystemService
     private readonly Dictionary<string, string?> _fileVersions = new(
         StringComparer.OrdinalIgnoreCase
     );
+    private readonly Dictionary<string, Version?> _assemblyVersions = new(
+        StringComparer.OrdinalIgnoreCase
+    );
 
     public void AddFile(string path) => _files.Add(path);
 
     public void AddDirectory(string path) => _directories.Add(path);
+
+    /// <summary>An installation root with a complete PublicAPI\V21\net48 folder.</summary>
+    public void AddCompleteInstallation(string root)
+    {
+        var apiPath = WindowsPath.Combine(root, @"PublicAPI\V21\net48");
+        AddDirectory(root);
+        AddDirectory(apiPath);
+        AddFile(WindowsPath.Combine(apiPath, "Siemens.Engineering.Base.dll"));
+        AddFile(WindowsPath.Combine(apiPath, "Siemens.Engineering.Step7.dll"));
+    }
 
     public void SetFileVersion(string path, string? version) => _fileVersions[path] = version;
 
@@ -93,6 +107,12 @@ public sealed class FakeFileSystemService : IFileSystemService
 
     public string? GetFileVersion(string path) =>
         _fileVersions.TryGetValue(path, out var v) ? v : null;
+
+    public void SetAssemblyVersion(string path, Version? version) =>
+        _assemblyVersions[path] = version;
+
+    public Version? GetAssemblyVersion(string path) =>
+        _assemblyVersions.TryGetValue(path, out var v) ? v : null;
 }
 
 public sealed class FakeWindowsIdentityService : IWindowsIdentityService

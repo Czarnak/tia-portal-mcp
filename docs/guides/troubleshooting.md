@@ -6,14 +6,36 @@ installation that are surprising but expected.
 ## Troubleshooting
 
 - `System.Runtime.Remoting.RemotingException` / `TypeLoadException` in .NET 10: Siemens Openness must run in the net48 worker. Rebuild the solution and make sure the host output contains `openness-worker\TiaMcpServer.OpennessWorker.exe`.
-- Openness DLL not found: verify TIA Portal V21 is installed and set `TiaPortalV21Dir` to the `PublicAPI\V21\net48` folder if your install path is non-standard.
-- Build uses `ref/` on a developer machine: verify `TiaPortalV21Dir` points to the local V21 `PublicAPI\V21\net48` folder, or force local references with `/p:UseTiaPortalReferenceStubs=false`.
-- No running TIA Portal instance: start TIA Portal V21 before calling tools that attach to the current project.
+- Openness DLL not found: verify TIA Portal V21 or V21.1 is installed with the Openness option. The default folders of both versions are found without configuration. For another install path, set `TiaPortalLocation` to the installation root. See [TIA Portal discovery](installation.md#tia-portal-discovery).
+- Build uses `ref/` on a developer machine: verify `TiaPortalV21Dir` points to the `PublicAPI\V21\net48` folder of the local V21 or V21.1 installation, or force local references with `/p:UseTiaPortalReferenceStubs=false`.
+- No running TIA Portal instance: start TIA Portal V21 or V21.1 before calling tools that attach to the current project. If it is already running, see [V21 and V21.1 selection](#v21-and-v211-selection).
 - `worker_timeout`: the worker exceeded the configured request limit (five minutes by default). See [worker timeout](mcp-client-configuration.md#worker-timeout) to raise it and allow client-side headroom. A timed-out mutation's outcome can be unknown; inspect the current project and lifecycle/write audit before retrying.
 - Access denied or attach failure: confirm the Windows user belongs to the `Siemens TIA Openness` user group, then sign out and back in.
 - `dotnet` selects the wrong SDK: install a stable .NET 10 SDK (`10.0.400` or newer in the .NET 10 feature bands), or update `global.json` to a locally installed stable .NET 10 feature band.
 - `get_block_content` on an S7-300/S7-400 CPU returns a warning that the s7dcl rung text is unavailable: expected. Those CPU families do not support Siemens document export at all. The Simatic ML XML document is exported by a separate API and is present, so the payload is complete for reading and for `update_block_logic`; only the supplementary human-readable rung text is missing.
 - `get_block_content` or `get_type_content` returns `status:omitted` with `reason:"resultExceededItemCharLimit"`: the export is larger than the value budget (60,000 characters by default), so it has no `contentHash` and cannot be updated. Restart the server with `--max-item-chars` (or `TIA_MCP_MAX_ITEM_CHARS`) at or above the reported `originalChars`, raise `--max-document-chars` above that with headroom, and read the block in its own call. See [response size limits](mcp-client-configuration.md#response-size-limits).
+
+### V21 and V21.1 selection
+
+[TIA Portal discovery](installation.md#tia-portal-discovery) explains the search order and both
+variables. Restart the MCP server after you change a variable.
+
+- Leftover `Portal V21` folder next to V21.1: the server skips the folder when its `PublicAPI\V21\net48` lacks `Siemens.Engineering.Base.dll` or `Siemens.Engineering.Step7.dll`, and uses V21.1. If both files are still there, the server selects the leftover folder. Set `TiaPortalLocation` to the V21.1 installation root.
+- Both versions installed, but the wrong Portal processes are visible: the server uses V21 by default and sees only the processes of the installation it uses. A running V21.1 Portal is then missing from the `bind_project` candidates, or a call fails with `No running TIA Portal V21 or V21.1 instance found. Please start TIA Portal before using the MCP server.` Doctor names the other installation with `is also complete, but only Portal processes of the selected installation are visible`. Its process check uses the Windows process list, so it can pass anyway. Set `TiaPortalLocation` to the installation you work with, and clear `TiaPortalV21Dir` if it is set.
+- `TiaPortalV21Dir` points at `PublicAPI\V21.1\net48`: that folder holds Openness version 21.1.0.0. Doctor fails with `Openness assemblies in <folder> have version 21.1.0.0, but 21.0.0.0 is required.` The worker fails with `The TIA Portal Openness assembly in '<folder>' does not match the requested one`. Set the variable to the `PublicAPI\V21\net48` folder of the same installation, or clear it.
+
+### Saving a V21 project in V21.1
+
+`save_project` fails and Portal reports that saving "would change the minimum required version from
+TIA Portal V21 to TIA Portal V21.1". The `.ap21` file is unchanged. Portal suggests
+`ProjectSaveMode.SaveAsNewVersion`, which this server does not offer. Call `save_project_as` to write
+an `.ap21_1` copy with your changes, or make the changes in V21. V21 cannot open the copy.
+
+### Portal closes during a VCI read
+
+In one V21.1 project, `vci_read` `list_workspaces` ended the Portal process because Portal could not
+resolve a stored mapping. The call returns `portal_lost`. Save the project before the first VCI call. If
+Portal closes, do not repeat the call on that project; check its workspaces in the TIA Portal UI.
 
 ### Bound-project failures
 
@@ -66,9 +88,10 @@ worker-reported copied project path; verify it with a subsequent status or read 
 - Local `unsupported_capability`: local sessions support adoption, open, basic status, content
   reads and writes, compile and `save_project`; standalone-only create/save-as/archive/close
   remain unavailable, even in full or a dry run. Do not use generic `close_project` to clean up a local session.
-- Invalid local selector: use the observed typed `.amc21` owner path for bind/status/startup;
-  an existing file-only `.als21` path belongs to `open_project`. Inventory directories and
-  guessed filename relationships cannot resolve an owner or its opener provenance.
+- Invalid local selector: use the observed typed `.amc21` or `.amc21_1` owner path for
+  bind/status/startup; an existing file-only `.als21` or `.als21_1` path belongs to
+  `open_project`. Inventory directories and guessed filename relationships cannot resolve an
+  owner or its opener provenance.
 - `local_session_requires_terminal_operation`: a different open would replace a worker-owned
   local source. It blocks even when clean and with force/full. Preserve it until a separately
   authorized supported terminal operation is available.

@@ -399,7 +399,8 @@ internal sealed class LifecycleScenarios
             );
             var name = ArchiveModeNames.EnsureArchiveExtension(
                 ReadField(requestLine, "archiveName")!,
-                archiveMode
+                archiveMode,
+                fakeProjectPath
             );
             var target = WindowsPath.Combine(ReadField(requestLine, "archiveDirectory")!, name);
             if (

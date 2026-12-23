@@ -162,11 +162,12 @@ public sealed class LifecycleWriteDomain(OpennessWorkerClient workerClient, Life
                     if (!WindowsPath.IsPathFullyQualified(item.ProjectPath))
                         return Invalid("ProjectPath must be an absolute path.");
                     if (
-                        WindowsPath.GetExtension(item.ProjectPath) is { } extension
-                        && !string.Equals(extension, ".ap21", StringComparison.OrdinalIgnoreCase)
-                        && !string.Equals(extension, ".als21", StringComparison.OrdinalIgnoreCase)
+                        !TiaFileExtensions.IsProject(item.ProjectPath)
+                        && !TiaFileExtensions.IsLocalSession(item.ProjectPath)
                     )
-                        return Invalid("Only an existing .ap21 or .als21 file can be opened.");
+                        return Invalid(
+                            "Only an existing .ap21, .ap21_1, .als21 or .als21_1 file can be opened."
+                        );
                     if (!File.Exists(item.ProjectPath))
                         return Invalid("The destination project file must exist.");
                     break;
@@ -372,7 +373,8 @@ public sealed class LifecycleWriteDomain(OpennessWorkerClient workerClient, Life
                         item.ArchiveDirectory!,
                         ArchiveModeNames.EnsureArchiveExtension(
                             item.ArchiveName!,
-                            expected.ArchiveMode!
+                            expected.ArchiveMode!,
+                            expected.SourcePath
                         )
                     )
                 )

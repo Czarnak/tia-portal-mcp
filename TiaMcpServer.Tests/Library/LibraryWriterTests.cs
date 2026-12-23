@@ -475,10 +475,18 @@ public sealed class LibraryWriterTests
     [Theory]
     [InlineData("Archive", "Archive.zal21")]
     [InlineData("Archive.ZAL21", "Archive.ZAL21")]
-    public void Archive_NameWithoutExtension_AppendsZal21(string name, string expected)
+    [InlineData("Archive", "Archive.zal21_1", @"C:\Libraries\Fixture.al21_1")]
+    [InlineData("Archive.zal21_1", "Archive.zal21_1", @"C:\Libraries\Fixture.al21_1")]
+    [InlineData("Archive.zal21", "Archive.zal21_1", @"C:\Libraries\Fixture.al21_1")]
+    [InlineData("Archive.zal21_1", "Archive.zal21")]
+    public void Archive_NameGetsTheSuffixOfTheLibraryVersion(
+        string name,
+        string expected,
+        string library = @"C:\Libraries\Fixture.al21"
+    )
     {
         var calls = 0;
-        AddLibrary().ArchiveAction = (directory, actualName, mode) =>
+        AddLibrary(library).ArchiveAction = (directory, actualName, mode) =>
         {
             calls++;
             Assert.Equal(@"C:\Output", WindowsPath.FullNameOf(directory));

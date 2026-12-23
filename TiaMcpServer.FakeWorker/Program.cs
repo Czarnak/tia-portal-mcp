@@ -97,11 +97,7 @@ int? fakePortalProcessId = portalInventoryDeclared
 if (
     fakePortalProcessId is null
     && fakePortals.Count == 1
-    && string.Equals(
-        WindowsPath.GetExtension(fakeProjectPath),
-        ".amc21",
-        StringComparison.OrdinalIgnoreCase
-    )
+    && TiaFileExtensions.IsMultiuserProject(fakeProjectPath)
 )
     fakePortalProcessId = fakePortals[0].ProcessId;
 if (fakePortalProcessId is null)
@@ -739,11 +735,7 @@ while ((line = Console.In.ReadLine()) is not null)
                 or "local-session-open-eof"
                 or "local-session-open-timeout"
         )
-        && string.Equals(
-            WindowsPath.GetExtension(currentProjectPath),
-            ".als21",
-            StringComparison.OrdinalIgnoreCase
-        )
+        && TiaFileExtensions.IsLocalSession(currentProjectPath)
     )
     {
         if (
@@ -760,7 +752,11 @@ while ((line = Console.In.ReadLine()) is not null)
                 Environment.Exit(17);
             Thread.Sleep(TimeSpan.FromSeconds(30));
         }
-        var openedPath = ProjectPathNormalization.Canonicalize("C:/Projects/Local.amc21")!;
+        var openedPath = ProjectPathNormalization.Canonicalize(
+            currentProjectPath!.EndsWith("_1", StringComparison.Ordinal)
+                ? "C:/Projects/Local.amc21_1"
+                : "C:/Projects/Local.amc21"
+        )!;
         var context = LocalContext(openedPath, true, currentProjectPath);
         var status = new ProjectStatusInfo
         {
@@ -1993,11 +1989,7 @@ void Respond(string json, bool includeSessionIdentity = true)
                 {
                     fakeSessionContainerPath =
                         currentMethod == "open_project"
-                        && string.Equals(
-                            WindowsPath.GetExtension(currentProjectPath),
-                            ".als21",
-                            StringComparison.OrdinalIgnoreCase
-                        )
+                        && TiaFileExtensions.IsLocalSession(currentProjectPath)
                         && IsLocalPath(projectPath)
                             ? ProjectPathNormalization.Canonicalize(currentProjectPath)
                             : null;
@@ -2241,7 +2233,7 @@ string? ScenarioKey(string? path)
         )
     )
         return "lifecycle-probe-only";
-    if (path is not null && path.EndsWith(".ap21", StringComparison.OrdinalIgnoreCase))
+    if (path is not null && TiaFileExtensions.IsProject(path))
     {
         var name = WindowsPath.GetFileNameWithoutExtension(path);
         if (name is "project-tree-v3-small" or "project-tree-v3-disposed")
@@ -2273,10 +2265,7 @@ string? ScenarioKey(string? path)
         if (name == "B-ui-owned")
             return @"C:\Lifecycle\B-ui-owned.ap21";
     }
-    if (
-        string.IsNullOrWhiteSpace(path)
-        || path.EndsWith(".ap21", StringComparison.OrdinalIgnoreCase)
-    )
+    if (string.IsNullOrWhiteSpace(path) || TiaFileExtensions.IsProject(path))
     {
         return path;
     }
@@ -2401,8 +2390,7 @@ bool HasNonNullField(string requestLine, string propertyName)
     }
 }
 
-bool IsLocalPath(string? path) =>
-    string.Equals(WindowsPath.GetExtension(path), ".amc21", StringComparison.OrdinalIgnoreCase);
+bool IsLocalPath(string? path) => TiaFileExtensions.IsMultiuserProject(path);
 
 ProjectContextInfo? LocalContext(
     string? path,
