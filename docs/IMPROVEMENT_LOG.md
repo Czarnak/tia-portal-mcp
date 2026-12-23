@@ -22,6 +22,7 @@ larger section. Other observations in that section keep their existing scope and
 5. [Partial tag updates](#completed-partial-update_tag-failures-2026-12-22) — fixed: a failed `update_tag` lists the properties already applied. Verified live, except for an unsupported flag.
 6. [Lifecycle preview (O3)](#open-hmi_read-follow-ups-2026-10-12) — surface the existing open project in `open_project` previews.
 7. [Delete previews](#open-usage-evidence-in-delete-previews-issue-271-2026-12-11) — extend usage evidence across PLC, Network and Library objects.
+8. [PLC block test review](#open-plc-block-test-review-follow-ups-2026-12-24) — write guards that no test protects, and an apostrophe case that can hide a second declaration.
 
 The two type-group issues are code-review findings from [PR #299](https://github.com/Czarnak/tia-portal-mcp/pull/299).
 Neither has a recorded live reproduction.
@@ -696,6 +697,11 @@ Unresolved notes retained from the July reviews after removing their completed p
   uses include-minus-exclude namespace filters, so a misplaced production class can be silently
   excluded and a misplaced test helper included. Consider a real stub-safe host project reference,
   or an interim guard rejecting test-bearing classes in the measured production scope.
+- **Worker sources are outside the coverage gate.** `coverage.runsettings` excludes
+  `[TiaMcpServer.Tests]TiaMcpServer.OpennessWorker.*`, the worker sources linked into the test project.
+  Measured on 2026-12-24 without that exclusion, they reach 90.0% line coverage and the total is 93.1%
+  (95.5% with it), so the 80% gate would still pass. Keep the exclusion of the real worker assembly.
+  Worker files that the test project does not link stay invisible either way.
 - **Inline `- run:` YAML shorthand.** `CiWorkflowTests.ReadRunCommandBlocks` rejects the leading
   `- ` marker, so that syntax would bypass its serial-build enforcement. Current workflows do not
   use it; widen the parser if the style is introduced.
@@ -711,6 +717,103 @@ Unresolved notes retained from the July reviews after removing their completed p
 - **OS-adapter coverage.** The original review identified `EnvironmentVariableService`,
   `FileSystemService`, `ProcessEnumerationService`, `RegistryService` and `WindowsIdentityService`
   as future coverage targets. Re-measure before carrying forward the old zero-coverage claim.
+
+## Open: PLC block test review follow-ups (2026-12-24)
+
+A review of the 38 files in `TiaMcpServer.Tests/Block` broke production code on purpose to see which
+tests notice. Unless an item says otherwise, the described breakage passed the full offline suite.
+The current code is correct in these places; the tests would not catch a regression. The existing
+Siemens doubles can drive `BlockImporter`, `BlockMutationService` and `PlcTypeImporter`, so most
+items need a test in `Worker/PlcLibraryInstanceImporterTests` and at most a small fixture hook.
+
+**Possible production gap**
+
+- **Apostrophes in free text.** `SourceDeclarationScanner` treats a stray apostrophe outside quoted
+  names and comments as the start of a string, for example in a `REGION Motor's state` name or a
+  `TITLE`. Everything up to the next apostrophe is then hidden, including a further declaration.
+  Found by reading the code, not reproduced with a Portal export. Ending a string at the line break
+  would fix it, but first check on a live Portal whether an SCL string can span lines, because
+  `A_declaration_inside_a_string_literal_is_ignored` assumes that it can.
+
+**Missing protection, write paths**
+
+- **SIMATIC SD result.** Reporting a non-success `ImportFromDocuments` result as success is not
+  caught, and the throw in `BlockImporter` never runs in a test. The double only returns `Success`.
+  `BlockPostconditionVerifier.VerifyImport`, the second line of defense, has no such case either.
+- **Deferred compile.** A source import that ignores `deferCompilation` is not caught. The refusal of
+  XML with deferred compile never runs in a test.
+- **Companion documents.** Neither an added `.s7dcl`/`.s7res` companion nor the importer's call to the
+  companion check is covered, so such an edit could be ignored silently.
+- **Staged encoding.** `BlockImportStagerTests` uses only ASCII. Writing the staged file as ASCII, which
+  turns other characters into `?`, is not caught.
+- **Generated-object count.** Nothing proves that the importer raises the warning when Portal
+  generates zero or several blocks.
+- **OB interface.** `BlockSourceGeneratorTests` reads its expected interface through the same
+  `ObFixtureStore` call as production. Using the `ProgramCycle` interface for every class is not
+  caught. Use literal member names per event class.
+- **SCL compile-unit language.** `BlockSourceValidator` accepting another language is not caught.
+- **Address parsing.** `BlockAddressTests` lacks case-insensitive `Blocks`/`Units`, trimming, rejection
+  of `PLC_1/Units` and a direct `ToDisplayPath` round trip. `PlcTypeAddressTests` has these cases.
+
+**Missing protection, reads and evidence**
+
+- **Portal loss.** Absorbing `NonRecoverableException` in `TagTableReader` or
+  `CrossReferenceTargetResolver` is not caught. `BlockExporterVerification` depends on one
+  integration row for this and for its default staging cleanup.
+- **Unreadable siblings.** `CrossReferenceTargetResolver` failing on one unreadable neighbor is not
+  caught.
+- **Incomplete tag inventory.** A narrowed read must not report `target_not_found` while part of the
+  tree is unreadable. Nothing tests that rule.
+- **Compile report trimming.** Dropping the first rows instead of the last is not caught, although
+  import reports rank target errors first.
+- **Compile availability and omission.** `CompileObserved` losing `invocationAvailable` or
+  `detailsOmitted` is not caught.
+- **State across PLCs.** Ignoring an earlier PLC's `Error` in the overall state is not caught.
+- **Counts with unreadable details.** Publishing error counts when a message severity is unreadable is
+  not caught.
+- **Compile state.** `BlockCompileObservationTests` sets the `Error` state and the error count together,
+  so it does not protect either condition alone. `SessionAvailable` needs an assertion too.
+- **Compile owner.** Passing `null` as the owner in the import routes is not caught;
+  `CompileOwnerTests` only checks the source text.
+- **Cross-reference fields.** Device, address, `ReferenceLocation` and `ReferencedAsName` are never
+  asserted against `CrossReferenceReader`.
+- **Final-read evidence.** `BlockImportOutcomeValidator` accepting a succeeded read without
+  `targetPresent` is not caught.
+
+**Tests to correct or trim**
+
+- **`BlockImporterRouteSourceTests`.** Replace the source pins with importer tests for the items above,
+  then keep only pins on code that tests cannot run, such as `Program.PlcDispatch`.
+- **`SourceTextEncodingTests`.** The second-BOM test uses a culture-sensitive `StartsWith` and passes
+  with the BOM still present. Compare the exact string.
+- **`BlockSourceValidatorTests`.** Two refusal tests submit XML that also lacks a language and are
+  refused for that reason instead. Assert the message. Remove the duplicate missing-compile-unit test.
+- **`BlockImportStagerTests`.** The path-escape test checks a fixed shared temp path and can stay red
+  after one real failure. Use a unique parent folder per test.
+- **`BlockImportBundleParserTests`.** Remove three facts that repeat rows of the unsafe-name theory, and
+  assert which rule refused the bundle.
+- **`BlockPostconditionVerifierTests`, `BlockMutationPostconditionTests`.** Five tests use the operation
+  `update`, which production never passes. Merge the two compile-failure tests and remove the
+  legacy-verifier test.
+- **`BlockExporterVerificationTests`.** Remove the test whose name contradicts its assertion, and let the
+  other one run the default cleanup.
+- **`CompileCheckInfoTests`, `CrossReferenceInfoTests`.** Drop the plain round trips and name counts. Keep
+  the explicit-null, legacy-JSON and filter normalization checks.
+- **`CrossReferenceTargetResolverTests`.** Remove `PlcTypeSelector_RoutesBeforePathResolution`; it fails on
+  a renamed local variable and behavior tests cover the rest.
+- **Duplicates.** Merge the two SCL compile-unit theories in `BlockSourceGeneratorTests` and add a name
+  that needs XML escaping. Merge the two captured-bundle tests in `BlockBundleFormatTests` and
+  build their fixture path from `AppContext.BaseDirectory`.
+- **Names.** Split `CompileReportProjectionTests` by the class under test, and rename
+  `BlockImportOutcomeInfoTests` to `BlockImportOutcomeValidatorTests`.
+
+**Proposed: replay captured Openness behavior.** Pilot on PLC block import and export with 10–15 cases
+taken from past live defects: success, refusal, partial change and Portal loss. Replay native results
+through the Siemens doubles and real worker replies through FakeWorker, each tagged with the TIA
+version and date. Then revert several past fixes. If the replays do not fail, stop there. Close the
+missing-protection items first, because most of them lack an assertion and not a capture. The raw
+captures in `docs/superpowers/acceptance/reports/inputs/` are a starting point, but many keep only
+selected fields.
 
 ## Open: test-suite runtime, possible improvements (2026-10-25)
 
