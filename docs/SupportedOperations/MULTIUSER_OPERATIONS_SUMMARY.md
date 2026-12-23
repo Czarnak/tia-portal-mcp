@@ -17,14 +17,14 @@ One call performs one action. Action names and server alias, group name and proj
 ordinal-exactly, without trimming or case folding. Zero matches returns `target_not_found`;
 multiple matches returns `target_ambiguous`, without first-target fallback.
 
-| `action` | Allowed selectors | Result |
-| --- | --- | --- |
-| `list_portals` | None | Fresh candidates in `result.value.portals`; never adopts the sole open project. |
-| `list_server_connections` | Optional `portalProcessId` | Configured alias, host and port; configuration does not prove connectivity/authentication. |
-| `list_server_groups` | Optional PID; required `serverAlias` | Exact endpoint's groups and connection observation. |
-| `list_server_projects` | Optional PID; required alias and `group` | Projects within the exact root or named group. |
-| `list_local_sessions` | Optional PID; required alias, group and `serverProjectName` | Integer `sessionId` (no positivity restriction) and canonical paths on this machine for the current user. |
-| `get_lock_state` | Optional PID; required alias, group and project | Observed flag, nullable owner and timestamp. |
+| `action`                  | Allowed selectors                                           | Result                                                                                                    |
+| ------------------------- | ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `list_portals`            | None                                                        | Fresh candidates in `result.value.portals`; never adopts the sole open project.                           |
+| `list_server_connections` | Optional `portalProcessId`                                  | Configured alias, host and port; configuration does not prove connectivity/authentication.                |
+| `list_server_groups`      | Optional PID; required `serverAlias`                        | Exact endpoint's groups and connection observation.                                                       |
+| `list_server_projects`    | Optional PID; required alias and `group`                    | Projects within the exact root or named group.                                                            |
+| `list_local_sessions`     | Optional PID; required alias, group and `serverProjectName` | Integer `sessionId` (no positivity restriction) and canonical paths on this machine for the current user. |
+| `get_lock_state`          | Optional PID; required alias, group and project             | Observed flag, nullable owner and timestamp.                                                              |
 
 An explicitly supplied PID must be a positive integer, not null, text or a fraction. Root group
 is `{"isRoot":true,"name":null}`; named group is `{"isRoot":false,"name":"Exact name"}`.
@@ -42,7 +42,11 @@ supplied `projectPath`/`forceRebind` keys even when null/false. `list_portals` a
 ```
 
 ```json
-{ "action": "list_server_groups", "portalProcessId": 1234, "serverAlias": "Fixture" }
+{
+  "action": "list_server_groups",
+  "portalProcessId": 1234,
+  "serverAlias": "Fixture"
+}
 ```
 
 ```json

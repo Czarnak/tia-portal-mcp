@@ -2,11 +2,11 @@
 
 ## Read operations
 
-| Entry point | Operation | Inputs and behavior |
-|---|---|---|
-| `get_project_status` | `get_project_status` | No arguments; reads status and metadata without opening, binding, or switching in any mode. |
-| `browse_project_tree` | `browse_project_tree` | v3: typed `startSelector`, `depth`, and `pageSize`; use `cursor` to continue an immutable snapshot. |
-| `compile_check` | `compile_check` | Optional `plcName` and `blockPath`; compiles the selected scope and returns compiler messages. Available in read-write and full modes. |
+| Entry point           | Operation             | Inputs and behavior                                                                                                                    |
+| --------------------- | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `get_project_status`  | `get_project_status`  | No arguments; reads status and metadata without opening, binding, or switching in any mode.                                            |
+| `browse_project_tree` | `browse_project_tree` | v3: typed `startSelector`, `depth`, and `pageSize`; use `cursor` to continue an immutable snapshot.                                    |
+| `compile_check`       | `compile_check`       | Optional `plcName` and `blockPath`; compiles the selected scope and returns compiler messages. Available in read-write and full modes. |
 
 ### Explicit binding (`bind_project`)
 
@@ -88,23 +88,23 @@ Full-mode offline, startup/read-only, headless and race cases were not executed 
 
 Every PLC block node may include these optional, default-on string fields in its `details` object; populated values are emitted without an opt-in request.
 
-| Block detail | Meaning |
-| --- | --- |
-| `HeaderAuthor` | Non-blank `PlcBlock.HeaderAuthor` exactly as reported by TIA Portal. |
+| Block detail    | Meaning                                                                                                                                                                                                                                  |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `HeaderAuthor`  | Non-blank `PlcBlock.HeaderAuthor` exactly as reported by TIA Portal.                                                                                                                                                                     |
 | `HeaderVersion` | Non-blank `PlcBlock.HeaderVersion.ToString()` value. The value is included when the typed Openness property is non-blank, regardless of whether the TIA UI appears blank or the exported SimaticML contains a `<HeaderVersion>` element. |
-| `HeaderFamily` | Non-blank `PlcBlock.HeaderFamily` exactly as reported by TIA Portal. |
-| `HeaderName` | Non-blank `PlcBlock.HeaderName`; separate from the node's engineering-object `name`. |
+| `HeaderFamily`  | Non-blank `PlcBlock.HeaderFamily` exactly as reported by TIA Portal.                                                                                                                                                                     |
+| `HeaderName`    | Non-blank `PlcBlock.HeaderName`; separate from the node's engineering-object `name`.                                                                                                                                                     |
 
 Blank header values are omitted rather than emitted as `null` or empty strings. This is based on the value returned by the typed Openness property: only `null`, empty, or whitespace values are omitted. In the bounded V21 acceptance-project observation, an omitted SimaticML version was exposed by the typed property as `0.1`, while clearing another version produced/exposed `0.0.0.0`. Those concrete values are observations from that project, not universal Siemens guarantees. Therefore, `details.HeaderVersion` means that Openness reported a typed value; it does not prove that the version was explicitly populated in the TIA UI or in XML. Consumers that require XML element-presence semantics should inspect an export instead. Header metadata is descriptive project data, not verified vendor provenance. `HeaderName` never changes selector identity, and `IsSystemBlock` continues to describe hierarchy membership only. The node's engineering-object `name` and `HeaderName` are independent; neither value is a fallback for the other.
 
 With `includeChangeState: true`, PLC block nodes and PLC data type (`Type`) nodes also include these change-state fields. They are read through typed Openness properties and let a client that keeps exported content decide which objects to read again. The option is off by default: the extra reads make the snapshot slower and every block and type node larger, and the 4,000,000-character snapshot limit applies before pagination, so the option can push a project over that limit that fits without it. Without the option, block details are unchanged and type nodes carry no details. `result.query.includeChangeState` echoes the option. `plc_write` previews never read these fields.
 
-| Change detail | Nodes | Meaning |
-| --- | --- | --- |
-| `ModifiedDate` | blocks, types | `ModifiedDate` as ISO 8601 round-trip text. A UTC or local value is emitted in UTC with a `Z` suffix; a value whose kind Openness leaves unspecified is emitted unchanged without a zone suffix. |
-| `InterfaceModifiedDate` | types | `PlcType.InterfaceModifiedDate` in the same format. |
-| `IsConsistent` | blocks, types | `"true"` or `"false"`. |
-| `IsKnowHowProtected` | blocks, types | `"true"` or `"false"`. |
+| Change detail           | Nodes         | Meaning                                                                                                                                                                                          |
+| ----------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `ModifiedDate`          | blocks, types | `ModifiedDate` as ISO 8601 round-trip text. A UTC or local value is emitted in UTC with a `Z` suffix; a value whose kind Openness leaves unspecified is emitted unchanged without a zone suffix. |
+| `InterfaceModifiedDate` | types         | `PlcType.InterfaceModifiedDate` in the same format.                                                                                                                                              |
+| `IsConsistent`          | blocks, types | `"true"` or `"false"`.                                                                                                                                                                           |
+| `IsKnowHowProtected`    | blocks, types | `"true"` or `"false"`.                                                                                                                                                                           |
 
 A value that Openness cannot read is omitted. The node stays in the tree and is not reported in `skipped`, so the omission cannot block PLC writes with the state-unverifiable guard. A client that keeps exported content should read an object again when:
 
@@ -116,13 +116,13 @@ Compare dates for inequality, not ordering. In the bounded V21 observation in th
 
 The initial-request fields are:
 
-| Field | Behavior |
-| --- | --- |
-| `startSelector` | Optional root-to-target array of `{ nodeType, name }` segments. `nodeType` is case-sensitive and drawn from the closed v3 vocabulary; `name` is an exact ordinal-ignore-case match among direct children. Zero or multiple matches fail closed. |
-| `depth` | Optional maximum returned depth from the selected root, inclusive; minimum `1`. |
-| `pageSize` | Optional requested node count from `1` through `200`; default `100`. Canonical size projection may return fewer complete nodes. |
-| `includeChangeState` | Optional boolean, default `false`. Adds the change-state fields above to block and PLC data type details. |
-| `cursor` | Opaque process-local continuation. A cursor-only call is the normal continuation request. |
+| Field                | Behavior                                                                                                                                                                                                                                        |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `startSelector`      | Optional root-to-target array of `{ nodeType, name }` segments. `nodeType` is case-sensitive and drawn from the closed v3 vocabulary; `name` is an exact ordinal-ignore-case match among direct children. Zero or multiple matches fail closed. |
+| `depth`              | Optional maximum returned depth from the selected root, inclusive; minimum `1`.                                                                                                                                                                 |
+| `pageSize`           | Optional requested node count from `1` through `200`; default `100`. Canonical size projection may return fewer complete nodes.                                                                                                                 |
+| `includeChangeState` | Optional boolean, default `false`. Adds the change-state fields above to block and PLC data type details.                                                                                                                                       |
+| `cursor`             | Opaque process-local continuation. A cursor-only call is the normal continuation request.                                                                                                                                                       |
 
 #### v2-to-v3 request migration
 
@@ -137,9 +137,7 @@ The v3 request is:
 ```json
 {
   "depth": 2,
-  "startSelector": [
-    { "nodeType": "Device", "name": "PLC_1" }
-  ]
+  "startSelector": [{ "nodeType": "Device", "name": "PLC_1" }]
 }
 ```
 
@@ -160,9 +158,7 @@ Use `v3.0.0` or newer. The old bare nested array is not retained, and the legacy
     },
     "query": {
       "projectPath": "C:\\Projects\\Plant.ap21",
-      "startSelector": [
-        { "nodeType": "Device", "name": "PLC_1" }
-      ],
+      "startSelector": [{ "nodeType": "Device", "name": "PLC_1" }],
       "depth": 2,
       "includeChangeState": false
     },
@@ -235,15 +231,23 @@ For compilation, `success` means the selected compilation passed, including warn
     "value": {
       "blockPath": "PLC_1/Blocks/Main",
       "overallState": "Error",
-      "plcs": [{
-        "deviceName": null,
-        "diagnosticNotes": [],
-        "errorCount": 1,
-        "messages": [{"description": "Invalid expression", "path": "Main", "severity": "Error"}],
-        "plcName": "PLC_1",
-        "state": "Error",
-        "warningCount": 0
-      }],
+      "plcs": [
+        {
+          "deviceName": null,
+          "diagnosticNotes": [],
+          "errorCount": 1,
+          "messages": [
+            {
+              "description": "Invalid expression",
+              "path": "Main",
+              "severity": "Error"
+            }
+          ],
+          "plcName": "PLC_1",
+          "state": "Error",
+          "warningCount": 0
+        }
+      ],
       "scope": "block",
       "totalErrorCount": 1,
       "totalWarningCount": 0
@@ -264,15 +268,15 @@ Strict decoding precedes budgeting: malformed or inconsistent worker success pay
 When a standalone project is open, `get_project_status` reports the status fields plus a nested `metadata`
 object carrying the extended read-only project metadata:
 
-| Field | Description |
-| --- | --- |
-| `copyright` | Project copyright text, verbatim from Openness. |
-| `family` | Project family, verbatim from Openness. |
-| `comment` | Multilingual project comment: `translations` list of `{ culture, text }` in the order Openness reports them, preserving every translation. `culture` is the language culture name (for example `en-US`). |
-| `languageSettings` | `languages` and `activeLanguages` as culture-name lists; `editingLanguage` and `referenceLanguage` culture names (null when unset). |
-| `historyEntries` | Text and date-time of each history entry, in Openness order, verbatim and not deduplicated. Capped at `200` entries (oldest first); when Openness reports more, `historyTruncated` is `true`. When history could not be read, both `historyEntries` and `historyTruncated` are explicit `null` — `historyTruncated` is `false` only when history was read completely. |
-| `usedProducts` | `{ name, version }` for every product Openness records, no inference and no deduplication. |
-| `compilationSettings` | V21 block-compilation toggles read through `PlcSimulationSettingsProvider` and `VirtualPlcSettingsProvider`: `isSimulationDuringBlockCompilationEnabled` and `isVirtualPlcDuringBlockCompilationEnabled`. A value is explicit `null` when its provider or value is unavailable, reported as a response warning — never a fabricated `false`. |
+| Field                 | Description                                                                                                                                                                                                                                                                                                                                                           |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `copyright`           | Project copyright text, verbatim from Openness.                                                                                                                                                                                                                                                                                                                       |
+| `family`              | Project family, verbatim from Openness.                                                                                                                                                                                                                                                                                                                               |
+| `comment`             | Multilingual project comment: `translations` list of `{ culture, text }` in the order Openness reports them, preserving every translation. `culture` is the language culture name (for example `en-US`).                                                                                                                                                              |
+| `languageSettings`    | `languages` and `activeLanguages` as culture-name lists; `editingLanguage` and `referenceLanguage` culture names (null when unset).                                                                                                                                                                                                                                   |
+| `historyEntries`      | Text and date-time of each history entry, in Openness order, verbatim and not deduplicated. Capped at `200` entries (oldest first); when Openness reports more, `historyTruncated` is `true`. When history could not be read, both `historyEntries` and `historyTruncated` are explicit `null` — `historyTruncated` is `false` only when history was read completely. |
+| `usedProducts`        | `{ name, version }` for every product Openness records, no inference and no deduplication.                                                                                                                                                                                                                                                                            |
+| `compilationSettings` | V21 block-compilation toggles read through `PlcSimulationSettingsProvider` and `VirtualPlcSettingsProvider`: `isSimulationDuringBlockCompilationEnabled` and `isVirtualPlcDuringBlockCompilationEnabled`. A value is explicit `null` when its provider or value is unavailable, reported as a response warning — never a fabricated `false`.                          |
 
 All metadata is readable in all three access modes; metadata inspection never closes, switches, saves, or
 confirms anything. Unavailable sections degrade to a warning and `null` output rather than a
@@ -290,14 +294,14 @@ and guards again after acceptance. Full runs the required admission checks and e
 under policy without server elicitation. Block guards stop actual calls in either mode. Ordinary reads never bind,
 switch or open; use `bind_project` for already-open projects and open/create for deliberate opening.
 
-| Tool | Behavior | Main inputs |
-|---|---|---|
-| `open_project` | Opens a standalone project or existing local session and binds its verified engineering identity. | Absolute `.ap21` or existing file-only `.als21` `projectPath`; optional `forceRebind`. |
-| `create_project` | Creates a project and binds the session to it. | Absolute `projectDirectory`, `projectName`; optional `author`, `comment`. |
-| `save_project` | Saves the active project. | No operation inputs (acts on the bound project). |
-| `save_project_as` | Saves a copy and rebinds the session to the copy. | `targetDirectory`, `targetName`; `rebind` must remain `true`. |
-| `archive_project` | Archives a project. | `archiveDirectory`, `archiveName`; optional `mode`, `saveBeforeArchive`. |
-| `close_project` | Closes the project and clears the session binding. | Optional `saveBeforeClose`. |
+| Tool              | Behavior                                                                                          | Main inputs                                                                            |
+| ----------------- | ------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `open_project`    | Opens a standalone project or existing local session and binds its verified engineering identity. | Absolute `.ap21` or existing file-only `.als21` `projectPath`; optional `forceRebind`. |
+| `create_project`  | Creates a project and binds the session to it.                                                    | Absolute `projectDirectory`, `projectName`; optional `author`, `comment`.              |
+| `save_project`    | Saves the active project.                                                                         | No operation inputs (acts on the bound project).                                       |
+| `save_project_as` | Saves a copy and rebinds the session to the copy.                                                 | `targetDirectory`, `targetName`; `rebind` must remain `true`.                          |
+| `archive_project` | Archives a project.                                                                               | `archiveDirectory`, `archiveName`; optional `mode`, `saveBeforeArchive`.               |
+| `close_project`   | Closes the project and clears the session binding.                                                | Optional `saveBeforeClose`.                                                            |
 
 Supported archive modes are `None`, `DiscardRestorableData`, `Compressed`, and `DiscardRestorableDataAndCompressed`. Lifecycle tools are single-tool operations and cannot be included in a batch.
 
@@ -322,7 +326,7 @@ A later call resolves fresh state and guards; the preview provides no continuing
 For example, inspect opening a disposable project with:
 
 ```json
-{"projectPath":"<absolute .ap21 path>","dryRun":true}
+{ "projectPath": "<absolute .ap21 path>", "dryRun": true }
 ```
 
 Apply with the same operation inputs and `dryRun:false` (or omit `dryRun`), or apply from the
@@ -386,17 +390,17 @@ preview or submit another write.
 
 ### Guards and confirmation
 
-| Guard ID | Operation / consequence | Severity |
-| --- | --- | --- |
-| `closes_source_project` | Force-rebind open closes a worker-owned source project. | `info` |
-| `discards_unsaved_source_changes` | Force-rebind open would close a modified worker-owned source. | `block` |
-| `discards_unsaved_changes` | Close with `saveBeforeClose:false` would discard modified project state. | `acknowledge` |
-| `archive_without_save` | Archive with `saveBeforeArchive:false` observes modified project state. | `info` |
-| `archive_discards_restorable_data` | Archive mode is `DiscardRestorableData` or `DiscardRestorableDataAndCompressed`. | `info` |
-| `archive_inside_project_folder` | Archive destination is the project folder or a descendant. | `block` |
-| `target_exists` | A file or directory already exists at the create or save-as destination. | `block` |
-| `local_session_requires_terminal_operation` | A different open would replace a worker-owned local session, including a clean one. | `block` |
-| `local_session_source_preservation_unproved` | A borrowed local source or duplicate destination cannot be proved preserved. | `block` |
+| Guard ID                                     | Operation / consequence                                                             | Severity      |
+| -------------------------------------------- | ----------------------------------------------------------------------------------- | ------------- |
+| `closes_source_project`                      | Force-rebind open closes a worker-owned source project.                             | `info`        |
+| `discards_unsaved_source_changes`            | Force-rebind open would close a modified worker-owned source.                       | `block`       |
+| `discards_unsaved_changes`                   | Close with `saveBeforeClose:false` would discard modified project state.            | `acknowledge` |
+| `archive_without_save`                       | Archive with `saveBeforeArchive:false` observes modified project state.             | `info`        |
+| `archive_discards_restorable_data`           | Archive mode is `DiscardRestorableData` or `DiscardRestorableDataAndCompressed`.    | `info`        |
+| `archive_inside_project_folder`              | Archive destination is the project folder or a descendant.                          | `block`       |
+| `target_exists`                              | A file or directory already exists at the create or save-as destination.            | `block`       |
+| `local_session_requires_terminal_operation`  | A different open would replace a worker-owned local session, including a clean one. | `block`       |
+| `local_session_source_preservation_unproved` | A borrowed local source or duplicate destination cannot be proved preserved.        | `block`       |
 
 Info guards appear in warnings; block guards cannot be overridden in any mode. Every actual
 read-write lifecycle call asks once, including info-only calls and calls with no guards. The reply

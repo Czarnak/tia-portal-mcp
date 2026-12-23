@@ -111,7 +111,14 @@ With an explicit project binding:
   "mcpServers": {
     "tia-portal-dev": {
       "command": "dotnet",
-      "args": ["run", "--project", "{REPO PATH}\\TiaMcpServer", "--", "--project", "C:\\Projects\\Sandbox\\Line.ap21"]
+      "args": [
+        "run",
+        "--project",
+        "{REPO PATH}\\TiaMcpServer",
+        "--",
+        "--project",
+        "C:\\Projects\\Sandbox\\Line.ap21"
+      ]
     }
   }
 }
@@ -129,9 +136,9 @@ A block or type export over the value budget therefore comes back without `conte
 `contentHash`, and `update_block_logic`, `patch_block_logic` and `update_type_content` cannot be used on it. Raise both
 budgets at server startup:
 
-| Setting | Command line | Environment variable | Default |
-| --- | --- | --- | --- |
-| Value budget | `--max-item-chars <n>` | `TIA_MCP_MAX_ITEM_CHARS` | 60,000 |
+| Setting         | Command line               | Environment variable         | Default |
+| --------------- | -------------------------- | ---------------------------- | ------- |
+| Value budget    | `--max-item-chars <n>`     | `TIA_MCP_MAX_ITEM_CHARS`     | 60,000  |
 | Response budget | `--max-document-chars <n>` | `TIA_MCP_MAX_DOCUMENT_CHARS` | 180,000 |
 
 ```json
@@ -139,7 +146,14 @@ budgets at server startup:
   "mcpServers": {
     "tia-portal": {
       "command": "tia-mcp",
-      "args": ["--access-mode", "read-write", "--max-item-chars", "100000", "--max-document-chars", "250000"]
+      "args": [
+        "--access-mode",
+        "read-write",
+        "--max-item-chars",
+        "100000",
+        "--max-document-chars",
+        "250000"
+      ]
     }
   }
 }
@@ -171,9 +185,9 @@ are unaffected: project-tree pages, `network_read` hardware pages and the
 The host waits up to five minutes for each worker request by default. Raise this at server
 startup for operations that need more time:
 
-| Setting | Command line | Environment variable | Default |
-| --- | --- | --- | --- |
-| Worker timeout (minutes) | `--worker-timeout-minutes <n>` | `TIA_MCP_WORKER_TIMEOUT_MINUTES` | 5 |
+| Setting                  | Command line                   | Environment variable             | Default |
+| ------------------------ | ------------------------------ | -------------------------------- | ------- |
+| Worker timeout (minutes) | `--worker-timeout-minutes <n>` | `TIA_MCP_WORKER_TIMEOUT_MINUTES` | 5       |
 
 Use whole minutes from **5 to 60 inclusive**; the setting is raise-only. Both
 `--worker-timeout-minutes 15` and `--worker-timeout-minutes=15` are accepted. The value is

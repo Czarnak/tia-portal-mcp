@@ -183,11 +183,14 @@ catalog lookup, device creation, and device configuration.
 Expected successful response shape:
 
 ```json
-{"success":true,"payload":"[...]"}
+{ "success": true, "payload": "[...]" }
 ```
 
 Expected error response shape:
 
 ```json
-{"success":false,"error":"No running TIA Portal V21 instance found. Please start TIA Portal before using the MCP server."}
+{
+  "success": false,
+  "error": "No running TIA Portal V21 instance found. Please start TIA Portal before using the MCP server."
+}
 ```

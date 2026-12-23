@@ -33,13 +33,13 @@ process**.
 
 ## Solution structure
 
-| Project                       | TFM            | Role                                                                                          |
-| ----------------------------- | -------------- | --------------------------------------------------------------------------------------------- |
-| `TiaMcpServer`                | net10.0        | MCP stdio server, tool registration, guarded write pipeline, CLI (doctor)                     |
-| `TiaMcpServer.Contracts`      | netstandard2.0 | Shared contracts, catalogs and Siemens-free logic                                             |
-| `TiaMcpServer.OpennessWorker` | net48          | Loads `Siemens.Engineering.*`, performs all TIA Portal operations                             |
-| `TiaMcpServer.Tests`          | net10.0        | xunit; links host source files via `<Compile Include>` (not a project reference)              |
-| `TiaMcpServer.FakeWorker`     | net10.0        | Scripted worker stand-in for IPC integration tests                                            |
+| Project                       | TFM            | Role                                                                             |
+| ----------------------------- | -------------- | -------------------------------------------------------------------------------- |
+| `TiaMcpServer`                | net10.0        | MCP stdio server, tool registration, guarded write pipeline, CLI (doctor)        |
+| `TiaMcpServer.Contracts`      | netstandard2.0 | Shared contracts, catalogs and Siemens-free logic                                |
+| `TiaMcpServer.OpennessWorker` | net48          | Loads `Siemens.Engineering.*`, performs all TIA Portal operations                |
+| `TiaMcpServer.Tests`          | net10.0        | xunit; links host source files via `<Compile Include>` (not a project reference) |
+| `TiaMcpServer.FakeWorker`     | net10.0        | Scripted worker stand-in for IPC integration tests                               |
 
 ## Build and test
 
@@ -155,16 +155,16 @@ and `TiaMcpServer/OperationBatches/StructuredOperationBatch*.cs`
 
 Read the domain reference before changing a domain.
 
-| Domain | Tools | Reference | Decisions |
-| --- | --- | --- | --- |
-| Project, binding, lifecycle | `bind_project`, `get_project_status`, the six lifecycle tools, `compile_check` | [Project](docs/SupportedOperations/PROJECT_OPERATIONS_SUMMARY.md) | ADR-0007, 0018, 0027, 0028 |
-| Multiuser | `bind_project` inspections, local sessions | [Multiuser](docs/SupportedOperations/MULTIUSER_OPERATIONS_SUMMARY.md) | ADR-0006 |
-| PLC | `plc_read`, `plc_write`, `read_cross_references` | [PLC](docs/SupportedOperations/PLC_OPERATIONS_SUMMARY.md) | ADR-0001, 0021, 0023, 0029, 0030 |
-| Network | `network_read`, `network_write` | [Network](docs/SupportedOperations/NETWORK_OPERATIONS_SUMMARY.md) | ADR-0003, 0024 |
-| HMI | `hmi_read`, `hmi_write` | [HMI](docs/SupportedOperations/HMI_OPERATIONS_SUMMARY.md) | ADR-0009, 0025 |
-| VCI | `vci_read`, `vci_write` | [VCI](docs/SupportedOperations/VCI_OPERATIONS_SUMMARY.md) | ADR-0010, 0014, 0026 |
-| Library | `library_read`, `library_write` | [Library](docs/SupportedOperations/LIBRARY_OPERATIONS_SUMMARY.md) | ADR-0015, 0016, 0017, 0019 |
-| Cross-cutting | write pipeline, JSON, Portal loss | [ARCHITECTURE](docs/ARCHITECTURE.md) | ADR-0004, 0005, 0011, 0012 |
+| Domain                      | Tools                                                                          | Reference                                                             | Decisions                        |
+| --------------------------- | ------------------------------------------------------------------------------ | --------------------------------------------------------------------- | -------------------------------- |
+| Project, binding, lifecycle | `bind_project`, `get_project_status`, the six lifecycle tools, `compile_check` | [Project](docs/SupportedOperations/PROJECT_OPERATIONS_SUMMARY.md)     | ADR-0007, 0018, 0027, 0028       |
+| Multiuser                   | `bind_project` inspections, local sessions                                     | [Multiuser](docs/SupportedOperations/MULTIUSER_OPERATIONS_SUMMARY.md) | ADR-0006                         |
+| PLC                         | `plc_read`, `plc_write`, `read_cross_references`                               | [PLC](docs/SupportedOperations/PLC_OPERATIONS_SUMMARY.md)             | ADR-0001, 0021, 0023, 0029, 0030 |
+| Network                     | `network_read`, `network_write`                                                | [Network](docs/SupportedOperations/NETWORK_OPERATIONS_SUMMARY.md)     | ADR-0003, 0024                   |
+| HMI                         | `hmi_read`, `hmi_write`                                                        | [HMI](docs/SupportedOperations/HMI_OPERATIONS_SUMMARY.md)             | ADR-0009, 0025                   |
+| VCI                         | `vci_read`, `vci_write`                                                        | [VCI](docs/SupportedOperations/VCI_OPERATIONS_SUMMARY.md)             | ADR-0010, 0014, 0026             |
+| Library                     | `library_read`, `library_write`                                                | [Library](docs/SupportedOperations/LIBRARY_OPERATIONS_SUMMARY.md)     | ADR-0015, 0016, 0017, 0019       |
+| Cross-cutting               | write pipeline, JSON, Portal loss                                              | [ARCHITECTURE](docs/ARCHITECTURE.md)                                  | ADR-0004, 0005, 0011, 0012       |
 
 ## Plans, specs and evidence (lifecycle)
 
@@ -179,7 +179,7 @@ the validated design (spec) to"; writing-plans: "Save plans to") and of any simi
 - Before pushing documentation changes, run
   `python -I scripts/verify-docs.py --archive-tag docs-archive-2026-10-30` (`python3` on Linux/macOS).
 - Before the PR merges, delete everything you added there in a final commit (`docs: prune working
-  files`). First move what must survive: a decision to `docs/adr/` (see its README), behavior to
+files`). First move what must survive: a decision to `docs/adr/` (see its README), behavior to
   `docs/ARCHITECTURE.md` or `docs/SupportedOperations/`, follow-ups to `docs/IMPROVEMENT_LOG.md`,
   the live-verification report to `docs/superpowers/acceptance/reports/`, and verified raw Openness
   call/response files to `docs/superpowers/acceptance/reports/inputs/` (listed in its `README.md`).

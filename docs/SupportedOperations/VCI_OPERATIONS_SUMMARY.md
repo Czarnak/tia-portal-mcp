@@ -8,11 +8,11 @@ Both tools return one canonical JSON document as matching text and `structuredCo
 
 Each read item has `operationId` and `operation`; the call acts on the bound project (unbound calls fail with `binding_conflict`; call `bind_project` first). Read items run independently, so one failed item does not stop the others.
 
-| Operation | Allowed fields beyond the common fields | Result |
-| --- | --- | --- |
-| `list_workspaces` | None | `workspaces[]` with `name`, nullable `rootPath`, and `mappingCount` |
-| `list_mappings` | Required `workspaceName`; optional `scope`, `withStatus` (default `false`), `offset` (default `0`), `limit` (default `100`, range **1–200**) | `total`, `offset`, `limit`, and `mappings[]`: relative `fileKey` (`directory`, `fileName` stem), `format`, nullable selector `path`, nullable raw `status` (`compareState`, `details`) |
-| `supported_formats` | Required `scope` naming exactly one leaf; optional `workspaceName` | `formats[]` exactly as the selected workspace's `GetSupportedFileFormats` returns them |
+| Operation           | Allowed fields beyond the common fields                                                                                                      | Result                                                                                                                                                                                 |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `list_workspaces`   | None                                                                                                                                         | `workspaces[]` with `name`, nullable `rootPath`, and `mappingCount`                                                                                                                    |
+| `list_mappings`     | Required `workspaceName`; optional `scope`, `withStatus` (default `false`), `offset` (default `0`), `limit` (default `100`, range **1–200**) | `total`, `offset`, `limit`, and `mappings[]`: relative `fileKey` (`directory`, `fileName` stem), `format`, nullable selector `path`, nullable raw `status` (`compareState`, `details`) |
+| `supported_formats` | Required `scope` naming exactly one leaf; optional `workspaceName`                                                                           | `formats[]` exactly as the selected workspace's `GetSupportedFileFormats` returns them                                                                                                 |
 
 When `supported_formats` omits `workspaceName`, it uses the project's first workspace; if none exists, it returns `target_not_found`. `list_mappings` uses plain offset paging, **without a snapshot**. Mappings added or removed between pages can shift rows. It retains software-unit and system-block mappings, even though those scopes cannot be written; a deleted or library object has `path:null`. An ambiguous or unreadable owner is never guessed into a selector. A scope filter includes only mappings with a resolved matching path.
 
@@ -44,14 +44,14 @@ Binding-gate failures preserve their original category, including `worker_timeou
 `portal_lost` and `protocol_error`, in the top-level error and audit. A gate denial stops before planning
 or mutation; a missing, mismatched or changed binding is `binding_conflict`.
 
-| Operation | Additional fields | Effect |
-| --- | --- | --- |
-| `create_workspace` | Required `rootPath` | Create a missing root directory, then a project VCI workspace |
-| `delete_workspace` | None | Delete the workspace; files remain |
-| `export` | Required `scope`; optional `relativeDirectory`, `format` | Export supported leaves; already mapped leaves skip as `alreadyMapped` |
-| `sync_to_workspace` | Required `scope` | Synchronize eligible mapped leaves from project to workspace |
-| `sync_to_project` | Required `scope` | Synchronize eligible mapped leaves from workspace to project |
-| `delete_mapping` | Required `scope` | Delete mappings for selected leaves; files remain |
+| Operation           | Additional fields                                        | Effect                                                                 |
+| ------------------- | -------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `create_workspace`  | Required `rootPath`                                      | Create a missing root directory, then a project VCI workspace          |
+| `delete_workspace`  | None                                                     | Delete the workspace; files remain                                     |
+| `export`            | Required `scope`; optional `relativeDirectory`, `format` | Export supported leaves; already mapped leaves skip as `alreadyMapped` |
+| `sync_to_workspace` | Required `scope`                                         | Synchronize eligible mapped leaves from project to workspace           |
+| `sync_to_project`   | Required `scope`                                         | Synchronize eligible mapped leaves from workspace to project           |
+| `delete_mapping`    | Required `scope`                                         | Delete mappings for selected leaves; files remain                      |
 
 Preview blocking guards are `vci_name_not_representable`, `vci_workspace_exists` (an exact shared root), and `vci_state_unverifiable`. Name evidence lists at most the first **10** offending leaves. Preview also reports informational `vci_files_remain`, `vci_import_unvalidated`, and `vci_simatic_sd_safety_fob_export` for positively identified hazardous export leaves. Apply returns `effects:[]` and retains delete and import guidance in the item outcome. It can report the shared `partial_write_no_rollback` guard after a failed item leaves an earlier applied prefix.
 
@@ -69,13 +69,13 @@ For example, [case C4](../superpowers/acceptance/reports/2026-11-01-vci-write-na
 
 The sync decision uses a fresh `GetStatus()` result, not `Status`:
 
-| Native compare | To workspace | To project |
-| --- | --- | --- |
-| `Equal` | Skip `equal` | Skip `equal` |
-| `Unequal` / project changed only | Synchronize | Skip `targetChanged` |
-| `Unequal` / workspace file changed only | Skip `targetChanged` | Synchronize |
-| `WorkspaceFileMissing` | Skip `targetChanged` | Count failed |
-| Both changed, `Unknown`, or unrecognized flags | Skip `conflict` | Skip `conflict` |
+| Native compare                                 | To workspace         | To project           |
+| ---------------------------------------------- | -------------------- | -------------------- |
+| `Equal`                                        | Skip `equal`         | Skip `equal`         |
+| `Unequal` / project changed only               | Synchronize          | Skip `targetChanged` |
+| `Unequal` / workspace file changed only        | Skip `targetChanged` | Synchronize          |
+| `WorkspaceFileMissing`                         | Skip `targetChanged` | Count failed         |
+| Both changed, `Unknown`, or unrecognized flags | Skip `conflict`      | Skip `conflict`      |
 
 `sync_to_workspace` re-resolves the original selected leaf, verifies mapping ownership, and reads plain status immediately before each native `Synchronize` call. `sync_to_project` first filters by status **outside** ExclusiveAccess; it then uses one ExclusiveAccess and transaction for candidate leaves. A thrown leaf prevents commit and counts the candidates as failed; the specified prefilter window remains, so concurrent edits can still race between status and import. Import can recreate the engineering object; the worker re-resolves mapping and selector ownership before native use. These sequential checks are not atomic against external remapping or changes between leaves. A successful import is **not validated**: run `compile_check` on the affected PLC. The TIA UI is locked during the import transaction. An all-`Equal` import opens no transaction.
 

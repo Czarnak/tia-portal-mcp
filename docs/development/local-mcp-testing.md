@@ -11,10 +11,10 @@ For the safest local MCP test loop, use the official MCP Inspector against a dis
 2. Open a test project, preferably a copied `.ap21` project, not a production project.
 3. Build the repo:
 
-    ```powershell
-    dotnet restore TiaMcpServer.slnx
-    dotnet build TiaMcpServer.slnx -m:1
-    ```
+   ```powershell
+   dotnet restore TiaMcpServer.slnx
+   dotnet build TiaMcpServer.slnx -m:1
+   ```
 
 4. Launch MCP Inspector against the built server:
 
@@ -52,9 +52,7 @@ to the v3 request:
 ```json
 {
   "depth": 2,
-  "startSelector": [
-    { "nodeType": "Device", "name": "PLC_1" }
-  ]
+  "startSelector": [{ "nodeType": "Device", "name": "PLC_1" }]
 }
 ```
 
@@ -77,8 +75,16 @@ Then use this read smoke-test for `plc_read` (independent items; a failing item 
 ```json
 {
   "operations": [
-    { "operationId": "tables", "operation": "list_tag_tables", "plcName": "PLC_1" },
-    { "operationId": "main", "operation": "get_block_content", "blockPath": "PLC_1/Blocks/Main" }
+    {
+      "operationId": "tables",
+      "operation": "list_tag_tables",
+      "plcName": "PLC_1"
+    },
+    {
+      "operationId": "main",
+      "operation": "get_block_content",
+      "blockPath": "PLC_1/Blocks/Main"
+    }
   ]
 }
 ```
@@ -87,7 +93,7 @@ Then a cross-reference read of one block (copy the `path` segments from `browse_
 
 ```json
 {
-  "target": { "path": [ { "nodeType": "...", "name": "PLC_1" } ] },
+  "target": { "path": [{ "nodeType": "...", "name": "PLC_1" }] },
   "filter": "ObjectsWithReferences",
   "maxResults": 20
 }
@@ -99,12 +105,17 @@ A value over the value budget (60,000 characters by default, `--max-item-chars`)
 {
   "operations": [
     { "operationId": "hardware", "operation": "read_hardware_config" },
-    { "operationId": "catalog", "operation": "search_equipment_catalog", "query": "1516", "maxResults": 5 }
+    {
+      "operationId": "catalog",
+      "operation": "search_equipment_catalog",
+      "query": "1516",
+      "maxResults": 5
+    }
   ]
 }
 ```
 
-For Network writes, preview with explicit `dryRun:true`; omitted `dryRun` executes. All initial device/node/subnet/IO targets must resolve before mutation, so a `configure_network_device` cannot target a node created earlier in the *same* batch — add a device first, `network_read` to discover its exact `nodeId`, then configure it in a separate `network_write` call:
+For Network writes, preview with explicit `dryRun:true`; omitted `dryRun` executes. All initial device/node/subnet/IO targets must resolve before mutation, so a `configure_network_device` cannot target a node created earlier in the _same_ batch — add a device first, `network_read` to discover its exact `nodeId`, then configure it in a separate `network_write` call:
 
 ```json
 {
@@ -140,7 +151,10 @@ With that `nodeId` in hand, preview a `configure_network_device` write against t
     {
       "operationId": "configure",
       "operation": "configure_network_device",
-      "target": { "deviceName": "PLC_1", "nodeId": "<nodeId from read_hardware_config>" },
+      "target": {
+        "deviceName": "PLC_1",
+        "nodeId": "<nodeId from read_hardware_config>"
+      },
       "changes": {
         "ipAddress": "192.168.0.10",
         "subnetMask": "255.255.255.0",
@@ -160,7 +174,10 @@ For separately authorized execution, call `network_write` with explicit `dryRun:
     {
       "operationId": "configure",
       "operation": "configure_network_device",
-      "target": { "deviceName": "PLC_1", "nodeId": "<nodeId from read_hardware_config>" },
+      "target": {
+        "deviceName": "PLC_1",
+        "nodeId": "<nodeId from read_hardware_config>"
+      },
       "changes": {
         "ipAddress": "192.168.0.10",
         "subnetMask": "255.255.255.0",

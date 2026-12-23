@@ -45,7 +45,6 @@ before retrying.`
 Reattachment may show TIA's human-answerable Openness access dialog; worker ownership does not
 survive detach. Project-tree cursors reject any binding change, including switching away and back.
 
-
 ## Installing a local branch build as the `tia-mcp` global tool
 
 ### Prerequisites
@@ -118,7 +117,7 @@ is running unless you pass `-AllowDirty` or `-StopRunningServer`:
 
 6. **Swap the global tool.** `dotnet tool install` ignores prerelease versions
    unless you pin one explicitly — omitting `--version` here will silently fetch
-   the latest *stable* release from nuget.org instead of your local build:
+   the latest _stable_ release from nuget.org instead of your local build:
 
    ```powershell
    dotnet tool uninstall -g TiaMcpServer

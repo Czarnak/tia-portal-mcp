@@ -8,13 +8,13 @@ The scoped [live verification report](../superpowers/acceptance/reports/2026-11-
 
 ## Operations
 
-| Operation | Scope | Selectors | Paged |
-| --- | --- | --- | --- |
-| `list_global_libraries` | none (the bound Portal) | none | yes |
-| `inspect_library` | `project` or `global` | library | no |
-| `list_children` | `project` or `global` | library, `folderKind` (`types` or `masterCopies`), optional `folderPath` | yes |
-| `list_versions` | `project` or `global` | library, `typeName` or `typeGuid`, optional `folderPath` | yes |
-| `list_dependencies` | `project` or `global` | library, `typeName` or `typeGuid`, optional `versionNumber` or `versionGuid` (default version when omitted), optional `direction` (`dependencies` default, or `dependents`), optional `folderPath` | yes |
+| Operation               | Scope                   | Selectors                                                                                                                                                                                          | Paged |
+| ----------------------- | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
+| `list_global_libraries` | none (the bound Portal) | none                                                                                                                                                                                               | yes   |
+| `inspect_library`       | `project` or `global`   | library                                                                                                                                                                                            | no    |
+| `list_children`         | `project` or `global`   | library, `folderKind` (`types` or `masterCopies`), optional `folderPath`                                                                                                                           | yes   |
+| `list_versions`         | `project` or `global`   | library, `typeName` or `typeGuid`, optional `folderPath`                                                                                                                                           | yes   |
+| `list_dependencies`     | `project` or `global`   | library, `typeName` or `typeGuid`, optional `versionNumber` or `versionGuid` (default version when omitted), optional `direction` (`dependencies` default, or `dependents`), optional `folderPath` | yes   |
 
 The items are flat objects: `operationId`, `operation`, and the optional `scope`, `libraryPath`, `libraryName`, `folderKind`, `folderPath`, `typeName`, `typeGuid`, `versionNumber`, `versionGuid`, `direction`, `offset`, `limit`, `cursor`, `includeMetadata`. An unknown member or a field that does not belong to the operation is a `validation_error` that rejects the whole call.
 
@@ -54,17 +54,17 @@ operation is `validation_error`, including false. It adds no operation or cursor
 
 The same object appears on every successful `create_global` result, with or without an author:
 
-| Metadata members | Values |
-| --- | --- |
-| `author`, `version`, `family`, `copyright`, `lastModifiedBy` | string or null |
-| `creationTime`, `lastModified` | ISO 8601 string or null |
-| `sizeKilobytes` | integer or null |
-| `comments` | array of `{culture,text}` or null, sorted by culture (ordinal), including empty texts |
-| `supportedLanguages`, `activeLanguages` | sorted culture arrays or null |
-| `editingLanguage`, `referenceLanguage` | culture or null, as reported by Portal |
-| `usedProducts` | `{name,version}` array or null, first 100 in native order |
-| `history` | `{dateTime,text}` array or null, first 50 in native order |
-| `complete`, `diagnostics` | boolean and string array |
+| Metadata members                                             | Values                                                                                |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------- |
+| `author`, `version`, `family`, `copyright`, `lastModifiedBy` | string or null                                                                        |
+| `creationTime`, `lastModified`                               | ISO 8601 string or null                                                               |
+| `sizeKilobytes`                                              | integer or null                                                                       |
+| `comments`                                                   | array of `{culture,text}` or null, sorted by culture (ordinal), including empty texts |
+| `supportedLanguages`, `activeLanguages`                      | sorted culture arrays or null                                                         |
+| `editingLanguage`, `referenceLanguage`                       | culture or null, as reported by Portal                                                |
+| `usedProducts`                                               | `{name,version}` array or null, first 100 in native order                             |
+| `history`                                                    | `{dateTime,text}` array or null, first 50 in native order                             |
+| `complete`, `diagnostics`                                    | boolean and string array                                                              |
 
 Nested string members can be null. A recoverable property failure returns null for that member with
 `"<member> unavailable: <ExceptionType>"` in `diagnostics` and `complete:false`; it does not fail the
@@ -88,20 +88,20 @@ The four paged operations take `offset` (default 0) and `limit` (1 to 200, defau
 - **`isOpen` and open flags** are re-evaluated against the current composition on every page (offline only).
 - **Failures.** `cursor` together with `offset`, or on `inspect_library`, is a `validation_error` for the whole call. Checks before any worker call:
 
-  | Condition | Category |
-  | --- | --- |
-  | blank, malformed or tampered cursor, or (offline only) one issued by an earlier server process | `invalid_cursor` |
-  | different operation or any selector changed (the hash excludes `offset`, `limit` and `cursor`) | `cursor_filter_mismatch` |
-  | project binding changed since the cursor was issued (offline only) | `cursor_binding_mismatch` |
+  | Condition                                                                                      | Category                  |
+  | ---------------------------------------------------------------------------------------------- | ------------------------- |
+  | blank, malformed or tampered cursor, or (offline only) one issued by an earlier server process | `invalid_cursor`          |
+  | different operation or any selector changed (the hash excludes `offset`, `limit` and `cursor`) | `cursor_filter_mismatch`  |
+  | project binding changed since the cursor was issued (offline only)                             | `cursor_binding_mismatch` |
 
   In the worker, an expired or evicted snapshot is `snapshot_unavailable` and a snapshot from another project or operation is `cursor_snapshot_mismatch` (both offline only). Restart without a cursor in each case. A continuation that restates the default `direction` explicitly is accepted.
 
 ## Containers and capability labels
 
-| Reads | Standalone project | Local session | Server project |
-| --- | --- | --- | --- |
-| global (`list_global_libraries`, `scope:"global"`) | yes | offline only | `unsupported_capability` (capability label `notYetDelivered`; offline only) |
-| project (`scope:"project"`) | yes | `unsupported_capability` (offline only) | `unsupported_capability` (capability label `standaloneOnly`; offline only) |
+| Reads                                              | Standalone project | Local session                           | Server project                                                              |
+| -------------------------------------------------- | ------------------ | --------------------------------------- | --------------------------------------------------------------------------- |
+| global (`list_global_libraries`, `scope:"global"`) | yes                | offline only                            | `unsupported_capability` (capability label `notYetDelivered`; offline only) |
+| project (`scope:"project"`)                        | yes                | `unsupported_capability` (offline only) | `unsupported_capability` (capability label `standaloneOnly`; offline only)  |
 
 Project-library reads on a local session are refused with `unsupported_capability` because `library_project_read` is a standalone-only capability until a separate probe covers local sessions; the same applies to server projects.
 
@@ -140,29 +140,29 @@ Not verified: local sessions (global reads succeeding and project-library `unsup
 
 In this table, **library** means `libraryPath` or `libraryName` for global scope; project scope takes neither. **Type** means exactly one of `typeName` or `typeGuid`, with optional `folderPath` as described above. **Version** means at most one of `versionNumber`, `versionGuid`, or `inWork:true`; omission selects the default except where stated.
 
-| Operation | Required members | Optional members | Native route |
-| --- | --- | --- | --- |
-| `create_global` | `directory`, `name` | `author` | `GlobalLibraries.Create` |
-| `open_global` | `filePath` (`.al21`), `openMode` (`readOnly`/`readWrite`) | none | `GlobalLibraries.Open` |
-| `retrieve_global` | `filePath` (`.zal21`), `directory`, `openMode` | none | `GlobalLibraries.Retrieve` |
-| `save_global` | `scope:"global"`, library | none | `Save` |
-| `close_global` | `scope:"global"`, library, `closeAction` (`save`/`discard`) | none | `Save` when modified, then `Close` |
-| `archive_global` | `scope:"global"`, library, `directory`, `name` | none | `Archive` (`Compressed`) |
-| `set_comments` | `scope:"global"`, library, `comments:[{culture,text}]` | none | Native library transaction; `Comment.Items` text setters |
-| `set_languages` | `scope:"global"`, library, at least one language setting | `activateLanguages`, `editingLanguage`, `referenceLanguage` | Native library transaction; language activation/settings |
-| `create_folder`, `delete_folder` | `scope`, `folderKind` (`types`/`masterCopies`), `name` | library, `folderPath` | `Folders.Create`, `Delete` |
-| `create_master_copy` | `scope`, `plcName`, `plcKind` (`block`/`plcType`/`tagTable`), `plcObjectName` | library, `folderPath`, `plcFolderPath` | `MasterCopies.Create` |
-| `copy_master_copy` | `scope`, `sourceScope`, `name` | both libraries and both folder paths | `MasterCopies.CreateFrom` |
-| `instantiate_master_copy` | `scope`, `name`, `plcName`, `plcKind` (`blockGroup`/`typeGroup`/`tagTableGroup`) | library, `folderPath`, `plcFolderPath` | PLC container `CreateFrom(mc, ThrowIfExists)` |
-| `delete_master_copy` | `scope`, `name` | library, `folderPath` | `Delete` |
-| `create_type` | `plcName`, `plcKind` (`block`/`plcType`), `plcObjectName` | `plcFolderPath`, project-library `folderPath` | Convert a plain PLC object with `Types.CreateFromDocuments` in one project transaction |
-| `create_type_version` | `plcName`, `plcKind` (`block`/`plcType`), `plcObjectName`, `content`, `expectedContentHash` | `plcFolderPath`, `replaceInWork` (default false) | Linked project type's `Versions.CreateFromDocuments` |
-| `release_type_version` | `scope:"project"`, type | `versionNumber`, `author`, `comment` | Release the in-work version without automatically creating or releasing dependencies |
-| `set_default_type_version` | `scope`, library, type, exact `versionNumber` or `versionGuid` | none | `SetAsDefault` |
-| `synchronize_type` | `sourceScope`, `scope`, source type | source and target libraries | `UpdateLibrary(DoNotDelete, CancelIfStructureConflicts, SetOnlyHigherUpdatedVersionAsDefault)` |
-| `instantiate_type_version` | `sourceScope`, source type, `plcName` | source library, version, `plcFolderPath` | PLC blocks/types `CreateFrom(version, ThrowIfPathsConflict)` |
-| `delete_type` | `scope`, library, type | none | `LibraryType.Delete` |
-| `delete_type_version` | `scope`, library, type | version | Released version `Delete`; in-work version `Discard` |
+| Operation                        | Required members                                                                            | Optional members                                            | Native route                                                                                   |
+| -------------------------------- | ------------------------------------------------------------------------------------------- | ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `create_global`                  | `directory`, `name`                                                                         | `author`                                                    | `GlobalLibraries.Create`                                                                       |
+| `open_global`                    | `filePath` (`.al21`), `openMode` (`readOnly`/`readWrite`)                                   | none                                                        | `GlobalLibraries.Open`                                                                         |
+| `retrieve_global`                | `filePath` (`.zal21`), `directory`, `openMode`                                              | none                                                        | `GlobalLibraries.Retrieve`                                                                     |
+| `save_global`                    | `scope:"global"`, library                                                                   | none                                                        | `Save`                                                                                         |
+| `close_global`                   | `scope:"global"`, library, `closeAction` (`save`/`discard`)                                 | none                                                        | `Save` when modified, then `Close`                                                             |
+| `archive_global`                 | `scope:"global"`, library, `directory`, `name`                                              | none                                                        | `Archive` (`Compressed`)                                                                       |
+| `set_comments`                   | `scope:"global"`, library, `comments:[{culture,text}]`                                      | none                                                        | Native library transaction; `Comment.Items` text setters                                       |
+| `set_languages`                  | `scope:"global"`, library, at least one language setting                                    | `activateLanguages`, `editingLanguage`, `referenceLanguage` | Native library transaction; language activation/settings                                       |
+| `create_folder`, `delete_folder` | `scope`, `folderKind` (`types`/`masterCopies`), `name`                                      | library, `folderPath`                                       | `Folders.Create`, `Delete`                                                                     |
+| `create_master_copy`             | `scope`, `plcName`, `plcKind` (`block`/`plcType`/`tagTable`), `plcObjectName`               | library, `folderPath`, `plcFolderPath`                      | `MasterCopies.Create`                                                                          |
+| `copy_master_copy`               | `scope`, `sourceScope`, `name`                                                              | both libraries and both folder paths                        | `MasterCopies.CreateFrom`                                                                      |
+| `instantiate_master_copy`        | `scope`, `name`, `plcName`, `plcKind` (`blockGroup`/`typeGroup`/`tagTableGroup`)            | library, `folderPath`, `plcFolderPath`                      | PLC container `CreateFrom(mc, ThrowIfExists)`                                                  |
+| `delete_master_copy`             | `scope`, `name`                                                                             | library, `folderPath`                                       | `Delete`                                                                                       |
+| `create_type`                    | `plcName`, `plcKind` (`block`/`plcType`), `plcObjectName`                                   | `plcFolderPath`, project-library `folderPath`               | Convert a plain PLC object with `Types.CreateFromDocuments` in one project transaction         |
+| `create_type_version`            | `plcName`, `plcKind` (`block`/`plcType`), `plcObjectName`, `content`, `expectedContentHash` | `plcFolderPath`, `replaceInWork` (default false)            | Linked project type's `Versions.CreateFromDocuments`                                           |
+| `release_type_version`           | `scope:"project"`, type                                                                     | `versionNumber`, `author`, `comment`                        | Release the in-work version without automatically creating or releasing dependencies           |
+| `set_default_type_version`       | `scope`, library, type, exact `versionNumber` or `versionGuid`                              | none                                                        | `SetAsDefault`                                                                                 |
+| `synchronize_type`               | `sourceScope`, `scope`, source type                                                         | source and target libraries                                 | `UpdateLibrary(DoNotDelete, CancelIfStructureConflicts, SetOnlyHigherUpdatedVersionAsDefault)` |
+| `instantiate_type_version`       | `sourceScope`, source type, `plcName`                                                       | source library, version, `plcFolderPath`                    | PLC blocks/types `CreateFrom(version, ThrowIfPathsConflict)`                                   |
+| `delete_type`                    | `scope`, library, type                                                                      | none                                                        | `LibraryType.Delete`                                                                           |
+| `delete_type_version`            | `scope`, library, type                                                                      | version                                                     | Released version `Delete`; in-work version `Discard`                                           |
 
 `sourceScope`, `sourceLibraryPath`, `sourceLibraryName` and `sourceFolderPath` select the source of `copy_master_copy`. Type synchronization and instantiation use `sourceScope` and source library selectors, with `folderPath` selecting the source type. PLC members are prefixed: `plcName`, `plcKind`, segmented `plcFolderPath`, `plcObjectName`. An empty `plcFolderPath` is the PLC root; PLC groups match case-insensitively and library folders ordinally. `directory` and `filePath` must be absolute. Supported type kinds are FB, FC and PLC UDT; other kinds fail `target_kind_unsupported`.
 
@@ -199,11 +199,28 @@ in read-write; lifecycle-containing calls still prompt once and plan first. Full
 unplanned, so activation followed by a comment edit can use the state produced by the earlier item.
 
 ```json
-{"operationId":"activate","operation":"set_languages","scope":"global","libraryName":"Example","activateLanguages":["de-DE"],"editingLanguage":"de-DE","referenceLanguage":"en-US"}
+{
+  "operationId": "activate",
+  "operation": "set_languages",
+  "scope": "global",
+  "libraryName": "Example",
+  "activateLanguages": ["de-DE"],
+  "editingLanguage": "de-DE",
+  "referenceLanguage": "en-US"
+}
 ```
 
 ```json
-{"operationId":"comment","operation":"set_comments","scope":"global","libraryName":"Example","comments":[{"culture":"de-DE","text":"Example text"},{"culture":"en-US","text":""}]}
+{
+  "operationId": "comment",
+  "operation": "set_comments",
+  "scope": "global",
+  "libraryName": "Example",
+  "comments": [
+    { "culture": "de-DE", "text": "Example text" },
+    { "culture": "en-US", "text": "" }
+  ]
+}
 ```
 
 `comments` must be nonempty, with a culture and non-null text per entry; `""` clears a comment. Unnamed
@@ -297,15 +314,15 @@ A planned block guard stops the whole call before mutation. The same checks run 
 
 Capability is decided per item. Any project-library selector on either side, and every `create_master_copy`, `instantiate_master_copy`, `create_type`, `create_type_version`, `release_type_version` and `instantiate_type_version`, uses `library_project_write` (`standaloneOnly`). Other items use `library_write` (`projectContent`, allowed on bound local sessions, `notYetDelivered` on server projects). One unsupported item refuses the whole call before worker activity. Global-library lifecycle is Portal-scope and is not subject to the project lifecycle's standalone-only rule.
 
-| Tool-owned check | Failure |
-| --- | --- |
-| Master-copy create/copy name already exists in the destination folder (OrdinalIgnoreCase) | `guard_blocked`, `library_master_copy_exists` |
-| `create_type` name already exists anywhere in the project library, including another folder | `guard_blocked`, `library_type_name_exists` |
-| `create_type` source is already a type instance, even if its name differs from the type | `guard_blocked`, `library_source_is_type_instance` |
-| Explicit or prefilled release number is not higher than every released version | `guard_blocked`, `library_version_not_higher` |
-| Required check evidence or fresh PLC export cannot be read | `guard_blocked`, `library_state_unverifiable` |
-| `create_type_version` fresh export differs from `expectedContentHash` | `state_changed` |
-| Converted instance does not link to the created type | `postcondition_failed`, conversion transaction rolls back |
+| Tool-owned check                                                                            | Failure                                                   |
+| ------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| Master-copy create/copy name already exists in the destination folder (OrdinalIgnoreCase)   | `guard_blocked`, `library_master_copy_exists`             |
+| `create_type` name already exists anywhere in the project library, including another folder | `guard_blocked`, `library_type_name_exists`               |
+| `create_type` source is already a type instance, even if its name differs from the type     | `guard_blocked`, `library_source_is_type_instance`        |
+| Explicit or prefilled release number is not higher than every released version              | `guard_blocked`, `library_version_not_higher`             |
+| Required check evidence or fresh PLC export cannot be read                                  | `guard_blocked`, `library_state_unverifiable`             |
+| `create_type_version` fresh export differs from `expectedContentHash`                       | `state_changed`                                           |
+| Converted instance does not link to the created type                                        | `postcondition_failed`, conversion transaction rolls back |
 
 `library_discards_changes` and `library_deletes_folder_contents` are info guards; folder previews list contents recursively, capped at 200 with `contentsTruncated`. Checks do not pre-empt native refusal of existing in-work versions, read-only state, name validity, dependencies, placement collisions or apply-time deletes. Delete instance/master-copy scans run only in previews/planned calls. A precondition refusal without an outcome is treated as not mutated; inspect outcome-bearing or native failures before retrying.
 

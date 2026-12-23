@@ -39,14 +39,14 @@ see the [nine-operation reference](HMI_OPERATIONS_SUMMARY.md#writes-hmi_write).
 
 The server also provides six single-purpose lifecycle tools:
 
-| Tool | Behavior |
-|---|---|
-| `open_project` | Opens a project and binds the MCP session to it. |
-| `create_project` | Creates a project and binds the session to it. |
-| `save_project` | Saves the active project. |
-| `save_project_as` | Saves a copy and rebinds the session to the copy. |
-| `archive_project` | Archives a project to the requested location. |
-| `close_project` | Closes the active project and clears the session binding. |
+| Tool              | Behavior                                                  |
+| ----------------- | --------------------------------------------------------- |
+| `open_project`    | Opens a project and binds the MCP session to it.          |
+| `create_project`  | Creates a project and binds the session to it.            |
+| `save_project`    | Saves the active project.                                 |
+| `save_project_as` | Saves a copy and rebinds the session to the copy.         |
+| `archive_project` | Archives a project to the requested location.             |
+| `close_project`   | Closes the active project and clears the session binding. |
 
 `get_project_status`, `browse_project_tree`, and `compile_check` are standalone project tools rather than batch operations.
 
@@ -65,19 +65,19 @@ Read responses may include `warnings` for partial or degraded data. Hardware rea
 
 ## Area reference
 
-| Area | Reference |
-|---|---|
-| Project and portal lifecycle | [PROJECT_OPERATIONS_SUMMARY.md](PROJECT_OPERATIONS_SUMMARY.md) |
-| Devices | [DEVICES_OPERATIONS_SUMMARY.md](DEVICES_OPERATIONS_SUMMARY.md) |
-| PLC software | [PLC_OPERATIONS_SUMMARY.md](PLC_OPERATIONS_SUMMARY.md) |
-| HMI | [HMI_OPERATIONS_SUMMARY.md](HMI_OPERATIONS_SUMMARY.md) |
-| Libraries (read-only) | [LIBRARY_OPERATIONS_SUMMARY.md](LIBRARY_OPERATIONS_SUMMARY.md) |
-| Networks and topology | [NETWORK_OPERATIONS_SUMMARY.md](NETWORK_OPERATIONS_SUMMARY.md) |
-| SIMATIC drives / Startdrive | [SIMATIC_DRIVES_OPERATIONS_SUMMARY.md](SIMATIC_DRIVES_OPERATIONS_SUMMARY.md) |
-| PLC import/export formats | [IMPORT_EXPORT_OPTIONS_SUMMARY.md](IMPORT_EXPORT_OPTIONS_SUMMARY.md) |
-| Multiuser inventory through `bind_project`, passive context and acceptance boundary | [MULTIUSER_OPERATIONS_SUMMARY.md](MULTIUSER_OPERATIONS_SUMMARY.md) |
-| Teamcenter | [TEAMCENTER_OPERATIONS_SUMMARY.md](TEAMCENTER_OPERATIONS_SUMMARY.md) |
-| TestSuite | [TESTSUITE_OPERATIONS_SUMMARY.md](TESTSUITE_OPERATIONS_SUMMARY.md) |
+| Area                                                                                | Reference                                                                    |
+| ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| Project and portal lifecycle                                                        | [PROJECT_OPERATIONS_SUMMARY.md](PROJECT_OPERATIONS_SUMMARY.md)               |
+| Devices                                                                             | [DEVICES_OPERATIONS_SUMMARY.md](DEVICES_OPERATIONS_SUMMARY.md)               |
+| PLC software                                                                        | [PLC_OPERATIONS_SUMMARY.md](PLC_OPERATIONS_SUMMARY.md)                       |
+| HMI                                                                                 | [HMI_OPERATIONS_SUMMARY.md](HMI_OPERATIONS_SUMMARY.md)                       |
+| Libraries (read-only)                                                               | [LIBRARY_OPERATIONS_SUMMARY.md](LIBRARY_OPERATIONS_SUMMARY.md)               |
+| Networks and topology                                                               | [NETWORK_OPERATIONS_SUMMARY.md](NETWORK_OPERATIONS_SUMMARY.md)               |
+| SIMATIC drives / Startdrive                                                         | [SIMATIC_DRIVES_OPERATIONS_SUMMARY.md](SIMATIC_DRIVES_OPERATIONS_SUMMARY.md) |
+| PLC import/export formats                                                           | [IMPORT_EXPORT_OPTIONS_SUMMARY.md](IMPORT_EXPORT_OPTIONS_SUMMARY.md)         |
+| Multiuser inventory through `bind_project`, passive context and acceptance boundary | [MULTIUSER_OPERATIONS_SUMMARY.md](MULTIUSER_OPERATIONS_SUMMARY.md)           |
+| Teamcenter                                                                          | [TEAMCENTER_OPERATIONS_SUMMARY.md](TEAMCENTER_OPERATIONS_SUMMARY.md)         |
+| TestSuite                                                                           | [TESTSUITE_OPERATIONS_SUMMARY.md](TESTSUITE_OPERATIONS_SUMMARY.md)           |
 
 ## Runtime requirements
 

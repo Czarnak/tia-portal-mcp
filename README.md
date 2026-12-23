@@ -176,7 +176,6 @@ This project therefore uses two processes:
 
 The MCP host keeps one persistent .NET Framework 4.8 worker process attached to TIA Portal and exchanges newline-delimited JSON over stdin/stdout. Requests are serialized, and the worker restarts automatically after a crash or timeout. Siemens DLLs are never copied into this repository or the NuGet package; the worker resolves them from the local TIA Portal V21 installation.
 
-
 ## Quick start
 
 Install the server as a .NET global tool, check your environment, and register it with an MCP client:
@@ -191,13 +190,13 @@ tia-mcp install claude-code
 assemblies, user-group membership, and host/worker compatibility before you connect anything. Run it
 first — it reports exactly which prerequisite is missing.
 
-| Prerequisite | Notes |
-| --- | --- |
-| Windows | Windows-only; the Openness API has no other host |
-| Siemens TIA Portal V21 | with Openness installed and enabled |
-| `Siemens TIA Openness` group | the current Windows user must be a member |
+| Prerequisite                                                          | Notes                                                            |
+| --------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| Windows                                                               | Windows-only; the Openness API has no other host                 |
+| Siemens TIA Portal V21                                                | with Openness installed and enabled                              |
+| `Siemens TIA Openness` group                                          | the current Windows user must be a member                        |
 | Framework-dependent global tool: stable .NET 10 SDK 10.0.400 or newer | provides `dotnet tool install` and the supported .NET 10 runtime |
-| .NET Framework 4.8 runtime | required by the Openness worker process |
+| .NET Framework 4.8 runtime                                            | required by the Openness worker process                          |
 
 The framework-dependent `tia-mcp` global tool requires a supported .NET 10 runtime. The separate
 self-contained `win-x64` archive includes the host runtime. Neither installation method requires

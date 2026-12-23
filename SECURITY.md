@@ -29,6 +29,7 @@ The MCP server communicates over local stdio only. It does not listen on a netwo
 ### Operating system integration
 
 The tool requires:
+
 - The invoking user to be a member of the Windows `Siemens TIA Openness` user group.
 - TIA Portal V21 to be running with a project open.
 
