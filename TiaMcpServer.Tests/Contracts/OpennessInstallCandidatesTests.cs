@@ -101,6 +101,42 @@ public class OpennessInstallCandidatesTests
         Assert.Equal(3, Build("D:\\bad\0path").Count);
     }
 
+    [Theory]
+    [InlineData(typeof(System.Security.SecurityException))]
+    [InlineData(typeof(UnauthorizedAccessException))]
+    [InlineData(typeof(IOException))]
+    [InlineData(typeof(ArgumentException))]
+    public void UnreadableRegistry_KeepsTheOtherSources(Type exceptionType)
+    {
+        var candidates = OpennessInstallCandidates.Build(@"D:\api", null, (_, _, _) =>
+            throw (Exception)Activator.CreateInstance(exceptionType)!
+        );
+
+        Assert.Equal(
+            new[] { "env:TiaPortalV21Dir", "default", "default:V21.1" },
+            candidates.Select(candidate => candidate.Source)
+        );
+    }
+
+    [Fact]
+    public void ValuesWithNothingInsideTheQuotes_AreIgnored()
+    {
+        var candidates = Build(
+            "\"\"",
+            " \" \" ",
+            new()
+            {
+                [(OpennessV21Key, "Siemens.Engineering.Base", true)] = "\"\"",
+                [(InstalledAppsKey, "INSTALLPATH", true)] = "\"\"",
+            }
+        );
+
+        Assert.Equal(
+            new[] { "default", "default:V21.1" },
+            candidates.Select(candidate => candidate.Source)
+        );
+    }
+
     private static List<(
         string ApiPath,
         string InstallationPath,

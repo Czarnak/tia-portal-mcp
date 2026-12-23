@@ -1,3 +1,4 @@
+using System.Security;
 using TiaMcpServer.Contracts.Paths;
 
 namespace TiaMcpServer.Contracts.Installation;
@@ -52,8 +53,9 @@ public static class OpennessInstallCandidates
     private const string DefaultV211Root = @"C:\Program Files\Siemens\Automation\Portal V21.1";
 
     /// <summary>
-    /// Environment overrides first, then every V21 source, then every V21.1 source. A path that
-    /// several sources name is kept once, under the first source.
+    /// Environment overrides first, then every V21 source, then every V21.1 source. An installation
+    /// that several sources name is kept once, under the first source. A source that cannot be read
+    /// or is not a path is skipped, so it never hides a usable one.
     /// </summary>
     /// <param name="tiaPortalV21Dir">Value of <see cref="TiaPortalV21DirVariable"/>, an API folder.</param>
     /// <param name="tiaPortalLocation">Value of <see cref="TiaPortalLocationVariable"/>, a Portal root.</param>
@@ -78,11 +80,11 @@ public static class OpennessInstallCandidates
         // "21.0" follows the documented xx.xx key pattern but was not observed on a V21 machine.
         AddOpennessRegistration("21.0");
         AddRoot(
-            readLocalMachineString(InstalledAppsV21Key, "INSTALLPATH", true),
+            Attempt(() => readLocalMachineString(InstalledAppsV21Key, "INSTALLPATH", true)),
             "registry:Registry64"
         );
         AddRoot(
-            readLocalMachineString(InstalledAppsV21Key, "INSTALLPATH", false),
+            Attempt(() => readLocalMachineString(InstalledAppsV21Key, "INSTALLPATH", false)),
             "registry:Registry32"
         );
         AddRoot(DefaultV21Root, "default");
@@ -94,12 +96,18 @@ public static class OpennessInstallCandidates
 
         void AddOpennessRegistration(string portalVersion)
         {
-            var baseAssemblyPath = readLocalMachineString(
-                $@"SOFTWARE\Siemens\Automation\Openness\{portalVersion}\PublicAPI\21.0.0.0\net48",
-                "Siemens.Engineering.Base",
-                true
+            var folder = Attempt(() =>
+                WindowsPath.GetDirectoryName(
+                    Clean(
+                        readLocalMachineString(
+                            $@"SOFTWARE\Siemens\Automation\Openness\{portalVersion}\PublicAPI\21.0.0.0\net48",
+                            "Siemens.Engineering.Base",
+                            true
+                        )
+                    )
+                )
             );
-            if (WindowsPath.GetDirectoryName(Clean(baseAssemblyPath)) is { } folder)
+            if (folder is not null)
             {
                 Add(folder, InstallationRootOf(folder), $@"registry:Openness\{portalVersion}");
             }
@@ -107,15 +115,23 @@ public static class OpennessInstallCandidates
 
         void AddRoot(string? value, string source, bool isExplicit = false)
         {
-            if (Clean(value) is { } root)
+            if (
+                Clean(value) is { } root
+                && Attempt(() => WindowsPath.Combine(root, PublicApiSuffix)) is { } path
+            )
             {
-                Add(WindowsPath.Combine(root, PublicApiSuffix), root, source, isExplicit);
+                Add(path, root, source, isExplicit);
             }
         }
 
         void Add(string path, string installationPath, string source, bool isExplicit = false)
         {
-            if (!candidates.Any(candidate => SamePath(candidate.ApiPath, path)))
+            if (
+                !candidates.Any(candidate =>
+                    SamePath(candidate.ApiPath, path)
+                    && SamePath(candidate.InstallationPath, installationPath)
+                )
+            )
             {
                 candidates.Add(
                     new OpennessInstallCandidate(path, installationPath, source, isExplicit)
@@ -124,8 +140,32 @@ public static class OpennessInstallCandidates
         }
     }
 
-    private static string? Clean(string? value) =>
-        string.IsNullOrWhiteSpace(value) ? null : value!.Trim().Trim('"');
+    private static string? Clean(string? value)
+    {
+        var cleaned = value?.Trim().Trim('"').Trim();
+        return string.IsNullOrEmpty(cleaned) ? null : cleaned;
+    }
+
+    // System.IO.Path rejects malformed values on .NET Framework (the worker) but not on .NET (the
+    // host), and a registry key may be unreadable.
+    private static string? Attempt(Func<string?> read)
+    {
+        try
+        {
+            return read();
+        }
+        catch (Exception exception)
+            when (exception
+                    is ArgumentException
+                        or NotSupportedException
+                        or IOException
+                        or SecurityException
+                        or UnauthorizedAccessException
+            )
+        {
+            return null;
+        }
+    }
 
     private static string InstallationRootOf(string folder) =>
         folder.EndsWith(@"\" + PublicApiSuffix, StringComparison.OrdinalIgnoreCase)

@@ -1,4 +1,5 @@
 using TiaMcpServer.Contracts.Library;
+using TiaMcpServer.Contracts.Project;
 using TiaMcpServer.Contracts.Safety;
 using TiaMcpServer.OperationBatches;
 using TiaMcpServer.Safety.Pipeline;
@@ -66,13 +67,18 @@ public sealed class LibraryWriteDomain(OpennessWorkerClient client)
                         "close_global" =>
                             $"close_global: library '{item.LibraryPath ?? item.LibraryName}', action '{item.CloseAction}'.",
                         "archive_global" =>
-                            $"archive_global: library '{item.LibraryPath ?? item.LibraryName}', destination directory '{item.Directory}', name '{item.Name}'.",
+                            $"archive_global: library '{item.LibraryPath ?? item.LibraryName}', destination directory '{item.Directory}', name {ArchiveName(item)}.",
                         _ => throw new InvalidOperationException(
                             "Unknown library lifecycle operation."
                         ),
                     }
                 )
         );
+
+    private static string ArchiveName(LibraryWriteItem item) =>
+        item.LibraryPath is null
+            ? $"'{item.Name}' (the suffix follows the library's version)"
+            : $"'{TiaFileExtensions.EnsureLibraryArchiveExtension(item.Name!, item.LibraryPath)}'";
 
     public WriteValidation Validate(IReadOnlyList<LibraryWriteItem> items, McpAccessMode accessMode)
     {

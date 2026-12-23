@@ -40,7 +40,7 @@ public sealed class LibraryWriteItem : IOperationBatchItem
     public List<string>? FolderPath { get; set; }
 
     [Description(
-        "Folder/master-copy name, or output name for create_global/archive_global. Not accepted by create_master_copy, which uses the resolved PLC source name."
+        "Folder/master-copy name, or output name for create_global/archive_global. archive_global ends in .zal21 for a V21 library and .zal21_1 for a V21.1 library; the suffix is added or corrected. Not accepted by create_master_copy, which uses the resolved PLC source name."
     )]
     public string? Name { get; set; }
 

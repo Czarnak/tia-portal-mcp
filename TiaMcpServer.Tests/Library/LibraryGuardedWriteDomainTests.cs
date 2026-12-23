@@ -698,6 +698,27 @@ public sealed class LibraryGuardedWriteDomainTests
             Assert.Contains("NewLibrary", message);
     }
 
+    [Theory]
+    [InlineData("C:/Fixture/Lib.al21_1", "Backup.zal21", "'Backup.zal21_1'")]
+    [InlineData("C:/Fixture/Lib.al21", "Backup", "'Backup.zal21'")]
+    [InlineData(null, "Backup.zal21", "'Backup.zal21' (")]
+    public void ArchiveConfirmation_NamesTheFileThatIsWritten(
+        string? libraryPath,
+        string name,
+        string expected
+    )
+    {
+        using var client = new OpennessWorkerClient(new(null));
+        var item = Item("a", "archive_global");
+        item.LibraryPath = libraryPath;
+        item.LibraryName = libraryPath is null ? "Lib" : null;
+        item.Name = name;
+
+        var message = new LibraryWriteDomain(client).DescribeForConfirmation([item], []);
+
+        Assert.Contains(expected, message);
+    }
+
     [Fact]
     public async Task DryRun_PlansWithoutMutation()
     {

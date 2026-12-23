@@ -67,6 +67,25 @@ public class TiaPortalInstallationCheckTests
     }
 
     [Fact]
+    public void ApiFolderOverrideOfAnInstallationWithoutOpenness_StillFindsTheInstallation()
+    {
+        const string root = @"C:\Program Files\Siemens\Automation\Portal V21";
+        var env = new FakeEnvironmentVariableService();
+        env.Set("TiaPortalV21Dir", root + @"\PublicAPI\V21\net48");
+        var registry = new FakeRegistryService();
+        var fileSystem = new FakeFileSystemService();
+        fileSystem.AddDirectory(root);
+
+        var installation = new TiaPortalInstallationCheck(env, registry, fileSystem).Run();
+        var assemblies = new OpennessAssembliesCheck(env, registry, fileSystem).Run();
+
+        Assert.Equal(DiagnosticStatus.Passed, installation.Status);
+        Assert.Contains(root, installation.Message);
+        Assert.Equal(DiagnosticStatus.Failed, assemblies.Status);
+        Assert.Contains("API directory was not found", assemblies.Message);
+    }
+
+    [Fact]
     public void NotFound_ReturnsFailed()
     {
         var env = new FakeEnvironmentVariableService();
