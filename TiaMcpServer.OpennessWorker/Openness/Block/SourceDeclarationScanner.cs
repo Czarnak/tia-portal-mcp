@@ -66,7 +66,8 @@ internal sealed class SourceDeclaration
 /// <para>
 /// Comments and string literals are masked before matching, so a keyword mentioned in prose is not
 /// mistaken for a declaration. Double quotes are NOT masked — in SCL they delimit identifiers, and
-/// the declared name itself is usually quoted.
+/// the declared name itself is usually quoted. A quoted identifier is skipped as a unit, so an
+/// apostrophe or comment marker inside it cannot hide the declarations that follow.
 /// </para>
 /// <para>
 /// Siemens-free by construction so the test project can link and cover it.
@@ -149,29 +150,33 @@ internal static class SourceDeclarationScanner
                 continue;
             }
 
-            if (current == '(' && i + 1 < length && content[i + 1] == '*')
+            // A quoted identifier cannot span lines, so an unterminated one ends at the line break.
+            if (current == '"')
             {
-                Blank(masked, i);
-                Blank(masked, i + 1);
-                i += 2;
-
-                while (
-                    i < length && !(content[i] == '*' && i + 1 < length && content[i + 1] == ')')
-                )
+                do
                 {
-                    Blank(masked, i);
                     i++;
-                }
+                } while (i < length && content[i] != '"' && content[i] != '\n');
 
-                if (i < length)
+                i++;
+                continue;
+            }
+
+            var commentEnd =
+                StartsWith(content, i, "(*") ? "*)"
+                : StartsWith(content, i, "(/*") ? "*/)"
+                : null;
+            if (commentEnd != null)
+            {
+                var end = content.IndexOf(
+                    commentEnd,
+                    i + commentEnd.Length,
+                    StringComparison.Ordinal
+                );
+                end = end < 0 ? length : end + commentEnd.Length;
+                for (; i < end; i++)
                 {
                     Blank(masked, i);
-                    if (i + 1 < length)
-                    {
-                        Blank(masked, i + 1);
-                    }
-
-                    i += 2;
                 }
 
                 continue;
@@ -210,6 +215,9 @@ internal static class SourceDeclarationScanner
 
         return masked.ToString();
     }
+
+    private static bool StartsWith(string text, int index, string marker) =>
+        string.CompareOrdinal(text, index, marker, 0, marker.Length) == 0;
 
     private static void Blank(StringBuilder builder, int index)
     {

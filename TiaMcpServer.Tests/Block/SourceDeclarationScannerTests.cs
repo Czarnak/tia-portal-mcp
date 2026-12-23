@@ -126,6 +126,48 @@ public class SourceDeclarationScannerTests
         Assert.Equal("Real", declaration.Name);
     }
 
+    [Theory]
+    [InlineData("Motor's")]
+    [InlineData("a//b")]
+    [InlineData("a(*b")]
+    [InlineData("a(/*b")]
+    public void Comment_and_string_markers_inside_a_quoted_name_hide_nothing(string name)
+    {
+        var declarations = SourceDeclarationScanner.Scan(
+            $"TYPE \"{name}\"\r\nSTRUCT\r\n\"{name}\" : Bool;\r\nEND_STRUCT;\r\nEND_TYPE\r\n"
+                + "TYPE \"Second\"\r\nEND_TYPE\r\n"
+        );
+
+        Assert.Equal([name, "Second"], declarations.Select(declaration => declaration.Name));
+    }
+
+    [Fact]
+    public void An_escaped_quote_does_not_end_a_string_literal()
+    {
+        var declarations = SourceDeclarationScanner.Scan(
+            "FUNCTION_BLOCK \"First\"\r\nBEGIN\r\n#msg := 'it$'s';\r\nEND_FUNCTION_BLOCK\r\n"
+                + "TYPE \"Second\"\r\nEND_TYPE\r\n"
+        );
+
+        Assert.Equal(["First", "Second"], declarations.Select(declaration => declaration.Name));
+    }
+
+    // Siemens "Inserting comments": everything between (/* and */) is plain text, so neither an
+    // apostrophe nor another comment marker has a meaning there.
+    [Theory]
+    [InlineData("the motor's state")]
+    [InlineData("// not a line comment")]
+    [InlineData("(* not a section")]
+    [InlineData("\r\nTYPE \"Ghost\"\r\n")]
+    public void A_multilingual_comment_is_masked_as_plain_text(string comment)
+    {
+        var declarations = SourceDeclarationScanner.Scan(
+            $"TYPE \"First\"\r\nEND_TYPE (/*{comment}*/)\r\nTYPE \"Second\"\r\nEND_TYPE\r\n"
+        );
+
+        Assert.Equal(["First", "Second"], declarations.Select(declaration => declaration.Name));
+    }
+
     [Fact]
     public void An_END_keyword_is_not_a_declaration()
     {
