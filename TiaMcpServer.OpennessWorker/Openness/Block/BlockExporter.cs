@@ -42,6 +42,13 @@ public static partial class BlockExporter
                     }
 
                     return false;
+                },
+                (directory, documentName) =>
+                {
+                    var xml = new FileInfo(Path.Combine(directory.FullName, documentName + ".xml"));
+                    target.Block!.Export(xml, ExportOptions.None);
+                    xml.Refresh();
+                    return xml.Exists && xml.Length > 0;
                 }
             );
         }

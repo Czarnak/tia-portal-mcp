@@ -69,4 +69,63 @@ public class BlockExporterVerificationTests
         Assert.StartsWith("Block update verification cleanup failed: ", warning);
         Assert.Equal(512, warning.Length);
     }
+
+    [Fact]
+    public void Refused_document_package_falls_back_to_the_simatic_ml_export()
+    {
+        // GRAPH blocks and S7-300/S7-400 CPUs refuse ExportAsDocuments while Export succeeds.
+        string? fallbackName = null;
+
+        var evidence = BlockExporter.VerifyPrimaryDocument(
+            resolvedTargetDocumentName: "Sequence",
+            primaryDocumentName: "Sequence.xml",
+            exportDocuments: (_, _) => throw new InvalidOperationException("not exportable"),
+            exportXml: (_, name) =>
+            {
+                fallbackName = name;
+                return true;
+            }
+        );
+
+        Assert.Equal("Sequence", fallbackName);
+        Assert.True(evidence.ReExportSucceeded);
+    }
+
+    [Theory]
+    [InlineData(true, 0)]
+    [InlineData(false, 1)]
+    public void Simatic_ml_export_runs_only_when_the_document_package_is_unavailable(
+        bool packageExported,
+        int expectedFallbacks
+    )
+    {
+        var fallbacks = 0;
+
+        var evidence = BlockExporter.VerifyPrimaryDocument(
+            resolvedTargetDocumentName: "Main",
+            primaryDocumentName: "Main.xml",
+            exportDocuments: (_, _) => packageExported,
+            exportXml: (_, _) =>
+            {
+                fallbacks++;
+                return true;
+            }
+        );
+
+        Assert.Equal(expectedFallbacks, fallbacks);
+        Assert.True(evidence.ReExportSucceeded);
+    }
+
+    [Fact]
+    public void Verification_fails_when_neither_export_succeeds()
+    {
+        var evidence = BlockExporter.VerifyPrimaryDocument(
+            resolvedTargetDocumentName: "Main",
+            primaryDocumentName: "Main.xml",
+            exportDocuments: (_, _) => throw new InvalidOperationException("package"),
+            exportXml: (_, _) => throw new InvalidOperationException("xml")
+        );
+
+        Assert.False(evidence.ReExportSucceeded);
+    }
 }

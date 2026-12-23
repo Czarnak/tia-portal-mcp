@@ -8,6 +8,7 @@ public static partial class BlockExporter
         string resolvedTargetDocumentName,
         string primaryDocumentName,
         Func<DirectoryInfo, string, bool> exportDocuments,
+        Func<DirectoryInfo, string, bool>? exportXml = null,
         Action<string>? cleanupDirectory = null
     )
     {
@@ -42,9 +43,11 @@ public static partial class BlockExporter
                 "tia-mcp-verify-" + Guid.NewGuid().ToString("N")
             );
             Directory.CreateDirectory(verificationDirectory);
-            reExportSucceeded = exportDocuments(
+            reExportSucceeded = ExportsAnyDocument(
                 new DirectoryInfo(verificationDirectory),
-                resolvedTargetDocumentName
+                resolvedTargetDocumentName,
+                exportDocuments,
+                exportXml
             );
             diagnosticMessage = reExportSucceeded
                 ? "Verified."
@@ -80,6 +83,30 @@ public static partial class BlockExporter
             diagnosticMessage: diagnosticMessage,
             warnings: warnings
         );
+    }
+
+    // Same rule as BlockDocumentPackagePolicy: either document proves the block can be read back.
+    // GRAPH blocks and S7-300/S7-400 CPUs refuse the document package, and an inconsistent block
+    // refuses the Simatic ML export, so neither route is enough on its own.
+    private static bool ExportsAnyDocument(
+        DirectoryInfo directory,
+        string documentName,
+        Func<DirectoryInfo, string, bool> exportDocuments,
+        Func<DirectoryInfo, string, bool>? exportXml
+    )
+    {
+        try
+        {
+            if (exportDocuments(directory, documentName))
+                return true;
+        }
+        catch (Exception exception)
+            when (exportXml is not null && PlcWriteExecutionScope.IsRecoverable(exception))
+        {
+            // The Simatic ML export below decides.
+        }
+
+        return exportXml is not null && exportXml(directory, documentName);
     }
 
     private static void DeleteVerificationDirectory(string path)
