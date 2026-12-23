@@ -9,6 +9,9 @@
 - Fix `plc_write` reporting a successful XML import as `postcondition_failed`, and stopping the call,
   for blocks whose document package Portal refuses to export, such as GRAPH blocks. The read-back
   after the import now also accepts the SimaticML export.
+- Fix SCL and UDT source checks missing a declaration that follows an apostrophe or comment marker
+  in a quoted name, or an apostrophe in a `(/* */)` multilingual comment. `plc_write` could accept
+  a source that declares more objects than the one addressed.
 - Add opt-in change state to `browse_project_tree` (#305). With `includeChangeState: true`, PLC
   block nodes carry `ModifiedDate`, `IsConsistent` and `IsKnowHowProtected` in `details`; PLC data
   type nodes, which had no details, carry the same fields plus `InterfaceModifiedDate`. Dates are
