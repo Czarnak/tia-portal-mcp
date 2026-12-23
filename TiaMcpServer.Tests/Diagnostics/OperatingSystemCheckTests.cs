@@ -39,6 +39,7 @@ public class OperatingSystemCheckTests
 
         Assert.Equal(DiagnosticStatus.Failed, result.Status);
         Assert.Contains("not supported", result.Message);
+        Assert.Contains("V21 or V21.1", result.Remediation);
         Assert.NotNull(result.Remediation);
     }
 

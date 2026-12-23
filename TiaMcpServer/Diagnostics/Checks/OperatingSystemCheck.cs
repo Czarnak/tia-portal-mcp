@@ -24,7 +24,7 @@ public sealed class OperatingSystemCheck : IDiagnosticCheck
                 Name,
                 DiagnosticStatus.Failed,
                 $"{_appInfo.OsName} is not supported. TIA Portal MCP requires Windows.",
-                "Run on a Windows host with TIA Portal V21 installed.",
+                "Run on a Windows host with TIA Portal V21 or V21.1 installed.",
                 evidence
             );
         }

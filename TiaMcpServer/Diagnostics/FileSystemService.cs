@@ -1,4 +1,6 @@
 using System.Diagnostics;
+using System.Reflection;
+using System.Security;
 
 namespace TiaMcpServer.Diagnostics;
 
@@ -28,6 +30,24 @@ public sealed class FileSystemService : IFileSystemService
         }
         catch (Exception ex)
             when (ex is FileNotFoundException or DirectoryNotFoundException or IOException)
+        {
+            return null;
+        }
+    }
+
+    public Version? GetAssemblyVersion(string path)
+    {
+        try
+        {
+            return AssemblyName.GetAssemblyName(path).Version;
+        }
+        catch (Exception ex)
+            when (ex
+                    is IOException
+                        or BadImageFormatException
+                        or UnauthorizedAccessException
+                        or SecurityException
+            )
         {
             return null;
         }

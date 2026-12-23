@@ -1,25 +1,28 @@
 using System.Reflection;
 using System.Runtime.InteropServices;
 using Microsoft.Win32;
+using TiaMcpServer.Contracts.Installation;
 using TiaMcpServer.Contracts.Paths;
 
 namespace TiaMcpServer.OpennessWorker.Openness.Infrastructure;
 
 public static class AssemblyResolver
 {
-    private const string TiaPortalV21DirEnvironmentVariable = "TiaPortalV21Dir";
-    private const string TiaPortalLocationEnvironmentVariable = "TiaPortalLocation";
-    private const string TiaPortalV21RegistrySubKey =
-        @"SOFTWARE\Siemens\Automation\InstalledApps\Totally Integrated Automation Portal V21";
-    private const string StandardOpennessInstallPath =
-        @"C:\Program Files\Siemens\Automation\Portal V21\PublicAPI\V21\net48";
-    private const string PublicApiSuffix = @"PublicAPI\V21\net48";
-
-    private static readonly string[] RequiredAssemblies =
-    {
-        "Siemens.Engineering.Base.dll",
-        "Siemens.Engineering.Step7.dll",
-    };
+    // Chosen once: assemblies from two installations must never mix in one process.
+    private static readonly Lazy<string> InstallPath = new(() =>
+        SelectInstallPath(
+            OpennessInstallCandidates.Build(
+                Environment.GetEnvironmentVariable(
+                    OpennessInstallCandidates.TiaPortalV21DirVariable
+                ),
+                Environment.GetEnvironmentVariable(
+                    OpennessInstallCandidates.TiaPortalLocationVariable
+                ),
+                ReadLocalMachineString
+            ),
+            ContainsRequiredAssemblies
+        )
+    );
 
     public static void Register()
     {
@@ -27,55 +30,47 @@ public static class AssemblyResolver
         AppDomain.CurrentDomain.AssemblyResolve += OnAssemblyResolve;
     }
 
-    internal static string ExpandTiaPortalLocation(string tiaPortalRoot)
-    {
-        return WindowsPath.Combine(tiaPortalRoot.Trim().Trim('"'), PublicApiSuffix);
-    }
-
-    internal static IEnumerable<string> CreateCandidatePaths(
-        string? tiaPortalV21Dir,
-        string? tiaPortalLocation,
-        IEnumerable<string?> registryInstallPaths,
-        string defaultPath
+    internal static string SelectInstallPath(
+        IReadOnlyList<OpennessInstallCandidate> candidates,
+        Func<string, bool> isComplete
     )
     {
-        if (!string.IsNullOrWhiteSpace(tiaPortalV21Dir))
+        var selected = candidates.FirstOrDefault(candidate => isComplete(candidate.ApiPath));
+        if (selected is not null)
         {
-            yield return tiaPortalV21Dir!.Trim().Trim('"');
+            return selected.ApiPath;
         }
 
-        if (!string.IsNullOrWhiteSpace(tiaPortalLocation))
-        {
-            yield return ExpandTiaPortalLocation(tiaPortalLocation!);
-        }
-
-        foreach (var registryInstallPath in registryInstallPaths)
-        {
-            if (!string.IsNullOrWhiteSpace(registryInstallPath))
-            {
-                yield return ExpandTiaPortalLocation(registryInstallPath!);
-            }
-        }
-
-        yield return defaultPath;
+        throw new FileNotFoundException(
+            "TIA Portal V21 or V21.1 Openness assemblies were not found. Checked locations: "
+                + string.Join(
+                    "; ",
+                    candidates.Select(candidate => $"{candidate.ApiPath} ({candidate.Source})")
+                )
+                + $". Set {OpennessInstallCandidates.TiaPortalV21DirVariable} to the "
+                + $"{OpennessInstallCandidates.PublicApiSuffix} folder of a V21 or V21.1 installation."
+        );
     }
 
-    internal static string? SelectFirstCompleteCandidate(
-        IEnumerable<string> candidates,
-        Func<string, bool> isComplete,
-        Action<string>? inspected = null
+    internal static void EnsureRequestedAssembly(
+        AssemblyName requested,
+        AssemblyName found,
+        string folder
     )
     {
-        foreach (var candidate in candidates)
+        if (string.Equals(requested.FullName, found.FullName, StringComparison.Ordinal))
         {
-            inspected?.Invoke(candidate);
-            if (isComplete(candidate))
-            {
-                return candidate;
-            }
+            return;
         }
 
-        return null;
+        throw new FileNotFoundException(
+            $"The TIA Portal Openness assembly in '{folder}' does not match the requested one: "
+                + $"found version {found.Version} ({found.FullName}), "
+                + $"required version {requested.Version} ({requested.FullName}). "
+                + $"Use the {OpennessInstallCandidates.PublicApiSuffix} folder, "
+                + "which is also present in a V21.1 installation.",
+            WindowsPath.Combine(folder, $"{requested.Name}.dll")
+        );
     }
 
     private static Assembly? OnAssemblyResolve(object? sender, ResolveEventArgs args)
@@ -90,8 +85,7 @@ public static class AssemblyResolver
             return null;
         }
 
-        var opennessInstallPath = GetOpennessInstallPath();
-        var assemblyPath = WindowsPath.Combine(opennessInstallPath, $"{requestedName.Name}.dll");
+        var assemblyPath = WindowsPath.Combine(InstallPath.Value, $"{requestedName.Name}.dll");
 
         if (!File.Exists(assemblyPath))
         {
@@ -99,92 +93,29 @@ public static class AssemblyResolver
         }
 
         var loadedAssembly = Assembly.LoadFrom(assemblyPath);
-
-        if (
-            !string.Equals(
-                requestedName.FullName,
-                loadedAssembly.GetName().FullName,
-                StringComparison.Ordinal
-            )
-        )
-        {
-            throw new FileNotFoundException(
-                "TIA Portal Openness version does not match the requested assembly.",
-                assemblyPath
-            );
-        }
-
+        EnsureRequestedAssembly(requestedName, loadedAssembly.GetName(), InstallPath.Value);
         return loadedAssembly;
     }
 
-    private static string GetOpennessInstallPath()
-    {
-        var checkedLocations = new List<string>();
-        var environmentPath = Environment.GetEnvironmentVariable(
-            TiaPortalV21DirEnvironmentVariable
-        );
-        var tiaPortalLocation = Environment.GetEnvironmentVariable(
-            TiaPortalLocationEnvironmentVariable
-        );
-        var registryInstallPaths = RuntimeInformation.IsOSPlatform(OSPlatform.Windows)
-            ? GetRegistryInstallPaths(checkedLocations)
-            : Enumerable.Empty<string?>();
-        var candidates = CreateCandidatePaths(
-            environmentPath,
-            tiaPortalLocation,
-            registryInstallPaths,
-            StandardOpennessInstallPath
-        );
-        var selected = SelectFirstCompleteCandidate(candidates, ContainsRequiredAssemblies, path =>
-            checkedLocations.Add(path)
-        );
-
-        if (selected is not null)
-        {
-            return selected;
-        }
-
-        throw new FileNotFoundException(
-            "TIA Portal V21 Openness assemblies were not found. Checked locations: "
-                + string.Join("; ", checkedLocations)
-                + $". Set {TiaPortalV21DirEnvironmentVariable} to the folder containing Siemens.Engineering.*.dll files."
-        );
-    }
-
-    private static IEnumerable<string?> GetRegistryInstallPaths(List<string> checkedLocations)
+    private static string? ReadLocalMachineString(string subKey, string valueName, bool view64)
     {
         if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
         {
-            yield break;
+            return null;
         }
 
-        foreach (var registryView in new[] { RegistryView.Registry64, RegistryView.Registry32 })
-        {
-            var registryPath = $@"HKLM\{TiaPortalV21RegistrySubKey} ({registryView})";
-            using var baseKey = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, registryView);
-            using var key = baseKey.OpenSubKey(TiaPortalV21RegistrySubKey);
-
-            if (key is null)
-            {
-                checkedLocations.Add($"{registryPath}: key not found");
-                continue;
-            }
-
-            var installPath = key.GetValue("INSTALLPATH") as string;
-            if (installPath is null || installPath.Trim().Length == 0)
-            {
-                checkedLocations.Add($"{registryPath}: INSTALLPATH not set");
-                continue;
-            }
-
-            yield return installPath;
-        }
+        using var baseKey = RegistryKey.OpenBaseKey(
+            RegistryHive.LocalMachine,
+            view64 ? RegistryView.Registry64 : RegistryView.Registry32
+        );
+        using var key = baseKey.OpenSubKey(subKey);
+        return key?.GetValue(valueName) as string;
     }
 
     private static bool ContainsRequiredAssemblies(string directoryPath)
     {
         return Directory.Exists(directoryPath)
-            && RequiredAssemblies.All(assemblyName =>
+            && OpennessInstallCandidates.RequiredAssemblies.All(assemblyName =>
                 File.Exists(WindowsPath.Combine(directoryPath, assemblyName))
             );
     }

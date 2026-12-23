@@ -40,6 +40,7 @@ public class OpennessGroupCheckTests
 
         Assert.Equal(DiagnosticStatus.Failed, result.Status);
         Assert.Contains("does not exist", result.Message);
+        Assert.Contains("V21 or V21.1", result.Remediation);
     }
 
     [Fact]
