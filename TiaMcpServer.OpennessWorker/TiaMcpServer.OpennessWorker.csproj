@@ -52,6 +52,12 @@
     <Message Importance="High"
              Text="TIA Openness compile references: $(TiaOpennessReferenceDir) (UseTiaPortalReferenceStubs=$(UseTiaPortalReferenceStubs))" />
     <Error Condition="!Exists('$(TiaOpennessReferenceDir)\Siemens.Engineering.Base.dll') or !Exists('$(TiaOpennessReferenceDir)\Siemens.Engineering.Step7.dll') or !Exists('$(TiaOpennessReferenceDir)\Siemens.Engineering.WinCCUnified.dll')"
-           Text="TIA Portal V21 Openness reference assemblies were not found in '$(TiaOpennessReferenceDir)'. Install TIA Portal V21, set TiaPortalV21Dir, or build with /p:UseTiaPortalReferenceStubs=true for CI/package builds." />
+           Text="TIA Portal Openness reference assemblies were not found in '$(TiaOpennessReferenceDir)'. Install TIA Portal V21 or V21.1, set TiaPortalV21Dir to its PublicAPI\V21\net48 folder, or build with /p:UseTiaPortalReferenceStubs=true for CI/package builds." />
+    <GetAssemblyIdentity AssemblyFiles="$(TiaOpennessReferenceDir)\Siemens.Engineering.Base.dll">
+      <Output TaskParameter="Assemblies" ItemName="TiaOpennessReferenceIdentity" />
+    </GetAssemblyIdentity>
+    <!-- A worker built against 21.1.0.0 could not run on V21. -->
+    <Error Condition="'%(TiaOpennessReferenceIdentity.Version)' != '21.0.0.0'"
+           Text="The Openness reference in '$(TiaOpennessReferenceDir)' has version %(TiaOpennessReferenceIdentity.Version), but 21.0.0.0 is required. Set TiaPortalV21Dir to the PublicAPI\V21\net48 folder, which TIA Portal V21.1 also contains." />
   </Target>
 </Project>
