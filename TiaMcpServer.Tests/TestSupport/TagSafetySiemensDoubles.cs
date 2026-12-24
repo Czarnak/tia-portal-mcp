@@ -431,11 +431,15 @@ namespace Siemens.Engineering.SW
             BlockGroupFailure is null ? blockGroup : throw BlockGroupFailure;
         public Types.PlcTypeGroup TypeGroup { get; } = new();
         public Units.PlcUnitProvider? UnitProvider { get; set; }
+        public Exception? UnitProviderFailure { get; set; }
         public ExternalSources.PlcExternalSourceSystemGroup ExternalSourceGroup { get; } = new();
         public Compiler.ICompilable? CompilerService { get; set; }
 
         public override T? GetService<T>()
-            where T : class => UnitProvider as T ?? CompilerService as T ?? base.GetService<T>();
+            where T : class =>
+            UnitProviderFailure is not null && typeof(T) == typeof(Units.PlcUnitProvider)
+                ? throw UnitProviderFailure
+                : UnitProvider as T ?? CompilerService as T ?? base.GetService<T>();
     }
 }
 
