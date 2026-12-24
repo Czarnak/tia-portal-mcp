@@ -176,7 +176,9 @@ public sealed class PlcLibraryInstanceImporterTests
 
         var error = Record.Exception(fixture.Import);
 
-        Assert.IsType<WorkerOperationException>(error);
+        var failure = Assert.IsType<WorkerOperationException>(error);
+        // The call never returned, so nobody knows whether the project node exists.
+        Assert.Equal("unknown", failure.BlockImportOutcome!.TemporarySourceState);
         AssertExecutionTarget(scope, fixture.IsType, PlcWriteMutationStates.Possible, nested: true);
         Assert.Equal(1, fixture.SourceCreateCalls);
         Assert.Equal(0, fixture.NativeMutationCalls);
@@ -911,6 +913,317 @@ public sealed class PlcLibraryInstanceImporterTests
         Assert.Equal(0, missing.NativeMutationCalls);
     }
 
+    [Theory]
+    [InlineData("FB", "xml", false)]
+    [InlineData("FC", "xmlOnly", true)]
+    [InlineData("FB", "simaticSd", true)]
+    [InlineData("FC", "source", false)]
+    [InlineData("FB", "source", true)]
+    public void BlockUpdate_AppliedImportOverridesTheTargetAndReportsACompletedOutcome(
+        string kind,
+        string route,
+        bool nested
+    )
+    {
+        var fixture = new Fixture(kind, route, nested);
+        var blockCompiler = new RecordingCompiler();
+        var plcCompiler = new RecordingCompiler();
+        ((PlcBlock)fixture.Target).CompilerService = blockCompiler;
+        fixture.Plc.CompilerService = plcCompiler;
+
+        fixture.Import();
+
+        var result = fixture.BlockResult!;
+        Assert.Empty(result.Warnings);
+        Assert.Equal("completed", result.Outcome.ImportStage);
+        Assert.Equal("success", result.Outcome.ImportResultState);
+        Assert.True(result.Outcome.TargetMutationCommitted);
+        // The compiler text says "failed"; only the compiler state decides the stage.
+        Assert.Equal("succeeded", result.Outcome.CompileStage);
+        Assert.Equal("succeeded", result.Outcome.FinalReadStage);
+        Assert.True(result.Outcome.TargetPresent);
+        Assert.Equal(1, fixture.FinalExportReads);
+        // A generated source can touch more than the target, so it compiles the whole PLC.
+        Assert.Equal(route == "source" ? 0 : 1, blockCompiler.Calls);
+        Assert.Equal(route == "source" ? 1 : 0, plcCompiler.Calls);
+
+        var blocks = fixture.TargetBlockGroup.Blocks;
+        switch (route)
+        {
+            case "source":
+                Assert.Equal("removed", result.Outcome.TemporarySourceState);
+                var generation = Assert.Single(fixture.Generations);
+                Assert.Same(nested ? fixture.TargetBlockGroup : null, generation.Group);
+                Assert.Equal(GenerateBlockOption.None, generation.Option);
+                break;
+            case "simaticSd":
+                Assert.Equal("not_applicable", result.Outcome.TemporarySourceState);
+                var documents = Assert.Single(blocks.ImportFromDocumentsCalls);
+                Assert.Equal("Object", documents.Item2);
+                Assert.Equal(ImportDocumentOptions.Override, documents.Item3);
+                break;
+            default:
+                Assert.Equal("not_applicable", result.Outcome.TemporarySourceState);
+                Assert.Equal(ImportOptions.Override, Assert.Single(blocks.ImportCalls));
+                break;
+        }
+    }
+
+    [Theory]
+    [InlineData("FB")]
+    [InlineData("FC")]
+    public void BlockUpdate_NonSuccessSimaticSdResultFailsAndKeepsTheReturnedState(string kind)
+    {
+        var fixture = new Fixture(kind, "simaticSd", nested: true)
+        {
+            // The double names only Success; any other value is a state that is not a success.
+            DocumentImportState = (DocumentResultState)1,
+        };
+
+        var failure = Assert.IsType<WorkerOperationException>(Record.Exception(fixture.Import));
+
+        Assert.Equal(1, fixture.NativeMutationCalls);
+        Assert.Equal(WorkerFailureCategories.WorkerOperationFailed, failure.FailureCategory);
+        Assert.Equal("Block import did not complete.", failure.Message);
+        Assert.Null(failure.EngineeringError);
+        Assert.Equal("completed", failure.BlockImportOutcome!.ImportStage);
+        Assert.Equal("non_success", failure.BlockImportOutcome.ImportResultState);
+        Assert.Equal("succeeded", failure.BlockImportOutcome.FinalReadStage);
+        Assert.True(failure.BlockImportOutcome.TargetPresent);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void BlockUpdate_DeferredSourceCompilesNothingAndStillReadsTheResult(bool nested)
+    {
+        var fixture = new Fixture("FB", "source", nested) { DeferBlockCompilation = true };
+        var blockCompiler = new RecordingCompiler();
+        var plcCompiler = new RecordingCompiler();
+        ((PlcBlock)fixture.Target).CompilerService = blockCompiler;
+        fixture.Plc.CompilerService = plcCompiler;
+
+        fixture.Import();
+
+        Assert.Equal(1, fixture.NativeMutationCalls);
+        Assert.Equal(0, blockCompiler.Calls);
+        Assert.Equal(0, plcCompiler.Calls);
+        var outcome = fixture.BlockResult!.Outcome;
+        Assert.Equal("deferred", outcome.CompileStage);
+        Assert.Null(outcome.CompileReport);
+        Assert.Equal("succeeded", outcome.FinalReadStage);
+        Assert.True(outcome.TargetPresent);
+        Assert.Equal(1, fixture.FinalExportReads);
+    }
+
+    [Theory]
+    [InlineData("xml")]
+    [InlineData("xmlOnly")]
+    [InlineData("simaticSd")]
+    public void BlockUpdate_DeferredCompileIsRefusedForXmlBeforeAnyRead(string route)
+    {
+        var fixture = new Fixture("FB", route) { DeferBlockCompilation = true };
+        var exported = false;
+        fixture.AfterExport = () => exported = true;
+
+        var failure = Assert.IsType<WorkerOperationException>(Record.Exception(fixture.Import));
+
+        Assert.Equal(WorkerFailureCategories.ValidationError, failure.FailureCategory);
+        Assert.Equal("Block compilation can only be deferred for source format.", failure.Message);
+        Assert.False(exported);
+        Assert.Equal(0, fixture.NativeMutationCalls);
+    }
+
+    [Theory]
+    [InlineData("edited")]
+    [InlineData("addedDocument")]
+    [InlineData("addedResource")]
+    public void BlockUpdate_CompanionChangeIsRefusedInsteadOfIgnored(string change)
+    {
+        // Only the .xml document is applied, so an accepted companion change would be lost.
+        var fixture = new Fixture("FB", "xml", nested: true);
+        fixture.AssertXmlRouteShape();
+        fixture.SubmitCompanionChange(change);
+
+        var failure = fixture.AssertPreMutationFailure(
+            Record.Exception(fixture.Import),
+            WorkerFailureCategories.ValidationError
+        );
+
+        Assert.Equal(BlockImportRouting.CompanionDocumentChangedRefusal, failure.Message);
+        Assert.Equal(0, fixture.NativeMutationCalls);
+    }
+
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(0, true)]
+    [InlineData(2, false)]
+    [InlineData(2, true)]
+    public void BlockUpdate_UnexpectedGeneratedObjectCountIsReported(int count, bool nested)
+    {
+        var fixture = new Fixture("FB", "source", nested) { GeneratedObjectCount = count };
+
+        fixture.Import();
+
+        Assert.Equal(
+            $"TIA Portal reported {count} generated block objects.",
+            Assert.Single(fixture.BlockResult!.Warnings)
+        );
+        Assert.Equal("completed", fixture.BlockResult.Outcome.ImportStage);
+    }
+
+    [Theory]
+    [MemberData(nameof(Routes))]
+    public void CompileEvidenceAttributesMessagesToTheImportTarget(string kind, string route)
+    {
+        var fixture = new Fixture(kind, route, nested: true);
+        fixture.ReportCompileErrors();
+        using var scope = new PlcWriteExecutionScope(
+            fixture.IsType ? "update_type_content" : "update_block_logic"
+        );
+
+        fixture.Import();
+
+        AssertTargetAttribution((fixture.BlockResult ?? fixture.TypeResult!.Value.Result).Outcome);
+    }
+
+    [Theory]
+    [InlineData("FB")]
+    [InlineData("UDT")]
+    public void CompileEvidenceNamesTheTargetResolvedBeforeTheImport(string kind)
+    {
+        // The target is gone when the compile runs, so a later read could not name it.
+        var fixture = new Fixture(kind, "source", nested: true);
+        fixture.ReportCompileErrors();
+        fixture.AtNativeMutation = fixture.RemoveTarget;
+        using var scope = new PlcWriteExecutionScope(
+            fixture.IsType ? "update_type_content" : "update_block_logic"
+        );
+
+        var failure = Assert.IsType<WorkerOperationException>(Record.Exception(fixture.Import));
+
+        Assert.False(failure.BlockImportOutcome!.TargetPresent);
+        AssertTargetAttribution(failure.BlockImportOutcome);
+    }
+
+    private static void AssertTargetAttribution(BlockImportOutcomeInfo outcome)
+    {
+        Assert.Equal("failed", outcome.CompileStage);
+        var plc = Assert.Single(outcome.CompileReport!.Plcs);
+        Assert.Equal(
+            new[] { ("Target is broken.", "target"), ("Neighbor is broken.", "other") },
+            plc.Messages.Select(message => (message.Description, message.Owner!))
+        );
+        Assert.Equal(1, plc.TargetErrorCount);
+        Assert.Equal(1, plc.OtherErrorCount);
+    }
+
+    [Theory]
+    [InlineData("xml", false)]
+    [InlineData("simaticSd", false)]
+    [InlineData("source", false)]
+    [InlineData("source", true)]
+    public void BlockUpdate_TargetMissingAfterTheImportFailsThePostcondition(
+        string route,
+        bool deferCompilation
+    )
+    {
+        var fixture = new Fixture("FB", route, nested: true)
+        {
+            DeferBlockCompilation = deferCompilation,
+        };
+        fixture.AtNativeMutation = fixture.RemoveTarget;
+
+        var failure = Assert.IsType<WorkerOperationException>(Record.Exception(fixture.Import));
+
+        Assert.Equal(WorkerFailureCategories.PostconditionFailed, failure.FailureCategory);
+        Assert.Equal("completed", failure.BlockImportOutcome!.ImportStage);
+        Assert.True(failure.BlockImportOutcome.TargetMutationCommitted);
+        Assert.Equal("succeeded", failure.BlockImportOutcome.FinalReadStage);
+        Assert.False(failure.BlockImportOutcome.TargetPresent);
+        fixture.AssertSourcesRemoved();
+    }
+
+    [Theory]
+    [InlineData("xml")]
+    [InlineData("simaticSd")]
+    [InlineData("source")]
+    public void BlockUpdate_RefusedFinalReadFailsThePostcondition(string route)
+    {
+        var fixture = new Fixture("FB", route, nested: true)
+        {
+            FinalExportFailure = new EngineeringException("Block is inconsistent."),
+        };
+
+        var failure = Assert.IsType<WorkerOperationException>(Record.Exception(fixture.Import));
+
+        Assert.Equal(WorkerFailureCategories.PostconditionFailed, failure.FailureCategory);
+        Assert.Equal("completed", failure.BlockImportOutcome!.ImportStage);
+        Assert.Equal("unavailable", failure.BlockImportOutcome.FinalReadStage);
+        Assert.True(failure.BlockImportOutcome.TargetPresent);
+        Assert.DoesNotContain("inconsistent", failure.Message, StringComparison.Ordinal);
+        fixture.AssertSourcesRemoved();
+    }
+
+    [Theory]
+    [InlineData("xml", "not_applicable")]
+    [InlineData("source", "not_created")]
+    public void BlockUpdate_PreflightRefusalsCarryNotStartedOutcome(
+        string route,
+        string temporarySourceState
+    )
+    {
+        var stale = new Fixture("FB", route);
+        stale.CommitRequestedMarker();
+        AssertRefusal(stale, stale.Import, WorkerFailureCategories.StateChanged);
+
+        var missing = new Fixture("FB", route);
+        AssertRefusal(
+            missing,
+            () => missing.ImportAtPath("PLC/Blocks/Absent"),
+            WorkerFailureCategories.TargetNotFound
+        );
+
+        var unaddressable = new Fixture("FB", route);
+        AssertRefusal(
+            unaddressable,
+            () => unaddressable.ImportAtPath("PLC/Units"),
+            WorkerFailureCategories.ValidationError
+        );
+
+        void AssertRefusal(Fixture fixture, Action import, string category)
+        {
+            var failure = fixture.AssertPreMutationFailure(Record.Exception(import), category);
+            Assert.Equal(temporarySourceState, failure.BlockImportOutcome!.TemporarySourceState);
+            Assert.Equal(0, fixture.NativeMutationCalls);
+            Assert.Equal(0, fixture.SourceCreateCalls);
+        }
+    }
+
+    /// <summary>Succeeds with a message that reads like a failure, and counts its calls.</summary>
+    private sealed class RecordingCompiler : ICompilable
+    {
+        public int Calls { get; private set; }
+
+        public CompilerResult Compile()
+        {
+            Calls++;
+            return new()
+            {
+                State = CompilerResultState.Success,
+                Messages =
+                {
+                    new CompilerResultMessage { Description = "Compilation failed", Path = "PLC" },
+                },
+            };
+        }
+    }
+
+    private sealed class ReportingCompiler(CompilerResult result) : ICompilable
+    {
+        public CompilerResult Compile() => result;
+    }
+
     private sealed class SuccessCompiler : ICompilable
     {
         public CompilerResult Compile() => new() { State = CompilerResultState.Success };
@@ -956,6 +1269,12 @@ public sealed class PlcLibraryInstanceImporterTests
         public Action? AtNativeMutation { get; set; }
         public bool DeferBlockCompilation { get; set; }
         public Exception? SourceDeleteFailure { get; set; }
+        public DocumentResultState DocumentImportState { get; set; } = DocumentResultState.Success;
+        public int GeneratedObjectCount { get; set; } = 1;
+        public List<(IEngineeringObject? Group, GenerateBlockOption Option)> Generations { get; } =
+            new();
+        public PlcBlockGroup TargetBlockGroup => blockGroup;
+        public BlockImportResult? BlockResult { get; private set; }
         public List<PlcExternalSource> Sources { get; } = new();
         public int FinalExportReads { get; private set; }
         public string? FinalExportStagingDirectory { get; private set; }
@@ -1037,7 +1356,7 @@ public sealed class PlcLibraryInstanceImporterTests
             blocks.Blocks.ImportFromDocumentsAction = (_, _, _) =>
             {
                 AtNativeMutation?.Invoke();
-                return new() { State = DocumentResultState.Success };
+                return new() { State = DocumentImportState };
             };
             types.Types.ImportAction = (_, _) =>
             {
@@ -1049,10 +1368,13 @@ public sealed class PlcLibraryInstanceImporterTests
                 AtSourceCreation?.Invoke();
                 var source = new PlcExternalSource
                 {
-                    GenerateAction = (_, _) =>
+                    GenerateAction = (group, option) =>
                     {
+                        Generations.Add((group, option));
                         AtNativeMutation?.Invoke();
-                        return new List<IEngineeringObject> { Target };
+                        return Enumerable
+                            .Repeat<IEngineeringObject>(Target, GeneratedObjectCount)
+                            .ToList();
                     },
                 };
                 source.DeleteAction = () =>
@@ -1193,6 +1515,77 @@ public sealed class PlcLibraryInstanceImporterTests
         public void SubmitSourceDeclaring(string name) =>
             content = content.Replace("\"Object\"", $"\"{name}\"", StringComparison.Ordinal);
 
+        public void SubmitCompanionChange(string change)
+        {
+            var documents = BlockImportBundleParser.Parse("Object.xml", content).Documents.ToList();
+            if (change == "edited")
+            {
+                var index = documents.FindIndex(document =>
+                    document.LogicalName.EndsWith(".s7dcl", StringComparison.Ordinal)
+                );
+                var companion = documents[index];
+                documents[index] = new BlockImportDocument(
+                    companion.LogicalName,
+                    companion.SafeFileName,
+                    companion.Content + "// edited"
+                );
+            }
+            else
+            {
+                var name = change == "addedResource" ? "Object.s7res" : "Added.s7dcl";
+                // Not last: composing ends every other document with a newline, which would also
+                // edit the companion that is last in the export.
+                documents.Insert(1, new BlockImportDocument(name, name, "added"));
+            }
+            content = BlockBundleText.Compose(documents);
+        }
+
+        /// <summary>Compiles report one error in the target and one in a neighbor.</summary>
+        public void ReportCompileErrors()
+        {
+            CompilerResultMessage Node(string path, params CompilerResultMessage[] children)
+            {
+                var node = new CompilerResultMessage { Path = path };
+                node.Messages.AddRange(children);
+                return node;
+            }
+            CompilerResultMessage Error(string description) =>
+                new()
+                {
+                    Path = "Network 1",
+                    Description = description,
+                    State = CompilerResultState.Error,
+                };
+
+            var compiler = new ReportingCompiler(
+                new()
+                {
+                    State = CompilerResultState.Error,
+                    ErrorCount = 2,
+                    Messages =
+                    {
+                        Node(
+                            "PLC",
+                            Node(
+                                IsType ? "PLC data types" : "Program blocks",
+                                Node(
+                                    "Nested",
+                                    Node("Neighbor (FC2)", Error("Neighbor is broken.")),
+                                    Node(
+                                        IsType ? "Object (UDT)" : $"Object ({kind}1)",
+                                        Error("Target is broken.")
+                                    )
+                                )
+                            )
+                        ),
+                    },
+                }
+            );
+            Plc.CompilerService = compiler;
+            if (Target is PlcBlock block)
+                block.CompilerService = compiler;
+        }
+
         public void RequestMarker()
         {
             content =
@@ -1287,7 +1680,7 @@ public sealed class PlcLibraryInstanceImporterTests
                     )
                 );
             else
-                BlockImporter.Import(
+                BlockResult = BlockImporter.Import(
                     Project,
                     targetPath,
                     content,
