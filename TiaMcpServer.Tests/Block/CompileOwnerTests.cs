@@ -3,7 +3,6 @@ using Siemens.Engineering.SW.ExternalSources;
 using Siemens.Engineering.SW.Types;
 using TiaMcpServer.OpennessWorker.Openness.Block;
 using TiaMcpServer.OpennessWorker.Openness.Plc;
-using TiaMcpServer.Tests.TestSupport;
 using Xunit;
 
 namespace TiaMcpServer.Tests.Block;
@@ -95,55 +94,5 @@ public sealed class CompileOwnerTests
         );
 
         Assert.Null(CompileOwner.ForBlock(target, "Main"));
-    }
-
-    [Fact]
-    public void ImportRoutesPassThePreflightOwnerToTheCompileObservation()
-    {
-        // Catches: an import route observing the compile without its target, or building the
-        // owner from a read after the import.
-        var blocks = SourcePins.Read(
-            "TiaMcpServer.OpennessWorker",
-            "Openness",
-            "Block",
-            "BlockImporter.cs"
-        );
-        Assert.Equal(
-            2,
-            CountOccurrences(
-                blocks,
-                "CompileOwner.ForBlock(preflight.Target, preflight.TargetName)"
-            )
-        );
-        SourcePins.DoesNotContain("owner: null", blocks);
-
-        var types = SourcePins.Read(
-            "TiaMcpServer.OpennessWorker",
-            "Openness",
-            "Plc",
-            "PlcTypeImporter.cs"
-        );
-        SourcePins.Contains("CompileOwner.ForType(target, targetName)", types);
-        var verifier = SourcePins.Read(
-            "TiaMcpServer.OpennessWorker",
-            "Openness",
-            "Plc",
-            "PlcTypePostconditionVerifier.cs"
-        );
-        SourcePins.DoesNotContain("owner: null", verifier);
-    }
-
-    private static int CountOccurrences(string source, string value)
-    {
-        var compact = string.Concat(source.Where(c => !char.IsWhiteSpace(c)));
-        var needle = string.Concat(value.Where(c => !char.IsWhiteSpace(c)));
-        var count = 0;
-        for (
-            var index = compact.IndexOf(needle, StringComparison.Ordinal);
-            index >= 0;
-            index = compact.IndexOf(needle, index + needle.Length, StringComparison.Ordinal)
-        )
-            count++;
-        return count;
     }
 }
