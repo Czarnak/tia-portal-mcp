@@ -189,6 +189,76 @@ public class TagInventoryReaderTests
         Assert.Equal(WorkerFailureCategories.TargetNotFound, byFolder.FailureCategory);
     }
 
+    [Theory]
+    [InlineData("table")]
+    [InlineData("group")]
+    [InlineData("plc")]
+    public void NarrowedReadOfAnUnreadableTreeIsIncompleteInsteadOfTargetNotFound(string unreadable)
+    {
+        var project = new SiemensProject();
+        var plc = AddPlc(project.Devices, "Device", "Plc");
+        AddTable(plc, "T");
+        var failure = new EngineeringException("hidden boom");
+        switch (unreadable)
+        {
+            case "table":
+                plc.TagTableGroup.TagTables.Items.Add(new PlcTagTable { NameFailure = failure });
+                break;
+            case "group":
+                plc.TagTableGroup.Groups.Items.Add(new PlcTagTableGroup { NameFailure = failure });
+                break;
+            default:
+                project.Devices.Items[0].DeviceItems.Items[0].ServiceFailure = failure;
+                break;
+        }
+
+        // The requested table may be the unreadable part, so its absence is not proven.
+        var inventory = TagTableReader.ReadInventory(project, null, tableName: "Missing");
+
+        Assert.False(inventory.IsComplete);
+        Assert.Contains("hidden boom", Assert.Single(inventory.Messages));
+        Assert.All(inventory.Plcs, p => Assert.Empty(p.Tables));
+        Assert.Equal(unreadable == "plc" ? 0 : 1, inventory.Plcs.Count);
+    }
+
+    [Theory]
+    [InlineData("tagTableGroup")]
+    [InlineData("tableEnumeration")]
+    [InlineData("table")]
+    [InlineData("flag")]
+    [InlineData("constantValue")]
+    public void PortalLossPropagates(string stage)
+    {
+        var loss = new NonRecoverableException("Portal lost");
+        var project = new SiemensProject();
+        var plc = AddPlc(project.Devices, "Device", "Plc");
+        var table = AddTable(plc, "T");
+        switch (stage)
+        {
+            case "tagTableGroup":
+                plc.TagTableGroupFailure = loss;
+                break;
+            case "tableEnumeration":
+                plc.TagTableGroup.TagTables.EnumerationFailure = loss;
+                break;
+            case "table":
+                table.NameFailure = loss;
+                break;
+            case "flag":
+                table.Tags.Items.Add(new PlcTag { Name = "A", ExternalVisibleFailure = loss });
+                break;
+            default:
+                table.UserConstants.Items.Add(
+                    new PlcUserConstant { Name = "C", ValueFailure = loss }
+                );
+                break;
+        }
+
+        var thrown = Record.Exception(() => TagTableReader.ReadInventory(project, null));
+
+        Assert.Same(loss, thrown);
+    }
+
     [Fact]
     public void MessagesAreCappedAtFiftyPlusSummary()
     {
