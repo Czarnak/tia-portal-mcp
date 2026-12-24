@@ -176,6 +176,28 @@ public class BlockPostconditionVerifierTests
     }
 
     [Fact]
+    public void VerifyImport_NonSuccessImportResultFailsAndPreservesTheReturnedState()
+    {
+        // Everything else succeeded, so only the returned import state can cause the failure.
+        var exception = Assert.Throws<WorkerOperationException>(() =>
+            BlockPostconditionVerifier.VerifyImport(
+                BlockPostconditionEvidence.Import(
+                    BlockCompileObservation.FromReport(Report("Success", 0, 0)),
+                    finalReadStage: "succeeded",
+                    targetPresent: true
+                ),
+                CompletedBoundary(BlockImportReturnedState.NonSuccess).Snapshot(),
+                temporarySourceState: "not_applicable"
+            )
+        );
+
+        Assert.Equal(WorkerFailureCategories.PostconditionFailed, exception.FailureCategory);
+        Assert.Equal("completed", exception.BlockImportOutcome!.ImportStage);
+        Assert.Equal("non_success", exception.BlockImportOutcome.ImportResultState);
+        Assert.True(exception.BlockImportOutcome.TargetMutationCommitted);
+    }
+
+    [Fact]
     public void Verify_AcceptsSuccessfulCompileAndNonEmptyReExport()
     {
         BlockPostconditionVerifier.Verify(
@@ -184,7 +206,7 @@ public class BlockPostconditionVerifierTests
                 reExportSucceeded: true,
                 diagnosticMessage: "Verified."
             ),
-            "update"
+            "create"
         );
     }
 
@@ -198,12 +220,12 @@ public class BlockPostconditionVerifierTests
                     reExportSucceeded: true,
                     diagnosticMessage: "Compilation reported errors."
                 ),
-                "update"
+                "create"
             )
         );
 
         Assert.Equal(WorkerFailureCategories.PostconditionFailed, exception.FailureCategory);
-        Assert.StartsWith("Block update postcondition failed:", exception.Message);
+        Assert.StartsWith("Block create postcondition failed:", exception.Message);
     }
 
     [Fact]
@@ -216,7 +238,7 @@ public class BlockPostconditionVerifierTests
                     reExportSucceeded: false,
                     diagnosticMessage: "Re-exported primary document was missing."
                 ),
-                "update"
+                "create"
             )
         );
 
@@ -236,13 +258,13 @@ public class BlockPostconditionVerifierTests
                     reExportSucceeded: false,
                     diagnosticMessage: rawDiagnostic
                 ),
-                "update"
+                "create"
             )
         );
 
         Assert.Equal(WorkerFailureCategories.PostconditionFailed, exception.FailureCategory);
         Assert.Equal(
-            "Block update postcondition failed: verification did not complete.",
+            "Block create postcondition failed: verification did not complete.",
             exception.Message
         );
         Assert.DoesNotContain(rawDiagnostic, exception.Message, StringComparison.Ordinal);
@@ -261,7 +283,7 @@ public class BlockPostconditionVerifierTests
                     reExportSucceeded: false,
                     diagnosticMessage: "Compilation failed."
                 ),
-                "update"
+                "create"
             )
         );
 
@@ -270,12 +292,14 @@ public class BlockPostconditionVerifierTests
         );
     }
 
-    private static BlockImportInvocationBoundary CompletedBoundary()
+    private static BlockImportInvocationBoundary CompletedBoundary(
+        BlockImportReturnedState state = BlockImportReturnedState.Success
+    )
     {
         var boundary = new BlockImportInvocationBoundary();
         boundary.BeforeSiemensCall();
         boundary.AfterSiemensCallReturned();
-        boundary.RecordReturnedResult(BlockImportReturnedState.Success);
+        boundary.RecordReturnedResult(state);
         return boundary;
     }
 
