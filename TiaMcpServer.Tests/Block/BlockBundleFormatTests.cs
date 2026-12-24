@@ -77,10 +77,18 @@ public class BlockBundleFormatTests
         Assert.Contains("delimiter", exception.Message);
     }
 
-    [Fact]
-    public void Real_captured_get_block_content_output_parses_into_both_documents()
+    [Theory]
+    [InlineData("get_block_content.ob-lad.bundle.txt", "<Document>")]
+    [InlineData(
+        "get_block_content.ob-lad.v2.bundle.txt",
+        "<?xml version=\"1.0\" encoding=\"utf-8\"?>"
+    )]
+    public void Captured_get_block_content_output_parses_into_both_documents(
+        string fixtureName,
+        string expectedXmlStart
+    )
     {
-        var raw = File.ReadAllText(Path.Combine("Fixtures", "get_block_content.ob-lad.bundle.txt"));
+        var raw = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", fixtureName));
 
         var parsed = BlockImportBundleParser.Parse("Main.xml", raw);
 
@@ -88,24 +96,6 @@ public class BlockBundleFormatTests
         Assert.Equal("Main.xml", parsed.Documents[0].LogicalName);
         Assert.Equal("Main.s7dcl", parsed.Documents[1].LogicalName);
         Assert.DoesNotContain("--- FILE:", parsed.Documents[0].Content);
-    }
-
-    [Fact]
-    public void Post_repair_captured_get_block_content_output_parses_into_both_documents()
-    {
-        var raw = File.ReadAllText(
-            Path.Combine("Fixtures", "get_block_content.ob-lad.v2.bundle.txt")
-        );
-
-        var parsed = BlockImportBundleParser.Parse("Main.xml", raw);
-
-        Assert.Equal(2, parsed.Documents.Count);
-        Assert.Equal("Main.xml", parsed.Documents[0].LogicalName);
-        Assert.Equal("Main.s7dcl", parsed.Documents[1].LogicalName);
-        Assert.DoesNotContain("--- FILE:", parsed.Documents[0].Content);
-        Assert.StartsWith(
-            "<?xml version=\"1.0\" encoding=\"utf-8\"?>",
-            parsed.Documents[0].Content
-        );
+        Assert.StartsWith(expectedXmlStart, parsed.Documents[0].Content, StringComparison.Ordinal);
     }
 }

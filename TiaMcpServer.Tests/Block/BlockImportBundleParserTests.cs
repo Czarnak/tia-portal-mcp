@@ -16,6 +16,7 @@ public class BlockImportBundleParserTests
         );
 
         Assert.Equal(WorkerFailureCategories.ValidationError, exception.FailureCategory);
+        Assert.Equal(BlockBundleFormatMessages.InvalidDocumentName, exception.Message);
     }
 
     [Fact]
@@ -29,6 +30,7 @@ public class BlockImportBundleParserTests
         );
 
         Assert.Equal(WorkerFailureCategories.ValidationError, exception.FailureCategory);
+        Assert.Equal(BlockBundleFormatMessages.DuplicateDocumentName, exception.Message);
     }
 
     [Theory]
@@ -42,6 +44,7 @@ public class BlockImportBundleParserTests
         );
 
         Assert.Equal(WorkerFailureCategories.ValidationError, exception.FailureCategory);
+        Assert.Equal(BlockBundleFormatMessages.InvalidDelimiter, exception.Message);
     }
 
     [Theory]
@@ -60,6 +63,7 @@ public class BlockImportBundleParserTests
         );
 
         Assert.Equal(WorkerFailureCategories.ValidationError, exception.FailureCategory);
+        Assert.Equal(BlockBundleFormatMessages.InvalidDocumentName, exception.Message);
     }
 
     [Theory]
@@ -73,6 +77,7 @@ public class BlockImportBundleParserTests
         );
 
         Assert.Equal(WorkerFailureCategories.ValidationError, exception.FailureCategory);
+        Assert.Equal(BlockBundleFormatMessages.InvalidDocumentName, exception.Message);
     }
 
     [Theory]
@@ -85,36 +90,7 @@ public class BlockImportBundleParserTests
         );
 
         Assert.Equal(WorkerFailureCategories.ValidationError, exception.FailureCategory);
-    }
-
-    [Fact]
-    public void Parse_RejectsRootEscapingDocumentName()
-    {
-        var exception = Assert.Throws<WorkerOperationException>(() =>
-            BlockImportBundleParser.Parse("../Main.xml", "<Document />")
-        );
-
-        Assert.Equal(WorkerFailureCategories.ValidationError, exception.FailureCategory);
-    }
-
-    [Fact]
-    public void Parse_RejectsSeparatorContainingDocumentName()
-    {
-        var exception = Assert.Throws<WorkerOperationException>(() =>
-            BlockImportBundleParser.Parse("folder/Main.xml", "<Document />")
-        );
-
-        Assert.Equal(WorkerFailureCategories.ValidationError, exception.FailureCategory);
-    }
-
-    [Fact]
-    public void Parse_RejectsRootedDocumentName()
-    {
-        var exception = Assert.Throws<WorkerOperationException>(() =>
-            BlockImportBundleParser.Parse("C:\\temp\\Main.xml", "<Document />")
-        );
-
-        Assert.Equal(WorkerFailureCategories.ValidationError, exception.FailureCategory);
+        Assert.Equal(BlockBundleFormatMessages.InvalidDocumentName, exception.Message);
     }
 
     [Theory]
@@ -127,6 +103,7 @@ public class BlockImportBundleParserTests
         );
 
         Assert.Equal(WorkerFailureCategories.ValidationError, exception.FailureCategory);
+        Assert.Equal(BlockBundleFormatMessages.InvalidDocumentName, exception.Message);
     }
 
     [Theory]
@@ -143,6 +120,7 @@ public class BlockImportBundleParserTests
         );
 
         Assert.Equal(WorkerFailureCategories.ValidationError, exception.FailureCategory);
+        Assert.Equal(BlockBundleFormatMessages.InvalidDocumentName, exception.Message);
     }
 
     [Fact]
@@ -167,6 +145,7 @@ public class BlockImportBundleParserTests
         );
 
         Assert.Equal(WorkerFailureCategories.ValidationError, exception.FailureCategory);
+        Assert.Equal(BlockBundleFormatMessages.UndeclaredContent, exception.Message);
     }
 
     [Fact]
@@ -179,6 +158,7 @@ public class BlockImportBundleParserTests
         );
 
         Assert.Equal(WorkerFailureCategories.ValidationError, exception.FailureCategory);
+        Assert.Equal(BlockBundleFormatMessages.EmptyDocument, exception.Message);
     }
 
     [Fact]

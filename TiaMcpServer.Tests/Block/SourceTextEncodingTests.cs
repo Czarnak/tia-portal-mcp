@@ -75,7 +75,8 @@ public class SourceTextEncodingTests
         var bytes = SourceTextEncoding.ForFile("\uFEFFTYPE\r\n");
         var text = new UTF8Encoding(false).GetString(bytes, 3, bytes.Length - 3);
 
-        Assert.StartsWith("TYPE", text);
+        // Exact and ordinal: a culture-sensitive StartsWith ignores a leading U+FEFF.
+        Assert.Equal("TYPE\r\n", text);
     }
 
     [Fact]
