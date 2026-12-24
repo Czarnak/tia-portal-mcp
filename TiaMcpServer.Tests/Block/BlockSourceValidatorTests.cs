@@ -15,35 +15,61 @@ public class BlockSourceValidatorTests
         );
 
         Assert.Equal(WorkerFailureCategories.ValidationError, exception.FailureCategory);
+        Assert.Contains("must contain a compile unit", exception.Message);
     }
 
-    [Fact]
-    public void Validate_RejectsSclCompileUnitWithoutNetworkSource()
+    [Theory]
+    [InlineData("SCL", "STL")]
+    [InlineData("SCL", "LAD")]
+    [InlineData("SCL", "scl")]
+    [InlineData("STL", "SCL")]
+    [InlineData("GRAPH", "SCL")]
+    public void Validate_RejectsCompileUnitInAnotherLanguage(
+        string blockLanguage,
+        string compileUnitLanguage
+    )
     {
-        const string malformedXml =
-            "<Document><SW.Blocks.FB><ObjectList><SW.Blocks.CompileUnit>"
-            + "<UnrelatedContent /></SW.Blocks.CompileUnit></ObjectList></SW.Blocks.FB></Document>";
+        var xml = FbWithCompileUnit(
+            $"<NetworkSource /><ProgrammingLanguage>{compileUnitLanguage}</ProgrammingLanguage>"
+        );
 
         var exception = Assert.Throws<WorkerOperationException>(() =>
-            BlockSourceValidator.Validate("FB", "SCL", malformedXml)
+            BlockSourceValidator.Validate("FB", blockLanguage, xml)
         );
 
         Assert.Equal(WorkerFailureCategories.ValidationError, exception.FailureCategory);
+        Assert.Equal(
+            $"Generated FB {blockLanguage} source must contain a compile unit.",
+            exception.Message
+        );
+    }
+
+    [Fact]
+    public void Validate_RejectsSclCompileUnitWithoutLanguage()
+    {
+        var exception = Assert.Throws<WorkerOperationException>(() =>
+            BlockSourceValidator.Validate("FB", "SCL", FbWithCompileUnit("<NetworkSource />"))
+        );
+
+        Assert.Equal(WorkerFailureCategories.ValidationError, exception.FailureCategory);
+        Assert.Contains("must contain a compile unit", exception.Message);
     }
 
     [Fact]
     public void Validate_RejectsSclCompileUnitWithNestedStructuredText()
     {
-        const string malformedXml =
-            "<Document><SW.Blocks.FB><ObjectList><SW.Blocks.CompileUnit><AttributeList>"
-            + "<NetworkSource><Wrapper><StructuredText>BEGIN END_FUNCTION</StructuredText></Wrapper>"
-            + "</NetworkSource></AttributeList></SW.Blocks.CompileUnit></ObjectList></SW.Blocks.FB></Document>";
+        // The language is present, so only the raw-text rule can refuse this source.
+        var xml = FbWithCompileUnit(
+            "<NetworkSource><Wrapper><StructuredText>BEGIN END_FUNCTION</StructuredText></Wrapper>"
+                + "</NetworkSource><ProgrammingLanguage>SCL</ProgrammingLanguage>"
+        );
 
         var exception = Assert.Throws<WorkerOperationException>(() =>
-            BlockSourceValidator.Validate("FB", "SCL", malformedXml)
+            BlockSourceValidator.Validate("FB", "SCL", xml)
         );
 
         Assert.Equal(WorkerFailureCategories.ValidationError, exception.FailureCategory);
+        Assert.Contains("raw text inside a StructuredText element", exception.Message);
     }
 
     [Fact]
@@ -148,17 +174,8 @@ public class BlockSourceValidatorTests
         Assert.Contains("StructuredText", exception.Message);
     }
 
-    [Fact]
-    public void Validation_rejects_scl_source_with_no_compile_unit()
-    {
-        const string xml =
-            @"<?xml version=""1.0"" encoding=""utf-8""?>
-<Document>
-  <SW.Blocks.FB ID=""0""><ObjectList /></SW.Blocks.FB>
-</Document>";
-
-        Assert.Throws<WorkerOperationException>(() =>
-            BlockSourceValidator.Validate("FB", "SCL", xml)
-        );
-    }
+    private static string FbWithCompileUnit(string compileUnitAttributes) =>
+        "<Document><SW.Blocks.FB><ObjectList><SW.Blocks.CompileUnit><AttributeList>"
+        + compileUnitAttributes
+        + "</AttributeList></SW.Blocks.CompileUnit></ObjectList></SW.Blocks.FB></Document>";
 }
