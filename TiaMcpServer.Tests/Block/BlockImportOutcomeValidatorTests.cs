@@ -7,7 +7,7 @@ using Xunit;
 
 namespace TiaMcpServer.Tests.Block;
 
-public class BlockImportOutcomeInfoTests
+public class BlockImportOutcomeValidatorTests
 {
     private static BlockImportOutcomeInfo Valid() =>
         new()
@@ -313,6 +313,21 @@ public class BlockImportOutcomeInfoTests
                 Completed() with
                 {
                     TargetPresent = false,
+                },
+                SourceFormatNames.Xml
+            )
+        );
+
+    [Theory]
+    [InlineData("unknown")]
+    [InlineData("completed")]
+    public void Validate_SucceededFinalReadRequiresTargetPresence(string importStage) =>
+        Assert.False(
+            BlockImportOutcomeValidator.Validate(
+                AtImportStage(importStage) with
+                {
+                    FinalReadStage = "succeeded",
+                    TargetPresent = null,
                 },
                 SourceFormatNames.Xml
             )

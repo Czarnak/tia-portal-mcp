@@ -29,14 +29,18 @@ public class BlockCompileObservationTests
 
         Assert.Equal("unavailable", selection.Stage);
         Assert.Null(selection.Report);
+        Assert.True(selection.SessionAvailable);
         Assert.Equal("unavailable", session.Stage);
         Assert.Null(session.Report);
+        Assert.False(session.SessionAvailable);
     }
 
     [Theory]
     [InlineData("Success", 0, 0, "succeeded")]
     [InlineData("Warning", 0, 2, "succeeded")]
     [InlineData("Error", 1, 0, "failed")]
+    [InlineData("Error", 0, 0, "failed")]
+    [InlineData("Success", 1, 0, "failed")]
     public void AvailableInvocationsUseReportStateAndTotals(
         string overallState,
         int errors,
@@ -57,6 +61,7 @@ public class BlockCompileObservationTests
 
         Assert.Equal(expectedStage, observation.Stage);
         Assert.Same(report, observation.Report);
+        Assert.True(observation.SessionAvailable);
     }
 
     [Fact]

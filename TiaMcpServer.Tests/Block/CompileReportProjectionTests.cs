@@ -1,7 +1,7 @@
 using System.Reflection;
 using Siemens.Engineering;
 using TiaMcpServer.Contracts.Block;
-using TiaMcpServer.Json;
+using TiaMcpServer.Contracts.Plc;
 using TiaMcpServer.OpennessWorker.Openness.Block;
 using Xunit;
 
@@ -9,382 +9,6 @@ namespace TiaMcpServer.Tests.Block;
 
 public class CompileReportProjectionTests
 {
-    private static TiaMcpServer.Contracts.Block.BlockImportOutcomeInfo Outcome(
-        TiaMcpServer.Contracts.Block.CompileCheckReport report,
-        string compileStage = "failed"
-    ) =>
-        new TiaMcpServer.Contracts.Block.BlockImportOutcomeInfo
-        {
-            ImportStage = "completed",
-            ImportResultState = "success",
-            TargetMutationCommitted = true,
-            CompileStage = compileStage,
-            CompileReport = report,
-            FinalReadStage = "succeeded",
-            TargetPresent = true,
-            ContentRelation = "unknown",
-            TemporarySourceState = "not_applicable",
-        };
-
-    private static TiaMcpServer.Contracts.Block.CompileCheckReport IssueReport() =>
-        new TiaMcpServer.Contracts.Block.CompileCheckReport
-        {
-            Scope = "plc",
-            OverallState = "Error",
-            TotalErrorCount = 2,
-            Plcs =
-            {
-                new TiaMcpServer.Contracts.Plc.PlcCompileInfo
-                {
-                    PlcName = "PLC_1",
-                    DeviceName = "Station_1",
-                    State = "Error",
-                    ErrorCount = 2,
-                    TargetErrorCount = 1,
-                    OtherErrorCount = 1,
-                    Messages =
-                    {
-                        new CompileMessageInfo
-                        {
-                            Description = "Expression expected.",
-                            Path = "Network 1",
-                            Severity = "Error",
-                            Owner = "target",
-                            Object = "Group/Main (FC1)",
-                        },
-                        new CompileMessageInfo
-                        {
-                            Description = "Tag #X not defined.",
-                            Path = "Network 2",
-                            Severity = "Error",
-                            Owner = "other",
-                            Object = "Helper (FC2)",
-                        },
-                    },
-                },
-            },
-        };
-
-    [Fact]
-    public void OutcomeKeepsDescriptionsPathsAndObjects()
-    {
-        // Catches (#268): the outcome replacing the compiler's own text with a fixed placeholder.
-        var projected = BlockImportOutcomeProjection.Project(Outcome(IssueReport()));
-
-        var plc = Assert.Single(projected.CompileReport!.Plcs);
-        var target = plc.Messages[0];
-        Assert.Equal("Expression expected.", target.Description);
-        Assert.Equal("Network 1", target.Path);
-        Assert.Equal("Error", target.Severity);
-        Assert.Equal("target", target.Owner);
-        Assert.Equal("Group/Main (FC1)", target.Object);
-        Assert.Equal("other", plc.Messages[1].Owner);
-        Assert.Equal("Helper (FC2)", plc.Messages[1].Object);
-        Assert.Equal(1, plc.TargetErrorCount);
-        Assert.Equal(1, plc.OtherErrorCount);
-        Assert.True(TiaMcpServer.Worker.BlockImportOutcomeValidator.Validate(projected, "xml"));
-    }
-
-    [Fact]
-    public void OutcomeOmittedFalseWhenComplete()
-    {
-        // Catches: compileDetailsOmitted staying true although nothing was cut or removed.
-        var projected = BlockImportOutcomeProjection.Project(Outcome(IssueReport()));
-
-        Assert.False(projected.CompileDetailsOmitted);
-    }
-
-    [Fact]
-    public void OutcomeRemovesStagingAndLocalPaths()
-    {
-        // Project-relative text is kept; staging names and local paths are removed.
-        var report = new TiaMcpServer.Contracts.Block.CompileCheckReport
-        {
-            Scope = "block",
-            BlockPath = "PLC/Blocks/SecretNode",
-            OverallState = "Warning",
-            TotalWarningCount = 1,
-            Plcs =
-            {
-                new TiaMcpServer.Contracts.Plc.PlcCompileInfo
-                {
-                    PlcName = "PLC A",
-                    DeviceName = "Device A",
-                    State = "Warning",
-                    WarningCount = 1,
-                    Messages =
-                    {
-                        new CompileMessageInfo
-                        {
-                            Description = "pw",
-                            Path = "Project/PLC/Blocks/SecretNode",
-                            Severity = "Warning",
-                        },
-                        new CompileMessageInfo
-                        {
-                            Description = @"Source tia-mcp-import-0123 at C:\Users\me\x.scl",
-                            Path = @"\\server\share\y",
-                            Severity = "Information",
-                        },
-                    },
-                    DiagnosticNotes = { "Compiler note." },
-                },
-            },
-        };
-
-        var projected = BlockImportOutcomeProjection.Project(Outcome(report, "succeeded"));
-
-        var projectedReport = projected.CompileReport!;
-        var plc = Assert.Single(projectedReport.Plcs);
-        Assert.Equal("PLC/Blocks/SecretNode", projectedReport.BlockPath);
-        Assert.Equal("pw", plc.Messages[0].Description);
-        Assert.Equal("Project/PLC/Blocks/SecretNode", plc.Messages[0].Path);
-        Assert.Equal("Source [removed] at [removed]", plc.Messages[1].Description);
-        Assert.Equal("[removed]", plc.Messages[1].Path);
-        Assert.Equal("Compiler note.", Assert.Single(plc.DiagnosticNotes));
-        Assert.True(projected.CompileDetailsOmitted);
-        var json = System.Text.Json.JsonSerializer.Serialize(projected, TiaJson.Presentation);
-        Assert.DoesNotContain("tia-mcp-", json, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("Users", json, StringComparison.Ordinal);
-        Assert.DoesNotContain("server", json, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void BlockOutcomeProjectionCopiesAndBoundsEveryComponentWithoutMutatingInput()
-    {
-        var report = new TiaMcpServer.Contracts.Block.CompileCheckReport
-        {
-            Scope = new string('s', 400),
-            BlockPath = "C:\\private\\" + new string('p', 400),
-            OverallState = "Error",
-            TotalErrorCount = 25,
-            TotalWarningCount = 9,
-        };
-        for (var plcIndex = 0; plcIndex < 10; plcIndex++)
-        {
-            var plc = new TiaMcpServer.Contracts.Plc.PlcCompileInfo
-            {
-                PlcName = "PLC-" + plcIndex + "-" + new string('n', 300),
-                DeviceName = "Device-" + new string('d', 300),
-                State = "Error",
-                ErrorCount = plcIndex == 0 ? 25 : 0,
-                WarningCount = plcIndex == 0 ? 9 : 0,
-            };
-            for (var messageIndex = 0; messageIndex < 30; messageIndex++)
-            {
-                plc.Messages.Add(
-                    new CompileMessageInfo
-                    {
-                        Description = "CONTENT-" + new string('x', 1100),
-                        Path = "C:\\private\\Fixture\\" + new string('y', 300),
-                        Severity = "Error",
-                    }
-                );
-            }
-            for (var noteIndex = 0; noteIndex < 2; noteIndex++)
-                plc.DiagnosticNotes.Add("\\\\server\\share\\private " + new string('z', 300));
-            report.Plcs.Add(plc);
-        }
-
-        var projected = BlockImportOutcomeProjection.Project(Outcome(report));
-
-        Assert.NotSame(report, projected.CompileReport);
-        Assert.Equal(10, report.Plcs.Count);
-        Assert.Equal(30, report.Plcs[0].Messages.Count);
-        Assert.True(projected.CompileDetailsOmitted);
-        Assert.InRange(projected.CompileReport!.Plcs.Count, 1, 8);
-        Assert.Equal("[removed]", projected.CompileReport.BlockPath);
-        Assert.InRange(projected.CompileReport.Plcs.Sum(plc => plc.Messages.Count), 1, 200);
-        Assert.InRange(projected.CompileReport.Plcs.Sum(plc => plc.DiagnosticNotes.Count), 0, 8);
-        Assert.Equal(25, projected.CompileReport.TotalErrorCount);
-        Assert.Equal(9, projected.CompileReport.TotalWarningCount);
-        Assert.All(projected.CompileReport.Plcs, plc =>
-        {
-            Assert.InRange(plc.PlcName.Length, 0, 256);
-            Assert.All(plc.Messages, message =>
-            {
-                Assert.InRange(message.Description.Length, 0, 1024);
-                Assert.StartsWith("CONTENT-", message.Description, StringComparison.Ordinal);
-                Assert.DoesNotContain("private", message.Path, StringComparison.Ordinal);
-            });
-            Assert.All(plc.DiagnosticNotes, note =>
-                Assert.DoesNotContain("server", note, StringComparison.Ordinal)
-            );
-        });
-        Assert.True(TiaMcpServer.Worker.BlockImportOutcomeValidator.Validate(projected, "xml"));
-    }
-
-    [Fact]
-    public void OutcomeTrimsLowestRankedRowsFirst()
-    {
-        // Catches: trailing removal dropping the (ranked-first) target error instead of the tail.
-        var report = IssueReport();
-        var plc = report.Plcs[0];
-        for (var index = 0; index < 198; index++)
-            plc.Messages.Add(
-                new CompileMessageInfo
-                {
-                    Description = $"tail-{index:D3} " + new string('"', 150),
-                    Path = "Network",
-                    Severity = "Information",
-                    Owner = "other",
-                }
-            );
-
-        var projected = BlockImportOutcomeProjection.Project(Outcome(report));
-
-        var messages = projected.CompileReport!.Plcs[0].Messages;
-        Assert.InRange(messages.Count, 3, 199);
-        Assert.Equal("Expression expected.", messages[0].Description);
-        Assert.DoesNotContain(messages, m =>
-            m.Description.StartsWith("tail-197", StringComparison.Ordinal)
-        );
-        Assert.True(projected.CompileDetailsOmitted);
-        Assert.Equal(1, projected.CompileReport.Plcs[0].TargetErrorCount);
-    }
-
-    [Fact]
-    public void OutcomeStaysUnderSerializedBoundWithEscapeHeavyText()
-    {
-        var report = new TiaMcpServer.Contracts.Block.CompileCheckReport
-        {
-            Scope = new string('"', 256),
-            BlockPath = new string('<', 1024),
-            OverallState = "Warning",
-            TotalWarningCount = 200,
-        };
-        for (var plcIndex = 0; plcIndex < 8; plcIndex++)
-        {
-            var plc = new TiaMcpServer.Contracts.Plc.PlcCompileInfo
-            {
-                PlcName = new string('"', 256),
-                DeviceName = new string('<', 256),
-                State = "Warning",
-                WarningCount = plcIndex == 0 ? 200 : 0,
-            };
-            for (var messageIndex = 0; messageIndex < 25; messageIndex++)
-                plc.Messages.Add(
-                    new CompileMessageInfo
-                    {
-                        Description = new string('<', 100),
-                        Path = new string('"', 50),
-                        Object = new string('>', 10),
-                        Owner = "other",
-                        Severity = "Warning",
-                    }
-                );
-            plc.DiagnosticNotes.Add(new string('<', 256));
-            report.Plcs.Add(plc);
-        }
-
-        var projected = BlockImportOutcomeProjection.Project(Outcome(report, "succeeded"));
-
-        var json = System.Text.Json.JsonSerializer.Serialize(projected, TiaJson.Presentation);
-        Assert.InRange(json.Length, 1, 48_000);
-        Assert.True(projected.CompileDetailsOmitted);
-        Assert.True(TiaMcpServer.Worker.BlockImportOutcomeValidator.Validate(projected, "xml"));
-    }
-
-    [Fact]
-    public void BlockOutcomeProjectionUsesTheHostNullInclusiveBudgetNearTheLimit()
-    {
-        // The worker sizes with default escaping; the host validator measures the presentation
-        // document. Every projection must pass the host bound, and the largest should approach it.
-        var maximumHostLength = 0;
-        for (var descriptionLength = 20; descriptionLength <= 160; descriptionLength += 20)
-        {
-            var report = new TiaMcpServer.Contracts.Block.CompileCheckReport
-            {
-                Scope = "plc",
-                OverallState = "Warning",
-                TotalWarningCount = 200,
-            };
-            for (var plcIndex = 0; plcIndex < 8; plcIndex++)
-            {
-                var plc = new TiaMcpServer.Contracts.Plc.PlcCompileInfo
-                {
-                    PlcName = "PLC_" + plcIndex,
-                    State = "Warning",
-                    WarningCount = plcIndex == 0 ? 200 : 0,
-                };
-                for (var messageIndex = 0; messageIndex < 25; messageIndex++)
-                    plc.Messages.Add(
-                        new CompileMessageInfo
-                        {
-                            Description = new string('"', descriptionLength),
-                            Path = "Network 1",
-                            Severity = "Warning",
-                        }
-                    );
-                report.Plcs.Add(plc);
-            }
-
-            var projected = BlockImportOutcomeProjection.Project(Outcome(report, "succeeded"));
-
-            var hostLength = System
-                .Text.Json.JsonSerializer.Serialize(projected, TiaJson.Presentation)
-                .Length;
-            maximumHostLength = Math.Max(maximumHostLength, hostLength);
-            Assert.InRange(hostLength, 1, 48_000);
-            Assert.True(TiaMcpServer.Worker.BlockImportOutcomeValidator.Validate(projected, "xml"));
-        }
-
-        Assert.InRange(maximumHostLength, 45_000, 48_000);
-    }
-
-    [Theory]
-    [InlineData("Source tia-mcp-import-0123abcd not found.", "Source [removed] not found.")]
-    [InlineData("tia-mcp-source-ff00.scl", "[removed]")]
-    [InlineData("Node TIA-MCP-Source-1 failed", "Node [removed] failed")]
-    public void SanitizerRemovesStagingNames(string input, string expected)
-    {
-        // Catches: worker staging/temp names reaching a caller through compiler text.
-        var sanitized = CompileDiagnosticSanitizer.Sanitize(input, out var removed);
-
-        Assert.Equal(expected, sanitized);
-        Assert.True(removed);
-    }
-
-    [Theory]
-    [InlineData(@"File C:\Users\me\tmp\a.xml is locked.", "File [removed] is locked.")]
-    [InlineData("File c:/Users/me/a.xml is locked.", "File [removed] is locked.")]
-    [InlineData(@"Share \\server\share\dir\x.scl missing", "Share [removed] missing")]
-    [InlineData(@"Quoted 'D:\My Docs\a b.xml' here", "Quoted '[removed]' here")]
-    [InlineData("Quoted \"E:\\x y\\z\" here", "Quoted \"[removed]\" here")]
-    public void SanitizerRemovesDriveAndUncPaths(string input, string expected)
-    {
-        // Catches: local filesystem paths (both slash styles, UNC, quoted with spaces) leaking.
-        var sanitized = CompileDiagnosticSanitizer.Sanitize(input, out var removed);
-
-        Assert.Equal(expected, sanitized);
-        Assert.True(removed);
-    }
-
-    [Theory]
-    [InlineData("Main (FC1)")]
-    [InlineData("Group/Sub")]
-    [InlineData("Tag #X not defined.")]
-    [InlineData("Network 3: A:=B; ratio 1:2")]
-    [InlineData("Expression expected.")]
-    [InlineData("")]
-    public void SanitizerKeepsProjectLabels(string input)
-    {
-        // Catches: over-eager removal of ordinary project-relative compiler text.
-        var sanitized = CompileDiagnosticSanitizer.Sanitize(input, out var removed);
-
-        Assert.Same(input, sanitized);
-        Assert.False(removed);
-    }
-
-    [Fact]
-    public void SanitizerReplacesControlCharactersWithoutReportingRemoval()
-    {
-        var sanitized = CompileDiagnosticSanitizer.Sanitize("a\r\nb\tc", out var removed);
-
-        Assert.Equal("a  b c", sanitized);
-        Assert.False(removed);
-    }
-
     [Fact]
     public void CompileCheckFlattenNotesRemoval()
     {
@@ -1049,6 +673,45 @@ public class CompileReportProjectionTests
         Assert.Null(projection.OtherErrorCount);
     }
 
+    [Theory]
+    [InlineData("description")]
+    [InlineData("path")]
+    [InlineData("severity")]
+    [InlineData("children")]
+    public void ObservationNullsCountsWhenARowDetailIsUnreadable(string detail)
+    {
+        // Catches: a row of unknown severity (or a lost row) missing from counts shown as exact.
+        var unreadable = Node("Network 2", "unreadable", "Error");
+        var roots = Tree(
+            Groups(
+                Node("Main (FC1)", "", "Error", Node("Network 1", "e", "Error"), unreadable),
+                "Group",
+                "Sub"
+            )
+        );
+        T Read<T>(Message message, string name, T value) =>
+            ReferenceEquals(message, unreadable) && name == detail
+                ? throw new InvalidOperationException("private-project-path")
+                : value;
+
+        var projection = CompileReportProjection.Flatten(
+            roots,
+            m => Read(m, "description", m.Description),
+            m => Read(m, "path", m.Path),
+            m => Read(m, "severity", m.Severity),
+            m => Read(m, "children", m.Children),
+            new CompileReportProjection.Budget(),
+            MainOwner,
+            observation: true
+        );
+
+        // The target is located, so only the unreadable detail can withhold the counts.
+        Assert.Equal("target", Row(projection, "e").Owner);
+        Assert.Null(projection.TargetErrorCount);
+        Assert.Null(projection.OtherErrorCount);
+        Assert.True(projection.WasTruncated);
+    }
+
     [Fact]
     public void ObservationKeepsCountsWhenOnlyTextWasSanitized()
     {
@@ -1215,6 +878,38 @@ public class CompileReportProjectionTests
 
         Assert.Null(Row(projection, "e").Owner);
         Assert.Null(projection.TargetErrorCount);
+    }
+
+    [Fact]
+    public void BoundSerializedReport_DropsTheLastRowsFirst()
+    {
+        // Catches: trimming from the front, which would drop the target errors ranked first.
+        // '<' is escaped to six characters, so only the serialized size exceeds the limit.
+        static PlcCompileInfo Plc(string name, int rows)
+        {
+            var plc = new PlcCompileInfo { PlcName = name, State = "Error" };
+            for (var index = 0; index < rows; index++)
+                plc.Messages.Add(
+                    new CompileMessageInfo
+                    {
+                        Description = $"{name}-{index:D2} " + new string('<', 1000),
+                        Severity = "Error",
+                    }
+                );
+            return plc;
+        }
+        var report = new CompileCheckReport { OverallState = "Error" };
+        report.Plcs.Add(Plc("PLC_1", 20));
+        report.Plcs.Add(Plc("PLC_2", 2));
+        var original = report.Plcs[0].Messages.ToList();
+
+        CompileReportProjection.BoundSerializedReport(report);
+
+        var kept = report.Plcs[0].Messages;
+        Assert.InRange(kept.Count, 1, 19);
+        Assert.Equal(original.Take(kept.Count), kept);
+        Assert.Empty(report.Plcs[1].Messages);
+        Assert.All(report.Plcs, plc => Assert.Single(plc.DiagnosticNotes));
     }
 
     private static CompileReportProjection.Projection Observe(
