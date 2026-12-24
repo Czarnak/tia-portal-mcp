@@ -7,7 +7,7 @@ using Xunit;
 
 namespace TiaMcpServer.Tests.Block;
 
-public class BlockImportOutcomeInfoTests
+public class BlockImportOutcomeValidatorTests
 {
     private static BlockImportOutcomeInfo Valid() =>
         new()
