@@ -319,6 +319,21 @@ public class BlockImportOutcomeValidatorTests
         );
 
     [Theory]
+    [InlineData("unknown")]
+    [InlineData("completed")]
+    public void Validate_SucceededFinalReadRequiresTargetPresence(string importStage) =>
+        Assert.False(
+            BlockImportOutcomeValidator.Validate(
+                AtImportStage(importStage) with
+                {
+                    FinalReadStage = "succeeded",
+                    TargetPresent = null,
+                },
+                SourceFormatNames.Xml
+            )
+        );
+
+    [Theory]
     [InlineData("unknown", "unavailable", null)]
     [InlineData("unknown", "unavailable", true)]
     [InlineData("unknown", "succeeded", true)]
