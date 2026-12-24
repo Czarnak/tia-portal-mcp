@@ -1,6 +1,7 @@
 using System.Reflection;
 using Siemens.Engineering;
 using TiaMcpServer.Contracts.Block;
+using TiaMcpServer.Contracts.Plc;
 using TiaMcpServer.OpennessWorker.Openness.Block;
 using Xunit;
 
@@ -672,6 +673,45 @@ public class CompileReportProjectionTests
         Assert.Null(projection.OtherErrorCount);
     }
 
+    [Theory]
+    [InlineData("description")]
+    [InlineData("path")]
+    [InlineData("severity")]
+    [InlineData("children")]
+    public void ObservationNullsCountsWhenARowDetailIsUnreadable(string detail)
+    {
+        // Catches: a row of unknown severity (or a lost row) missing from counts shown as exact.
+        var unreadable = Node("Network 2", "unreadable", "Error");
+        var roots = Tree(
+            Groups(
+                Node("Main (FC1)", "", "Error", Node("Network 1", "e", "Error"), unreadable),
+                "Group",
+                "Sub"
+            )
+        );
+        T Read<T>(Message message, string name, T value) =>
+            ReferenceEquals(message, unreadable) && name == detail
+                ? throw new InvalidOperationException("private-project-path")
+                : value;
+
+        var projection = CompileReportProjection.Flatten(
+            roots,
+            m => Read(m, "description", m.Description),
+            m => Read(m, "path", m.Path),
+            m => Read(m, "severity", m.Severity),
+            m => Read(m, "children", m.Children),
+            new CompileReportProjection.Budget(),
+            MainOwner,
+            observation: true
+        );
+
+        // The target is located, so only the unreadable detail can withhold the counts.
+        Assert.Equal("target", Row(projection, "e").Owner);
+        Assert.Null(projection.TargetErrorCount);
+        Assert.Null(projection.OtherErrorCount);
+        Assert.True(projection.WasTruncated);
+    }
+
     [Fact]
     public void ObservationKeepsCountsWhenOnlyTextWasSanitized()
     {
@@ -838,6 +878,38 @@ public class CompileReportProjectionTests
 
         Assert.Null(Row(projection, "e").Owner);
         Assert.Null(projection.TargetErrorCount);
+    }
+
+    [Fact]
+    public void BoundSerializedReport_DropsTheLastRowsFirst()
+    {
+        // Catches: trimming from the front, which would drop the target errors ranked first.
+        // '<' is escaped to six characters, so only the serialized size exceeds the limit.
+        static PlcCompileInfo Plc(string name, int rows)
+        {
+            var plc = new PlcCompileInfo { PlcName = name, State = "Error" };
+            for (var index = 0; index < rows; index++)
+                plc.Messages.Add(
+                    new CompileMessageInfo
+                    {
+                        Description = $"{name}-{index:D2} " + new string('<', 1000),
+                        Severity = "Error",
+                    }
+                );
+            return plc;
+        }
+        var report = new CompileCheckReport { OverallState = "Error" };
+        report.Plcs.Add(Plc("PLC_1", 20));
+        report.Plcs.Add(Plc("PLC_2", 2));
+        var original = report.Plcs[0].Messages.ToList();
+
+        CompileReportProjection.BoundSerializedReport(report);
+
+        var kept = report.Plcs[0].Messages;
+        Assert.InRange(kept.Count, 1, 19);
+        Assert.Equal(original.Take(kept.Count), kept);
+        Assert.Empty(report.Plcs[1].Messages);
+        Assert.All(report.Plcs, plc => Assert.Single(plc.DiagnosticNotes));
     }
 
     private static CompileReportProjection.Projection Observe(

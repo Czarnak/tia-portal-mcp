@@ -716,6 +716,136 @@ public class CompileCheckerTests
         Assert.True(observed.SessionAvailable);
     }
 
+    [Theory]
+    [InlineData(null, null, true)]
+    [InlineData(null, "PLC_DP", false)]
+    [InlineData(null, "PLC_2", false)]
+    [InlineData("PLC_DP/Blocks/Main", null, true)]
+    [InlineData("PLC_DP/Blocks/Main", "PLC_DP", false)]
+    public void CompileObserved_ReportsWhetherEveryInvocationWasAvailable(
+        string? blockPath,
+        string? failingPlc,
+        bool expected
+    )
+    {
+        // Catches: a failed compiler call of any PLC, in either order, lost from the evidence.
+        var project = new Siemens.Engineering.Project();
+        foreach (
+            var (plcName, deviceName) in new[] { ("PLC_DP", "Station_1"), ("PLC_2", "Station_2") }
+        )
+        {
+            var compiler = new FixtureCompiler(
+                new CompilerResult(),
+                plcName == failingPlc ? new EngineeringException("compiler unavailable") : null
+            );
+            var software = AddPlc(project, new CompilerResult(), plcName, deviceName);
+            software.CompilerService = compiler;
+            software.BlockGroup.Blocks.Items.Add(
+                new FC { Name = "Main", CompilerService = compiler }
+            );
+        }
+
+        var observed = CompileChecker.CompileObserved(project, null, blockPath, owner: null);
+
+        Assert.Equal(expected, observed.AllInvocationsAvailable);
+        Assert.True(observed.TargetSelectionAvailable);
+        Assert.True(observed.SessionAvailable);
+        Assert.Equal(blockPath is null ? 2 : 1, observed.Report!.Plcs.Count);
+    }
+
+    [Theory]
+    [InlineData(null, "none", false)]
+    [InlineData(null, "unreadable-row", true)]
+    [InlineData(null, "unreadable-messages", true)]
+    [InlineData(null, "serialized-size", true)]
+    [InlineData("PLC_DP/Blocks/Main", "none", false)]
+    [InlineData("PLC_DP/Blocks/Main", "unreadable-row", true)]
+    [InlineData("PLC_DP/Blocks/Main", "unreadable-messages", true)]
+    [InlineData("PLC_DP/Blocks/Main", "serialized-size", true)]
+    public void CompileObserved_ReportsOmittedDetails(
+        string? blockPath,
+        string omission,
+        bool expected
+    )
+    {
+        // Catches: an incomplete report presented as complete. The incomplete PLC comes first,
+        // so a later complete PLC must not reset the evidence.
+        var result = new CompilerResult { State = CompilerResultState.Error, ErrorCount = 1 };
+        switch (omission)
+        {
+            case "none":
+                result.Messages.Add(new CompilerResultMessage { Description = "complete" });
+                break;
+            case "unreadable-row":
+                result.Messages.Add(new UnreadablePathMessage { Description = "retained" });
+                break;
+            case "unreadable-messages":
+                result.MessagesFailure = new EngineeringException("messages unavailable");
+                break;
+            case "serialized-size":
+                // Fits the raw text budget; only the escaped JSON exceeds the report limit.
+                for (var i = 0; i < 12; i++)
+                    result.Messages.Add(
+                        new CompilerResultMessage { Description = new string('<', 1000) }
+                    );
+                break;
+        }
+        var project = new Siemens.Engineering.Project();
+        AddPlc(project, result, "PLC_DP", "Station_1")
+            .BlockGroup.Blocks.Items.Add(
+                new FC { Name = "Main", CompilerService = new FixtureCompiler(result) }
+            );
+        AddPlc(project, new CompilerResult(), "PLC_2", "Station_2");
+
+        var observed = CompileChecker.CompileObserved(project, null, blockPath, owner: null);
+
+        Assert.Equal(expected, observed.DetailsOmitted);
+        Assert.True(observed.AllInvocationsAvailable);
+    }
+
+    [Fact]
+    public void CompileObserved_ReportsALostSessionSeparatelyFromTargetSelection()
+    {
+        var project = new Siemens.Engineering.Project();
+        AddPlc(project, new CompilerResult(), "PLC_DP", "Station_1").CompilerService =
+            new FixtureCompiler(new CompilerResult(), new NonRecoverableException("session lost"));
+
+        var observed = CompileChecker.CompileObserved(project, null, null, owner: null);
+
+        Assert.Null(observed.Report);
+        Assert.False(observed.SessionAvailable);
+        Assert.True(observed.TargetSelectionAvailable);
+        Assert.False(observed.AllInvocationsAvailable);
+    }
+
+    [Theory]
+    [InlineData("Error", "Success", "Error")]
+    [InlineData("Error", "Warning", "Error")]
+    [InlineData("Success", "Error", "Error")]
+    [InlineData("Warning", "Success", "Warning")]
+    [InlineData("Success", "Warning", "Warning")]
+    [InlineData("Success", "Success", "Success")]
+    public void Compile_PlcScopeReportsTheWorstStateOfAnyPlc(
+        string firstState,
+        string secondState,
+        string expected
+    )
+    {
+        // Catches: a later PLC overwriting an earlier PLC's worse state. Counts stay 0, so only
+        // the state can carry the failure.
+        var project = new Siemens.Engineering.Project();
+        AddPlc(project, ResultWithState(firstState), "PLC_DP", "Station_1");
+        AddPlc(project, ResultWithState(secondState), "PLC_2", "Station_2");
+
+        var report = CompileChecker.Compile(project, null, null);
+
+        Assert.Equal(new[] { firstState, secondState }, report.Plcs.Select(p => p.State));
+        Assert.Equal(expected, report.OverallState);
+    }
+
+    private static CompilerResult ResultWithState(string state) =>
+        new() { State = Enum.Parse<CompilerResultState>(state) };
+
     [Fact]
     public void Compile_BlockScopeReportsMissingPlcAsTargetNotFound()
     {
