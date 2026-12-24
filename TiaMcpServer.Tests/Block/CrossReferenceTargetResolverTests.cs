@@ -15,7 +15,6 @@ using TiaMcpServer.OpennessWorker.Openness.CrossReferences;
 using TiaMcpServer.OpennessWorker.Openness.Project;
 using TiaMcpServer.OpennessWorker.Worker;
 using TiaMcpServer.Tests.Hmi;
-using TiaMcpServer.Tests.TestSupport;
 using Xunit;
 
 namespace TiaMcpServer.Tests.Block;
@@ -375,28 +374,6 @@ public class CrossReferenceTargetResolverTests
     }
 
     [Fact]
-    public void PlcTypeSelector_RoutesBeforePathResolution()
-    {
-        var source = SourcePins.Read(
-            "TiaMcpServer.OpennessWorker",
-            "Openness",
-            "CrossReferences",
-            "CrossReferenceTargetResolver.cs"
-        );
-        var resolve = SourcePins.Member(
-            source,
-            "public static ResolvedCrossReferenceTarget Resolve("
-        );
-        var resolvePlcType = SourcePins.Member(
-            source,
-            "private static ResolvedCrossReferenceTarget ResolvePlcType("
-        );
-
-        SourcePins.Ordered(resolve, "selector?.PlcType", "return ResolvePlcType(", "var path =");
-        SourcePins.Contains("PlcTypeTargetResolver.ResolveForExport(", resolvePlcType);
-    }
-
-    [Fact]
     public void PlcTypeSelector_SetsTopLevelOnly()
     {
         var (project, plc) = Fixture();
@@ -425,6 +402,87 @@ public class CrossReferenceTargetResolverTests
         );
 
         Assert.Equal(expected, error.FailureCategory);
+    }
+
+    [Theory]
+    [InlineData("block")]
+    [InlineData("member")]
+    [InlineData("units")]
+    public void UnreadableSiblingDoesNotHideTheTarget(string sibling)
+    {
+        var (project, selector, expected) = TargetBesideFailure(
+            sibling,
+            new EngineeringException("sibling")
+        );
+
+        var resolved = CrossReferenceTargetResolver.Resolve(project, selector);
+
+        Assert.Same(expected, resolved.LeafService);
+    }
+
+    [Theory]
+    [InlineData("block")]
+    [InlineData("member")]
+    [InlineData("units")]
+    [InlineData("service")]
+    public void PortalLossPropagates(string stage)
+    {
+        var loss = new NonRecoverableException("Portal lost");
+        var (project, selector, _) = TargetBesideFailure(stage, loss);
+
+        var thrown = Record.Exception(() =>
+            CrossReferenceTargetResolver.Resolve(project, selector)
+        );
+
+        Assert.Same(loss, thrown);
+    }
+
+    // The failing object comes first, so it is always read before the target.
+    private (
+        Siemens.Engineering.Project Project,
+        CrossReferenceSelectorInfo Selector,
+        CrossReferenceService Expected
+    ) TargetBesideFailure(string stage, Exception failure)
+    {
+        var (project, plc) = Fixture();
+        if (stage == "member")
+        {
+            var table = new PlcTagTable { Name = "T" };
+            table.Tags.Items.Add(new PlcTag { NameFailure = failure });
+            table.Tags.Items.Add(Leaf(new PlcTag(), "Start"));
+            plc.TagTableGroup.TagTables.Items.Add(table);
+            var member = Selector(
+                (ProjectTreeNodeTypes.Device, "Station_1"),
+                (ProjectTreeNodeTypes.PlcSoftware, "PLC_1"),
+                (ProjectTreeNodeTypes.TagTableFolder, "PLC tags"),
+                (ProjectTreeNodeTypes.TagTable, "T")
+            );
+            member.Member = new CrossReferenceMemberSelectorInfo
+            {
+                Kind = CrossReferenceMemberKinds.Tag,
+                Name = "Start",
+            };
+            return (project, member, services["Start"]);
+        }
+
+        if (stage == "block")
+            plc.BlockGroup.Blocks.Items.Add(new FC { NameFailure = failure });
+        var target = Leaf(new FC(), "Motor");
+        plc.BlockGroup.Blocks.Items.Add(target);
+        if (stage == "units")
+            plc.UnitProviderFailure = failure;
+        if (stage == "service")
+            target.CrossReferenceServiceFailure = failure;
+        return (
+            project,
+            Selector(
+                (ProjectTreeNodeTypes.Device, "Station_1"),
+                (ProjectTreeNodeTypes.PlcSoftware, "PLC_1"),
+                (ProjectTreeNodeTypes.BlockFolder, "Program blocks"),
+                (ProjectTreeNodeTypes.Fc, "Motor")
+            ),
+            services["Motor"]
+        );
     }
 
     private static CrossReferenceSelectorInfo TypeSelector(string typePath) =>

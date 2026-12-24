@@ -1,3 +1,4 @@
+using Siemens.Engineering;
 using TiaMcpServer.OpennessWorker.Openness.Block;
 using Xunit;
 
@@ -6,42 +7,61 @@ namespace TiaMcpServer.Tests.Block;
 public class BlockExporterVerificationTests
 {
     [Fact]
-    public void VerifyPrimaryDocument_ExportsDeclaredPrimaryWhenResolvedNameDiffers()
+    public void Re_export_uses_the_resolved_base_name_and_removes_its_staging_directory()
     {
-        string? exportedDocumentName = null;
+        string? observedName = null;
+        string? stagingDirectory = null;
 
         var evidence = BlockExporter.VerifyPrimaryDocument(
-            resolvedTargetDocumentName: "ResolvedTarget.xml",
-            primaryDocumentName: "DeclaredPrimary.xml",
-            exportDocuments: (_, documentName) =>
+            resolvedTargetDocumentName: "Main",
+            primaryDocumentName: "Declared.xml",
+            exportDocuments: (directory, name) =>
             {
-                exportedDocumentName = documentName;
+                observedName = name;
+                stagingDirectory = WriteStagedDocument(directory);
                 return true;
             }
         );
 
-        Assert.Equal("ResolvedTarget.xml", exportedDocumentName);
-        Assert.True(evidence.ReExportSucceeded);
-    }
-
-    [Fact]
-    public void Re_export_uses_the_resolved_base_name_not_the_declared_document_name()
-    {
-        string? observedName = null;
-
-        var evidence = BlockExporter.VerifyPrimaryDocument(
-            resolvedTargetDocumentName: "Main",
-            primaryDocumentName: "Main.xml",
-            exportDocuments: (directory, name) =>
-            {
-                observedName = name;
-                return true;
-            },
-            cleanupDirectory: _ => { }
-        );
-
         Assert.Equal("Main", observedName);
         Assert.True(evidence.ReExportSucceeded);
+        Assert.Empty(evidence.Warnings);
+        Assert.False(Directory.Exists(stagingDirectory));
+    }
+
+    [Theory]
+    [InlineData("package")]
+    [InlineData("packageWithFallback")]
+    [InlineData("fallback")]
+    public void Portal_loss_during_the_re_export_propagates_after_cleanup(string stage)
+    {
+        var loss = new NonRecoverableException("Portal lost");
+        string? stagingDirectory = null;
+        var fallbacks = 0;
+
+        var thrown = Record.Exception(() =>
+            BlockExporter.VerifyPrimaryDocument(
+                resolvedTargetDocumentName: "Main",
+                primaryDocumentName: "Main.xml",
+                exportDocuments: (directory, _) =>
+                {
+                    stagingDirectory = WriteStagedDocument(directory);
+                    return stage == "fallback" ? false : throw loss;
+                },
+                exportXml: stage == "package"
+                    ? null
+                    : (_, _) =>
+                    {
+                        fallbacks++;
+                        return stage == "fallback" ? throw loss : true;
+                    }
+            )
+        );
+
+        Assert.Same(loss, thrown);
+        Assert.Equal(stage == "fallback" ? 1 : 0, fallbacks);
+        Assert.NotNull(stagingDirectory);
+        Assert.False(Directory.Exists(stagingDirectory));
     }
 
     [Theory]
@@ -127,5 +147,14 @@ public class BlockExporterVerificationTests
         );
 
         Assert.False(evidence.ReExportSucceeded);
+    }
+
+    // A nested file proves that the default cleanup removes the whole staging tree.
+    private static string WriteStagedDocument(DirectoryInfo directory)
+    {
+        Assert.True(Directory.Exists(directory.FullName));
+        var nested = directory.CreateSubdirectory("nested");
+        File.WriteAllText(Path.Combine(nested.FullName, "Main.xml"), "<Document />");
+        return directory.FullName;
     }
 }

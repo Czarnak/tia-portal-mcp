@@ -507,6 +507,67 @@ public class CrossReferenceReaderTests
     }
 
     [Fact]
+    public void Read_MapsEveryTextFieldToItsOwnMember()
+    {
+        var (project, plc) = Fixture();
+        var service = new CrossReferenceService();
+        var source = new SourceObject
+        {
+            Name = "source name",
+            TypeName = "source type",
+            Path = "source path",
+            Device = "source device",
+            Address = "source address",
+        };
+        var reference = new ReferenceObject
+        {
+            Name = "reference name",
+            TypeName = "reference type",
+            Path = "reference path",
+            Device = "reference device",
+            Address = "reference address",
+        };
+        reference.Locations.Items.Add(
+            new Location
+            {
+                Name = "location name",
+                TypeName = "location type",
+                Address = "location address",
+                ReferenceLocation = "location reference",
+                ReferencedAsName = "location alias",
+            }
+        );
+        source.References.Items.Add(reference);
+        service.Result.Sources.Items.Add(source);
+        plc.BlockGroup.Blocks.Items.Add(new FC { CrossReferenceService = service });
+
+        var report = CrossReferenceReader.Read(
+            project,
+            PlcPath,
+            CrossReferenceFilterNames.AllObjects
+        );
+
+        var readSource = Assert.Single(report.Sources);
+        Assert.Equal("source name", readSource.Name);
+        Assert.Equal("source type", readSource.TypeName);
+        Assert.Equal("source path", readSource.Path);
+        Assert.Equal("source device", readSource.Device);
+        Assert.Equal("source address", readSource.Address);
+        var readReference = Assert.Single(readSource.References);
+        Assert.Equal("reference name", readReference.Name);
+        Assert.Equal("reference type", readReference.TypeName);
+        Assert.Equal("reference path", readReference.Path);
+        Assert.Equal("reference device", readReference.Device);
+        Assert.Equal("reference address", readReference.Address);
+        var readLocation = Assert.Single(readReference.Locations);
+        Assert.Equal("location name", readLocation.Name);
+        Assert.Equal("location type", readLocation.TypeName);
+        Assert.Equal("location address", readLocation.Address);
+        Assert.Equal("location reference", readLocation.ReferenceLocation);
+        Assert.Equal("location alias", readLocation.ReferencedAsName);
+    }
+
+    [Fact]
     public void ReferencedAsMapsNameAndType()
     {
         var (project, plc) = Fixture();
