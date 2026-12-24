@@ -228,12 +228,19 @@ public sealed class PlcLibraryInstanceImporterTests
             fixture.CommitRequestedMarker();
             throw nativeFailure;
         };
+        var compiler = new RecordingCompiler();
+        fixture.Plc.CompilerService = compiler;
+        if (fixture.Target is PlcBlock block)
+            block.CompilerService = compiler;
         using var scope = new PlcWriteExecutionScope(
             fixture.IsType ? "update_type_content" : "update_block_logic"
         );
 
-        fixture.AssertNativeFailure(Record.Exception(fixture.Import), nativeFailure);
+        var failure = fixture.AssertNativeFailure(Record.Exception(fixture.Import), nativeFailure);
 
+        // Only an import that returned may be compiled.
+        Assert.Equal(0, compiler.Calls);
+        Assert.Equal("unavailable", failure.BlockImportOutcome!.CompileStage);
         AssertExecutionTarget(scope, fixture.IsType, PlcWriteMutationStates.Possible, nested: true);
         Assert.Equal(1, fixture.NativeMutationCalls);
         fixture.AssertSourcesRemoved();
@@ -372,6 +379,11 @@ public sealed class PlcLibraryInstanceImporterTests
 
         Assert.Null(error);
         Assert.Equal(1, fixture.NativeMutationCalls);
+        if (fixture.IsType && route == "xml")
+            Assert.Equal(
+                ImportOptions.Override,
+                Assert.Single(fixture.Plc.TypeGroup.Types.ImportCalls)
+            );
         Assert.Equal(route == "source" ? 1 : 0, fixture.SourceCreateCalls);
         fixture.AssertSourcesRemoved();
     }
@@ -930,6 +942,7 @@ public sealed class PlcLibraryInstanceImporterTests
         var plcCompiler = new RecordingCompiler();
         ((PlcBlock)fixture.Target).CompilerService = blockCompiler;
         fixture.Plc.CompilerService = plcCompiler;
+        var otherPlcCompiler = fixture.AddOtherPlc();
 
         fixture.Import();
 
@@ -946,6 +959,7 @@ public sealed class PlcLibraryInstanceImporterTests
         // A generated source can touch more than the target, so it compiles the whole PLC.
         Assert.Equal(route == "source" ? 0 : 1, blockCompiler.Calls);
         Assert.Equal(route == "source" ? 1 : 0, plcCompiler.Calls);
+        Assert.Equal(0, otherPlcCompiler.Calls);
 
         var blocks = fixture.TargetBlockGroup.Blocks;
         switch (route)
@@ -1104,6 +1118,29 @@ public sealed class PlcLibraryInstanceImporterTests
 
         Assert.False(failure.BlockImportOutcome!.TargetPresent);
         AssertTargetAttribution(failure.BlockImportOutcome);
+    }
+
+    [Theory]
+    [MemberData(nameof(Routes))]
+    public void CompileEvidenceKeepsTheGroupResolvedBeforeTheImport(string kind, string route)
+    {
+        // The alias still finds the target after the rename, so a later read would name "Moved".
+        var fixture = new Fixture(kind, route, nested: true);
+        fixture.ReportCompileErrors();
+        fixture.AtNativeMutation = () =>
+        {
+            if (fixture.IsType)
+                fixture.Plc.TypeGroup.Groups.Single().Name = "Moved";
+            else
+                fixture.Plc.BlockGroup.Groups.Single().Name = "Moved";
+        };
+        using var scope = new PlcWriteExecutionScope(
+            fixture.IsType ? "update_type_content" : "update_block_logic"
+        );
+
+        fixture.ImportAtPath("Station/Object");
+
+        AssertTargetAttribution((fixture.BlockResult ?? fixture.TypeResult!.Value.Result).Outcome);
     }
 
     private static void AssertTargetAttribution(BlockImportOutcomeInfo outcome)
@@ -1488,6 +1525,18 @@ public sealed class PlcLibraryInstanceImporterTests
             else
                 blocks.Blocks.Items.Add((PlcBlock)Target);
             ownerItem.Container!.Software = replacement;
+        }
+
+        public RecordingCompiler AddOtherPlc()
+        {
+            var compiler = new RecordingCompiler();
+            var other = new PlcSoftware { Name = "OtherPLC", CompilerService = compiler };
+            var device = new Device { Name = "OtherStation" };
+            device.DeviceItems.Items.Add(
+                new DeviceItem { Container = new SoftwareContainer { Software = other } }
+            );
+            Project.Devices.Items.Add(device);
+            return compiler;
         }
 
         public void ReplaceBlockGroup()
