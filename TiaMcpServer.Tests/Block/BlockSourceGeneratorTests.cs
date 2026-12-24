@@ -10,28 +10,35 @@ namespace TiaMcpServer.Tests.Block;
 public class BlockSourceGeneratorTests
 {
     [Theory]
-    [InlineData("FB", "SCL")]
-    [InlineData("FC", "SCL")]
-    [InlineData("OB", "SCL")]
-    public void Generate_SclBlock_HasCompileUnitWithEmptyNetworkSource(
+    [InlineData("FB", "Task4Block")]
+    [InlineData("FC", "Task4Block")]
+    [InlineData("OB", "Task4Block")]
+    [InlineData("FB", "Tank <1> & \"A\"")]
+    [InlineData("FC", "Tank <1> & \"A\"")]
+    [InlineData("OB", "Tank <1> & \"A\"")]
+    public void Generate_SclBlock_HasNameAndCompileUnitWithEmptyNetworkSource(
         string blockType,
-        string language
+        string blockName
     )
     {
         var xml = BlockSourceGenerator.Generate(
-            "Task4Block",
+            blockName,
             blockType,
-            language,
+            "SCL",
             blockType == "OB" ? "ProgramCycle" : null,
             blockType == "OB" ? 1 : null
         );
 
         var document = XDocument.Parse(xml);
         var block = document.Descendants($"SW.Blocks.{blockType}").Single();
-        var compileUnit = document.Descendants("SW.Blocks.CompileUnit").Single();
-        var source = compileUnit.Element("AttributeList")?.Element("NetworkSource");
+        var attributes = block.Element("AttributeList");
+        var compileUnit = block.Descendants("SW.Blocks.CompileUnit").Single();
+        var unitAttributes = compileUnit.Element("AttributeList");
+        var source = unitAttributes?.Element("NetworkSource");
 
-        Assert.Equal("Task4Block", block.Element("AttributeList")?.Element("Name")?.Value);
+        Assert.Equal(blockName, attributes?.Element("Name")?.Value);
+        Assert.Equal("SCL", attributes?.Element("ProgrammingLanguage")?.Value);
+        Assert.Equal("SCL", unitAttributes?.Element("ProgrammingLanguage")?.Value);
         Assert.NotNull(source);
         Assert.True(source!.IsEmpty);
     }
@@ -104,25 +111,6 @@ public class BlockSourceGeneratorTests
     }
 
     [Theory]
-    [InlineData("FB")]
-    [InlineData("FC")]
-    [InlineData("OB")]
-    public void Scl_source_contains_a_compile_unit_with_an_empty_network_source(string blockType)
-    {
-        var xml = BlockSourceGenerator.Generate(
-            "MyBlock",
-            blockType,
-            "SCL",
-            blockType == "OB" ? "ProgramCycle" : null,
-            blockType == "OB" ? 1 : null
-        );
-
-        Assert.Contains("<SW.Blocks.CompileUnit", xml);
-        Assert.Contains("<NetworkSource />", xml);
-        Assert.Contains("<ProgrammingLanguage>SCL</ProgrammingLanguage>", xml);
-    }
-
-    [Theory]
     [InlineData("SCL")]
     [InlineData("STL")]
     public void Generated_sources_never_emit_a_StructuredText_element(string language)
@@ -139,6 +127,32 @@ public class BlockSourceGeneratorTests
         Assert.DoesNotContain("StructuredText/v3", xml);
     }
 
+    // Literal on purpose: reading them through ObFixtureStore would repeat the production lookup.
+    // Classes with the same start information (for example Status and Update) share a value.
+    private static readonly Dictionary<string, string> ObInputMembers = new()
+    {
+        ["ProgramCycle"] = "Initial_Call:Bool Remanence:Bool",
+        ["Startup"] = "LostRetentive:Bool LostRTC:Bool",
+        ["TimeOfDay"] = "CaughtUp:Bool SecondTime:Bool",
+        ["TimeDelayInterrupt"] = "Sign:Word",
+        ["CyclicInterrupt"] = "Initial_Call:Bool Event_Count:Int",
+        ["HardwareInterrupt"] =
+            "LADDR:HW_IO USI:Word IChannel:USInt EventType:Byte PointAddr:DWord",
+        ["Status"] = "LADDR:HW_IO Slot:UInt Specifier:Word",
+        ["Update"] = "LADDR:HW_IO Slot:UInt Specifier:Word",
+        ["Profile"] = "LADDR:HW_IO Slot:UInt Specifier:Word",
+        ["TimeErrorInterrupt"] = "Fault_ID:Byte Csg_OBnr:OB_ANY Csg_Prio:UInt",
+        ["DiagnosticErrorInterrupt"] = "IO_State:Word LADDR:HW_ANY Channel:UInt MultiError:Bool",
+        ["PullOrPlugOfModules"] = "LADDR:HW_IO Event_Class:Byte Fault_ID:Byte",
+        ["RackOrStationFailure"] = "LADDR:HW_DEVICE Event_Class:Byte Fault_ID:Byte",
+        ["ProgrammingError"] =
+            "BlockNr:UInt Reaction:USInt Fault_ID:Byte BlockType:USInt Area:USInt DBNr:DB_ANY "
+            + "Csg_OBNr:OB_ANY Csg_Prio:USInt Width:USInt",
+        ["IOAccessError"] =
+            "BlockNr:UInt Reaction:USInt Fault_ID:Byte BlockType:USInt Area:USInt DBNr:DB_ANY "
+            + "Csg_OBNr:OB_ANY Csg_Prio:USInt Width:USInt",
+    };
+
     public static IEnumerable<object[]> ObClassesAndLanguages()
     {
         foreach (var cls in ObEventClasses.All)
@@ -152,10 +166,7 @@ public class BlockSourceGeneratorTests
 
     [Theory]
     [MemberData(nameof(ObClassesAndLanguages))]
-    public void ObDocumentCarriesClassNumberAndFixtureInterface(
-        string obEventClass,
-        string language
-    )
+    public void ObDocumentCarriesClassNumberAndClassInterface(string obEventClass, string language)
     {
         var xml = BlockSourceGenerator.Generate("MyOb", "OB", language, obEventClass, 200);
 
@@ -172,16 +183,24 @@ public class BlockSourceGeneratorTests
         Assert.Null(attributes.Element("AutoNumber"));
         Assert.DoesNotContain("<Comment", xml);
 
-        var fixture = XElement.Parse(ObFixtureStore.LoadSections(obEventClass));
-        string[] InputMembers(XElement sections) =>
-            sections
-                .Elements()
-                .Single(section => (string?)section.Attribute("Name") == "Input")
-                .Elements()
-                .Select(member => member.ToString())
-                .ToArray();
-        var actual = attributes.Element("Interface")!.Elements().Single();
-        Assert.Equal(InputMembers(fixture), InputMembers(actual));
+        var members = attributes
+            .Element("Interface")!
+            .Elements()
+            .Single()
+            .Elements()
+            .Single(section => (string?)section.Attribute("Name") == "Input")
+            .Elements()
+            .ToArray();
+        Assert.Equal(
+            ObInputMembers[obEventClass],
+            string.Join(
+                " ",
+                members.Select(m =>
+                    $"{m.Attribute("Name")?.Value}:{m.Attribute("Datatype")?.Value}"
+                )
+            )
+        );
+        Assert.All(members, m => Assert.Equal("true", m.Attribute("Informative")?.Value));
     }
 
     [Theory]
