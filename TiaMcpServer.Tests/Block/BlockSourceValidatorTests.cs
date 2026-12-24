@@ -45,6 +45,21 @@ public class BlockSourceValidatorTests
     }
 
     [Fact]
+    public void Validate_RejectsSclCompileUnitWithoutAttributeList()
+    {
+        const string xml =
+            "<Document><SW.Blocks.FB><ObjectList><SW.Blocks.CompileUnit><UnrelatedContent />"
+            + "</SW.Blocks.CompileUnit></ObjectList></SW.Blocks.FB></Document>";
+
+        var exception = Assert.Throws<WorkerOperationException>(() =>
+            BlockSourceValidator.Validate("FB", "SCL", xml)
+        );
+
+        Assert.Equal(WorkerFailureCategories.ValidationError, exception.FailureCategory);
+        Assert.Contains("must contain a compile unit", exception.Message);
+    }
+
+    [Fact]
     public void Validate_RejectsSclCompileUnitWithoutLanguage()
     {
         var exception = Assert.Throws<WorkerOperationException>(() =>
