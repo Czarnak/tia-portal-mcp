@@ -25,7 +25,7 @@ public sealed class PlcOperationRequest : IOperationBatchItem
     public string? BlockPath { get; set; }
 
     [Description(
-        "Required by get_type_content, update_type_content, create_type, delete_type, create_type_group and delete_type_group. For create_type, use PLC/Types/[folder/...]/Name or PLC/Units/Unit/Types/[folder/...]/Name. create_type_group and delete_type_group name the group itself the same way, or PLC/Name for a group directly in the PLC's data types root."
+        "Required by get_type_content, update_type_content, create_type, delete_type, create_type_group and delete_type_group. For create_type, use PLC/Types/[folder/...]/Name or PLC/Units/Unit/Types/[folder/...]/Name. create_type_group and delete_type_group name the group itself the same way, or PLC/Name for a group directly in the PLC's data types root. In get_type_content, write a '/' inside a name as %2F and a literal %2F or %25 as %252F or %2525, e.g. PLC_1/Types/A%2FB for the type A/B; every other % is literal. Write operations reject these escapes."
     )]
     public string? TypePath { get; set; }
 

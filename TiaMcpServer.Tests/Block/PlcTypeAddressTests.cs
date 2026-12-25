@@ -133,4 +133,84 @@ public class PlcTypeAddressTests
 
         Assert.Contains("Types", ex.Message);
     }
+
+    [Theory]
+    [InlineData("A%2FB", "A/B")]
+    [InlineData("A%2fB", "A/B")]
+    [InlineData("PII - M%2FV FW1.04", "PII - M/V FW1.04")]
+    [InlineData("A %2F B", "A / B")]
+    [InlineData("A%2FB%2FC", "A/B/C")]
+    [InlineData("A%252FB", "A%2FB")]
+    [InlineData("A%2525", "A%25")]
+    [InlineData("100%", "100%")]
+    [InlineData("A%41%20B", "A%41%20B")]
+    public void Only_an_escaped_slash_or_percent_is_decoded(string segment, string expected)
+    {
+        var address = PlcTypeAddress.Parse("PLC_1/Types/" + segment);
+
+        Assert.Equal(expected, address.TypeName);
+        Assert.Empty(address.FolderPath);
+        Assert.True(address.IsDeterministic);
+        Assert.Equal(expected, PlcTypeAddress.Parse(address.ToDisplayPath()).TypeName);
+    }
+
+    [Fact]
+    public void Every_segment_is_decoded_and_displayed_escaped()
+    {
+        const string path = "PLC%2F1/Units/U%2F1/Types/F%2F1/T%2F1";
+
+        var address = PlcTypeAddress.Parse(path);
+
+        Assert.Equal("PLC/1", address.PlcName);
+        Assert.Equal("U/1", address.UnitName);
+        Assert.Equal(new[] { "F/1" }, address.FolderPath);
+        Assert.Equal("T/1", address.TypeName);
+        Assert.Equal(path, address.ToDisplayPath());
+    }
+
+    [Fact]
+    public void An_unescaped_slash_still_separates_a_folder_from_the_type()
+    {
+        var address = PlcTypeAddress.Parse("PLC_1/Types/A/B");
+
+        Assert.Equal(new[] { "A" }, address.FolderPath);
+        Assert.Equal("B", address.TypeName);
+    }
+
+    [Theory]
+    [InlineData("100%")]
+    [InlineData("A%41")]
+    public void Names_without_an_escape_keep_their_display_path(string name) =>
+        Assert.Equal(
+            "PLC_1/Types/" + name,
+            PlcTypeAddress.Parse("PLC_1/Types/" + name).ToDisplayPath()
+        );
+
+    [Fact]
+    public void Every_name_survives_the_display_path()
+    {
+        // All names of up to five characters over the ones the escapes are built from.
+        const string alphabet = "%/25Ff";
+        var names = new List<string> { "" };
+        for (var start = 0; names[start].Length < 5; start++)
+            names.AddRange(alphabet.Select(c => names[start] + c));
+
+        foreach (var name in names.Skip(1))
+        {
+            // Spells the name with every special character escaped, whether it needs it or not.
+            var spelled = name.Replace("%", "%25").Replace("/", "%2F");
+            var address = PlcTypeAddress.Parse("PLC_1/Types/" + spelled);
+            Assert.Equal(name, address.TypeName);
+            Assert.Equal(name, PlcTypeAddress.Parse(address.ToDisplayPath()).TypeName);
+        }
+    }
+
+    [Theory]
+    [InlineData("PLC_1/Types/A%2FB", true)]
+    [InlineData("PLC_1/Types/A%2fB", true)]
+    [InlineData("PLC_1/Types/A%252FB", true)]
+    [InlineData("PLC_1/Types/A/B", false)]
+    [InlineData("PLC_1/Types/100%", false)]
+    public void Escapes_are_detected(string path, bool expected) =>
+        Assert.Equal(expected, PlcTypeAddress.ContainsEscape(path));
 }

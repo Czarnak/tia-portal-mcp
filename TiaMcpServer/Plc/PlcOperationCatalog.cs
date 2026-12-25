@@ -439,6 +439,14 @@ public static class PlcOperationCatalog
             ValidateBlockCreation(operation, prefix, errors);
         }
 
+        // Any escape, not just a decoded slash: write evidence and planned paths carry raw names.
+        if (operation.TypePath is { } typePath && PlcTypeAddress.ContainsEscape(typePath))
+        {
+            errors.Add(
+                $"{prefix}: typePath '{typePath}' uses a %2F or %25 escape, which is supported for reads only; plc_write cannot address such names yet."
+            );
+        }
+
         if (operation.Operation == "patch_block_logic" && operation.Edits is { } edits)
         {
             if (edits.Length == 0)

@@ -34,7 +34,7 @@ Neither has a recorded live reproduction.
 
 ### M3 · PLC content accessibility
 
-1. [#291](https://github.com/Czarnak/tia-portal-mcp/issues/291) — address vendor type names containing `/`. The limitation could be in path parsing or native access.
+1. [#291](https://github.com/Czarnak/tia-portal-mcp/issues/291) — address vendor type names containing `/`. Reads accept `%2F` in `typePath` ([ADR-0034](adr/0034-escaped-slashes-in-plc-type-paths.md)); [verified live](superpowers/acceptance/reports/2026-12-25-issue-291-type-path-slash-live.md) on V21.1. [Writes](#open-writes-to-type-names-with-a-slash-issue-291-2026-12-25) stay closed.
 2. [#292](https://github.com/Czarnak/tia-portal-mcp/issues/292) — read LAD/FBD documents without the larger SimaticML payload.
 3. Reassess [paged reads](#open-large-plc-block-follow-ups-issue-127-2026-10-15) against any remaining client or response limits.
 
@@ -81,6 +81,20 @@ Use measurements to judge the benefit of each change.
   copies remain deferred.
 - **[#252](https://github.com/Czarnak/tia-portal-mcp/issues/252)** remains deferred, including
   download and RUN/STOP for PLCSIM and physical PLCs.
+
+## Open: writes to type names with a slash (issue #291, 2026-12-25)
+
+`plc_read` addresses such types with `%2F`; `plc_write` rejects the escape
+([ADR-0034](adr/0034-escaped-slashes-in-plc-type-paths.md)). Reads are [verified live](superpowers/acceptance/reports/2026-12-25-issue-291-type-path-slash-live.md) on V21.1. Still open:
+
+- Portal V21.1 accepted `Types.Import` with `ImportOptions.None` for a new type with `/` in its name. Native source
+  create, update, delete and group creation are untested.
+- Opening writes needs escaped worker evidence (`PlcTypeTargetResolver` canonical paths), escaped
+  `PlcWorkingState` paths, matching comparisons in `PlcWriteExecutionContract` and
+  `PlcExecutionLedger`, the same change in the fake worker, and fixed staging file names in
+  `update_type_content`.
+- `delete_type_group` previews already list a contained type `A/B` with an unescaped path.
+- Whether block and group names can contain `/` is unknown. `BlockAddress` splits the same way.
 
 ## Open: usage evidence in delete previews (issue #271, 2026-12-11)
 

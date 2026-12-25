@@ -778,6 +778,31 @@ public class PlcWorkingStateTests
     }
 
     [Fact]
+    public void TypeInAFolderNamedLikeAnEscapeKeepsItsIdentityAfterAGroupDelete()
+    {
+        var tree = Tree();
+        tree.Roots[0]
+            .Children!.Single(node => node.Name == "PLC data types")
+            .Children!.Add(
+                Node(
+                    ProjectTreeNodeTypes.TypeFolder,
+                    "A%2FB",
+                    Node(ProjectTreeNodeTypes.Type, "UDT_Percent")
+                )
+            );
+        var state = PlcWorkingState.Create(Inventory(), true, tree);
+        state.Apply(Types("drop", "delete_type_group", "PLC_1/Types/Recipes"));
+
+        var resolution = state.Resolve(Types("remove", "delete_type", "UDT_Percent"));
+
+        Assert.Null(resolution.Error);
+        // The preview reads usage evidence through this path, so it must parse back to the folder.
+        var address = PlcTypeAddress.Parse(resolution.Effect!.Target.TypePath!);
+        Assert.Equal(new[] { "A%2FB" }, address.FolderPath);
+        Assert.Equal("UDT_Percent", address.TypeName);
+    }
+
+    [Fact]
     public void TypeDeletesEarlierInTheCallLeaveLaterTypeGroupDeletes()
     {
         PlcOperationRequest Create(string id, string path) =>

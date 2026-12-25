@@ -36,6 +36,13 @@ rejection before anything ran.
   `format` is `xml` or `source`; blocks default to `xml` and types to `source`. `withDependencies`
   adds the dependency closure to a `source` export; that document is context only and cannot be
   written back.
+- In the `typePath` of `get_type_content`, `/` separates segments. Write a `/` that belongs to a
+  name as `%2F`: `PLC_1/Types/A%2FB` is the type `A/B`, and `PLC_1/Types/A/B` is the type `B` in
+  the folder `A`. A name that contains a literal `%2F` or `%25` needs its `%` written as `%25`;
+  every other `%` is literal, so this is not URL encoding. The escape works in every segment. It
+  applies to `typePath` only: `blockPath` and `folderPath` have no escape. `plc_write` rejects a
+  `typePath` with an escape as `validation_error`. See
+  [ADR-0034](../adr/0034-escaped-slashes-in-plc-type-paths.md).
 - `contentHash` is `xml:sha256:<hex>` or `source:sha256:<hex>` over the exact served text. It is an
   explicit `null` when `withDependencies` is true.
 - `list_tag_tables` returns `{ isComplete, plcs[] }`, each PLC naming its software and device and
