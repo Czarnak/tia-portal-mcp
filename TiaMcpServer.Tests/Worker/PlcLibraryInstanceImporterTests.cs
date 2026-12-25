@@ -276,6 +276,53 @@ public sealed class PlcLibraryInstanceImporterTests
         Assert.Equal(0, fixture.NativeMutationCalls);
     }
 
+    [Fact]
+    public void EscapedSlash_AddressesTheTypeAndNotItsNestedNamesake()
+    {
+        var fixture = new Fixture("UDT", "xml", nested: true);
+        fixture.Target.Name = "Object/A";
+        var slashInRoot = new PlcType { Name = "Nested/Object/A" };
+        fixture.Plc.TypeGroup.Types.Items.Add(slashInRoot);
+
+        PlcType Resolve(string path) =>
+            PlcTypeTargetResolver
+                .ResolveForExport(fixture.Project, PlcTypeAddress.Parse(path))
+                .Type!;
+
+        Assert.Same(fixture.Target, Resolve("PLC/Types/Nested/Object%2FA"));
+        Assert.Same(slashInRoot, Resolve("PLC/Types/Nested%2FObject%2FA"));
+        Assert.Same(slashInRoot, Resolve("PLC/Nested%2FObject%2FA"));
+    }
+
+    [Theory]
+    [InlineData("PLC/Types/Missing/A", "Type folder 'Missing' not found.")]
+    [InlineData("PLC/Types/Nested/A", "PLC data type 'A' was not found at 'PLC/Types/Nested/A'.")]
+    public void MissingTypePath_ExplainsTheSlashEscape(string path, string message)
+    {
+        var fixture = new Fixture("UDT", "xml", nested: true);
+
+        var error = Assert.Throws<WorkerOperationException>(() =>
+            PlcTypeTargetResolver.ResolveForExport(fixture.Project, PlcTypeAddress.Parse(path))
+        );
+
+        Assert.Equal(WorkerFailureCategories.TargetNotFound, error.FailureCategory);
+        Assert.StartsWith(message, error.Message);
+        Assert.Contains("%2F", error.Message);
+    }
+
+    [Fact]
+    public void MissingTypeFolder_OutsideATypePathDoesNotMentionTheEscape()
+    {
+        // library_write passes folder names as segments, where %2F would be a literal name.
+        var fixture = new Fixture("UDT", "xml", nested: true);
+
+        var error = Assert.Throws<WorkerOperationException>(() =>
+            PlcTypeTargetResolver.FindTypeGroup(fixture.Plc.TypeGroup, new[] { "Missing" })
+        );
+
+        Assert.Equal("Type folder 'Missing' not found.", error.Message);
+    }
+
     [Theory]
     [InlineData(false, false)]
     [InlineData(false, true)]

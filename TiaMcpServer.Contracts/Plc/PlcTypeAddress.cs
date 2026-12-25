@@ -1,3 +1,5 @@
+using System.Text.RegularExpressions;
+
 namespace TiaMcpServer.Contracts.Plc;
 
 /// <summary>
@@ -5,15 +7,22 @@ namespace TiaMcpServer.Contracts.Plc;
 ///
 /// <para>
 /// Deliberately mirrors <see cref="BlockAddress"/>: same field shape, same deterministic /
-/// non-deterministic distinction, same trimming rules. It accepts exactly the paths
-/// browse_project_tree reports for Type nodes, so a deterministic target copied from the tree works
-/// without editing.
+/// non-deterministic distinction, same trimming rules.
+/// </para>
+///
+/// <para>
+/// Unlike a block path, a type path can name an object whose name contains '/': inside a segment,
+/// <c>%2F</c> is a slash and <c>%25</c> a percent sign (any case). Every other '%' is literal, so
+/// this is not URL decoding. The parsed parts hold real names; a path built from them must go
+/// through <see cref="ToDisplayPath"/> or <see cref="EscapePercent"/> before it is parsed again.
 /// </para>
 /// </summary>
 public sealed class PlcTypeAddress
 {
     private const string TypesSegment = "Types";
     private const string UnitsSegment = "Units";
+    private const RegexOptions EscapeOptions =
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant;
 
     private PlcTypeAddress(
         string? plcName,
@@ -94,6 +103,17 @@ public sealed class PlcTypeAddress
         );
     }
 
+    /// <summary>Whether the path holds an escape sequence that <see cref="Parse"/> decodes.</summary>
+    public static bool ContainsEscape(string typePath) =>
+        Regex.IsMatch(typePath, "%(2F|25)", EscapeOptions);
+
+    /// <summary>
+    /// Escapes only the percent signs that <see cref="Parse"/> would read as part of an escape
+    /// sequence, so a name or an already joined path keeps its literal text when parsed.
+    /// </summary>
+    public static string EscapePercent(string text) =>
+        Regex.Replace(text, "%(?=2F|25)", "%25", EscapeOptions);
+
     public string ToDisplayPath()
     {
         var segments = new List<string>();
@@ -117,7 +137,10 @@ public sealed class PlcTypeAddress
         segments.AddRange(FolderPath);
         segments.Add(TypeName);
 
-        return string.Join("/", segments);
+        return string.Join(
+            "/",
+            segments.Select(segment => EscapePercent(segment).Replace("/", "%2F"))
+        );
     }
 
     private static PlcTypeAddress FromTypeSegments(
@@ -161,7 +184,15 @@ public sealed class PlcTypeAddress
                 );
             }
 
-            result.Add(segment);
+            // One pass, so "%252F" is the literal name part "%2F" and not a slash.
+            result.Add(
+                Regex.Replace(
+                    segment,
+                    "%(2F|25)",
+                    match => match.Value == "%25" ? "%" : "/",
+                    EscapeOptions
+                )
+            );
         }
 
         return result;

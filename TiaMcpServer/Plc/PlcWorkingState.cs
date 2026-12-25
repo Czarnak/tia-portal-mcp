@@ -1092,7 +1092,10 @@ internal sealed class PlcWorkingState
         }
 
         // A verified device qualifier can select a PLC whose software name is ambiguous.
-        var path = $"{address.PlcName ?? _plc}{parent.Path[_plc.Length..]}/{address.TypeName}";
+        // The path is parsed again (usage reads, touches), so tree names must not decode.
+        var path = PlcTypeAddress.EscapePercent(
+            $"{address.PlcName ?? _plc}{parent.Path[_plc.Length..]}/{address.TypeName}"
+        );
         if (item.Operation == "update_type_content" && CreatedInCall(path))
             throw new ResolutionException(
                 WorkerFailureCategories.ValidationError,

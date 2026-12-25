@@ -656,6 +656,54 @@ public class PlcOperationCatalogTests
     public void DeleteType_BareName_IsAccepted(string path) =>
         Assert.True(PlcOperationCatalog.ValidateWrite([DeleteType("delete", path)]).IsValid);
 
+    [Theory]
+    [InlineData("PLC/Types/A%2FB")]
+    [InlineData("PLC/Types/A%252FB")]
+    [InlineData("PLC/Types/F%2fG/T")]
+    public void EscapedTypePath_IsAcceptedForReadsAndRefusedForEveryWrite(string path)
+    {
+        Assert.True(
+            PlcOperationCatalog
+                .ValidateRead([
+                    new()
+                    {
+                        OperationId = "read",
+                        Operation = "get_type_content",
+                        TypePath = path,
+                    },
+                ])
+                .IsValid
+        );
+
+        var writes = new[]
+        {
+            CreateType("w", path),
+            DeleteType("w", path),
+            new PlcOperationRequest
+            {
+                OperationId = "w",
+                Operation = "update_type_content",
+                TypePath = path,
+                Content = "TYPE T",
+                ExpectedContentHash = "source:sha256:" + new string('a', 64),
+            },
+            Group("create_type_group", path, "w"),
+            Group("delete_type_group", path, "w"),
+        };
+        foreach (var write in writes)
+        {
+            var result = PlcOperationCatalog.ValidateWrite([write]);
+
+            Assert.False(result.IsValid, write.Operation);
+            Assert.Equal(WorkerFailureCategories.ValidationError, result.Category);
+            Assert.Contains("supported for reads only", result.Error);
+
+            // The escape is the only reason: the same item with a plain name is valid.
+            write.TypePath = "PLC/Types/F/T";
+            Assert.True(PlcOperationCatalog.ValidateWrite([write]).IsValid, write.Operation);
+        }
+    }
+
     [Fact]
     public void CreateType_DefaultFormatIsSource() =>
         Assert.Equal(SourceFormatNames.Source, PlcFormatNames.Normalize("create_type", null));

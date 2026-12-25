@@ -25,6 +25,9 @@ namespace TiaMcpServer.OpennessWorker.Openness.Plc;
 /// </summary>
 internal static class PlcTypeTargetResolver
 {
+    private const string SlashEscapeHint =
+        " If a name contains '/', write it as %2F in typePath (plc_read only).";
+
     public static ResolvedTypeTarget ResolveForExport(
         ProjectBase project,
         PlcTypeAddress address,
@@ -39,11 +42,15 @@ internal static class PlcTypeTargetResolver
         if (address.IsDeterministic)
         {
             var owner = ResolveDeterministicOwner(plcSoftware, address, canonicalPlcName);
-            var path = ResolveTypeGroupPath(owner.RootTypeGroup, address.FolderPath);
+            var path = ResolveTypeGroupPath(
+                owner.RootTypeGroup,
+                address.FolderPath,
+                SlashEscapeHint
+            );
             var type = path.Group.Types.Find(address.TypeName)
                 ?? throw new WorkerOperationException(
                     WorkerFailureCategories.TargetNotFound,
-                    $"PLC data type '{address.TypeName}' was not found at '{address.ToDisplayPath()}'."
+                    $"PLC data type '{address.TypeName}' was not found at '{address.ToDisplayPath()}'.{SlashEscapeHint}"
                 );
 
             return new ResolvedTypeTarget(
@@ -241,7 +248,8 @@ internal static class PlcTypeTargetResolver
 
     private static (PlcTypeGroup Group, IReadOnlyList<string> FolderNames) ResolveTypeGroupPath(
         PlcTypeGroup rootGroup,
-        IReadOnlyList<string> folderPath
+        IReadOnlyList<string> folderPath,
+        string notFoundHint = ""
     )
     {
         PlcTypeGroup current = rootGroup;
@@ -264,7 +272,7 @@ internal static class PlcTypeTargetResolver
             current = next
                 ?? throw new WorkerOperationException(
                     WorkerFailureCategories.TargetNotFound,
-                    $"Type folder '{folderName}' not found."
+                    $"Type folder '{folderName}' not found.{notFoundHint}"
                 );
         }
 
