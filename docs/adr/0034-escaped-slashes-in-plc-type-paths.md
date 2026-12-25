@@ -32,10 +32,11 @@ Rejected alternatives:
 - `PlcTypeAddress` holds real names. A path built from them must be escaped before it is parsed again.
 - Writes stay closed because worker evidence, planned paths and staging file names carry raw names. A
   write could change the project and then fail its own evidence check. This is a limit of the server,
-  not a claim about TIA Portal; native writes with such names are untested.
+  not a claim about TIA Portal; XML import with
+  `ImportOptions.None` accepted such names, other native writes are untested.
 - Block paths, tag folder paths and HMI group paths have no escape.
 
 ## Evidence
 
 - Reporter's direct Openness test: [#291](https://github.com/Czarnak/tia-portal-mcp/issues/291).
-- No live verification of the server change is recorded yet.
+- [Live verification](../superpowers/acceptance/reports/2026-12-25-issue-291-type-path-slash-live.md) on V21.1.
