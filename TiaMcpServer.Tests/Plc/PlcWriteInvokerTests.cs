@@ -1,6 +1,7 @@
 using System.Reflection;
 using System.Text.Json;
 using TiaMcpServer.Contracts.Block;
+using TiaMcpServer.Contracts.Plc;
 using TiaMcpServer.Contracts.Project;
 using TiaMcpServer.Contracts.Safety;
 using TiaMcpServer.Contracts.Worker;
@@ -33,6 +34,7 @@ public sealed class PlcWriteInvokerTests
         ["language"] = "SCL",
         ["obEventClass"] = "CyclicInterrupt",
         ["dataType"] = "Bool",
+        ["comment"] = new PlcComment[] { new("pl-PL", "__sentinel_comment__"), new("en-US", "") },
     };
 
     private static object SentinelFor(PropertyInfo property, string fieldName, string operation)
@@ -90,6 +92,7 @@ public sealed class PlcWriteInvokerTests
         value switch
         {
             bool b => b ? "true" : "false",
+            PlcComment[] comments => JsonSerializer.Serialize(comments, JsonSerializerOptions.Web),
             _ => JsonSerializer.Serialize(value).Trim('"'),
         };
 

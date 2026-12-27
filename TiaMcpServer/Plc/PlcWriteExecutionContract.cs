@@ -164,6 +164,8 @@ public static class PlcWriteExecutionContract
                 throw new JsonException();
             RequireText(tagUpdate.Before?.Name);
             RequireText(tagUpdate.Observed?.Name);
+            PlcPayloadContract.ValidateComment(tagUpdate.Before?.Comment);
+            PlcPayloadContract.ValidateComment(tagUpdate.Observed?.Comment);
         }
         if (execution.Target is not { } target)
             return;

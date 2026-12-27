@@ -16,4 +16,7 @@ public class PlcTagStateInfo
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public bool? ExternalWritable { get; set; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public PlcComment[]? Comment { get; set; }
 }

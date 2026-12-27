@@ -623,8 +623,8 @@ registered tool is now structured; the three batch tools were removed rather tha
 - `VciWritePayloadContract` validates success and carried failure outcomes with their bounded typed
   leaf-failure lists. Rejected evidence becomes `protocol_error` and is never echoed. VCI outcome
   evidence remains separate from conditional `failure.engineeringError` and can survive `portal_lost`.
-- Network, PLC and VCI reads use version `1.0`. HMI reads use `1.1`. Network, PLC, HMI and VCI
-  writes use `3.0`, with warnings arrays and explicit nulls.
+- Network, PLC and VCI reads use version `1.0`. HMI reads use `1.1`. PLC writes use `3.1`.
+  Network, HMI and VCI writes use `3.0`, with warnings arrays and explicit nulls.
   `CanonicalWriteSafety`, token preview DTOs, `WriteSafetyService`, `WriteSafetyTooling`,
   `SafetyRead` and the legacy write audit are retired.
 
@@ -1393,8 +1393,14 @@ When grounding a configured `--project` fails before a PLC write method
 (`PlcWriteExecutionMethods`, shared by worker evidence capture and the host), the host reports that
 original call as NotSent without post-operation failure: only the status read was dispatched. Other
 methods return the status read's result unchanged.
-The host requires worker capability `plc-write-execution-evidence-v1` during the handshake, so a
-worker that cannot supply this evidence is rejected before any engineering request is sent.
+The host requires `plc-write-execution-evidence-v1` and `plc-tag-comments-v1` during the handshake.
+An older worker could otherwise accept a create or update while silently ignoring comment text.
+
+For [multilingual PLC comments](SupportedOperations/PLC_OPERATIONS_SUMMARY.md#tag-and-user-constant-comments),
+the planner requests translations only for potential update targets and rename sources in the
+ordinary inventory. Public `list_tag_tables` reads translations only on explicit request. Apply
+resolves the selected language items in the worker and changes only those texts. Tag updates
+with a comment include the translations in the existing before and after snapshots.
 
 A Siemens `EngineeringTargetInvocationException` inside a mutation item that reaches `WorkerExecution`
 becomes `engineering_rejected` with `engineeringError`; other Siemens engineering errors remain

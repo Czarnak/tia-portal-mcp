@@ -1129,6 +1129,16 @@ public class PlcWorkingStateTests
     }
 
     [Fact]
+    public void CommentOnlyPreviewDoesNotDependOnTheOldConstantValue()
+    {
+        var update = Tag("u", "update_user_constant", "Unreadable", "Motors", "/Line");
+        update.Comment = [new("en-US", "Speed limit")];
+        var resolution = State().Resolve(update);
+        Assert.DoesNotContain(PlcGuardDefinitions.StateUnverifiable, GuardIds(resolution));
+        Assert.Equal("comment[en-US]", Assert.Single(resolution.Effect!.Changes).Field);
+    }
+
+    [Fact]
     public void NullConstantValueFiresUnverifiable()
     {
         var update = Tag("u", "update_user_constant", "Unreadable", "Motors", "/Line");

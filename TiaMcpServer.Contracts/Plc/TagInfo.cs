@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace TiaMcpServer.Contracts.Plc;
 
 public class TagInfo
@@ -14,4 +16,8 @@ public class TagInfo
     public bool? ExternalVisible { get; set; }
 
     public bool? ExternalWritable { get; set; }
+
+    /// <summary>All comment texts when requested and readable, otherwise omitted.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public PlcComment[]? Comment { get; set; }
 }

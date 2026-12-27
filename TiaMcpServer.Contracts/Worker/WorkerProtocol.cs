@@ -20,6 +20,8 @@ public static class WorkerProtocol
         "portal-project-selection-v1",
         // A write worker without execution evidence must fail the handshake before it can mutate.
         "plc-write-execution-evidence-v1",
+        // An older worker would accept the write while silently ignoring PlcComments.
+        "plc-tag-comments-v1",
         "network-write-execution-evidence-v1",
         "hmi-write-execution-evidence-v1",
     };

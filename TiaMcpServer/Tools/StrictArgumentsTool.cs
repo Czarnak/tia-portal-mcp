@@ -8,6 +8,7 @@ using ModelContextProtocol;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 using TiaMcpServer.Contracts.Block;
+using TiaMcpServer.Contracts.Plc;
 using TiaMcpServer.Plc;
 
 namespace TiaMcpServer.Tools;
@@ -36,10 +37,17 @@ internal static class PlcWriteToolRegistration
             node["enum"] = values;
         }
 
-        if (context.TypeInfo.Type == typeof(PlcTextEdit[]) && schema is JsonObject editsSchema)
+        if (
+            (
+                context.TypeInfo.Type == typeof(PlcTextEdit[])
+                || context.TypeInfo.Type == typeof(PlcComment[])
+            ) && schema is JsonObject arraySchema
+        )
         {
-            RemoveNullType(editsSchema);
-            RemoveNullType(editsSchema["items"]);
+            RemoveNullType(arraySchema);
+            RemoveNullType(arraySchema["items"]);
+            if (context.TypeInfo.Type == typeof(PlcComment[]))
+                arraySchema["minItems"] = 1;
         }
 
         if (context.TypeInfo.Type == typeof(PlcTextEdit) && schema is JsonObject editSchema)

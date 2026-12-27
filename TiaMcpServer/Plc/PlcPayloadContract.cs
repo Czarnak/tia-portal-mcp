@@ -106,7 +106,7 @@ public static class PlcPayloadContract
             "get_block_content" or "get_type_content" => CanonicalJson.ToElement(
                 Content(operation, payload, warnings)
             ),
-            "list_tag_tables" => Inventory(payload),
+            "list_tag_tables" => Inventory(payload, operation.IncludeComments == true),
             "list_opcua_server_interfaces" => OpcUaInventory(payload),
             _ => throw new JsonException(
                 $"No declared result contract for PLC operation '{operation.Operation}'."
@@ -224,6 +224,8 @@ public static class PlcPayloadContract
 
         if (operation == "update_tag")
         {
+            ValidateComment(result.Before?.Comment);
+            ValidateComment(result.Observed?.Comment);
             var hasBothStates = result.Before is not null && result.Observed is not null;
             if (
                 hasBothStates
@@ -242,8 +244,27 @@ public static class PlcPayloadContract
         return result;
     }
 
-    /// <exception cref="JsonException">A list or list element of the inventory is null.</exception>
-    private static JsonElement Inventory(string payload)
+    // Unlike write requests, a snapshot can contain zero multilingual text items.
+    internal static void ValidateComment(PlcComment[]? comment)
+    {
+        if (comment is { Length: > 0 } && PlcComment.Validate(comment) is not null)
+            throw new JsonException();
+    }
+
+    internal static StructuredOperationItem ProjectPreviewInventory(
+        PlcOperationRequest operation,
+        WorkerCallResult workerResult,
+        PlcCommentTarget[]? targets
+    ) =>
+        Run(operation, workerResult, Console.Error.WriteLine, (_, payload, _, _) =>
+            Inventory(payload, false, targets)
+        );
+
+    private static JsonElement Inventory(
+        string payload,
+        bool includeComments,
+        PlcCommentTarget[]? targets = null
+    )
     {
         var (inventory, _, element) = CanonicalJson.NormalizeWorkerPayload<PlcTagInventoryInfo>(
             payload
@@ -261,8 +282,27 @@ public static class PlcPayloadContract
             {
                 if (table.Tags is null || table.UserConstants is null)
                     throw new JsonException();
-                StandalonePayloadContract.RejectNullElements(table.Tags);
-                StandalonePayloadContract.RejectNullElements(table.UserConstants);
+                foreach (var tag in table.Tags)
+                    CheckInventoryComment((tag ?? throw new JsonException()).Name, tag.Comment);
+                foreach (var constant in table.UserConstants)
+                    CheckInventoryComment(
+                        (constant ?? throw new JsonException()).Name,
+                        constant.Comment
+                    );
+
+                void CheckInventoryComment(string name, PlcComment[]? comment)
+                {
+                    var requested =
+                        includeComments
+                        || targets?.Any(t =>
+                            t.Matches(plc.PlcName, plc.DeviceName, table.Name, name)
+                        ) == true;
+                    if (requested && inventory.IsComplete && comment is null)
+                        throw new JsonException();
+                    if (!requested && comment is not null)
+                        throw new JsonException();
+                    ValidateComment(comment);
+                }
             }
         }
 

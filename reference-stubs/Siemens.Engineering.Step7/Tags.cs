@@ -27,6 +27,7 @@ namespace Siemens.Engineering.SW.Tags
     }
     public abstract class PlcTag : global::Siemens.Engineering.IEngineeringObject, global::Siemens.Engineering.IEngineeringInstance, global::Siemens.Engineering.IEngineeringServiceProvider
     {
+        public global::Siemens.Engineering.MultilingualText Comment { get => throw new global::System.NotSupportedException(); }
         public string DataTypeName { get => throw new global::System.NotSupportedException(); set => throw new global::System.NotSupportedException(); }
         public bool ExternalAccessible { get => throw new global::System.NotSupportedException(); set => throw new global::System.NotSupportedException(); }
         public bool ExternalVisible { get => throw new global::System.NotSupportedException(); set => throw new global::System.NotSupportedException(); }
@@ -109,6 +110,7 @@ namespace Siemens.Engineering.SW.Tags
     }
     public abstract class PlcUserConstant : global::Siemens.Engineering.SW.Tags.PlcConstant, global::Siemens.Engineering.IEngineeringObject, global::Siemens.Engineering.IEngineeringInstance
     {
+        public global::Siemens.Engineering.MultilingualText Comment { get => throw new global::System.NotSupportedException(); }
         public string DataTypeName { get => throw new global::System.NotSupportedException(); set => throw new global::System.NotSupportedException(); }
         public string Name { get => throw new global::System.NotSupportedException(); }
         public string Value { get => throw new global::System.NotSupportedException(); set => throw new global::System.NotSupportedException(); }

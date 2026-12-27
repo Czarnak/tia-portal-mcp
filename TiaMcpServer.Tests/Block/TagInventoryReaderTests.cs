@@ -5,6 +5,7 @@ using Siemens.Engineering.HW.Features;
 using Siemens.Engineering.SW;
 using Siemens.Engineering.SW.Tags;
 using TiaMcpServer.Contracts.Json;
+using TiaMcpServer.Contracts.Plc;
 using TiaMcpServer.Contracts.Worker;
 using TiaMcpServer.OpennessWorker.Openness.Plc;
 using TiaMcpServer.OpennessWorker.Worker;
@@ -81,6 +82,109 @@ public class TagInventoryReaderTests
         Assert.True(tag.ExternalAccessible);
         Assert.False(tag.ExternalVisible);
         Assert.True(tag.ExternalWritable);
+    }
+
+    [Fact]
+    public void CommentPreviewOnlyReadsAffectedMembersButKeepsBaseInventory()
+    {
+        var project = new SiemensProject();
+        var plc = AddPlc(project.Devices, "Device", "Plc");
+        var table = AddTable(plc, "T");
+        var tag = table.Tags.Create("Start", "Bool", "%I0.0");
+        tag.Comment.With("en-US", "Start");
+        var other = table.UserConstants.Create("Other");
+        other.Comment.Items.EnumerationFailure = new NonRecoverableException("unexpected read");
+        var second = AddTable(AddPlc(project.Devices, "Device2", "PLC2"), "T");
+        second.Tags.Create("Start", "Bool", "%I0.0").Comment.Items.EnumerationFailure =
+            new NonRecoverableException("unrelated PLC");
+
+        var inventory = TagTableReader.ReadInventory(
+            project,
+            null,
+            commentTargets: [new("device", "t", "start")]
+        );
+
+        Assert.True(inventory.IsComplete);
+        Assert.Equal(2, inventory.Plcs.Count);
+        var actual = Assert.Single(inventory.Plcs[0].Tables);
+        Assert.Equal("Start", Assert.Single(Assert.Single(actual.Tags).Comment!).Text);
+        Assert.Null(Assert.Single(actual.UserConstants).Comment);
+        Assert.Null(Assert.Single(Assert.Single(inventory.Plcs[1].Tables).Tags).Comment);
+    }
+
+    [Fact]
+    public void CommentInventoryPreservesPerCultureTextsOnTagsAndConstants()
+    {
+        var project = new SiemensProject();
+        var plc = AddPlc(project.Devices, "Device", "Plc");
+        var table = AddTable(plc, "T");
+        var tag = new PlcTag { Name = "A" };
+        var constant = new PlcUserConstant { Name = "K" };
+        tag.Comment.With("pl-PL", "Prędkość").With("en-US", "");
+        constant.Comment.With("en-US", " Limit\r\n");
+        table.Tags.Items.Add(tag);
+        table.UserConstants.Items.Add(constant);
+        var other = new PlcTag { Name = "Excluded" };
+        other.Comment.Items.EnumerationFailure = new NonRecoverableException("unexpected read");
+        AddTable(plc, "Other").Tags.Items.Add(other);
+
+        var inventory = TagTableReader.ReadInventory(
+            project,
+            null,
+            tableName: "T",
+            includeComments: true
+        );
+
+        Assert.True(inventory.IsComplete);
+        var info = Assert.Single(Assert.Single(inventory.Plcs).Tables);
+        Assert.Equal(
+            new[] { new PlcComment("en-US", ""), new PlcComment("pl-PL", "Prędkość") },
+            Assert.Single(info.Tags).Comment
+        );
+        Assert.Equal(
+            new PlcComment("en-US", " Limit\r\n"),
+            Assert.Single(Assert.Single(info.UserConstants).Comment!)
+        );
+    }
+
+    [Fact]
+    public void UnreadableCommentsKeepMembersAndAreSkippedByDefaultAndHardwareReads()
+    {
+        var project = new SiemensProject();
+        var plc = AddPlc(project.Devices, "Device", "Plc");
+        var table = AddTable(plc, "T");
+        var tag = new PlcTag { Name = "A" };
+        var constant = new PlcUserConstant { Name = "K" };
+        tag.Comment.Items.EnumerationFailure = new EngineeringException("failed to enumerate");
+        constant.Comment.With("en-US", "OK").With("de-DE", "").Items.Items[1].TextFailure =
+            new EngineeringException("failed to read");
+        table.Tags.Items.Add(tag);
+        table.UserConstants.Items.Add(constant);
+
+        var basic = TagTableReader.ReadInventory(project, null);
+        Assert.True(basic.IsComplete);
+        Assert.DoesNotContain("\"comment\"", WorkerJson.SerializePayload(basic));
+        var messages = new List<string>();
+        TagTableReader.ReadAll(plc, messages);
+        Assert.Empty(messages);
+
+        var inventory = TagTableReader.ReadInventory(project, null, includeComments: true);
+        Assert.False(inventory.IsComplete);
+        Assert.Equal(2, inventory.Messages.Count);
+        Assert.Contains("tag 'A'", inventory.Messages[0]);
+        Assert.Contains("user constant 'K'", inventory.Messages[1]);
+        var info = Assert.Single(Assert.Single(inventory.Plcs).Tables);
+        Assert.Null(Assert.Single(info.Tags).Comment);
+        Assert.Null(Assert.Single(info.UserConstants).Comment);
+
+        var loss = new NonRecoverableException("lost");
+        tag.Comment.Items.EnumerationFailure = loss;
+        Assert.Same(
+            loss,
+            Record.Exception(() =>
+                TagTableReader.ReadInventory(project, null, includeComments: true)
+            )
+        );
     }
 
     [Fact]
@@ -301,7 +405,7 @@ public class TagInventoryReaderTests
             .GetProperty("tables")[0]
             .GetProperty("tags")[0];
         Assert.Equal(JsonValueKind.Null, tag.GetProperty("externalWritable").ValueKind);
-        // Comments are never read, so the inventory does not claim "no comment" with a null.
+        // Comments were not requested, so the inventory does not claim "no comment" with a null.
         Assert.False(tag.TryGetProperty("comment", out _));
         Assert.Equal(JsonValueKind.True, document.RootElement.GetProperty("isComplete").ValueKind);
     }

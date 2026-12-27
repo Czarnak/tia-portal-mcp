@@ -1,6 +1,8 @@
 using System.ComponentModel;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using TiaMcpServer.Contracts.Plc;
+using TiaMcpServer.Contracts.Shared;
 using TiaMcpServer.OperationBatches;
 
 namespace TiaMcpServer.Plc;
@@ -55,6 +57,11 @@ public sealed class PlcOperationRequest : IOperationBatchItem
     public string? FolderPath { get; set; }
 
     [Description(
+        "Only for list_tag_tables. Set true to include multilingual comment entries on tags and user constants. Omitted or false skips comments."
+    )]
+    public bool? IncludeComments { get; set; }
+
+    [Description(
         "Full Simatic ML XML or external-source document in the write format. Required by update_block_logic, update_type_content and create_type."
     )]
     public string? Content { get; set; }
@@ -100,6 +107,30 @@ public sealed class PlcOperationRequest : IOperationBatchItem
         "Constant value. Required by create_user_constant; optional for update_user_constant."
     )]
     public string? Value { get; set; }
+
+    private PlcComment[]? _comment;
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    [Description(
+        "Optional for create_tag, update_tag, create_user_constant and update_user_constant. Supply one or more {culture, text} entries with distinct project languages, e.g. en-US. Empty text clears that language. Unlisted languages stay unchanged."
+    )]
+    public PlcComment[]? Comment
+    {
+        get => _comment;
+        set =>
+            _comment = value
+                ?.Select(entry =>
+                    entry is not null
+                    && CultureNameRules.CanonicalName(entry.Culture) is { } culture
+                        ? entry with
+                        {
+                            Culture = culture,
+                        }
+                        : entry!
+                )
+                .ToArray()
+                ?? throw new JsonException("comment must be an array of culture and text objects.");
+    }
 
     [Description("Optional tag attribute: external accessibility.")]
     public bool? ExternalAccessible { get; set; }

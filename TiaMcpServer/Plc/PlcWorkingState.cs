@@ -98,6 +98,7 @@ internal sealed class PlcWorkingState
                         Name = c.Name,
                         DataType = c.DataType,
                         Value = c.Value,
+                        Comment = c.Comment,
                     })
                     .ToList()
             ))
@@ -317,6 +318,7 @@ internal sealed class PlcWorkingState
                             ExternalAccessible = item.ExternalAccessible ?? true,
                             ExternalVisible = item.ExternalVisible ?? true,
                             ExternalWritable = item.ExternalWritable ?? true,
+                            Comment = item.Comment,
                         }
                     );
                 Touch(CpuKey(item.Name!), item);
@@ -328,6 +330,7 @@ internal sealed class PlcWorkingState
                 tag.ExternalAccessible = item.ExternalAccessible ?? tag.ExternalAccessible;
                 tag.ExternalVisible = item.ExternalVisible ?? tag.ExternalVisible;
                 tag.ExternalWritable = item.ExternalWritable ?? tag.ExternalWritable;
+                tag.Comment = MergeComments(tag.Comment, item.Comment);
                 if (item.NewName is { } newName)
                 {
                     Touch(CpuKey(tag.Name), item);
@@ -348,6 +351,7 @@ internal sealed class PlcWorkingState
                             Name = item.Name!,
                             DataType = item.DataType!,
                             Value = item.Value,
+                            Comment = item.Comment,
                         }
                     );
                 Touch(CpuKey(item.Name!), item);
@@ -356,6 +360,7 @@ internal sealed class PlcWorkingState
                 var constant = RequireConstant(item, RequireTable(item));
                 constant.DataType = item.DataType ?? constant.DataType;
                 constant.Value = item.Value ?? constant.Value;
+                constant.Comment = MergeComments(constant.Comment, item.Comment);
                 break;
             case "delete_user_constant":
                 RequireTable(item).Constants.Remove(RequireConstant(item, RequireTable(item)));
@@ -612,6 +617,7 @@ internal sealed class PlcWorkingState
                         .Concat(Change("dataType", null, item.DataType))
                         .Concat(Change("logicalAddress", null, item.LogicalAddress))
                         .Concat(Change("value", null, item.Value))
+                        .Concat(CommentChanges(null, item.Comment))
                         .ToArray(),
                     TablePath(table)
                 );
@@ -649,6 +655,7 @@ internal sealed class PlcWorkingState
                                 Flag(item.ExternalWritable)
                             )
                         )
+                        .Concat(CommentChanges(tag.Comment, item.Comment))
                         .ToArray(),
                     null
                 );
@@ -671,8 +678,10 @@ internal sealed class PlcWorkingState
                 var table = RequireTable(item);
                 var constant = RequireConstant(item, table);
                 var delete = item.Operation == "delete_user_constant";
-                // Only the update's effect reports the value it replaces; a delete needs no value.
-                if (!delete && constant.Value is null)
+                // A delete or comment-only change needs no old constant value.
+                var commentOnly =
+                    item.Comment is not null && item.DataType is null && item.Value is null;
+                if (!delete && !commentOnly && constant.Value is null)
                     guards.Add(
                         Fire(
                             StateUnverifiable,
@@ -687,6 +696,7 @@ internal sealed class PlcWorkingState
                         ? Array.Empty<PlcFieldChange>()
                         : Change("dataType", constant.DataType, item.DataType)
                             .Concat(Change("value", constant.Value, item.Value))
+                            .Concat(CommentChanges(constant.Comment, item.Comment))
                             .ToArray(),
                     null,
                     delete
@@ -1402,6 +1412,34 @@ internal sealed class PlcWorkingState
             ? Array.Empty<PlcFieldChange>()
             : new[] { new PlcFieldChange(field, current, requested) };
 
+    private static IEnumerable<PlcFieldChange> CommentChanges(
+        PlcComment[]? current,
+        PlcComment[]? requested
+    )
+    {
+        if (requested is null)
+            yield break;
+        foreach (var comment in requested)
+        {
+            var previous = current?.FirstOrDefault(c =>
+                StringComparer.OrdinalIgnoreCase.Equals(c.Culture, comment.Culture)
+            );
+            yield return new PlcFieldChange(
+                $"comment[{comment.Culture}]",
+                previous?.Text,
+                comment.Text
+            );
+        }
+    }
+
+    // Replace the array on write so the original inventory and earlier requests stay unchanged.
+    private static PlcComment[]? MergeComments(PlcComment[]? current, PlcComment[]? requested) =>
+        requested is null
+            ? current
+            : requested
+                .UnionBy(current ?? [], c => c.Culture, StringComparer.OrdinalIgnoreCase)
+                .ToArray();
+
     private static string? Flag(bool? value) =>
         value switch
         {
@@ -1516,5 +1554,6 @@ internal sealed class PlcWorkingState
             ExternalAccessible = tag.ExternalAccessible,
             ExternalVisible = tag.ExternalVisible,
             ExternalWritable = tag.ExternalWritable,
+            Comment = tag.Comment,
         };
 }

@@ -72,7 +72,7 @@ public sealed class PlcWritePlanner(OpennessWorkerClient client)
     )
     {
         budget ??= new PlcContentDiffBudget();
-        var evidence = await ReadInventoryAsync().ConfigureAwait(false);
+        var evidence = await ReadInventoryAsync(CommentTargets(items)).ConfigureAwait(false);
         if (evidence.Error is { } inventoryError)
             return Failed(inventoryError);
         var reads = new CallReads(evidence.Inventory!, items);
@@ -122,7 +122,7 @@ public sealed class PlcWritePlanner(OpennessWorkerClient client)
     )
     {
         budget ??= new PlcContentDiffBudget();
-        var evidence = await ReadInventoryAsync().ConfigureAwait(false);
+        var evidence = await ReadInventoryAsync(CommentTargets([item])).ConfigureAwait(false);
         var outcome = evidence.Error is { } inventoryError
             ? new ItemOutcome(
                 null,
@@ -564,16 +564,36 @@ public sealed class PlcWritePlanner(OpennessWorkerClient client)
         : item.TypePath is not null ? PlcTypeAddress.Parse(item.TypePath).PlcName
         : item.PlcName;
 
-    internal async Task<Evidence> ReadInventoryAsync()
+    // Include original names for rename chains. Creates have no prior text.
+    internal static PlcCommentTarget[]? CommentTargets(IReadOnlyList<PlcOperationRequest> items)
+    {
+        static bool NeedsText(PlcOperationRequest item) =>
+            item.Comment is not null && item.Operation is "update_tag" or "update_user_constant";
+
+        if (!items.Any(NeedsText))
+            return null;
+        return items
+            .Where(item =>
+                NeedsText(item) || (item.Operation == "update_tag" && item.NewName is not null)
+            )
+            .Select(item => new PlcCommentTarget(item.PlcName, item.TableName!, item.Name!))
+            .Distinct()
+            .ToArray();
+    }
+
+    internal async Task<Evidence> ReadInventoryAsync(PlcCommentTarget[]? targets = null)
     {
         var request = new PlcOperationRequest
         {
             OperationId = "plan",
             Operation = "list_tag_tables",
         };
-        var projected = PlcPayloadContract.Project(
+        var projected = PlcPayloadContract.ProjectPreviewInventory(
             request,
-            await client.ListTagTablesAsync(plcName: null).ConfigureAwait(false)
+            await client
+                .ListTagTablesAsync(plcName: null, commentTargets: targets)
+                .ConfigureAwait(false),
+            targets
         );
         return projected.Result is { } result
             ? new Evidence(

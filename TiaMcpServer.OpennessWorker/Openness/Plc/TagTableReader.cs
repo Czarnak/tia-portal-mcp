@@ -24,6 +24,7 @@ public static class TagTableReader
             "/",
             new TableFilter(null, null),
             readFlags: false,
+            readComment: null,
             tables,
             readMessages
         );
@@ -42,13 +43,17 @@ public static class TagTableReader
     /// <param name="tableName">Only the table with this name (case-insensitive) when not null.</param>
     /// <param name="folderPath">Only tables directly in this folder, in the emitted folderPath syntax
     /// (case-insensitive), when not null.</param>
+    /// <param name="includeComments">Read the multilingual comments of selected tags and user constants.</param>
+    /// <param name="commentTargets">For preview, read comments only for these possible targets.</param>
     /// <remarks>A narrowing that matches no table fails <c>target_not_found</c>, unless part of the
     /// tree was unreadable: then the incomplete inventory is returned, since the target may be there.</remarks>
     public static PlcTagInventoryInfo ReadInventory(
         ProjectBase project,
         string? plcName,
         string? tableName = null,
-        string? folderPath = null
+        string? folderPath = null,
+        bool includeComments = false,
+        PlcCommentTarget[]? commentTargets = null
     )
     {
         var inventory = new PlcTagInventoryInfo();
@@ -69,6 +74,12 @@ public static class TagTableReader
                     "/",
                     filter,
                     readFlags: true,
+                    includeComments ? (_, _) => true
+                        : commentTargets is null ? null
+                        : (table, name) =>
+                            commentTargets.Any(t =>
+                                t.Matches(plc.PlcName, plc.DeviceName, table, name)
+                            ),
                     plc.Tables,
                     inventory.Messages
                 );
@@ -154,6 +165,7 @@ public static class TagTableReader
         string folderPath,
         TableFilter filter,
         bool readFlags,
+        Func<string, string, bool>? readComment,
         List<TagTableInfo> tables,
         List<string> messages
     )
@@ -166,14 +178,16 @@ public static class TagTableReader
                 return;
             }
 
+            var tableName = table.Name;
+            bool Include(string name) => readComment?.Invoke(tableName, name) == true;
             tables.Add(
                 new TagTableInfo
                 {
-                    Name = table.Name,
+                    Name = tableName,
                     FolderPath = folderPath,
                     IsDefault = table.IsDefault,
-                    Tags = InventoryTags(table, readFlags, messages),
-                    UserConstants = InventoryConstants(table, messages),
+                    Tags = InventoryTags(table, readFlags, Include, messages),
+                    UserConstants = InventoryConstants(table, Include, messages),
                 }
             );
         });
@@ -181,7 +195,7 @@ public static class TagTableReader
         ReadEach(group.Groups, $"a nested group in {where}", messages, child =>
         {
             var childPath = folderPath == "/" ? $"/{child.Name}" : $"{folderPath}/{child.Name}";
-            InventoryGroup(child, childPath, filter, readFlags, tables, messages);
+            InventoryGroup(child, childPath, filter, readFlags, readComment, tables, messages);
         });
     }
 
@@ -189,6 +203,7 @@ public static class TagTableReader
     private static List<TagInfo> InventoryTags(
         PlcTagTable table,
         bool readFlags,
+        Func<string, bool> includeComment,
         List<string> messages
     )
     {
@@ -196,7 +211,7 @@ public static class TagTableReader
         ReadEach(table.Tags, $"a tag in tag table '{table.Name}'", messages, tag =>
         {
             var name = tag.Name;
-            var flagContext = $"tag '{name}' in tag table '{table.Name}'";
+            var context = $"tag '{name}' in tag table '{table.Name}'";
             tags.Add(
                 new TagInfo
                 {
@@ -207,25 +222,23 @@ public static class TagTableReader
                         ? ReadFlag(
                             () => tag.ExternalAccessible,
                             "ExternalAccessible",
-                            flagContext,
+                            context,
                             messages
                         )
                         : null,
                     ExternalVisible = readFlags
-                        ? ReadFlag(
-                            () => tag.ExternalVisible,
-                            "ExternalVisible",
-                            flagContext,
-                            messages
-                        )
+                        ? ReadFlag(() => tag.ExternalVisible, "ExternalVisible", context, messages)
                         : null,
                     ExternalWritable = readFlags
                         ? ReadFlag(
                             () => tag.ExternalWritable,
                             "ExternalWritable",
-                            flagContext,
+                            context,
                             messages
                         )
+                        : null,
+                    Comment = includeComment(name)
+                        ? InventoryComment(() => tag.Comment, context, messages)
                         : null,
                 }
             );
@@ -236,6 +249,7 @@ public static class TagTableReader
 
     private static List<UserConstantInfo> InventoryConstants(
         PlcTagTable table,
+        Func<string, bool> includeComment,
         List<string> messages
     )
     {
@@ -263,12 +277,42 @@ public static class TagTableReader
                     );
                 }
 
+                if (includeComment(info.Name))
+                    info.Comment = InventoryComment(
+                        () => constant.Comment,
+                        $"user constant '{info.Name}' in tag table '{table.Name}'",
+                        messages
+                    );
                 constants.Add(info);
             }
         );
 
         return constants;
     }
+
+    // Keep the member but omit its entire comment when even one translation is unreadable.
+    private static PlcComment[]? InventoryComment(
+        Func<MultilingualText> read,
+        string context,
+        List<string> messages
+    )
+    {
+        try
+        {
+            return ReadComment(read());
+        }
+        catch (EngineeringException ex)
+        {
+            messages.Add($"The comment of {context} could not be read: {ex.Message}");
+            return null;
+        }
+    }
+
+    internal static PlcComment[] ReadComment(MultilingualText comment) =>
+        comment
+            .Items.Select(item => new PlcComment(item.Language.Culture.Name, item.Text))
+            .OrderBy(item => item.Culture, StringComparer.OrdinalIgnoreCase)
+            .ToArray();
 
     // "Not supported" means the attribute does not exist for this tag: null without a message.
     // Openness throws EngineeringNotSupportedException; System.NotSupportedException is kept as harmless.

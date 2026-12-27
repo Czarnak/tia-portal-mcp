@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Read and write multilingual PLC tag and user-constant comments (#307). Set `includeComments:true`
+  on `list_tag_tables` or pass `comment` entries on create and update. Preview shows each language's
+  old and proposed text. Empty text clears one translation and omitted languages stay unchanged.
+
 - Support TIA Portal V21.1 (#290). `doctor` and the worker find a V21.1 installation without
   configuration, and a leftover `Portal V21` folder no longer hides it. V21 is used when both are
   installed; `TiaPortalLocation` selects the other. V21.1 project, local-session, library and

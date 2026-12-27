@@ -99,8 +99,14 @@ public sealed class PlcGuardedWriteMcpTests
         Assert.Contains("effects", output);
     }
 
-    [Fact]
-    public async Task PatchSchema_RequiresClosedNonNullableEditStrings()
+    [Theory]
+    [InlineData("edits", "newText", "oldText")]
+    [InlineData("comment", "culture", "text")]
+    public async Task WriteSchema_RequiresClosedNonNullableStrings(
+        string field,
+        string first,
+        string second
+    )
     {
         using var audit = new TempAuditDirectory();
         await using var harness = await McpProtocolTestHarness.StartProductionSurfaceAsync(
@@ -115,20 +121,22 @@ public sealed class PlcGuardedWriteMcpTests
             .GetProperty("operations")
             .GetProperty("items");
         if (operation.TryGetProperty("required", out var required))
-            Assert.DoesNotContain("edits", required.EnumerateArray().Select(v => v.GetString()));
-        var edits = operation.GetProperty("properties").GetProperty("edits");
-        Assert.Equal("array", edits.GetProperty("type").GetString());
-        var edit = edits.GetProperty("items");
-        Assert.Equal("object", edit.GetProperty("type").GetString());
-        Assert.False(edit.GetProperty("additionalProperties").GetBoolean());
+            Assert.DoesNotContain(field, required.EnumerateArray().Select(v => v.GetString()));
+        var array = operation.GetProperty("properties").GetProperty(field);
+        Assert.Equal("array", array.GetProperty("type").GetString());
+        if (field == "comment")
+            Assert.Equal(1, array.GetProperty("minItems").GetInt32());
+        var entry = array.GetProperty("items");
+        Assert.Equal("object", entry.GetProperty("type").GetString());
+        Assert.False(entry.GetProperty("additionalProperties").GetBoolean());
         Assert.Equal(
-            new[] { "newText", "oldText" },
-            edit.GetProperty("required").EnumerateArray().Select(v => v.GetString()).Order()
+            new[] { first, second },
+            entry.GetProperty("required").EnumerateArray().Select(v => v.GetString()).Order()
         );
-        foreach (var name in new[] { "oldText", "newText" })
+        foreach (var name in new[] { first, second })
             Assert.Equal(
                 "string",
-                edit.GetProperty("properties").GetProperty(name).GetProperty("type").GetString()
+                entry.GetProperty("properties").GetProperty(name).GetProperty("type").GetString()
             );
     }
 

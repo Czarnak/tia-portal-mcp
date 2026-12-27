@@ -233,7 +233,9 @@ public partial class OpennessWorkerClient
     public Task<WorkerCallResult> ListTagTablesAsync(
         string? plcName,
         string? tableName = null,
-        string? folderPath = null
+        string? folderPath = null,
+        bool includeComments = false,
+        PlcCommentTarget[]? commentTargets = null
     )
     {
         return SendBoundProjectRequestAsync(
@@ -244,6 +246,8 @@ public partial class OpennessWorkerClient
                 request.PlcName = plcName;
                 request.TableName = tableName;
                 request.FolderPath = folderPath;
+                request.IncludeComments = includeComments;
+                request.PlcCommentTargets = commentTargets;
             },
             "[]"
         );
@@ -324,7 +328,8 @@ public partial class OpennessWorkerClient
         string? folderPath,
         string name,
         string dataType,
-        string? logicalAddress
+        string? logicalAddress,
+        PlcComment[]? comment = null
     )
     {
         return SendBoundProjectRequestAsync(
@@ -338,6 +343,7 @@ public partial class OpennessWorkerClient
                 request.Name = name;
                 request.DataType = dataType;
                 request.LogicalAddress = logicalAddress;
+                request.PlcComments = comment;
             },
             "{}"
         );
@@ -353,7 +359,8 @@ public partial class OpennessWorkerClient
         string? logicalAddress,
         bool? externalAccessible,
         bool? externalVisible,
-        bool? externalWritable
+        bool? externalWritable,
+        PlcComment[]? comment = null
     )
     {
         return SendBoundProjectRequestAsync(
@@ -371,6 +378,7 @@ public partial class OpennessWorkerClient
                 request.ExternalAccessible = externalAccessible;
                 request.ExternalVisible = externalVisible;
                 request.ExternalWritable = externalWritable;
+                request.PlcComments = comment;
             },
             "{}"
         );
@@ -403,7 +411,8 @@ public partial class OpennessWorkerClient
         string? folderPath,
         string name,
         string dataType,
-        string value
+        string value,
+        PlcComment[]? comment = null
     )
     {
         return SendBoundProjectRequestAsync(
@@ -417,6 +426,7 @@ public partial class OpennessWorkerClient
                 request.Name = name;
                 request.DataType = dataType;
                 request.Value = value;
+                request.PlcComments = comment;
             },
             "{}"
         );
@@ -428,7 +438,8 @@ public partial class OpennessWorkerClient
         string? folderPath,
         string name,
         string? dataType,
-        string? value
+        string? value,
+        PlcComment[]? comment = null
     )
     {
         return SendBoundProjectRequestAsync(
@@ -442,6 +453,7 @@ public partial class OpennessWorkerClient
                 request.Name = name;
                 request.DataType = dataType;
                 request.Value = value;
+                request.PlcComments = comment;
             },
             "{}"
         );

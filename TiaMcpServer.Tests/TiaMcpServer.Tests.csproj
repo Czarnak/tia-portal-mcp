@@ -89,6 +89,8 @@
       Link="Plc\PlcWritePreconditions.cs" />
     <Compile Include="..\TiaMcpServer.OpennessWorker\Openness\Plc\TagMutationService.cs"
       Link="Plc\TagMutationService.cs" />
+    <Compile Include="..\TiaMcpServer.OpennessWorker\Openness\Plc\PlcCommentWriter.cs"
+      Link="Plc\PlcCommentWriter.cs" />
     <Compile Include="..\TiaMcpServer.OpennessWorker\Openness\Plc\TagTargetResolver.cs"
       Link="Plc\TagTargetResolver.cs" />
     <Compile Include="..\TiaMcpServer.OpennessWorker\Openness\Block\BlockMutationService.cs"
