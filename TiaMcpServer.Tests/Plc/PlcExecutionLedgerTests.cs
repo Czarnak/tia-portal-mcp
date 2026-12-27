@@ -87,6 +87,7 @@ public sealed class PlcExecutionLedgerTests
     [InlineData("Types/Line/Child/UDT", "Types/Line", true)]
     [InlineData("Types/Line/Child", "Types/Line", true)]
     [InlineData("Types/Line2/UDT", "Types/Line", false)]
+    [InlineData("Types/ Line /UDT", "Types/Line", false)]
     [InlineData("Units/First/Types/Line/UDT", "Types/Line", false)]
     [InlineData("Units/First/Types/Line/UDT", "Units/First/Types/Line", true)]
     [InlineData("Blocks/Line/Motor", "Types/Line", false)]
@@ -390,6 +391,33 @@ public sealed class PlcExecutionLedgerTests
         );
 
         Assert.Equal(matches, Supersedes(ledger, create, uncertain));
+    }
+
+    [Fact]
+    public void EscapedTypeIdentitySurvivesAliasChecksAndUncertainGroupDeletes()
+    {
+        const string path = "Run%2Ftime/Units/U%2F1/Types/G%2FH/A%2FB";
+        var ledger = new PlcExecutionLedger();
+        var create = Type("create", "create_type", path);
+        var actual = TypeTarget(path);
+        actual.PlcName = "Run/time";
+        actual.Name = "A/B";
+        Record(ledger, create, actual);
+
+        PlcWriteExecutionTargetInfo? Earlier(string alias) =>
+            ledger.EarlierCreatedType(Type("update", "update_type_content", alias));
+        Assert.Same(actual, Earlier("Station/Units/U%2f1/Types/G%2FH/A%2fB"));
+        Assert.Same(actual, Earlier("A%2FB"));
+        Assert.Null(Earlier("A%252FB"));
+        Assert.Null(Earlier("Station/Units/U%2F1/Types/G/H/A%2FB"));
+        Assert.Null(Earlier("Station/Units/U%2F1/Types/G%2FH/A/B"));
+
+        var other = Type("other", "delete_type_group", "Station/Units/U%2F1/Types/G");
+        ledger.Record(other, other, Uncertain());
+        Assert.False(Supersedes(ledger, create, other));
+        var parent = Type("parent", "delete_type_group", "Station/Units/U%2F1/Types/G%2fH");
+        ledger.Record(parent, parent, Uncertain());
+        Assert.True(Supersedes(ledger, create, parent));
     }
 
     [Fact]

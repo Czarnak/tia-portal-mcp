@@ -1,6 +1,6 @@
 # ADR-0034: PLC type paths escape a slash inside a name, for reads only
 
-**Status:** Accepted
+**Status:** Superseded by [ADR-0035](0035-escaped-plc-type-writes.md)
 **Decided:** 2026-12-25 **Recorded:** 2026-12-25
 **Area:** plc
 **Current home:** [PLC operations](../SupportedOperations/PLC_OPERATIONS_SUMMARY.md)

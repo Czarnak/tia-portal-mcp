@@ -53,6 +53,30 @@ public sealed class PlcTypeCreateTests
     }
 
     [Fact]
+    public void SourceCollision_EscapesEachSegmentOfExistingPathOnce()
+    {
+        var fixture = new Fixture();
+        fixture.Plc.Name = "PLC/A";
+        fixture.Folder.Name = "Folder%2F";
+        fixture.Folder.Types.Items.Add(new PlcType { Name = "A/B" });
+
+        var failure = Assert.Throws<WorkerOperationException>(() =>
+            fixture.Create(
+                "PLC%2FA/Types/A%2FB",
+                content: Source.Replace("Widget", "A/B", StringComparison.Ordinal)
+            )
+        );
+
+        Assert.Equal(WorkerFailureCategories.ValidationError, failure.FailureCategory);
+        Assert.Contains(
+            "PLC%2FA/Types/Folder%252F/A%2FB",
+            failure.Message,
+            StringComparison.Ordinal
+        );
+        Assert.Empty(fixture.Plc.ExternalSourceGroup.ExternalSources.CreateFromFileCalls);
+    }
+
+    [Fact]
     public void SourceCollision_BoundsAndEscapesExistingPathInDiagnostics()
     {
         var fixture = new Fixture();
@@ -194,6 +218,65 @@ public sealed class PlcTypeCreateTests
 
         Assert.Equal("update_type_content", info.Operation);
         Assert.Equal(new[] { ImportOptions.Override }, group.Types.ImportCalls);
+    }
+
+    [Theory]
+    [InlineData("source")]
+    [InlineData("xml")]
+    public void Update_EscapesEvidenceAndStagesIndependentlyOfName(string format)
+    {
+        const string name = "A/B%2F";
+        const string path = "PLC/Types/A%2FB%252F";
+        var fixture = new Fixture();
+        var group = fixture.Plc.TypeGroup;
+        var sources = fixture.Plc.ExternalSourceGroup;
+        var content = (format == "source" ? Source : Xml).Replace(
+            "Widget",
+            name,
+            StringComparison.Ordinal
+        );
+        var type = new PlcType
+        {
+            Name = name,
+            ExportAction = (file, _) => File.WriteAllText(file.FullName, content),
+        };
+        group.Types.Items.Add(type);
+        sources.GenerateSourceAction = (_, file, _) => File.WriteAllText(file.FullName, content);
+        group.Types.ImportAction = (file, _) =>
+        {
+            Assert.Equal("type.xml", file.Name);
+            Assert.Equal(content, File.ReadAllText(file.FullName));
+            return new[] { type };
+        };
+        sources.ExternalSources.CreateFromFileAction = (sourceName, sourcePath) =>
+        {
+            Assert.StartsWith("type_tiamcp_", sourceName, StringComparison.Ordinal);
+            Assert.Equal("type.udt", Path.GetFileName(sourcePath));
+            Assert.Equal(content, File.ReadAllText(sourcePath));
+            return new PlcExternalSource
+            {
+                GenerateAction = (_, _) => new IEngineeringObject[] { type },
+            };
+        };
+        using var scope = new PlcWriteExecutionScope("update_type_content");
+
+        var (info, result) = PlcTypeImporter.Import(
+            fixture.Project,
+            new PlcTypeImportRequest(
+                path,
+                content,
+                format,
+                ContentHashRules.Compute(format, content),
+                PlcTypeImportMode.Update
+            )
+        );
+
+        Assert.True(result.Outcome.TargetMutationCommitted);
+        Assert.Equal(name, info.TypeName);
+        Assert.Equal(path, info.TypePath);
+        Assert.Equal(name, scope.Snapshot()?.Target?.Name);
+        Assert.Equal(path, scope.Snapshot()?.Target?.TypePath);
+        Assert.Empty(sources.ExternalSources.Items);
     }
 
     [Theory]

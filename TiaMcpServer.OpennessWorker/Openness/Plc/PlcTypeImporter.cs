@@ -184,9 +184,7 @@ internal static class PlcTypeImporter
             // Source generation can silently replace a matching type in another folder.
             if (FindInScope(target.ScopeTypeGroup, targetName) is { } existingPath)
             {
-                var scopePath = address.UsesSoftwareUnit
-                    ? $"{address.PlcName}/Units/{address.UnitName}/Types"
-                    : $"{address.PlcName}/Types";
+                var scopePath = PlcTypeAddress.RootPath(address.PlcName!, address.UnitName);
                 throw new WorkerOperationException(
                     WorkerFailureCategories.ValidationError,
                     BlockImportDiagnosticSanitizer.TypeSourceCollision(
@@ -205,12 +203,12 @@ internal static class PlcTypeImporter
         {
             var actualName = type.Name;
             if (string.Equals(actualName, name, StringComparison.OrdinalIgnoreCase))
-                return actualName;
+                return PlcTypeAddress.EscapeSegment(actualName);
         }
         foreach (PlcTypeUserGroup child in root.Groups)
         {
             if (FindInScope(child, name) is { } nestedPath)
-                return child.Name + "/" + nestedPath;
+                return PlcTypeAddress.EscapeSegment(child.Name) + "/" + nestedPath;
         }
         return null;
     }
@@ -240,10 +238,8 @@ internal static class PlcTypeImporter
         stagingCreated(stagingDirectory);
         Directory.CreateDirectory(stagingDirectory);
 
-        var path = Path.Combine(
-            stagingDirectory,
-            creating ? "type.xml" : target.DocumentName + ".xml"
-        );
+        // A PLC type name may contain a slash. Its declaration carries the name in both formats.
+        var path = Path.Combine(stagingDirectory, "type.xml");
         File.WriteAllText(path, request.Content, Encoding.UTF8);
 
         target = creating
@@ -285,7 +281,7 @@ internal static class PlcTypeImporter
             : RequireExistingTarget(project, address, expectedTarget, targetName);
         var scope = ExternalSourceScope.Create(
             target.ExternalSourceGroup,
-            creating ? "type.udt" : targetName + ".udt",
+            "type.udt",
             request.Content,
             sourceTracker
         );

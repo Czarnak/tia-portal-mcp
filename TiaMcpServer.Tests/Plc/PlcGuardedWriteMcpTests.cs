@@ -561,6 +561,104 @@ public sealed class PlcGuardedWriteMcpTests
     }
 
     [Fact]
+    public async Task EscapedTypeWrites_KeepSlashesLiteralEscapesAndFoldersDistinct()
+    {
+        using var audit = new TempAuditDirectory();
+        await using var harness = await McpProtocolTestHarness.StartProductionSurfaceAsync(
+            McpAccessMode.ReadWrite,
+            audit.Path,
+            Scenario
+        );
+        const string group = "PLC_2/Types/Line%2FRack";
+        const string slash = group + "/A%2FB";
+        const string literal = group + "/A%252FB";
+        const string nested = group + "/A/B";
+        static string Source(string name) =>
+            $"TYPE \"{name}\"\nSTRUCT\n    Enabled : Bool;\nEND_STRUCT;\nEND_TYPE";
+        static object Create(string id, string path, string name) =>
+            new
+            {
+                operationId = id,
+                operation = "create_type",
+                typePath = path,
+                content = Source(name),
+            };
+        async Task<JsonElement> Write(bool dryRun, params object[] operations)
+        {
+            var root = CanonicalToolDocument.Read(
+                await harness.Client.CallToolAsync(
+                    "plc_write",
+                    new Dictionary<string, object?>
+                    {
+                        ["dryRun"] = dryRun,
+                        ["operations"] = operations,
+                    }
+                )
+            );
+            Assert.True(root.GetProperty("success").GetBoolean(), root.GetRawText());
+            return root;
+        }
+
+        var created = await Write(
+            false,
+            TypeGroupOperation("line", "create_type_group", group),
+            TypeGroupOperation("folder", "create_type_group", group + "/A"),
+            Create("slash", slash, "A/B"),
+            Create("literal", literal, "A%2FB"),
+            Create("nested", nested, "B")
+        );
+        var checks = created.GetProperty("verification").GetProperty("operations");
+        var hash = checks[2].GetProperty("contentHash").GetString();
+        Assert.Equal(ContentHashRules.Compute("source", Source("A/B")), hash);
+        Assert.Equal(
+            ContentHashRules.Compute("source", Source("A%2FB")),
+            checks[3].GetProperty("contentHash").GetString()
+        );
+
+        var drop = TypeGroupOperation("drop", "delete_type_group", group);
+        var preview = await Write(true, drop);
+        var removes = preview
+            .GetProperty("effects")[0]
+            .GetProperty("effect")
+            .GetProperty("removes");
+        Assert.Equal(
+            group + "/A",
+            Assert.Single(removes.GetProperty("groups").EnumerateArray()).GetString()
+        );
+        Assert.Equal(
+            new[] { slash, literal, nested }.Order(StringComparer.Ordinal),
+            removes
+                .GetProperty("types")
+                .EnumerateArray()
+                .Select(t => t.GetString())
+                .Order(StringComparer.Ordinal)
+        );
+
+        var changed = Source("A/B").Replace("Enabled", "Running");
+        object[] edits =
+        [
+            new
+            {
+                operationId = "update",
+                operation = "update_type_content",
+                typePath = "PLC_2/A%2fB",
+                expectedContentHash = hash,
+                content = changed,
+            },
+            TypeGroupOperation("delete", "delete_type", literal),
+            TypeGroupOperation("prune", "delete_type_group", group + "/A"),
+        ];
+        await Write(true, edits);
+        var updated = await Write(false, edits);
+        var check = updated.GetProperty("verification").GetProperty("operations")[0];
+        Assert.Equal(
+            ContentHashRules.Compute("source", changed),
+            check.GetProperty("contentHash").GetString()
+        );
+        await Write(false, drop);
+    }
+
+    [Fact]
     public async Task PlcTypeBatchStopsAtFirstFailedItem()
     {
         using var audit = new TempAuditDirectory();

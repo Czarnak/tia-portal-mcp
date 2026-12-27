@@ -778,6 +778,48 @@ public class PlcWorkingStateTests
     }
 
     [Fact]
+    public void EscapedTypeTreePathsPreserveSegmentsAndTheVerifiedDeviceQualifier()
+    {
+        var inventory = Inventory();
+        inventory.PlcName = "P/L";
+        inventory.DeviceName = "D/1";
+        var tree = Tree();
+        tree.Roots[0].Name = inventory.PlcName;
+        tree.Roots[0]
+            .Children!.Add(
+                Node(
+                    ProjectTreeNodeTypes.SoftwareUnit,
+                    "U/1",
+                    Node(
+                        ProjectTreeNodeTypes.TypeFolder,
+                        "PLC data types",
+                        Node(
+                            ProjectTreeNodeTypes.TypeFolder,
+                            "G/H",
+                            Node(ProjectTreeNodeTypes.Type, "A/B"),
+                            Node(
+                                ProjectTreeNodeTypes.TypeFolder,
+                                "G%2FH",
+                                Node(ProjectTreeNodeTypes.Type, "A%2FB")
+                            )
+                        )
+                    )
+                )
+            );
+        var state = PlcWorkingState.Create(inventory, true, tree);
+        const string group = "P%2FL/Units/U%2F1/Types/G%2FH";
+        var preview = state.Resolve(Types("delete", "delete_type_group", group)).Effect!;
+        Assert.Equal(group, preview.Target.TypePath);
+        Assert.Equal("G/H", preview.Target.Name);
+        Assert.Equal(new[] { group + "/G%252FH" }, preview.Removes!.Groups);
+        Assert.Equal(new[] { group + "/A%2FB", group + "/G%252FH/A%252FB" }, preview.Removes.Types);
+
+        state.Apply(Types("drop", "delete_type_group", "P%2FL/Types/Recipes"));
+        var legacy = state.Resolve(Types("remove", "delete_type", "D%2F1/A%2fB"));
+        Assert.Equal("D%2F1/Units/U%2F1/Types/G%2FH/A%2FB", legacy.Effect!.Target.TypePath);
+    }
+
+    [Fact]
     public void TypeInAFolderNamedLikeAnEscapeKeepsItsIdentityAfterAGroupDelete()
     {
         var tree = Tree();

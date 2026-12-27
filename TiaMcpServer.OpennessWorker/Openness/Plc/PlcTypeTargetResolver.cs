@@ -25,8 +25,7 @@ namespace TiaMcpServer.OpennessWorker.Openness.Plc;
 /// </summary>
 internal static class PlcTypeTargetResolver
 {
-    private const string SlashEscapeHint =
-        " If a name contains '/', write it as %2F in typePath (plc_read only).";
+    private const string SlashEscapeHint = " If a name contains '/', write it as %2F in typePath.";
 
     public static ResolvedTypeTarget ResolveForExport(
         ProjectBase project,
@@ -173,7 +172,7 @@ internal static class PlcTypeTargetResolver
             : new TypeOwner(
                 plcSoftware.TypeGroup,
                 plcSoftware.ExternalSourceGroup,
-                canonicalPlcName is null ? null : canonicalPlcName + "/Types",
+                canonicalPlcName is null ? null : PlcTypeAddress.RootPath(canonicalPlcName),
                 isSoftwareUnit: false
             );
         var path = ResolveTypeGroupPath(owner.RootTypeGroup, address.FolderPath);
@@ -202,7 +201,7 @@ internal static class PlcTypeTargetResolver
             return new TypeOwner(
                 plcSoftware.TypeGroup,
                 plcSoftware.ExternalSourceGroup,
-                canonicalPlcName is null ? null : canonicalPlcName + "/Types",
+                canonicalPlcName is null ? null : PlcTypeAddress.RootPath(canonicalPlcName),
                 isSoftwareUnit: false
             );
         }
@@ -211,7 +210,7 @@ internal static class PlcTypeTargetResolver
         return new TypeOwner(
             unit.TypeGroup,
             unit.ExternalSourceGroup,
-            canonicalPlcName is null ? null : canonicalPlcName + "/Units/" + unit.Name + "/Types",
+            canonicalPlcName is null ? null : PlcTypeAddress.RootPath(canonicalPlcName, unit.Name),
             isSoftwareUnit: true
         );
     }
@@ -316,7 +315,7 @@ internal static class PlcTypeTargetResolver
         yield return new TypeOwner(
             plcSoftware.TypeGroup,
             plcSoftware.ExternalSourceGroup,
-            canonicalPlcName is null ? null : canonicalPlcName + "/Types",
+            canonicalPlcName is null ? null : PlcTypeAddress.RootPath(canonicalPlcName),
             isSoftwareUnit: false
         );
 
@@ -333,7 +332,7 @@ internal static class PlcTypeTargetResolver
                 unit.ExternalSourceGroup,
                 canonicalPlcName is null
                     ? null
-                    : canonicalPlcName + "/Units/" + unit.Name + "/Types",
+                    : PlcTypeAddress.RootPath(canonicalPlcName, unit.Name),
                 isSoftwareUnit: true
             );
         }
@@ -388,7 +387,12 @@ internal static class PlcTypeTargetResolver
     }
 
     private static string? CanonicalGroupPath(string? rootPath, IEnumerable<string> folderNames) =>
-        rootPath is null ? null : string.Join("/", new[] { rootPath }.Concat(folderNames));
+        rootPath is null
+            ? null
+            : string.Join(
+                "/",
+                new[] { rootPath }.Concat(folderNames.Select(PlcTypeAddress.EscapeSegment))
+            );
 
     /// <summary>A software scope that owns a type tree: either the PLC itself or one software unit.</summary>
     private readonly struct TypeOwner
@@ -455,7 +459,7 @@ internal sealed class ResolvedTypeGroupParent
                 DeviceName = DeviceName,
                 PlcName = PlcName,
                 Name = groupName,
-                TypePath = CanonicalPath + "/" + groupName,
+                TypePath = CanonicalPath + "/" + PlcTypeAddress.EscapeSegment(groupName),
             }
         );
     }
@@ -536,7 +540,7 @@ internal sealed class ResolvedTypeTarget
                 Name = targetName,
                 TypePath = CanonicalGroupPath is null
                     ? null
-                    : CanonicalGroupPath + "/" + targetName,
+                    : CanonicalGroupPath + "/" + PlcTypeAddress.EscapeSegment(targetName),
             }
         );
     }

@@ -120,7 +120,7 @@ internal sealed class PlcWorkingState
         );
         var children = software?.Children ?? new List<ProjectTreeNode>();
         _root = OwnerRoot(children, $"{_plc}/Blocks", basePath);
-        _typeRoot = TypeOwnerRoot(children, $"{_plc}/Types", basePath);
+        _typeRoot = TypeOwnerRoot(children, PlcTypeAddress.RootPath(_plc), basePath);
         foreach (var unit in children.Where(c => c.NodeType == ProjectTreeNodeTypes.SoftwareUnit))
         {
             var unitSelector = basePath
@@ -133,7 +133,7 @@ internal sealed class PlcWorkingState
             );
             _typeUnitRoots[unit.Name] = TypeOwnerRoot(
                 unit.Children ?? new(),
-                $"{_plc}/Units/{unit.Name}/Types",
+                PlcTypeAddress.RootPath(_plc, unit.Name),
                 unitSelector
             );
         }
@@ -255,7 +255,7 @@ internal sealed class PlcWorkingState
                 deviceName,
                 null,
                 null,
-                type.Split('/')[^1],
+                PlcTypeAddress.Parse(type).TypeName,
                 null,
                 type
             ),
@@ -432,7 +432,7 @@ internal sealed class PlcWorkingState
                 typeParent.Groups.Add(
                     new Group(
                         typeAddress.TypeName,
-                        $"{typeParent.Path}/{typeAddress.TypeName}",
+                        $"{typeParent.Path}/{PlcTypeAddress.EscapeSegment(typeAddress.TypeName)}",
                         typeParent,
                         typeParent
                             .Selector.Append(
@@ -1092,10 +1092,10 @@ internal sealed class PlcWorkingState
         }
 
         // A verified device qualifier can select a PLC whose software name is ambiguous.
-        // The path is parsed again (usage reads, touches), so tree names must not decode.
-        var path = PlcTypeAddress.EscapePercent(
-            $"{address.PlcName ?? _plc}{parent.Path[_plc.Length..]}/{address.TypeName}"
-        );
+        // The parent path already has escaped segments. Replace only its first segment.
+        var owner = PlcTypeAddress.EscapeSegment(address.PlcName ?? _plc);
+        var suffix = parent.Path[parent.Path.IndexOf('/')..];
+        var path = $"{owner}{suffix}/{PlcTypeAddress.EscapeSegment(address.TypeName)}";
         if (item.Operation == "update_type_content" && CreatedInCall(path))
             throw new ResolutionException(
                 WorkerFailureCategories.ValidationError,
@@ -1135,7 +1135,9 @@ internal sealed class PlcWorkingState
     }
 
     private string ScopedTypePath(PlcTypeAddress address) =>
-        address.IsDeterministic ? PlannedTypePath(address) : address.TypeName;
+        address.IsDeterministic
+            ? PlannedTypePath(address)
+            : PlcTypeAddress.EscapeSegment(address.TypeName);
 
     private Group TypeDeletionGroup(PlcOperationRequest item, PlcTypeAddress address)
     {
@@ -1161,17 +1163,7 @@ internal sealed class PlcWorkingState
                 );
 
     /// <summary>The canonical path a type-group path names; an undetermined path names a group at the PLC type root.</summary>
-    private string PlannedTypePath(PlcTypeAddress address) =>
-        string.Join(
-            "/",
-            (
-                address.UnitName is null
-                    ? new[] { _plc, "Types" }
-                    : new[] { _plc, "Units", address.UnitName, "Types" }
-            )
-                .Concat(address.FolderPath)
-                .Append(address.TypeName)
-        );
+    private string PlannedTypePath(PlcTypeAddress address) => address.ToDeterministicPath(_plc);
 
     /// <summary>Group keys of every deterministic folder above a type; an undetermined type path has none.</summary>
     private IEnumerable<string> TypeParentKeys(string typePath)
@@ -1249,7 +1241,9 @@ internal sealed class PlcWorkingState
         Descendants(group).Prepend(group).SelectMany(g => g.Blocks.Select(b => (g, b)));
 
     private static IEnumerable<string> DescendantTypes(Group group) =>
-        Descendants(group).Prepend(group).SelectMany(g => g.Types.Select(t => $"{g.Path}/{t}"));
+        Descendants(group)
+            .Prepend(group)
+            .SelectMany(g => g.Types.Select(t => $"{g.Path}/{PlcTypeAddress.EscapeSegment(t)}"));
 
     /// <summary>Every OB with a readable number, in all groups (system groups included) and software units.</summary>
     private IEnumerable<(Group Group, Block Block)> ObBlocks() =>
@@ -1331,7 +1325,7 @@ internal sealed class PlcWorkingState
             {
                 var sub = new Group(
                     child.Name,
-                    $"{group.Path}/{child.Name}",
+                    $"{group.Path}/{PlcTypeAddress.EscapeSegment(child.Name)}",
                     group,
                     group.Selector.Append(Segment(child.NodeType, child.Name)).ToArray(),
                     false

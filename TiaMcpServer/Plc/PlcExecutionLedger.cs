@@ -189,7 +189,13 @@ public sealed class PlcExecutionLedger
         string path
     )
     {
-        // The validated actual owner may itself contain '/'; remove it before splitting hierarchy.
+        if (target.Kind is "Type" or PlcNameRules.TypeGroup)
+        {
+            var address = PlcTypeAddress.ParseCanonical(path);
+            return (address.UnitName, address.FolderPath.Append(address.TypeName).ToArray());
+        }
+
+        // Block paths carry the raw owner, which may itself contain '/'.
         var suffix = path[(target.PlcName.Length + 1)..].Split('/');
         return Names.Equals(suffix[0], "Units") ? (suffix[1], suffix[3..]) : (null, suffix[1..]);
     }

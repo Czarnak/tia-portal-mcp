@@ -660,7 +660,8 @@ public class PlcOperationCatalogTests
     [InlineData("PLC/Types/A%2FB")]
     [InlineData("PLC/Types/A%252FB")]
     [InlineData("PLC/Types/F%2fG/T")]
-    public void EscapedTypePath_IsAcceptedForReadsAndRefusedForEveryWrite(string path)
+    [InlineData("PLC%2F1/Units/U%2F1/Types/G%2525/T%2F1")]
+    public void EscapedTypePath_IsAcceptedForReadsAndEveryTypeWrite(string path)
     {
         Assert.True(
             PlcOperationCatalog
@@ -691,17 +692,20 @@ public class PlcOperationCatalogTests
             Group("delete_type_group", path, "w"),
         };
         foreach (var write in writes)
-        {
-            var result = PlcOperationCatalog.ValidateWrite([write]);
-
-            Assert.False(result.IsValid, write.Operation);
-            Assert.Equal(WorkerFailureCategories.ValidationError, result.Category);
-            Assert.Contains("supported for reads only", result.Error);
-
-            // The escape is the only reason: the same item with a plain name is valid.
-            write.TypePath = "PLC/Types/F/T";
             Assert.True(PlcOperationCatalog.ValidateWrite([write]).IsValid, write.Operation);
-        }
+    }
+
+    [Theory]
+    [InlineData("PLC/Types/a%2fb", false)]
+    [InlineData("PLC/Types/A/B", true)]
+    [InlineData("PLC/Types/A%252FB", true)]
+    public void RepeatedTypeCreatesCompareDecodedSegments(string second, bool valid)
+    {
+        var result = PlcOperationCatalog.ValidateWrite([
+            CreateType("first", "PLC/Types/A%2FB"),
+            CreateType("second", second),
+        ]);
+        Assert.Equal(valid, result.IsValid);
     }
 
     [Fact]

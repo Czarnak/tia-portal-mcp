@@ -23,7 +23,7 @@ observations and remaining verification. Milestones carry no release dates.
 
 ### M3 · PLC content accessibility
 
-1. Determine how to address PLC data types with literal slashes in their names ([#291](https://github.com/Czarnak/tia-portal-mcp/issues/291)).
+1. Read and write PLC data types with literal slashes in their names ([#291](https://github.com/Czarnak/tia-portal-mcp/issues/291), [implemented](docs/IMPROVEMENT_LOG.md#completed-slashes-in-plc-type-paths-2026-12-27)).
 2. Offer smaller LAD/FBD reads using just the `.s7dcl` and `.s7res` documents ([#292](https://github.com/Czarnak/tia-portal-mcp/issues/292)).
 3. Reassess the need for paged content reads using the remaining large-block cases.
 
