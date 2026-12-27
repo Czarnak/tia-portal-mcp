@@ -34,7 +34,7 @@ Neither has a recorded live reproduction.
 
 ### M3 · PLC content accessibility
 
-1. [#291](https://github.com/Czarnak/tia-portal-mcp/issues/291) — address vendor type names containing `/`. Reads accept `%2F` in `typePath` ([ADR-0034](adr/0034-escaped-slashes-in-plc-type-paths.md)); [verified live](superpowers/acceptance/reports/2026-12-25-issue-291-type-path-slash-live.md) on V21.1. [Writes](#open-writes-to-type-names-with-a-slash-issue-291-2026-12-25) stay closed.
+1. [#291](https://github.com/Czarnak/tia-portal-mcp/issues/291) — [PLC type paths with a slash](#completed-slashes-in-plc-type-paths-2026-12-27) support both reads and writes.
 2. [#292](https://github.com/Czarnak/tia-portal-mcp/issues/292) — read LAD/FBD documents without the larger SimaticML payload.
 3. Reassess [paged reads](#open-large-plc-block-follow-ups-issue-127-2026-10-15) against any remaining client or response limits.
 
@@ -81,20 +81,6 @@ Use measurements to judge the benefit of each change.
   copies remain deferred.
 - **[#252](https://github.com/Czarnak/tia-portal-mcp/issues/252)** remains deferred, including
   download and RUN/STOP for PLCSIM and physical PLCs.
-
-## Open: writes to type names with a slash (issue #291, 2026-12-25)
-
-`plc_read` addresses such types with `%2F`; `plc_write` rejects the escape
-([ADR-0034](adr/0034-escaped-slashes-in-plc-type-paths.md)). Reads are [verified live](superpowers/acceptance/reports/2026-12-25-issue-291-type-path-slash-live.md) on V21.1. Still open:
-
-- Portal V21.1 accepted `Types.Import` with `ImportOptions.None` for a new type with `/` in its name. Native source
-  create, update, delete and group creation are untested.
-- Opening writes needs escaped worker evidence (`PlcTypeTargetResolver` canonical paths), escaped
-  `PlcWorkingState` paths, matching comparisons in `PlcWriteExecutionContract` and
-  `PlcExecutionLedger`, the same change in the fake worker, and fixed staging file names in
-  `update_type_content`.
-- `delete_type_group` previews already list a contained type `A/B` with an unescaped path.
-- Whether block and group names can contain `/` is unknown. `BlockAddress` splits the same way.
 
 ## Open: usage evidence in delete previews (issue #271, 2026-12-11)
 
@@ -1057,3 +1043,11 @@ Refused addresses, data types and names were
 [verified live](superpowers/acceptance/reports/2026-12-22-update-tag-partial-failure-live.md) on an S7-1500. An
 unsupported external-access flag was not. If the tag cannot be read before the update or after the
 failure, the item still has no verification entry.
+
+## Completed: slashes in PLC type paths (2026-12-27)
+
+[`plc_read` and `plc_write`](adr/0035-escaped-plc-type-writes.md) accept `%2F` for a slash
+inside a `typePath` segment. Group previews and worker execution paths use the same syntax.
+See the V21.1 [read](superpowers/acceptance/reports/2026-12-25-issue-291-type-path-slash-live.md)
+and [write](superpowers/acceptance/reports/2026-12-27-issue-291-type-writes-live.md) reports.
+Support for slashes in block and block-group names remains untested and outside this change.

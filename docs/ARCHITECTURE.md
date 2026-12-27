@@ -1342,6 +1342,13 @@ Actual apply collects no consequence inventory or old constant value merely to d
 Worker old-value/descendant readability gates are removed; inability to establish current selected
 target/owner uniqueness still fails the contract. Shared partial-write warnings remain.
 
+`PlcTypeAddress` separates raw PLC, unit, folder and type names from their spelling in
+`typePath`. Preview paths and worker execution evidence escape each name before joining it.
+The host validates the canonical path against the raw PLC and leaf names. The execution ledger
+compares decoded segments when matching aliases and group deletions. The worker uses raw names
+in Openness and stages imports under fixed filenames in temporary directories.
+See [ADR-0035](adr/0035-escaped-plc-type-writes.md).
+
 A type deletion preview resolves the type with the worker's apply resolver. The internal type
 selector uses `read_cross_references` with `AllObjects` and queries the type's top-level source.
 The planner records all reported reference types and caps the displayed users at 50. Incomplete

@@ -6,9 +6,9 @@
   configuration, and a leftover `Portal V21` folder no longer hides it. V21 is used when both are
   installed; `TiaPortalLocation` selects the other. V21.1 project, local-session, library and
   archive files are accepted, and a compressed archive gets the suffix of its source file's version.
-- Read PLC data types whose name contains `/` with `plc_read` `get_type_content` (#291). Write the
-  slash as `%2F` in `typePath`, for example `PLC_1/Types/A%2FB`, and a literal `%2F` or `%25` in a
-  name as `%252F` or `%2525`. `plc_write` rejects escaped type paths.
+- Read and write PLC data types and address type groups with `/` in their names (#291). Use
+  `PLC_1/Types/A%2FB` for the type `A/B`. Keep the actual name in source and XML. Spell a literal
+  `%2F` or `%25` in a `typePath` segment as `%252F` or `%2525`.
 - Fix `plc_write` reporting a successful XML import as `postcondition_failed`, and stopping the call,
   for blocks whose document package Portal refuses to export, such as GRAPH blocks. The read-back
   after the import now also accepts the SimaticML export.

@@ -36,13 +36,12 @@ rejection before anything ran.
   `format` is `xml` or `source`; blocks default to `xml` and types to `source`. `withDependencies`
   adds the dependency closure to a `source` export; that document is context only and cannot be
   written back.
-- In the `typePath` of `get_type_content`, `/` separates segments. Write a `/` that belongs to a
-  name as `%2F`: `PLC_1/Types/A%2FB` is the type `A/B`, and `PLC_1/Types/A/B` is the type `B` in
-  the folder `A`. A name that contains a literal `%2F` or `%25` needs its `%` written as `%25`;
-  every other `%` is literal, so this is not URL encoding. The escape works in every segment. It
-  applies to `typePath` only: `blockPath` and `folderPath` have no escape. `plc_write` rejects a
-  `typePath` with an escape as `validation_error`. See
-  [ADR-0034](../adr/0034-escaped-slashes-in-plc-type-paths.md).
+- `get_type_content` and all [type writes](#plc-data-type-creation-and-deletion) share the same
+  `typePath` syntax. Use `/` between segments and `%2F` for a slash inside a name. For example,
+  `PLC_1/Types/A%2FB` selects `A/B` and `PLC_1/Types/A/B` selects `B` in the folder `A`.
+  The parser decodes `%2F` (either case) and `%25` once in each segment, including PLC, unit and
+  folder names. Spell a literal `%2F` or `%25` as `%252F` or `%2525`. Every other `%` stays literal.
+  These escapes apply only to `typePath`. See [ADR-0035](../adr/0035-escaped-plc-type-writes.md).
 - `contentHash` is `xml:sha256:<hex>` or `source:sha256:<hex>` over the exact served text. It is an
   explicit `null` when `withDependencies` is true.
 - `list_tag_tables` returns `{ isComplete, plcs[] }`, each PLC naming its software and device and
@@ -263,6 +262,12 @@ is `target_not_found`. The PLC itself is resolved uniquely across every device, 
 devices; several matches are `target_ambiguous`.
 
 ### PLC data type creation and deletion
+
+Use the [same escapes as for reads](#plc-reads-plc_read) in `typePath` for type and type-group
+writes. Keep names in source and XML exactly as they appear in Portal. For example, to create or
+update `PLC_1/Types/A%2FB`, declare `TYPE "A/B"` in source or `<Name>A/B</Name>` in XML.
+Group deletion previews list the escaped paths of all affected types and groups so each entry
+can be used as a selector.
 
 `create_type` takes one complete PLC data type document and a deterministic path. Use
 `PLC/Types/[folder/...]/Name` for a PLC type or `PLC/Units/Unit/Types/[folder/...]/Name` for a
