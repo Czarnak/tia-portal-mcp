@@ -79,6 +79,52 @@ public sealed class PlcTypeDeleteTests
     }
 
     [Fact]
+    public void GroupWrites_EscapeEvidenceButUseRawNames()
+    {
+        var (project, plc) = CreateProject();
+        plc.Name = "PLC/A";
+        const string path = "PLC%2FA/Types/Area%2FB%2525";
+        using (var create = new PlcWriteExecutionScope("create_type_group"))
+        {
+            PlcTypeMutationService.CreateTypeGroup(project, "Station/Area%2fB%2525");
+            Assert.Equal("Area/B%25", Assert.Single(plc.TypeGroup.Groups.Items).Name);
+            Assert.Equal(path, create.Snapshot()?.Target?.TypePath);
+        }
+        using var delete = new PlcWriteExecutionScope("delete_type_group");
+        var result = PlcTypeMutationService.DeleteTypeGroup(project, path);
+
+        Assert.Equal("Area/B%25", result.TypeName);
+        Assert.Empty(plc.TypeGroup.Groups.Items);
+        Assert.Equal(path, delete.Snapshot()?.Target?.TypePath);
+    }
+
+    [Theory]
+    [InlineData("A%2fB")]
+    [InlineData("Station/Units/U%2f1/Types/G%252F/A%2FB")]
+    public void Delete_EscapesResolvedPathAndKeepsRawNames(string path)
+    {
+        var (project, plc) = CreateProject();
+        plc.Name = "PLC/A";
+        var unit = new PlcUnit { Name = "U/1" };
+        plc.UnitProvider = new PlcUnitProvider();
+        plc.UnitProvider.UnitGroup.Units.Items.Add(unit);
+        var folder = new PlcTypeUserGroup { Name = "G%2F" };
+        unit.TypeGroup.Groups.Items.Add(folder);
+        var selected = AddType(folder, "A/B");
+        var literal = AddType(folder, "A%2FB");
+        using var scope = new PlcWriteExecutionScope("delete_type");
+
+        var result = PlcTypeMutationService.DeleteType(project, path);
+
+        Assert.True(selected.Deleted);
+        Assert.False(literal.Deleted);
+        Assert.Equal("PLC/A", result.PlcName);
+        Assert.Equal("A/B", result.TypeName);
+        Assert.Equal("A/B", scope.Snapshot()?.Target?.Name);
+        Assert.Equal("PLC%2FA/Units/U%2F1/Types/G%252F/A%2FB", scope.Snapshot()?.Target?.TypePath);
+    }
+
+    [Fact]
     public void UnitPath_DeletesOnlyUnitType()
     {
         var (project, plc) = CreateProject();

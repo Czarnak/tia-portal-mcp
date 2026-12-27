@@ -206,11 +206,10 @@ public class PlcTypeAddressTests
     }
 
     [Theory]
-    [InlineData("PLC_1/Types/A%2FB", true)]
-    [InlineData("PLC_1/Types/A%2fB", true)]
-    [InlineData("PLC_1/Types/A%252FB", true)]
-    [InlineData("PLC_1/Types/A/B", false)]
-    [InlineData("PLC_1/Types/100%", false)]
-    public void Escapes_are_detected(string path, bool expected) =>
-        Assert.Equal(expected, PlcTypeAddress.ContainsEscape(path));
+    [InlineData("A/B", "A%2FB")]
+    [InlineData("A%2fB", "A%252fB")]
+    [InlineData("A%25/B", "A%2525%2FB")]
+    [InlineData("100%", "100%")]
+    public void Only_slashes_and_literal_escapes_need_encoding(string name, string expected) =>
+        Assert.Equal(expected, PlcTypeAddress.EscapeSegment(name));
 }

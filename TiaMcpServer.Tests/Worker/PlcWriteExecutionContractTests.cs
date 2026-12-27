@@ -301,6 +301,34 @@ public sealed class PlcWriteExecutionContractTests
     }
 
     [Theory]
+    [InlineData("Type", "A/B", "P%2FL/Units/U%2F1/Types/G%2FH/A%2FB", true)]
+    [InlineData("TypeGroup", "A%2FB", "P%2FL/Types/A%252FB", true)]
+    [InlineData("Type", "A/B", "P%2FL/Types/A/B", false)]
+    [InlineData("Type", "A%2FB", "P%2FL/Types/A%2FB", false)]
+    [InlineData("TypeGroup", "A", "P/L/Types/A", false)]
+    [InlineData("Type", "A", "P%2FL/A", false)]
+    [InlineData("Type", "A", "P%2FL/Types//A", false)]
+    [InlineData("Type", "A", "P%2FL/types/A", false)]
+    public void TypeEvidenceRequiresACanonicalPathAndRawNames(
+        string kind,
+        string name,
+        string path,
+        bool valid
+    )
+    {
+        var execution = Evidence(kind);
+        execution.Target!.PlcName = "P/L";
+        execution.Target.Name = name;
+        execution.Target.TypePath = path;
+        var result = WorkerCallResult.Ok("retained") with { PlcWriteExecution = execution };
+        var normalized = PlcWriteExecutionContract.Normalize(result);
+        if (valid)
+            Assert.Same(result, normalized);
+        else
+            Assert.Equal(WorkerFailureCategories.ProtocolError, normalized.FailureCategory);
+    }
+
+    [Theory]
     [InlineData("Block", "PLC/Blocks/./../Main")]
     [InlineData("BlockGroup", "PLC/Blocks/Group\\Name")]
     [InlineData("Type", "PLC/Types/./Group\\Name/Main")]

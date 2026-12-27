@@ -191,7 +191,7 @@ public static class PlcWriteExecutionContract
                 break;
             case "Block":
             case "BlockGroup":
-                ValidatePath(target, target.BlockPath, "Blocks");
+                ValidateBlockPath(target);
                 if (
                     target.TypePath is not null
                     || target.FolderPath is not null
@@ -201,7 +201,7 @@ public static class PlcWriteExecutionContract
                 break;
             case "Type":
             case "TypeGroup":
-                ValidatePath(target, target.TypePath, "Types");
+                ValidateTypePath(target);
                 if (
                     target.BlockPath is not null
                     || target.FolderPath is not null
@@ -227,8 +227,32 @@ public static class PlcWriteExecutionContract
             throw new JsonException();
     }
 
-    private static void ValidatePath(PlcWriteExecutionTargetInfo target, string? path, string root)
+    private static void ValidateTypePath(PlcWriteExecutionTargetInfo target)
     {
+        RequireText(target.Name);
+        RequireText(target.TypePath);
+        PlcTypeAddress address;
+        try
+        {
+            address = PlcTypeAddress.Parse(target.TypePath!);
+        }
+        catch (ArgumentException exception)
+        {
+            throw new JsonException("Invalid PLC type execution path.", exception);
+        }
+
+        if (
+            !address.IsDeterministic
+            || address.PlcName != target.PlcName
+            || address.ToDisplayPath() != target.TypePath
+            || !string.Equals(address.TypeName, target.Name, StringComparison.OrdinalIgnoreCase)
+        )
+            throw new JsonException();
+    }
+
+    private static void ValidateBlockPath(PlcWriteExecutionTargetInfo target)
+    {
+        var path = target.BlockPath;
         RequireText(target.Name);
         RequireText(path);
         var prefix = target.PlcName + "/";
@@ -236,7 +260,11 @@ public static class PlcWriteExecutionContract
             throw new JsonException();
         var parts = path[prefix.Length..].Split('/');
         var rootIndex = parts[0] == "Units" ? 2 : 0;
-        if (parts.Length <= rootIndex + 1 || parts[rootIndex] != root || parts.Any(InvalidSegment))
+        if (
+            parts.Length <= rootIndex + 1
+            || parts[rootIndex] != "Blocks"
+            || parts.Any(InvalidSegment)
+        )
             throw new JsonException();
         if (
             target.Name is { } name

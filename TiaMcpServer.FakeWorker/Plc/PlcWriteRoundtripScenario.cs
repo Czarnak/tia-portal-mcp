@@ -818,20 +818,19 @@ sealed class PlcWriteRoundtripScenario(
         var plc = FindPlc(address.PlcName);
         if (address.UsesSoftwareUnit)
             Throw(WorkerFailureCategories.TargetNotFound, "The fixture has no software units.");
-        var group = address.IsDeterministic
-            ? WalkTypes(plc.TypeRoot, address.FolderPath)
-            : plc.TypeRoot;
-        var path = string.Join(
-            "/",
-            new[] { plc.Software, "Types" }.Concat(address.FolderPath).Append(address.TypeName)
-        );
+        var (group, parentPath) = WalkTypes(plc, address.FolderPath);
         if (request.Method == "create_type_group")
         {
             MutationBoundary();
             if (group.Groups.Any(g => Names.Equals(g.Name, address.TypeName)))
                 throw PortalRejection("The type group already exists.");
             group.Groups.Add(new Group(address.TypeName));
-            Target(plc, "TypeGroup", address.TypeName, typePath: path);
+            Target(
+                plc,
+                "TypeGroup",
+                address.TypeName,
+                typePath: TypeChildPath(parentPath, address.TypeName)
+            );
         }
         else
         {
@@ -840,6 +839,7 @@ sealed class PlcWriteRoundtripScenario(
                     WorkerFailureCategories.TargetNotFound,
                     $"Type group '{address.TypeName}' was not found."
                 );
+            var path = TypeChildPath(parentPath, doomed.Name);
             Target(plc, "TypeGroup", doomed.Name, typePath: path);
             MutationBoundary();
             RemoveGroupTypeContent(doomed, path);
@@ -877,9 +877,9 @@ sealed class PlcWriteRoundtripScenario(
     private void RemoveGroupTypeContent(Group group, string path)
     {
         foreach (var type in group.Types)
-            RemoveTypeContent($"{path}/{type}");
+            RemoveTypeContent(TypeChildPath(path, type));
         foreach (var child in group.Groups)
-            RemoveGroupTypeContent(child, $"{path}/{child.Name}");
+            RemoveGroupTypeContent(child, TypeChildPath(path, child.Name));
     }
 
     private void RemoveTypeContent(string path)
@@ -888,16 +888,23 @@ sealed class PlcWriteRoundtripScenario(
         _content.Remove(Key(path, SourceFormatNames.Xml));
     }
 
-    private static Group WalkTypes(Group root, IEnumerable<string> folders)
+    private static string TypeChildPath(string parent, string name) =>
+        $"{parent}/{PlcTypeAddress.EscapeSegment(name)}";
+
+    private static (Group Group, string Path) WalkTypes(Plc plc, IEnumerable<string> folders)
     {
-        var current = root;
+        var current = plc.TypeRoot;
+        var path = PlcTypeAddress.RootPath(plc.Software);
         foreach (var folder in folders)
+        {
             current = current.Groups.FirstOrDefault(g => Names.Equals(g.Name, folder))
                 ?? Throw<Group>(
                     WorkerFailureCategories.TargetNotFound,
                     $"Type folder '{folder}' not found."
                 );
-        return current;
+            path = TypeChildPath(path, current.Name);
+        }
+        return (current, path);
     }
 
     private string ReadTypeReferences(WorkerRequest request)
@@ -922,11 +929,14 @@ sealed class PlcWriteRoundtripScenario(
                     TypeUser(
                         "UDT_Recipe",
                         "Type",
-                        $"{plc.Software}/Types/UDT_Recipe",
+                        $"{PlcTypeAddress.RootPath(plc.Software)}/UDT_Recipe",
                         "TypeInstance"
                     ),
                 ]
-            : Names.Equals(path, $"{plc.Software}/Types/RecipesArchive/UDT_RecipeRow")
+            : Names.Equals(
+                path,
+                $"{PlcTypeAddress.RootPath(plc.Software)}/RecipesArchive/UDT_RecipeRow"
+            )
                 ?
                 [
                     TypeUser(
@@ -1364,24 +1374,18 @@ sealed class PlcWriteRoundtripScenario(
         var plc = FindPlc(address.PlcName);
         if (address.UsesSoftwareUnit)
             Throw(WorkerFailureCategories.TargetNotFound, "The fixture has no software units.");
-        var rootPath = $"{plc.Software}/Types";
-        var groupPath = string.Join("/", new[] { rootPath }.Concat(address.FolderPath));
+        var (group, groupPath) = WalkTypes(plc, address.FolderPath);
         if (create)
-            return (
-                plc,
-                WalkTypes(plc.TypeRoot, address.FolderPath),
-                address.TypeName,
-                $"{groupPath}/{address.TypeName}"
-            );
+            return (plc, group, address.TypeName, TypeChildPath(groupPath, address.TypeName));
 
         IEnumerable<(Group Group, string Path)> groups = address.IsDeterministic
-            ? [(WalkTypes(plc.TypeRoot, address.FolderPath), groupPath)]
-            : TypeGroups(plc.TypeRoot, rootPath);
+            ? [(group, groupPath)]
+            : TypeGroups(group, groupPath);
         var matches = (
             from candidate in groups
             from type in candidate.Group.Types
             where Names.Equals(type, address.TypeName)
-            select (plc, candidate.Group, type, $"{candidate.Path}/{type}")
+            select (plc, candidate.Group, type, TypeChildPath(candidate.Path, type))
         ).ToArray();
         return matches.Length switch
         {
@@ -1399,7 +1403,7 @@ sealed class PlcWriteRoundtripScenario(
 
     private static IEnumerable<(Group Group, string Path)> TypeGroups(Group group, string path) =>
         new[] { (group, path) }.Concat(
-            group.Groups.SelectMany(child => TypeGroups(child, $"{path}/{child.Name}"))
+            group.Groups.SelectMany(child => TypeGroups(child, TypeChildPath(path, child.Name)))
         );
 
     private Plc FindPlc(string? name)
