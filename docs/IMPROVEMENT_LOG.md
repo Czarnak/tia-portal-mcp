@@ -769,8 +769,7 @@ the suite becomes a problem again.
 
 - **External attributes on `create_tag`.** Only `update_tag` accepts `externalAccessible`,
   `externalVisible` and `externalWritable`; `create_tag` rejects them. Qualify whether native V21
-  creation can set them before adding support. Multilingual per-tag comment binding remains
-  outside the earlier tag-scope acceptance.
+  creation can set them before adding support.
 - **Property read-back for other PLC tag writes.** Qualify native behavior for `create_tag`
   and user-constant operations before adopting the `update_tag` evidence pattern.
 - **Network reflection paths.** `NetworkDeviceConfigurator` still marks subnet and IO-system

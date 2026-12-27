@@ -7,7 +7,7 @@
 | `browse_project_tree`   | `browse_project_tree`          | Optional `depth`, `startSelector`, `pageSize`; continuation `cursor` | Locates PLC software, blocks, groups, types, and other project objects; cursors reject binding changes.                                                                            |
 | `plc_read`              | `get_block_content`            | Required `blockPath`; optional `format`, `withDependencies`          | Reads an existing block as XML/SimaticML (default) or an eligible external source. See [IMPORT_EXPORT_OPTIONS_SUMMARY.md](IMPORT_EXPORT_OPTIONS_SUMMARY.md).                       |
 | `plc_read`              | `get_type_content`             | Required `typePath`; optional `format`, `withDependencies`           | Reads an existing PLC type as `.udt` source (default) or XML/SimaticML.                                                                                                            |
-| `plc_read`              | `list_tag_tables`              | Optional `plcName`, `folderPath`, `tableName`                        | Lists PLC tag tables and the exposed tag and constant information.                                                                                                                 |
+| `plc_read`              | `list_tag_tables`              | Optional `plcName`, `folderPath`, `tableName`, `includeComments`     | Lists PLC tag tables, tags and user constants with optional [multilingual comments](#tag-and-user-constant-comments). |
 | `plc_read`              | `list_opcua_server_interfaces` | Required `exportDirectory`; optional `plcName`                       | Exports each PLC's OPC UA server interface(s), including the SIMATIC interface that no other read operation surfaces, as NodeSet XML under a fresh subfolder of `exportDirectory`. |
 | `read_cross_references` | `read_cross_references`        | Required `target`; optional `filter`, `maxResults`                   | Reads the cross-references of one project-tree target. Filters are `AllObjects`, `ObjectsWithReferences` (default), `ObjectsWithoutReferences`, and `UnusedObjects`.               |
 | `compile_check`         | `compile_check`                | Optional `plcName`, `blockPath`                                      | Compiles the PLC or selected block scope and returns compiler messages.                                                                                                            |
@@ -52,6 +52,9 @@ rejection before anything ran.
   and `folderPath` the tables directly in one folder (written as the inventory emits it, `/` or
   `/Line/Cell`); both are case-insensitive and combine with `plcName`. A narrowing that matches no
   table fails the item with `target_not_found`, unless part of the tree was unreadable.
+  Set `includeComments:true` to include each tag's and user constant's `comment` array. The default
+  skips the extra Openness reads and omits the field. Narrow large inventories with the table
+  and folder selectors before requesting translations.
 - `list_opcua_server_interfaces` returns `{ isComplete, messages, exportDirectory, plcs[] }`, each PLC
   naming its software and device, `hasOpcUaProvider` (false, not an error, when no OPC UA server is
   configured for that PLC), `referenceNamespaces[]` (each namespace's `Name`), and
@@ -211,11 +214,11 @@ at the item's execution turn.
 | `delete_block`                              | `blockPath`                                                               | —                                                                                                                             |
 | `create_block_group` / `delete_block_group` | `blockPath`                                                               | —                                                                                                                             |
 | `create_tag_table` / `delete_tag_table`     | `tableName`                                                               | `plcName`, `folderPath`                                                                                                       |
-| `create_tag`                                | `tableName`, `name`, `dataType`                                           | `plcName`, `folderPath`, `logicalAddress`                                                                                     |
-| `update_tag`                                | `tableName`, `name`                                                       | `plcName`, `folderPath`, `newName`, `dataType`, `logicalAddress`, `externalAccessible`, `externalVisible`, `externalWritable` |
+| `create_tag`                                | `tableName`, `name`, `dataType`                                           | `plcName`, `folderPath`, `logicalAddress`, `comment` |
+| `update_tag`                                | `tableName`, `name`                                                       | `plcName`, `folderPath`, `newName`, `dataType`, `logicalAddress`, `externalAccessible`, `externalVisible`, `externalWritable`, `comment` |
 | `delete_tag`                                | `tableName`, `name`                                                       | `plcName`, `folderPath`                                                                                                       |
-| `create_user_constant`                      | `tableName`, `name`, `dataType`, `value`                                  | `plcName`, `folderPath`                                                                                                       |
-| `update_user_constant`                      | `tableName`, `name`                                                       | `plcName`, `folderPath`, `dataType`, `value`                                                                                  |
+| `create_user_constant`                      | `tableName`, `name`, `dataType`, `value`                                  | `plcName`, `folderPath`, `comment` |
+| `update_user_constant`                      | `tableName`, `name`                                                       | `plcName`, `folderPath`, `dataType`, `value`, `comment` |
 | `delete_user_constant`                      | `tableName`, `name`                                                       | `plcName`, `folderPath`                                                                                                       |
 
 `create_block` accepts `FB`, `FC`, `OB`, or `GlobalDB`. `FB`, `FC` and `OB` support `LAD`, `FBD`, `STL` and `SCL`; `GRAPH` is supported only for `FB`. `STL` FB, FC and OB creation works.
@@ -260,6 +263,45 @@ two-segment `PLC/Name` (the PLC root group); a one-segment path is `validation_e
 `update_block_logic`, `patch_block_logic` and `delete_block` resolve the block uniquely across the PLC, so a missing block
 is `target_not_found`. The PLC itself is resolved uniquely across every device, including grouped
 devices; several matches are `target_ambiguous`.
+
+### Tag and user constant comments
+
+`create_tag`, `update_tag`, `create_user_constant` and `update_user_constant` accept an optional
+`comment` array. This `plc_write` preview sets the Polish translation and clears the English one.
+
+```json
+{
+  "dryRun": true,
+  "operations": [
+    {
+      "operationId": "start-text",
+      "operation": "update_tag",
+      "plcName": "PLC_1",
+      "tableName": "Inputs",
+      "name": "Conveyor1_Start",
+      "comment": [
+        { "culture": "pl-PL", "text": "Przycisk startu" },
+        { "culture": "en-US", "text": "" }
+      ]
+    }
+  ]
+}
+```
+
+- Supply at least one entry with a valid, non-invariant culture name and a string `text`.
+  Cultures must be unique after case-insensitive normalization. Text retains whitespace.
+  An empty string clears one translation. Omit a culture to leave it untouched.
+- The preview lists `current` and `requested` for each field such as `comment[pl-PL]`. A
+  `null` current value means no prior text was available, including on creation. A later
+  preview item sees translations proposed earlier in the batch.
+- Apply resolves every requested language before changing an existing object. A create checks
+  active project languages before creating the object and resolves its comment items afterwards.
+  A missing language fails the item with `target_not_found`. No project language is activated.
+- The worker sets the requested translations in array order after the other properties.
+  Earlier changes can survive a later failure, including creation of the object.
+  Read the table again with `plc_read` and `includeComments:true` before retrying.
+  Each readable `comment` array uses the same entry shape, ordered by culture. An unreadable
+  translation omits the whole member's `comment` field and marks the inventory incomplete.
 
 ### PLC data type creation and deletion
 
@@ -573,7 +615,7 @@ Portal can silently ignore an `update_tag` rename to a name another tag in the s
 The worker checks `Name` immediately after the rename setter. If Portal kept the old name,
 the item fails with `postcondition_failed` before any other setter runs.
 
-`update_tag` sets name, data type, address and external-access flags in that order. If Portal
+`update_tag` sets name, data type, address, external-access flags and comment translations in that order. If Portal
 rejects one, the earlier changes stay in the project and there is no rollback. The failed item's
 `tagState` check lists them as `applied`.
 
@@ -599,8 +641,8 @@ registration; cleanup does not reset it. A successful no-op can remain `none`. S
 transport results without usable evidence remain possible changes. A confirmed no-mutation
 refusal cannot supersede earlier success; possible partial mutation can, regardless of its error
 category. This internal evidence adds no public result member or inspection RPC. The host
-requires worker capability `plc-write-execution-evidence-v1` before it sends engineering requests,
-so an older worker without this evidence is rejected during the handshake instead of mutating.
+requires worker capabilities `plc-write-execution-evidence-v1` and `plc-tag-comments-v1`
+before sending engineering requests. This prevents an older worker from silently dropping comments.
 
 Read affected objects before retrying. Phases remain `preview`, `applied`, `blocked` and `error`;
 `isError` is true for canonical `error`/`blocked` rejections. Effective default delivery budgets are
@@ -641,7 +683,9 @@ Verification in write contract `3.1` reports the following checks.
   failure. Inspect the object with `plc_read` before retrying.
 
 `tagStateDifferences` reports `newName`, `dataType`, `logicalAddress`, `externalAccessible`,
-`externalVisible` and `externalWritable` in that order. Each difference includes the property,
+`externalVisible` and `externalWritable` in that order. When `comment` is supplied, the comparison
+also covers translations as `comment[culture]`, including unrequested changes. Creates and
+user-constant writes retain `trusted` verification. Each difference includes the property,
 `kind`, `requested`, `before` and `observed`. A `mismatch` means the observed value differs
 from the requested value. An `unrequestedChange` records a difference from the starting value
 for an omitted property and has `requested:null`. A failed update also lists `applied` rows for
@@ -773,8 +817,9 @@ records the contract `2.0` change.
 
 Historical: PR 5 bound typed tag snapshots to preview/apply tokens. Its
 [live acceptance report](../superpowers/acceptance/reports/2026-09-01-pr5-tag-operation-safety-scopes-live.md)
-covers that token flow only and does not qualify `plc_write`. Multilingual per-tag comment binding
-and public `list_tag_tables` completeness changes remain deferred.
+covers that token flow only and does not qualify `plc_write`. The
+[V21.1 comment checks](../superpowers/acceptance/reports/2026-12-27-issue-307-plc-comments-live.md)
+cover multilingual tag and user-constant reads, previews, writes and clearing.
 
 ## Project-tree safety acceptance boundary
 
