@@ -982,7 +982,7 @@ public class PlcOperationCatalogTests
         (
             "create_tag",
             new[] { "tableName", "name", "dataType" },
-            new[] { "plcName", "folderPath", "logicalAddress" }
+            new[] { "plcName", "folderPath", "logicalAddress", "comment" }
         ),
         (
             "update_tag",
@@ -997,18 +997,19 @@ public class PlcOperationCatalogTests
                 "externalAccessible",
                 "externalVisible",
                 "externalWritable",
+                "comment",
             }
         ),
         ("delete_tag", new[] { "tableName", "name" }, new[] { "plcName", "folderPath" }),
         (
             "create_user_constant",
             new[] { "tableName", "name", "dataType", "value" },
-            new[] { "plcName", "folderPath" }
+            new[] { "plcName", "folderPath", "comment" }
         ),
         (
             "update_user_constant",
             new[] { "tableName", "name" },
-            new[] { "plcName", "folderPath", "dataType", "value" }
+            new[] { "plcName", "folderPath", "dataType", "value", "comment" }
         ),
         ("delete_user_constant", new[] { "tableName", "name" }, new[] { "plcName", "folderPath" }),
         ("create_block", new[] { "blockPath", "blockType" }, new[] { "language", "obEventClass" }),

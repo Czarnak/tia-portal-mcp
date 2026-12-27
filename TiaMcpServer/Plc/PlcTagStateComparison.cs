@@ -102,6 +102,29 @@ internal static class PlcTagStateComparison
             FormatFlag(before.ExternalWritable),
             FormatFlag(observed.ExternalWritable)
         );
+        if (request.Comment is { } changes)
+        {
+            foreach (
+                var culture in changes
+                    .Select(x => x.Culture)
+                    .Concat(before.Comment?.Select(x => x.Culture) ?? [])
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+            )
+            {
+                string? Text(PlcComment[]? entries) =>
+                    entries
+                        ?.FirstOrDefault(x =>
+                            string.Equals(x.Culture, culture, StringComparison.OrdinalIgnoreCase)
+                        )
+                        ?.Text;
+                Check(
+                    $"comment[{culture}]",
+                    Text(changes),
+                    Text(before.Comment),
+                    Text(observed.Comment)
+                );
+            }
+        }
         return (differences, unreadable);
 
         void Check(string property, string? requested, string? previous, string? current)

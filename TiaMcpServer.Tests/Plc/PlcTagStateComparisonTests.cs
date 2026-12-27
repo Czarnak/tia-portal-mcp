@@ -7,6 +7,43 @@ namespace TiaMcpServer.Tests.Plc;
 public sealed class PlcTagStateComparisonTests
 {
     [Fact]
+    public void FailedUpdateReportsAppliedAndRejectedTranslationsSeparately()
+    {
+        var request = new PlcOperationRequest
+        {
+            Comment = [new("en-US", ""), new("pl-PL", "Nowy")],
+        };
+        var before = State();
+        before.Comment = [new("en-US", "Start"), new("pl-PL", "Stary"), new("fr-FR", "Ancien")];
+        var observed = State();
+        observed.Comment = [new("en-US", ""), new("pl-PL", "Stary"), new("fr-FR", "")];
+
+        var (differences, unreadable) = PlcTagStateComparison.Compare(
+            request,
+            before,
+            observed,
+            includeApplied: true
+        );
+
+        Assert.Empty(unreadable);
+        Assert.Equal(
+            new[]
+            {
+                new PlcTagStateDifference("comment[en-US]", "applied", "", "Start", ""),
+                new PlcTagStateDifference("comment[pl-PL]", "mismatch", "Nowy", "Stary", "Stary"),
+                new PlcTagStateDifference(
+                    "comment[fr-FR]",
+                    "unrequestedChange",
+                    null,
+                    "Ancien",
+                    ""
+                ),
+            },
+            differences
+        );
+    }
+
+    [Fact]
     public void NoDifferences_WhenEverythingRequestedWasKept()
     {
         var request = new PlcOperationRequest

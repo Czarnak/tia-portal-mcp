@@ -484,6 +484,8 @@ namespace Siemens.Engineering.SW.Tags
 
     public sealed class PlcTagComposition : Composition<PlcTag>
     {
+        public Action<PlcTag>? Created { get; set; }
+
         public PlcTag Create(string name, string dataTypeName, string logicalAddress)
         {
             var tag = new PlcTag
@@ -494,16 +496,20 @@ namespace Siemens.Engineering.SW.Tags
                 Owner = this,
             };
             Items.Add(tag);
+            Created?.Invoke(tag);
             return tag;
         }
     }
 
     public sealed class PlcUserConstantComposition : Composition<PlcUserConstant>
     {
+        public Action<PlcUserConstant>? Created { get; set; }
+
         public PlcUserConstant Create(string name)
         {
             var constant = new PlcUserConstant { Name = name, Owner = this };
             Items.Add(constant);
+            Created?.Invoke(constant);
             return constant;
         }
     }
@@ -529,6 +535,7 @@ namespace Siemens.Engineering.SW.Tags
     public sealed class PlcTag : NamedObject
     {
         internal PlcTagComposition? Owner { get; set; }
+        public MultilingualText Comment { get; } = new();
 
         public void Delete() => Owner?.Items.Remove(this);
 
@@ -616,6 +623,7 @@ namespace Siemens.Engineering.SW.Tags
     public sealed class PlcUserConstant : NamedObject
     {
         internal PlcUserConstantComposition? Owner { get; set; }
+        public MultilingualText Comment { get; } = new();
 
         public void Delete() => Owner?.Items.Remove(this);
 

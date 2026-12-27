@@ -35,7 +35,7 @@ public static class PlcOperationCatalog
         ["get_type_content"] = Read(new[] { "typePath" }, new[] { "format", "withDependencies" }),
         ["list_tag_tables"] = Read(
             Array.Empty<string>(),
-            new[] { "plcName", "tableName", "folderPath" }
+            new[] { "plcName", "tableName", "folderPath", "includeComments" }
         ),
         ["list_opcua_server_interfaces"] = Read(new[] { "exportDirectory" }, new[] { "plcName" }),
 
@@ -58,7 +58,7 @@ public static class PlcOperationCatalog
         ["delete_tag_table"] = Write(new[] { "tableName" }, new[] { "plcName", "folderPath" }),
         ["create_tag"] = Write(
             new[] { "tableName", "name", "dataType" },
-            new[] { "plcName", "folderPath", "logicalAddress" }
+            new[] { "plcName", "folderPath", "logicalAddress", "comment" }
         ),
         ["update_tag"] = Write(
             new[] { "tableName", "name" },
@@ -72,16 +72,17 @@ public static class PlcOperationCatalog
                 "externalAccessible",
                 "externalVisible",
                 "externalWritable",
+                "comment",
             }
         ),
         ["delete_tag"] = Write(new[] { "tableName", "name" }, new[] { "plcName", "folderPath" }),
         ["create_user_constant"] = Write(
             new[] { "tableName", "name", "dataType", "value" },
-            new[] { "plcName", "folderPath" }
+            new[] { "plcName", "folderPath", "comment" }
         ),
         ["update_user_constant"] = Write(
             new[] { "tableName", "name" },
-            new[] { "plcName", "folderPath", "dataType", "value" }
+            new[] { "plcName", "folderPath", "dataType", "value", "comment" }
         ),
         ["delete_user_constant"] = Write(
             new[] { "tableName", "name" },
@@ -132,6 +133,8 @@ public static class PlcOperationCatalog
                 new (string, Func<PlcOperationRequest, bool>)[]
                 {
                     ("withDependencies", op => op.WithDependencies is not null),
+                    ("includeComments", op => op.IncludeComments is not null),
+                    ("comment", op => op.Comment is not null),
                     ("edits", op => op.Edits is not null),
                     ("externalAccessible", op => op.ExternalAccessible is not null),
                     ("externalVisible", op => op.ExternalVisible is not null),
@@ -434,6 +437,9 @@ public static class PlcOperationCatalog
         List<string> errors
     )
     {
+        if (PlcComment.Validate(operation.Comment) is { } commentError)
+            errors.Add($"{prefix}: {commentError}");
+
         if (operation.Operation == "create_block")
         {
             ValidateBlockCreation(operation, prefix, errors);

@@ -80,6 +80,106 @@ public class PlcPayloadContractTests
     }
 
     [Fact]
+    public void CommentInventoryKeepsBothKindsOfMemberAndEmptyTexts()
+    {
+        var result = ProjectCommentInventory(
+            """[{"culture":"pl-PL","text":"Wyjście"},{"culture":"en-US","text":""}]""",
+            """[{"culture":"de-DE","text":"Strom"}]"""
+        );
+
+        Assert.Equal(OperationBatchStatus.Succeeded, result.Status);
+        var table = result.Result!.Value.GetProperty("plcs")[0].GetProperty("tables")[0];
+        var tag = table.GetProperty("tags")[0].GetProperty("comment");
+        Assert.Equal("pl-PL", tag[0].GetProperty("culture").GetString());
+        Assert.Equal("Wyjście", tag[0].GetProperty("text").GetString());
+        Assert.Equal("", tag[1].GetProperty("text").GetString());
+        Assert.Equal(
+            "Strom",
+            table
+                .GetProperty("userConstants")[0]
+                .GetProperty("comment")[0]
+                .GetProperty("text")
+                .GetString()
+        );
+    }
+
+    [Theory]
+    [InlineData(null, "[]")]
+    [InlineData("[]", null)]
+    [InlineData("[null]", "[]")]
+    [InlineData("[]", """[{"culture":"en-US"}]""")]
+    [InlineData("""[{"culture":"en-US","text":"leak-me"},{"culture":"EN-us","text":""}]""", "[]")]
+    public void CommentInventoryRejectsMissingOrMalformedEvidence(string? tag, string? constant)
+    {
+        var result = ProjectCommentInventory(tag, constant);
+
+        Assert.Equal(WorkerFailureCategories.ProtocolError, result.Failure!.Category);
+        Assert.Null(result.Result);
+        Assert.DoesNotContain("leak-me", result.Failure.Message);
+    }
+
+    private static StructuredOperationItem ProjectCommentInventory(string? tag, string? constant)
+    {
+        var request = Tags();
+        request.IncludeComments = true;
+        const string validConstant = """{"name":"K","dataType":"Int","value":"1"}""";
+        static string Member(string member, string? value) =>
+            value is null
+                ? "[" + member + "]"
+                : "[" + member[..^1] + ",\"comment\":" + value + "}]";
+        var table = Table(Member(ValidTag, tag), Member(validConstant, constant));
+        return PlcPayloadContract.Project(request, WorkerCallResult.Ok(Inventory(tables: table)));
+    }
+
+    [Fact]
+    public void IncompleteInventoryMayOmitAnUnreadableCommentButCannotLeakUnrequestedComments()
+    {
+        var table = new TagTableInfo
+        {
+            Tags = { new TagInfo { Name = "A" } },
+            UserConstants =
+            {
+                new UserConstantInfo { Name = "K", Comment = [] },
+            },
+        };
+        var inventory = new PlcTagInventoryInfo
+        {
+            IsComplete = false,
+            Messages = { "Unreadable comment" },
+            Plcs = { new PlcTagInventoryPlcInfo { Tables = { table } } },
+        };
+        var payload = WorkerCallResult.Ok(WorkerJson.SerializePayload(inventory));
+        var request = Tags();
+        Assert.Equal(
+            WorkerFailureCategories.ProtocolError,
+            PlcPayloadContract.Project(request, payload).Failure!.Category
+        );
+        request.IncludeComments = true;
+        Assert.Equal(
+            OperationBatchStatus.Succeeded,
+            PlcPayloadContract.Project(request, payload).Status
+        );
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void UpdateTagRejectsDuplicateCommentEvidence(bool before)
+    {
+        var result = new TagMutationResultInfo
+        {
+            Operation = "update_tag",
+            Before = new PlcTagStateInfo(),
+            Observed = new PlcTagStateInfo(),
+        };
+        var state = before ? result.Before : result.Observed;
+        state.Comment = [new("en-US", "A"), new("en-us", "B")];
+        Assert.Throws<JsonException>(() =>
+            PlcPayloadContract.DecodeTagWrite("update_tag", WorkerJson.SerializePayload(result))
+        );
+    }
+
+    [Fact]
     public void TagInventoryDecodesTyped()
     {
         var inventory = new PlcTagInventoryInfo

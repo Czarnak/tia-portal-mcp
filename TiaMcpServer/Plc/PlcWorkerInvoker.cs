@@ -30,7 +30,8 @@ public static class PlcWorkerInvoker
                 "list_tag_tables" => client.ListTagTablesAsync(
                     operation.PlcName,
                     tableName: operation.TableName,
-                    folderPath: operation.FolderPath
+                    folderPath: operation.FolderPath,
+                    includeComments: operation.IncludeComments == true
                 ),
                 "list_opcua_server_interfaces" => client.ListOpcUaServerInterfacesAsync(
                     operation.PlcName,
@@ -80,7 +81,8 @@ public static class PlcWorkerInvoker
                 op.FolderPath,
                 op.Name!,
                 op.DataType!,
-                op.LogicalAddress
+                op.LogicalAddress,
+                op.Comment
             ),
             "update_tag" => client.UpdateTagAsync(
                 op.PlcName,
@@ -92,7 +94,8 @@ public static class PlcWorkerInvoker
                 op.LogicalAddress,
                 op.ExternalAccessible,
                 op.ExternalVisible,
-                op.ExternalWritable
+                op.ExternalWritable,
+                op.Comment
             ),
             "delete_tag" => client.DeleteTagAsync(
                 op.PlcName,
@@ -106,7 +109,8 @@ public static class PlcWorkerInvoker
                 op.FolderPath,
                 op.Name!,
                 op.DataType!,
-                op.Value!
+                op.Value!,
+                op.Comment
             ),
             "update_user_constant" => client.UpdateUserConstantAsync(
                 op.PlcName,
@@ -114,7 +118,8 @@ public static class PlcWorkerInvoker
                 op.FolderPath,
                 op.Name!,
                 op.DataType,
-                op.Value
+                op.Value,
+                op.Comment
             ),
             "delete_user_constant" => client.DeleteUserConstantAsync(
                 op.PlcName,

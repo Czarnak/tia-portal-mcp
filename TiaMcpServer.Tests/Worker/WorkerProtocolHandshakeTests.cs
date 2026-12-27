@@ -58,6 +58,7 @@ public sealed class WorkerProtocolHandshakeTests
     [InlineData("missing-block-import-outcome-capability")]
     [InlineData("missing-type-import-outcome-capability")]
     [InlineData("missing-plc-write-execution-evidence-capability")]
+    [InlineData("missing-plc-tag-comments-capability")]
     [InlineData("missing-network-write-execution-evidence-capability")]
     [InlineData("missing-hmi-write-execution-evidence-capability")]
     [InlineData("missing-portal-selection-capabilities")]
@@ -110,6 +111,19 @@ public sealed class WorkerProtocolHandshakeTests
                         capabilities = WorkerProtocol
                             .RequiredCapabilities.Where(capability =>
                                 capability != "typed-type-import-outcome-v1"
+                            )
+                            .ToArray(),
+                    }
+                ),
+                "missing-plc-tag-comments-capability" => JsonSerializer.Serialize(
+                    new
+                    {
+                        success = true,
+                        payload = "{}",
+                        protocolVersion = WorkerProtocol.Version,
+                        capabilities = WorkerProtocol
+                            .RequiredCapabilities.Where(capability =>
+                                capability != "plc-tag-comments-v1"
                             )
                             .ToArray(),
                     }

@@ -285,7 +285,9 @@ internal static partial class Program
                         project,
                         request.PlcName,
                         request.TableName,
-                        request.FolderPath
+                        request.FolderPath,
+                        request.IncludeComments == true,
+                        request.PlcCommentTargets
                     )
                 )
             );
@@ -353,7 +355,8 @@ internal static partial class Program
                     request.FolderPath,
                     request.Name!,
                     request.DataType!,
-                    request.LogicalAddress
+                    request.LogicalAddress,
+                    request.PlcComments
                 )
             );
         }
@@ -372,7 +375,8 @@ internal static partial class Program
                     request.LogicalAddress,
                     request.ExternalAccessible,
                     request.ExternalVisible,
-                    request.ExternalWritable
+                    request.ExternalWritable,
+                    request.PlcComments
                 )
             );
         }
@@ -400,7 +404,8 @@ internal static partial class Program
                     request.FolderPath,
                     request.Name!,
                     request.DataType!,
-                    request.Value!
+                    request.Value!,
+                    request.PlcComments
                 )
             );
         }
@@ -415,7 +420,8 @@ internal static partial class Program
                     request.FolderPath,
                     request.Name!,
                     request.DataType,
-                    request.Value
+                    request.Value,
+                    request.PlcComments
                 )
             );
         }

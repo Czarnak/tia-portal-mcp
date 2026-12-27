@@ -65,17 +65,20 @@ public static class TagMutationService
         string? folderPath,
         string name,
         string dataType,
-        string? logicalAddress
+        string? logicalAddress,
+        PlcComment[]? comment = null
     )
     {
         RequireName(name, "Name");
         RequireName(dataType, "DataType");
         var location = ResolveTable(project, plcName, tableName, folderPath);
+        PlcCommentWriter.ValidateCreate(project, comment);
 
         PlcWriteExecutionScope.MarkPossible();
         var tag = location.Table.Tags.Create(name, dataType, logicalAddress ?? string.Empty);
         var actualName = tag.Name;
         Capture(location, "Tag", actualName);
+        PlcCommentWriter.Resolve(comment, () => tag.Comment)?.Apply();
         return Result(
             "create_tag",
             project,
@@ -98,7 +101,8 @@ public static class TagMutationService
         string? logicalAddress,
         bool? externalAccessible,
         bool? externalVisible,
-        bool? externalWritable
+        bool? externalWritable,
+        PlcComment[]? comment = null
     )
     {
         RequireName(name, "Name");
@@ -114,11 +118,13 @@ public static class TagMutationService
             actualTableName,
             actualName
         );
+        var writer = PlcCommentWriter.Resolve(comment, () => tag.Comment);
         var (before, beforeError) = TryReadTagState();
 
         try
         {
             ApplyRequestedProperties();
+            writer?.Apply();
         }
         catch (Exception ex) when (PlcWriteExecutionScope.IsRecoverable(ex))
         {
@@ -202,7 +208,10 @@ public static class TagMutationService
         {
             try
             {
-                return (ReadTagState(tag), null);
+                var state = ReadTagState(tag);
+                if (writer is not null)
+                    state.Comment = TagTableReader.ReadComment(tag.Comment);
+                return (state, null);
             }
             catch (Exception ex) when (PlcWriteExecutionScope.IsRecoverable(ex))
             {
@@ -280,12 +289,14 @@ public static class TagMutationService
         string? folderPath,
         string name,
         string dataType,
-        string value
+        string value,
+        PlcComment[]? comment = null
     )
     {
         RequireName(name, "Name");
         RequireName(dataType, "DataType");
         var location = ResolveTable(project, plcName, tableName, folderPath);
+        PlcCommentWriter.ValidateCreate(project, comment);
 
         PlcWriteExecutionScope.MarkPossible();
         var constant = location.Table.UserConstants.Create(name);
@@ -293,6 +304,7 @@ public static class TagMutationService
         Capture(location, "UserConstant", actualName);
         constant.DataTypeName = dataType;
         constant.Value = value;
+        PlcCommentWriter.Resolve(comment, () => constant.Comment)?.Apply();
         return Result(
             "create_user_constant",
             project,
@@ -311,7 +323,8 @@ public static class TagMutationService
         string? folderPath,
         string name,
         string? dataType,
-        string? value
+        string? value,
+        PlcComment[]? comment = null
     )
     {
         RequireName(name, "Name");
@@ -320,6 +333,7 @@ public static class TagMutationService
             ?? throw NotFound($"User constant '{name}' was not found in tag table '{tableName}'.");
         var actualName = constant.Name;
         Capture(location, "UserConstant", actualName);
+        var writer = PlcCommentWriter.Resolve(comment, () => constant.Comment);
 
         if (!string.IsNullOrWhiteSpace(dataType))
         {
@@ -332,6 +346,7 @@ public static class TagMutationService
             constant.Value = value;
         }
 
+        writer?.Apply();
         return Result(
             "update_user_constant",
             project,

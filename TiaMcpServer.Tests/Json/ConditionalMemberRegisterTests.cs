@@ -118,6 +118,13 @@ public sealed class ConditionalMemberRegisterTests
         "CrossReferenceSelectorInfo.PlcType",
         // Supplied only on public patch requests; absent for other operations and normalized execution requests.
         "PlcOperationRequest.Edits",
+        // Only supplied when setting per-culture text on a tag or user constant.
+        "PlcOperationRequest.Comment",
+        // PLC inventory includes comment texts only when requested and readable.
+        "TagInfo.Comment",
+        "UserConstantInfo.Comment",
+        // Tag update snapshots only include comment texts for a requested comment write.
+        "PlcTagStateInfo.Comment",
         // Tag-state flags appear when the property could be read from Portal.
         "PlcTagStateInfo.ExternalAccessible",
         "PlcTagStateInfo.ExternalVisible",

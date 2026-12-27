@@ -47,7 +47,8 @@ public sealed class PlcWriteExecutionEvidenceTests
             string? logicalAddress = null,
             bool? externalAccessible = null,
             bool? externalVisible = null,
-            bool? externalWritable = null
+            bool? externalWritable = null,
+            PlcComment[]? comment = null
         ) =>
             TagMutationService.UpdateTag(
                 Project,
@@ -60,8 +61,200 @@ public sealed class PlcWriteExecutionEvidenceTests
                 logicalAddress,
                 externalAccessible,
                 externalVisible,
-                externalWritable
+                externalWritable,
+                comment
             );
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void CommentCreateAndUpdate_PreserveUnspecifiedLanguagesAndClear(bool tag)
+    {
+        var f = new Fixture();
+        f.Project.LanguageSettings.ActiveLanguages.Add(Language.Of("en-US"));
+        f.Project.LanguageSettings.ActiveLanguages.Add(Language.Of("pl-PL"));
+        f.Table.Tags.Created = created => created.Comment.With("en-US", "").With("pl-PL", "");
+        f.Table.UserConstants.Created = created =>
+            created.Comment.With("en-US", "").With("pl-PL", "");
+        PlcComment[] initial = [new("pl-PL", " Załącz "), new("en-US", "Start")];
+        PlcComment[] clear = [new("en-US", "")];
+        MultilingualText text;
+        if (tag)
+        {
+            TagMutationService.CreateTag(
+                f.Project,
+                null,
+                "Main",
+                "/Area",
+                "Added",
+                "Bool",
+                "%M1.1",
+                initial
+            );
+            text = f.Table.Tags.Find("Added")!.Comment;
+            Assert.Equal("Start", text.Items.First().Text);
+            var result = TagMutationService.UpdateTag(
+                f.Project,
+                null,
+                "Main",
+                "/Area",
+                "Added",
+                "Changed",
+                null,
+                null,
+                null,
+                null,
+                null,
+                clear
+            );
+            Assert.Equal("Changed", result.TagName);
+            Assert.Equal("Start", result.Before!.Comment!.Single(x => x.Culture == "en-US").Text);
+            Assert.Equal("", result.Observed!.Comment!.Single(x => x.Culture == "en-US").Text);
+        }
+        else
+        {
+            TagMutationService.CreateUserConstant(
+                f.Project,
+                null,
+                "Main",
+                "/Area",
+                "Added",
+                "Int",
+                "1",
+                initial
+            );
+            text = f.Table.UserConstants.Find("Added")!.Comment;
+            Assert.Equal("Start", text.Items.First().Text);
+            TagMutationService.UpdateUserConstant(
+                f.Project,
+                null,
+                "Main",
+                "/Area",
+                "Added",
+                null,
+                null,
+                clear
+            );
+        }
+        Assert.Equal(["", " Załącz "], text.Items.Select(x => x.Text));
+    }
+
+    [Fact]
+    public void Comment_MissingLanguageCannotPartiallyCreateOrUpdate()
+    {
+        var f = new Fixture();
+        f.Project.LanguageSettings.ActiveLanguages.Add(Language.Of("en-US"));
+        f.Tag.Comment.With("en-US", "original");
+        var constant = f.Table.UserConstants.Single();
+        constant.Comment.With("en-US", "original");
+        PlcComment[] change = [new("en-US", "changed"), new("pl-PL", "opis")];
+        using var scope = new PlcWriteExecutionScope("update_tag");
+        Assert.Throws<WorkerOperationException>(() => f.UpdateTag("Renamed", comment: change));
+        Assert.Equal(PlcWriteMutationStates.None, scope.Snapshot()!.MutationState);
+        Assert.Null(scope.Snapshot()!.TagUpdate);
+        Assert.Equal("ExistingTag", f.Tag.Name);
+        Assert.Equal("original", f.Tag.Comment.Items.Single().Text);
+        Assert.Throws<WorkerOperationException>(() =>
+            TagMutationService.UpdateUserConstant(
+                f.Project,
+                null,
+                "Main",
+                "/Area",
+                constant.Name,
+                null,
+                "42",
+                change
+            )
+        );
+        Assert.NotEqual("42", constant.Value);
+        Assert.Throws<WorkerOperationException>(() =>
+            TagMutationService.CreateTag(
+                f.Project,
+                null,
+                "Main",
+                "/Area",
+                "Added",
+                "Bool",
+                "%M1.1",
+                change
+            )
+        );
+        Assert.Throws<WorkerOperationException>(() =>
+            TagMutationService.CreateUserConstant(
+                f.Project,
+                null,
+                "Main",
+                "/Area",
+                "Added",
+                "Int",
+                "1",
+                change
+            )
+        );
+        Assert.Single(f.Table.Tags);
+        Assert.Single(f.Table.UserConstants);
+    }
+
+    [Fact]
+    public void Comment_LaterSetterFailurePreservesEvidenceAndOriginalException()
+    {
+        var f = new Fixture();
+        f.Tag.Comment.With("en-US", "old").With("pl-PL", "stary");
+        var failure = new EngineeringTargetInvocationException("refused");
+        f.Tag.Comment.Items.Last().TextSetAction = _ => throw failure;
+        using var scope = new PlcWriteExecutionScope("update_tag");
+        Assert.Same(
+            failure,
+            Assert.Throws<EngineeringTargetInvocationException>(() =>
+                f.UpdateTag(comment: [new("en-US", "new"), new("pl-PL", "nowy")])
+            )
+        );
+        var evidence = scope.Snapshot()!.TagUpdate!;
+        Assert.Equal("old", evidence.Before.Comment!.First().Text);
+        Assert.Equal("new", evidence.Observed.Comment!.First().Text);
+        Assert.Equal("stary", evidence.Observed.Comment!.Last().Text);
+    }
+
+    [Fact]
+    public void Comment_UnrequestedSideEffectIsObservableInTagState()
+    {
+        var f = new Fixture();
+        var items = f.Tag.Comment.With("en-US", "old").With("pl-PL", "stary").Items;
+        items.First().TextSetAction = _ => items.Last().Text = "";
+        var result = f.UpdateTag(comment: [new("en-US", "new")]);
+        Assert.True(result.Success);
+        Assert.Equal("stary", result.Before!.Comment!.Last().Text);
+        Assert.Equal("", result.Observed!.Comment!.Last().Text);
+    }
+
+    [Fact]
+    public void Comment_RecoverableTagSnapshotFailureKeepsTheOriginalSetterOutcome()
+    {
+        var f = new Fixture();
+        var items = f.Tag.Comment.With("en-US", "old").With("pl-PL", "stary").Items;
+        items.Last().TextFailure = new EngineeringNotSupportedException("unreadable");
+        var result = f.UpdateTag(comment: [new("en-US", "new")]);
+        Assert.True(result.Success);
+        Assert.Equal("new", items.First().Text);
+        Assert.Contains("unreadable", result.ReadBackError);
+        Assert.Null(result.Observed);
+    }
+
+    [Fact]
+    public void Comment_OmittedDoesNotReadAnyTranslation()
+    {
+        var f = new Fixture();
+        f.Tag.Comment.Items.EnumerationFailure = new NonRecoverableException("unexpected");
+        f.Project.LanguageSettings.ActiveLanguages.EnumerationFailure = new NonRecoverableException(
+            "unexpected"
+        );
+        Assert.Null(f.UpdateTag("Renamed").Before!.Comment);
+        Assert.True(
+            TagMutationService
+                .CreateUserConstant(f.Project, null, "Main", "/Area", "Added", "Int", "1")
+                .Success
+        );
     }
 
     [Fact]

@@ -2,6 +2,7 @@ using TiaMcpServer.Contracts.CrossReferences;
 using TiaMcpServer.Contracts.Hmi;
 using TiaMcpServer.Contracts.Library;
 using TiaMcpServer.Contracts.Network;
+using TiaMcpServer.Contracts.Plc;
 using TiaMcpServer.Contracts.Project;
 using TiaMcpServer.Contracts.Vci;
 
@@ -166,6 +167,15 @@ public class WorkerRequest
 
     /// <summary>Forwarded by: create_tag, update_tag.</summary>
     public string? LogicalAddress { get; set; }
+
+    /// <summary>Forwarded by: list_tag_tables.</summary>
+    public bool? IncludeComments { get; set; }
+
+    /// <summary>Forwarded by: list_tag_tables during PLC write preview only.</summary>
+    public PlcCommentTarget[]? PlcCommentTargets { get; set; }
+
+    /// <summary>Forwarded by: create_tag, update_tag, create_user_constant, update_user_constant.</summary>
+    public PlcComment[]? PlcComments { get; set; }
 
     /// <summary>Forwarded by: create_user_constant, update_user_constant.</summary>
     public string? Value { get; set; }
