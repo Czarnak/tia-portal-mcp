@@ -191,7 +191,7 @@ public sealed class PlcExecutionLedger
     {
         if (target.Kind is "Type" or PlcNameRules.TypeGroup)
         {
-            var address = PlcTypeAddress.Parse(path);
+            var address = PlcTypeAddress.ParseCanonical(path);
             return (address.UnitName, address.FolderPath.Append(address.TypeName).ToArray());
         }
 

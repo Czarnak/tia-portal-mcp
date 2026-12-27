@@ -87,6 +87,7 @@ public sealed class PlcExecutionLedgerTests
     [InlineData("Types/Line/Child/UDT", "Types/Line", true)]
     [InlineData("Types/Line/Child", "Types/Line", true)]
     [InlineData("Types/Line2/UDT", "Types/Line", false)]
+    [InlineData("Types/ Line /UDT", "Types/Line", false)]
     [InlineData("Units/First/Types/Line/UDT", "Types/Line", false)]
     [InlineData("Units/First/Types/Line/UDT", "Units/First/Types/Line", true)]
     [InlineData("Blocks/Line/Motor", "Types/Line", false)]

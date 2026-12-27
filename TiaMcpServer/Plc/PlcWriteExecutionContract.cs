@@ -234,7 +234,7 @@ public static class PlcWriteExecutionContract
         PlcTypeAddress address;
         try
         {
-            address = PlcTypeAddress.Parse(target.TypePath!);
+            address = PlcTypeAddress.ParseCanonical(target.TypePath!);
         }
         catch (ArgumentException exception)
         {
@@ -242,9 +242,7 @@ public static class PlcWriteExecutionContract
         }
 
         if (
-            !address.IsDeterministic
-            || address.PlcName != target.PlcName
-            || address.ToDisplayPath() != target.TypePath
+            address.PlcName != target.PlcName
             || !string.Equals(address.TypeName, target.Name, StringComparison.OrdinalIgnoreCase)
         )
             throw new JsonException();

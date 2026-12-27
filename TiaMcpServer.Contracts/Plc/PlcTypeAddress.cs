@@ -51,14 +51,28 @@ public sealed class PlcTypeAddress
 
     public bool UsesSoftwareUnit => UnitName is not null;
 
-    public static PlcTypeAddress Parse(string typePath)
+    public static PlcTypeAddress Parse(string typePath) => Parse(typePath, trimSegments: true);
+
+    /// <summary>
+    /// A worker path contains the exact names returned by Portal, including any surrounding
+    /// spaces. Trimming those names could merge two different groups in the execution ledger.
+    /// </summary>
+    public static PlcTypeAddress ParseCanonical(string typePath)
+    {
+        var address = Parse(typePath, trimSegments: false);
+        if (!address.IsDeterministic || address.ToDisplayPath() != typePath)
+            throw new ArgumentException("Expected a canonical PLC type path.", nameof(typePath));
+        return address;
+    }
+
+    private static PlcTypeAddress Parse(string typePath, bool trimSegments)
     {
         if (string.IsNullOrWhiteSpace(typePath))
         {
             throw new ArgumentException("Type path is required.", nameof(typePath));
         }
 
-        var segments = SplitSegments(typePath);
+        var segments = SplitSegments(typePath, trimSegments);
 
         if (segments.Count == 1)
         {
@@ -157,13 +171,13 @@ public sealed class PlcTypeAddress
         );
     }
 
-    private static List<string> SplitSegments(string typePath)
+    private static List<string> SplitSegments(string typePath, bool trimSegments)
     {
         var result = new List<string>();
         foreach (var rawSegment in typePath.Split('/'))
         {
-            var segment = rawSegment.Trim();
-            if (segment.Length == 0)
+            var segment = trimSegments ? rawSegment.Trim() : rawSegment;
+            if (string.IsNullOrWhiteSpace(segment))
             {
                 throw new ArgumentException(
                     "Type path cannot contain empty segments.",

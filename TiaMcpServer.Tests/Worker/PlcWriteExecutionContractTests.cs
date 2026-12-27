@@ -302,6 +302,8 @@ public sealed class PlcWriteExecutionContractTests
 
     [Theory]
     [InlineData("Type", "A/B", "P%2FL/Units/U%2F1/Types/G%2FH/A%2FB", true)]
+    [InlineData("Type", "A/B", "P%2FL/Types/ G%2FH /A%2FB", true)]
+    [InlineData("Type", "A/B", "P%2FL/Types/ /A%2FB", false)]
     [InlineData("TypeGroup", "A%2FB", "P%2FL/Types/A%252FB", true)]
     [InlineData("Type", "A/B", "P%2FL/Types/A/B", false)]
     [InlineData("Type", "A%2FB", "P%2FL/Types/A%2FB", false)]
