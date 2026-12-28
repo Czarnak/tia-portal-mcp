@@ -229,6 +229,7 @@ public static class CompileChecker
     )
     {
         CompilerResult? result;
+        Exception? invocationFailure = null;
         invocationAvailable = true;
         try
         {
@@ -237,7 +238,9 @@ public static class CompileChecker
         catch (Exception ex) when (IsExpectedCompileFailure(ex))
         {
             // Compiler/service invocation failed. Keep the selected identity, but no compiler
-            // result is known. Never forward exception text across the worker boundary.
+            // result is known. Never forward the raw exception across the worker boundary; the
+            // sanitized, bounded message is exposed only through EngineeringError.
+            invocationFailure = ex;
             result = null;
             invocationAvailable = false;
         }
@@ -246,6 +249,7 @@ public static class CompileChecker
         return BuildPlcCompileInfo(
             selectedPlc,
             result,
+            invocationFailure,
             budget,
             owner,
             observation,
@@ -263,6 +267,7 @@ public static class CompileChecker
     private static PlcCompileInfo BuildPlcCompileInfo(
         PlcSoftwareLocator.DiscoveredPlcSoftware selectedPlc,
         CompilerResult? result,
+        Exception? invocationFailure,
         CompileReportProjection.Budget budget,
         CompileOwner? owner,
         bool observation,
@@ -280,6 +285,12 @@ public static class CompileChecker
         };
         if (result == null)
         {
+            if (invocationFailure is not null)
+            {
+                plc.EngineeringError = Cap(
+                    CompileDiagnosticSanitizer.Sanitize(invocationFailure.Message, out _)
+                );
+            }
             plc.DiagnosticNotes.Add("Compilation failed; compiler details are unavailable.");
             return plc;
         }
@@ -429,6 +440,11 @@ public static class CompileChecker
             throw;
         }
     }
+
+    private static string Cap(string text) =>
+        text.Length <= EngineeringErrorInfo.MaxMessageChars
+            ? text
+            : text.Substring(0, EngineeringErrorInfo.MaxMessageChars);
 
     private static string WorstState(string current, string candidate)
     {

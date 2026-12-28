@@ -387,10 +387,38 @@ public class CompileCheckerTests
         Assert.Equal("Error", report.OverallState);
         Assert.Empty(plc.Messages);
         Assert.NotEmpty(Assert.Single(plc.DiagnosticNotes));
+        // The sanitized free text is exposed only through EngineeringError, never the drive path.
+        Assert.NotNull(plc.EngineeringError);
+        Assert.Contains("[removed]", plc.EngineeringError!);
+        Assert.Contains("sensitive compiler detail", plc.EngineeringError!);
+        Assert.DoesNotContain("private-project-path", plc.EngineeringError!);
+        // The top-level report JSON never carries the drive path either.
         var json = JsonSerializer.Serialize(report, TiaJson.Presentation);
         Assert.DoesNotContain("private-project-path", json);
-        Assert.DoesNotContain("sensitive compiler detail", json);
         Assert.True(json.Length < 60000);
+    }
+
+    [Fact]
+    public void CompileCallFailure_SanitizesDrivePathAndBoundsLength()
+    {
+        // A compiler invocation failure exposes the sanitized message, drops the drive path and
+        // cuts the text at the EngineeringErrorInfo message cap.
+        var oversized =
+            "C:\\private-project-path\\fixture.ap21: "
+            + new string('x', EngineeringErrorInfo.MaxMessageChars + 500);
+        var project = new Siemens.Engineering.Project();
+        AddPlc(project, new CompilerResult(), "PLC_DP", "Station_1").CompilerService =
+            new FixtureCompiler(new CompilerResult(), new EngineeringException(oversized));
+
+        var report = CompileChecker.Compile(project, null, null);
+
+        var plc = Assert.Single(report.Plcs);
+        AssertIdentity(plc);
+        Assert.NotNull(plc.EngineeringError);
+        Assert.Contains("[removed]", plc.EngineeringError!);
+        Assert.DoesNotContain("private-project-path", plc.EngineeringError!);
+        Assert.True(plc.EngineeringError!.Length <= 4000);
+        Assert.Equal(EngineeringErrorInfo.MaxMessageChars, plc.EngineeringError!.Length);
     }
 
     [Theory]

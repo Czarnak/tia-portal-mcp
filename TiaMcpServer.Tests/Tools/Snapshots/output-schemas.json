@@ -482,6 +482,9 @@
                             "warningCount": {
                               "type": "integer"
                             },
+                            "engineeringError": {
+                              "type": ["string", "null"]
+                            },
                             "targetErrorCount": {
                               "type": ["integer", "null"]
                             },
@@ -802,6 +805,9 @@
                         },
                         "warningCount": {
                           "type": "integer"
+                        },
+                        "engineeringError": {
+                          "type": ["string", "null"]
                         },
                         "targetErrorCount": {
                           "type": ["integer", "null"]
@@ -2324,6 +2330,9 @@
                             "warningCount": {
                               "type": "integer"
                             },
+                            "engineeringError": {
+                              "type": ["string", "null"]
+                            },
                             "targetErrorCount": {
                               "type": ["integer", "null"]
                             },
@@ -2644,6 +2653,9 @@
                         },
                         "warningCount": {
                           "type": "integer"
+                        },
+                        "engineeringError": {
+                          "type": ["string", "null"]
                         },
                         "targetErrorCount": {
                           "type": ["integer", "null"]
@@ -3332,6 +3344,9 @@
                             "warningCount": {
                               "type": "integer"
                             },
+                            "engineeringError": {
+                              "type": ["string", "null"]
+                            },
                             "targetErrorCount": {
                               "type": ["integer", "null"]
                             },
@@ -3652,6 +3667,9 @@
                         },
                         "warningCount": {
                           "type": "integer"
+                        },
+                        "engineeringError": {
+                          "type": ["string", "null"]
                         },
                         "targetErrorCount": {
                           "type": ["integer", "null"]
@@ -4205,6 +4223,9 @@
                                   "warningCount": {
                                     "type": "integer"
                                   },
+                                  "engineeringError": {
+                                    "type": ["string", "null"]
+                                  },
                                   "targetErrorCount": {
                                     "type": ["integer", "null"]
                                   },
@@ -4737,6 +4758,9 @@
                                   "warningCount": {
                                     "type": "integer"
                                   },
+                                  "engineeringError": {
+                                    "type": ["string", "null"]
+                                  },
                                   "targetErrorCount": {
                                     "type": ["integer", "null"]
                                   },
@@ -5182,6 +5206,9 @@
                                   },
                                   "warningCount": {
                                     "type": "integer"
+                                  },
+                                  "engineeringError": {
+                                    "type": ["string", "null"]
                                   },
                                   "targetErrorCount": {
                                     "type": ["integer", "null"]
@@ -5881,6 +5908,9 @@
                                   "warningCount": {
                                     "type": "integer"
                                   },
+                                  "engineeringError": {
+                                    "type": ["string", "null"]
+                                  },
                                   "targetErrorCount": {
                                     "type": ["integer", "null"]
                                   },
@@ -6324,6 +6354,9 @@
                                   },
                                   "warningCount": {
                                     "type": "integer"
+                                  },
+                                  "engineeringError": {
+                                    "type": ["string", "null"]
                                   },
                                   "targetErrorCount": {
                                     "type": ["integer", "null"]
@@ -6882,6 +6915,9 @@
                                   },
                                   "warningCount": {
                                     "type": "integer"
+                                  },
+                                  "engineeringError": {
+                                    "type": ["string", "null"]
                                   },
                                   "targetErrorCount": {
                                     "type": ["integer", "null"]
@@ -7688,6 +7724,9 @@
                             "warningCount": {
                               "type": "integer"
                             },
+                            "engineeringError": {
+                              "type": ["string", "null"]
+                            },
                             "targetErrorCount": {
                               "type": ["integer", "null"]
                             },
@@ -8068,6 +8107,9 @@
                                   },
                                   "warningCount": {
                                     "type": "integer"
+                                  },
+                                  "engineeringError": {
+                                    "type": ["string", "null"]
                                   },
                                   "targetErrorCount": {
                                     "type": ["integer", "null"]
@@ -8796,6 +8838,9 @@
                                   "warningCount": {
                                     "type": "integer"
                                   },
+                                  "engineeringError": {
+                                    "type": ["string", "null"]
+                                  },
                                   "targetErrorCount": {
                                     "type": ["integer", "null"]
                                   },
@@ -9447,6 +9492,9 @@
                         },
                         "warningCount": {
                           "type": "integer"
+                        },
+                        "engineeringError": {
+                          "type": ["string", "null"]
                         },
                         "targetErrorCount": {
                           "type": ["integer", "null"]
@@ -10289,6 +10337,9 @@
                             "warningCount": {
                               "type": "integer"
                             },
+                            "engineeringError": {
+                              "type": ["string", "null"]
+                            },
                             "targetErrorCount": {
                               "type": ["integer", "null"]
                             },
@@ -11031,6 +11082,9 @@
                             "warningCount": {
                               "type": "integer"
                             },
+                            "engineeringError": {
+                              "type": ["string", "null"]
+                            },
                             "targetErrorCount": {
                               "type": ["integer", "null"]
                             },
@@ -11413,6 +11467,9 @@
                                   },
                                   "warningCount": {
                                     "type": "integer"
+                                  },
+                                  "engineeringError": {
+                                    "type": ["string", "null"]
                                   },
                                   "targetErrorCount": {
                                     "type": ["integer", "null"]
@@ -11899,6 +11956,9 @@
                                   },
                                   "warningCount": {
                                     "type": "integer"
+                                  },
+                                  "engineeringError": {
+                                    "type": ["string", "null"]
                                   },
                                   "targetErrorCount": {
                                     "type": ["integer", "null"]

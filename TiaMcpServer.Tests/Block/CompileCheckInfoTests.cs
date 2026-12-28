@@ -29,6 +29,36 @@ public class CompileCheckInfoTests
     }
 
     [Fact]
+    public void EngineeringError_NullIsOmittedInJson()
+    {
+        var plc = new PlcCompileInfo { PlcName = "PLC_1", EngineeringError = null };
+
+        using var json = JsonDocument.Parse(JsonSerializer.Serialize(plc, JsonOptions));
+
+        Assert.False(json.RootElement.TryGetProperty("engineeringError", out _));
+    }
+
+    [Fact]
+    public void EngineeringError_RoundTrips()
+    {
+        var plc = new PlcCompileInfo
+        {
+            PlcName = "PLC_1",
+            EngineeringError = "[removed] compilation detail",
+        };
+
+        var serialized = JsonSerializer.Serialize(plc, JsonOptions);
+        using var json = JsonDocument.Parse(serialized);
+        Assert.Equal(
+            "[removed] compilation detail",
+            json.RootElement.GetProperty("engineeringError").GetString()
+        );
+
+        var roundTripped = JsonSerializer.Deserialize<PlcCompileInfo>(serialized, JsonOptions)!;
+        Assert.Equal("[removed] compilation detail", roundTripped.EngineeringError);
+    }
+
+    [Fact]
     public void CompileCheckReportWritesNoOwnerMembers()
     {
         // Catches: owner/object/owner counts leaking into compile_check documents as nulls.

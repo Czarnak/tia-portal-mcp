@@ -16,6 +16,13 @@ public class PlcCompileInfo
     public int WarningCount { get; set; }
 
     /// <summary>
+    /// The sanitized compiler-invocation error when compilation failed before a
+    /// <c>CompilerResult</c> was produced; present only on that failure.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? EngineeringError { get; set; }
+
+    /// <summary>
     /// Kept <c>Error</c> rows owned by the import target; present only on an import-outcome PLC
     /// whose target was located and whose walk was not truncated.
     /// </summary>

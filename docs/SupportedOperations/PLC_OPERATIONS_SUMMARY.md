@@ -127,8 +127,10 @@ operation fails with bounded guidance: compilation may have run, so inspect the 
 project state before deciding whether to retry.
 
 When an expected compiler invocation failure leaves no compiler result, the typed PLC result keeps
-both identities, reports `state: "Error"`, and includes a sanitized unavailable-details note.
-Its zero counts are fallback values, not evidence of an error-free compilation.
+both identities, reports `state: "Error"`, and includes a sanitized unavailable-details note. The
+same result carries the sanitized, bounded `engineeringError` message from the failed compiler or
+service invocation (absent when no such exception was captured). Its zero counts are fallback
+values, not evidence of an error-free compilation.
 
 ## Cross-reference coverage (`read_cross_references`)
 
