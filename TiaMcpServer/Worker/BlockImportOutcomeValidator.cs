@@ -186,6 +186,19 @@ public static class BlockImportOutcomeValidator
             )
                 return false;
 
+            if (plc.EngineeringError is { } error)
+            {
+                if (
+                    stage != "unavailable"
+                    || report.OverallState != "Error"
+                    || !plc.HasValidEngineeringError()
+                )
+                    return false;
+                diagnosticChars += error.Length;
+                if (diagnosticChars > MaxDiagnosticChars)
+                    return false;
+            }
+
             messages += plc.Messages.Count;
             notes += plc.DiagnosticNotes.Count;
             if (messages > MaxMessages || notes > MaxNotes)

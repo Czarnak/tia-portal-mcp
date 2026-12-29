@@ -1,6 +1,7 @@
 using System.Text.Json;
 using TiaMcpServer.Contracts.Block;
 using TiaMcpServer.Contracts.Plc;
+using TiaMcpServer.Contracts.Worker;
 
 namespace TiaMcpServer.OpennessWorker.Openness.Block;
 
@@ -46,7 +47,12 @@ internal static class BlockImportOutcomeProjection
                 );
 
             // Rows are ranked (least important last), so trailing rows go first.
-            if (RemoveLastMessage(report) || RemoveLastNote(report) || ShortenMetadata(report))
+            if (
+                RemoveLastMessage(report)
+                || RemoveLastEngineeringError(report)
+                || RemoveLastNote(report)
+                || ShortenMetadata(report)
+            )
             {
                 omitted = true;
                 result = CopyOutcome(source, report, omitted);
@@ -191,6 +197,20 @@ internal static class BlockImportOutcomeProjection
                 noteCount++;
             }
 
+            if (sourcePlc.EngineeringError is { } error)
+            {
+                var text = Diagnostic(
+                    error,
+                    ref diagnosticChars,
+                    ref omitted,
+                    EngineeringErrorInfo.MaxMessageChars
+                );
+                if (string.IsNullOrWhiteSpace(text))
+                    omitted = true;
+                else
+                    plc.EngineeringError = text;
+            }
+
             report.Plcs.Add(plc);
         }
 
@@ -216,7 +236,12 @@ internal static class BlockImportOutcomeProjection
     }
 
     // Compiler text at compile_check parity: sanitized, then cut to the per-field and total limits.
-    private static string Diagnostic(string? value, ref int usedChars, ref bool omitted)
+    private static string Diagnostic(
+        string? value,
+        ref int usedChars,
+        ref bool omitted,
+        int fieldLimit = MaxDiagnosticFieldChars
+    )
     {
         if (value is null)
             return string.Empty;
@@ -225,7 +250,7 @@ internal static class BlockImportOutcomeProjection
         if (removed)
             omitted = true;
 
-        var limit = Math.Min(MaxDiagnosticFieldChars, Math.Max(0, MaxDiagnosticChars - usedChars));
+        var limit = Math.Min(fieldLimit, Math.Max(0, MaxDiagnosticChars - usedChars));
         if (sanitized.Length > limit)
         {
             sanitized = TakeWithoutSplittingSurrogate(sanitized, limit);
@@ -247,6 +272,15 @@ internal static class BlockImportOutcomeProjection
         )
             length--;
         return value.Substring(0, length);
+    }
+
+    private static bool RemoveLastEngineeringError(CompileCheckReport report)
+    {
+        var plc = report.Plcs.FindLast(p => p.EngineeringError is not null);
+        if (plc is null)
+            return false;
+        plc.EngineeringError = null;
+        return true;
     }
 
     private static bool RemoveLastNote(CompileCheckReport report)

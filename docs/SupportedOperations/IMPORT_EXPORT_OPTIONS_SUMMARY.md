@@ -117,11 +117,17 @@ the open engineering session, plant-accepted, or made byte-equivalent to the req
 Compile evidence aggregates the existing selected scope: the exact block target when `blockPath`
 is supplied, the named PLC when only `plcName` is supplied, or all discovered PLCs in deterministic
 order otherwise. The outcome retains at most 8 PLC entries, 200 message rows and 8 diagnostic
-notes. Compiler text (description, path, object, notes) uses the `compile_check` limits: 1,024
-characters per field and 32,000 across the report; other metadata strings are cut at 256. The
-complete serialized outcome stays under 48,000 UTF-16 characters, including JSON escape expansion,
-which fits the 60,000-character item budget floor. When it would not fit, the lowest-ranked rows
-are removed first, then notes, metadata and PLC entries.
+notes. When a compiler or service invocation throws before producing a result, `compileStage` is
+`unavailable`. The affected `compileReport.plcs[]` entry can carry the sanitized reason in
+`engineeringError` alongside the fixed failure note. This string follows the
+[`compile_check` rules](PLC_OPERATIONS_SUMMARY.md#compiler-diagnostics-compile_check).
+
+Descriptions, paths, object labels and notes are limited to 1,024 UTF-16 code units per field,
+invocation errors to 4,000 each and all of this text together to 32,000. Other metadata strings
+are cut at 256. The complete serialized outcome fits within 48,000 UTF-16 code units, including
+JSON escape expansion. To fit that limit, the worker drops the lowest-ranked rows first, then
+invocation errors, notes, metadata and PLC entries. It sets `compileDetailsOmitted` when it
+shortens, redacts or omits details.
 
 #### Compile report rows
 
