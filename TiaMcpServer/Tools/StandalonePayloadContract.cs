@@ -130,6 +130,7 @@ internal static class StandalonePayloadContract
                 || string.IsNullOrWhiteSpace(plc.State)
                 || plc.Messages is null
                 || plc.DiagnosticNotes is null
+                || !plc.HasValidEngineeringError()
                 || plc.ErrorCount < 0
                 || plc.WarningCount < 0
                 || (plc.State is "Success" or "Warning" && plc.ErrorCount > 0)

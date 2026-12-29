@@ -229,6 +229,7 @@ public static class CompileChecker
     )
     {
         CompilerResult? result;
+        Exception? invocationFailure = null;
         invocationAvailable = true;
         try
         {
@@ -237,7 +238,9 @@ public static class CompileChecker
         catch (Exception ex) when (IsExpectedCompileFailure(ex))
         {
             // Compiler/service invocation failed. Keep the selected identity, but no compiler
-            // result is known. Never forward exception text across the worker boundary.
+            // result is known. Never forward the raw exception across the worker boundary; the
+            // sanitized, bounded message is exposed only through EngineeringError.
+            invocationFailure = ex;
             result = null;
             invocationAvailable = false;
         }
@@ -246,6 +249,7 @@ public static class CompileChecker
         return BuildPlcCompileInfo(
             selectedPlc,
             result,
+            invocationFailure,
             budget,
             owner,
             observation,
@@ -263,6 +267,7 @@ public static class CompileChecker
     private static PlcCompileInfo BuildPlcCompileInfo(
         PlcSoftwareLocator.DiscoveredPlcSoftware selectedPlc,
         CompilerResult? result,
+        Exception? invocationFailure,
         CompileReportProjection.Budget budget,
         CompileOwner? owner,
         bool observation,
@@ -281,6 +286,24 @@ public static class CompileChecker
         if (result == null)
         {
             plc.DiagnosticNotes.Add("Compilation failed; compiler details are unavailable.");
+            if (invocationFailure is null)
+                return plc;
+
+            var reason = CompileDiagnosticSanitizer.Sanitize(
+                invocationFailure.Message,
+                out detailsOmitted
+            );
+            if (string.IsNullOrWhiteSpace(reason))
+                return plc;
+
+            var kept = budget.TakeText(reason, EngineeringErrorInfo.MaxMessageChars);
+            detailsOmitted |= kept.Length < reason.Length;
+            if (string.IsNullOrWhiteSpace(kept))
+                return plc;
+
+            plc.EngineeringError = kept;
+            if (kept.Length < reason.Length)
+                CompileReportProjection.NoteOmission(plc);
             return plc;
         }
 

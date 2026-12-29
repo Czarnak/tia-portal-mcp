@@ -1,6 +1,7 @@
 using System.Text.Json;
 using TiaMcpServer.Contracts.Block;
 using TiaMcpServer.Contracts.Plc;
+using TiaMcpServer.Contracts.Worker;
 using TiaMcpServer.Json;
 using TiaMcpServer.Worker;
 using Xunit;
@@ -674,6 +675,39 @@ public class BlockImportOutcomeValidatorTests
         Assert.False(ValidateReport(report));
         report.Plcs[0].Messages[0] = new CompileMessageInfo { Object = new string('x', 1025) };
         Assert.False(ValidateReport(report));
+    }
+
+    [Fact]
+    public void Validate_InvocationErrorRequiresAnUnavailableErrorReport()
+    {
+        var plc = new PlcCompileInfo { State = "Error", EngineeringError = "Locked." };
+        var report = new CompileCheckReport { OverallState = "Error", Plcs = { plc } };
+
+        Assert.True(ValidateReport(report, "unavailable"));
+        Assert.False(ValidateReport(report, "failed"));
+        report.OverallState = "Success";
+        Assert.False(ValidateReport(report, "unavailable"));
+        report.OverallState = "Error";
+        plc.ErrorCount = 1;
+        Assert.False(ValidateReport(report, "unavailable"));
+    }
+
+    [Fact]
+    public void Validate_InvocationErrorsCountTowardsFieldAndAggregateLimits()
+    {
+        var plc = new PlcCompileInfo
+        {
+            State = "Error",
+            EngineeringError = new string('x', EngineeringErrorInfo.MaxMessageChars + 1),
+        };
+        var report = new CompileCheckReport { OverallState = "Error", Plcs = { plc } };
+        Assert.False(ValidateReport(report, "unavailable"));
+
+        plc.EngineeringError = new string('x', EngineeringErrorInfo.MaxMessageChars);
+        report.Plcs = Enumerable.Repeat(plc, 8).ToList();
+        Assert.True(ValidateReport(report, "unavailable"));
+        report.BlockPath = "x";
+        Assert.False(ValidateReport(report, "unavailable"));
     }
 
     [Fact]

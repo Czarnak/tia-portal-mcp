@@ -1,6 +1,7 @@
 using System.Text.Json;
 using TiaMcpServer.Contracts.Block;
 using TiaMcpServer.Contracts.Plc;
+using TiaMcpServer.Contracts.Worker;
 using TiaMcpServer.Json;
 using TiaMcpServer.OpennessWorker.Openness.Block;
 using TiaMcpServer.Worker;
@@ -64,6 +65,75 @@ public class BlockImportOutcomeProjectionTests
                     },
                 },
             },
+        };
+
+    [Fact]
+    public void UnavailableCompilationRetainsTheInvocationError()
+    {
+        var report = InvocationFailures(1, "The safety program is locked.");
+
+        var projected = BlockImportOutcomeProjection.Project(Outcome(report, "unavailable"));
+
+        var plc = Assert.Single(projected.CompileReport!.Plcs);
+        Assert.Equal("The safety program is locked.", plc.EngineeringError);
+        Assert.Equal("Compilation failed.", Assert.Single(plc.DiagnosticNotes));
+        Assert.False(projected.CompileDetailsOmitted);
+        Assert.True(BlockImportOutcomeValidator.Validate(projected, "xml"));
+    }
+
+    [Fact]
+    public void InvocationErrorIsSanitizedAndBoundedBeforeDelivery()
+    {
+        var report = InvocationFailures(
+            1,
+            @"Locked C:\private\project.ap21 "
+                + new string('x', EngineeringErrorInfo.MaxMessageChars)
+        );
+
+        var projected = BlockImportOutcomeProjection.Project(Outcome(report, "unavailable"));
+
+        var error = Assert.Single(projected.CompileReport!.Plcs).EngineeringError;
+        Assert.StartsWith("Locked [removed] ", error, StringComparison.Ordinal);
+        Assert.Equal(EngineeringErrorInfo.MaxMessageChars, error!.Length);
+        Assert.True(projected.CompileDetailsOmitted);
+        Assert.True(BlockImportOutcomeValidator.Validate(projected, "xml"));
+    }
+
+    [Theory]
+    [InlineData('x')]
+    [InlineData('界')]
+    public void InvocationErrorsRespectTextAndSerializedLimitsWithoutLosingPlcs(char character)
+    {
+        var report = InvocationFailures(
+            8,
+            new string(character, EngineeringErrorInfo.MaxMessageChars)
+        );
+
+        var projected = BlockImportOutcomeProjection.Project(Outcome(report, "unavailable"));
+
+        var plcs = projected.CompileReport!.Plcs;
+        Assert.Equal(report.Plcs.Select(p => p.PlcName), plcs.Select(p => p.PlcName));
+        Assert.Contains(plcs, p => p.EngineeringError is not null);
+        Assert.True(projected.CompileDetailsOmitted);
+        Assert.InRange(JsonSerializer.Serialize(projected, TiaJson.Presentation).Length, 1, 48_000);
+        Assert.True(BlockImportOutcomeValidator.Validate(projected, "xml"));
+    }
+
+    private static CompileCheckReport InvocationFailures(int count, string error) =>
+        new()
+        {
+            Scope = "plc",
+            OverallState = "Error",
+            Plcs = Enumerable
+                .Range(1, count)
+                .Select(i => new PlcCompileInfo
+                {
+                    PlcName = $"PLC_{i}",
+                    State = "Error",
+                    EngineeringError = error,
+                    DiagnosticNotes = { "Compilation failed." },
+                })
+                .ToList(),
         };
 
     [Fact]

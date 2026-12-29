@@ -387,10 +387,131 @@ public class CompileCheckerTests
         Assert.Equal("Error", report.OverallState);
         Assert.Empty(plc.Messages);
         Assert.NotEmpty(Assert.Single(plc.DiagnosticNotes));
+        // The sanitized free text is exposed only through EngineeringError, never the drive path.
+        Assert.NotNull(plc.EngineeringError);
+        Assert.Contains("[removed]", plc.EngineeringError!);
+        Assert.Contains("sensitive compiler detail", plc.EngineeringError!);
+        Assert.DoesNotContain("private-project-path", plc.EngineeringError!);
+        // The top-level report JSON never carries the drive path either.
         var json = JsonSerializer.Serialize(report, TiaJson.Presentation);
         Assert.DoesNotContain("private-project-path", json);
-        Assert.DoesNotContain("sensitive compiler detail", json);
         Assert.True(json.Length < 60000);
+    }
+
+    [Fact]
+    public void CompileCallFailure_SanitizesDrivePathAndBoundsLength()
+    {
+        // A compiler invocation failure exposes the sanitized message, drops the drive path and
+        // cuts the text at the EngineeringErrorInfo message cap.
+        var oversized =
+            "C:\\private-project-path\\fixture.ap21: "
+            + new string('x', EngineeringErrorInfo.MaxMessageChars + 500);
+        var project = new Siemens.Engineering.Project();
+        AddPlc(project, new CompilerResult(), "PLC_DP", "Station_1").CompilerService =
+            new FixtureCompiler(new CompilerResult(), new EngineeringException(oversized));
+
+        var report = CompileChecker.Compile(project, null, null);
+
+        var plc = Assert.Single(report.Plcs);
+        AssertIdentity(plc);
+        Assert.NotNull(plc.EngineeringError);
+        Assert.Contains("[removed]", plc.EngineeringError!);
+        Assert.DoesNotContain("private-project-path", plc.EngineeringError!);
+        Assert.True(plc.EngineeringError!.Length <= 4000);
+        Assert.Equal(EngineeringErrorInfo.MaxMessageChars, plc.EngineeringError!.Length);
+    }
+
+    [Theory]
+    [InlineData(3, '界')]
+    [InlineData(15, 'x')]
+    public void Compile_BoundsInvocationErrorsWithoutLosingPlcsOrTotals(int count, char character)
+    {
+        var known = new CompilerResult { State = CompilerResultState.Error, ErrorCount = 7 };
+        known.Messages.Add(new CompilerResultMessage { Description = "Keep this diagnostic" });
+        var project = ProjectWithCompiler(known);
+        var reason = new string(character, EngineeringErrorInfo.MaxMessageChars);
+        for (var i = 1; i <= count; i++)
+            AddPlc(project, new CompilerResult(), $"Failed_{i}", $"Device_{i}").CompilerService =
+                new FixtureCompiler(new CompilerResult(), new EngineeringException(reason));
+
+        var report = CompileChecker.Compile(project, null, null);
+
+        Assert.True(JsonSerializer.Serialize(report, TiaJson.Presentation).Length < 60_000);
+        Assert.Equal("Error", report.OverallState);
+        Assert.Equal(7, report.TotalErrorCount);
+        Assert.Equal(count + 1, report.Plcs.Count);
+        Assert.Equal("Keep this diagnostic", Assert.Single(report.Plcs[0].Messages).Description);
+        var failures = report.Plcs.Skip(1).ToList();
+        Assert.Equal(reason, failures[0].EngineeringError);
+        Assert.InRange(failures.Sum(p => p.EngineeringError?.Length ?? 0), 1, 32_000);
+        Assert.All(failures, (plc, index) =>
+        {
+            Assert.Equal($"Failed_{index + 1}", plc.PlcName);
+            Assert.Equal($"Device_{index + 1}", plc.DeviceName);
+            Assert.Equal("Error", plc.State);
+            Assert.Contains(
+                "Compilation failed; compiler details are unavailable.",
+                plc.DiagnosticNotes
+            );
+            if (plc.EngineeringError is null)
+                Assert.Single(plc.DiagnosticNotes);
+            else if (plc.EngineeringError != reason)
+                Assert.Contains(plc.DiagnosticNotes, note => note.Contains("omitted"));
+        });
+    }
+
+    [Fact]
+    public void Compile_OmittingManyShortReasonsDoesNotGrowTheReport()
+    {
+        var project = new Siemens.Engineering.Project();
+        var reason = new string('x', 100);
+        for (var i = 1; i <= 200; i++)
+            AddPlc(project, new CompilerResult(), $"Failed_{i}", $"Device_{i}").CompilerService =
+                new FixtureCompiler(new CompilerResult(), new EngineeringException(reason));
+
+        var report = CompileChecker.Compile(project, null, null);
+
+        Assert.Equal(200, report.Plcs.Count);
+        Assert.True(JsonSerializer.Serialize(report, TiaJson.Presentation).Length < 60_000);
+        Assert.Equal(reason, report.Plcs[0].EngineeringError);
+        Assert.Null(report.Plcs.Last().EngineeringError);
+        Assert.All(report.Plcs, plc =>
+            Assert.Contains(
+                "Compilation failed; compiler details are unavailable.",
+                plc.DiagnosticNotes
+            )
+        );
+    }
+
+    [Fact]
+    public void CompileObserved_InvocationErrorCutPreservesUnicodeAndReportsOmission()
+    {
+        var prefix = new string('x', EngineeringErrorInfo.MaxMessageChars - 1);
+        var project = new Siemens.Engineering.Project();
+        AddPlc(project, new CompilerResult(), "PLC_DP", "Station_1").CompilerService =
+            new FixtureCompiler(
+                new CompilerResult(),
+                new EngineeringException(prefix + "\U0001F600")
+            );
+
+        var observed = CompileChecker.CompileObserved(project, "PLC_DP", null, owner: null);
+
+        Assert.Equal(prefix, Assert.Single(observed.Report!.Plcs).EngineeringError);
+        Assert.True(observed.DetailsOmitted);
+        Assert.False(observed.AllInvocationsAvailable);
+    }
+
+    [Fact]
+    public void Compile_BlankInvocationReasonKeepsOnlyTheFixedNote()
+    {
+        var project = new Siemens.Engineering.Project();
+        AddPlc(project, new CompilerResult(), "PLC_DP", "Station_1").CompilerService =
+            new FixtureCompiler(new CompilerResult(), new InvalidOperationException("\r\n "));
+
+        var plc = Assert.Single(CompileChecker.Compile(project, null, null).Plcs);
+
+        Assert.Null(plc.EngineeringError);
+        Assert.Single(plc.DiagnosticNotes);
     }
 
     [Theory]

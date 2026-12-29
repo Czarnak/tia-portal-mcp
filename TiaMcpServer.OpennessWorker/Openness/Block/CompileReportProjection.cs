@@ -31,20 +31,24 @@ internal static class CompileReportProjection
 
         internal string TakeText(string text, Projection projection)
         {
+            var kept = TakeText(text, MaxFieldCharacters);
+            projection.WasTruncated |= kept.Length < text.Length;
+            return kept;
+        }
+
+        internal string TakeText(string text, int fieldLimit)
+        {
             var length = Math.Min(
                 text.Length,
-                Math.Min(MaxFieldCharacters, MaxTextCharacters - TextCharacters)
+                Math.Min(fieldLimit, MaxTextCharacters - TextCharacters)
             );
-            if (length < text.Length)
-            {
-                projection.WasTruncated = true;
-                if (
-                    length > 0
-                    && char.IsHighSurrogate(text[length - 1])
-                    && char.IsLowSurrogate(text[length])
-                )
-                    length--;
-            }
+            if (
+                length > 0
+                && length < text.Length
+                && char.IsHighSurrogate(text[length - 1])
+                && char.IsLowSurrogate(text[length])
+            )
+                length--;
 
             TextCharacters += length;
             return length == text.Length ? text : text.Substring(0, length);
@@ -284,12 +288,15 @@ internal static class CompileReportProjection
     public static void BoundSerializedReport(CompileCheckReport report)
     {
         // Raw field limits alone do not bound JSON: one UTF-16 character can become six
-        // serialized characters. Remove trailing rows deterministically, preserving totals,
-        // identities, and parent-before-child order. Never cut serialized JSON text.
+        // serialized characters. Drop trailing rows or invocation errors in reverse PLC order.
+        // Keep identities, totals and fixed failure notes. Never cut serialized JSON text.
         var plcIndex = report.Plcs.Count - 1;
         while (JsonSerializer.Serialize(report, ReportJson).Length >= MaxSerializedCharacters)
         {
-            while (plcIndex >= 0 && report.Plcs[plcIndex].Messages.Count == 0)
+            while (
+                plcIndex >= 0
+                && report.Plcs[plcIndex] is { Messages.Count: 0, EngineeringError: null }
+            )
                 plcIndex--;
 
             if (plcIndex < 0)
@@ -298,8 +305,18 @@ internal static class CompileReportProjection
                 );
 
             var plc = report.Plcs[plcIndex];
-            plc.Messages.RemoveAt(plc.Messages.Count - 1);
-            NoteOmission(plc);
+            if (plc.Messages.Count > 0)
+            {
+                plc.Messages.RemoveAt(plc.Messages.Count - 1);
+                NoteOmission(plc);
+            }
+            else
+            {
+                // The fixed failure note already says details are unavailable. A second
+                // note could be larger than the error we just removed.
+                plc.EngineeringError = null;
+                plc.DiagnosticNotes.Remove(OmissionNote);
+            }
         }
     }
 }

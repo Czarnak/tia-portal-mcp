@@ -49,6 +49,10 @@ public sealed class StandaloneCompileContractTests
     [InlineData("negativeCount")]
     [InlineData("wrongTotals")]
     [InlineData("successWithErrors")]
+    [InlineData("successWithInvocationError")]
+    [InlineData("invocationErrorWithRows")]
+    [InlineData("oversizedInvocationError")]
+    [InlineData("blankInvocationError")]
     [InlineData("wrongOverallState")]
     [InlineData("wrongScope")]
     [InlineData("plcWithBlockPath")]
@@ -117,6 +121,25 @@ public sealed class StandaloneCompileContractTests
                 plc["errorCount"] = 1;
                 node["totalErrorCount"] = 1;
                 break;
+            case "successWithInvocationError":
+                plc["messages"] = new JsonArray();
+                plc["engineeringError"] = "PRIVATE_COMPILER_MARKER";
+                break;
+            case "invocationErrorWithRows":
+                plc["state"] = "Error";
+                node["overallState"] = "Error";
+                plc["engineeringError"] = "PRIVATE_COMPILER_MARKER";
+                break;
+            case "oversizedInvocationError":
+            case "blankInvocationError":
+                plc["state"] = "Error";
+                node["overallState"] = "Error";
+                plc["messages"] = new JsonArray();
+                plc["engineeringError"] =
+                    variant == "blankInvocationError"
+                        ? " "
+                        : new string('x', EngineeringErrorInfo.MaxMessageChars + 1);
+                break;
             case "wrongOverallState":
                 node["overallState"] = "Warning";
                 break;
@@ -146,6 +169,27 @@ public sealed class StandaloneCompileContractTests
             "The worker payload did not match the declared standalone result contract.",
             outcome.Failure.Message
         );
+    }
+
+    [Fact]
+    public void InvocationFailure_ReturnsTheReasonOnTheFailedPlc()
+    {
+        var report = Report();
+        report.OverallState = report.Plcs[0].State = "Error";
+        report.Plcs[0].Messages.Clear();
+        report.Plcs[0].EngineeringError = "Safety program locked.";
+
+        var outcome = StandalonePayloadContract.DecodeCompile(
+            WorkerCallResult.Ok(WorkerJson.SerializePayload(report))
+        );
+        var root = CanonicalToolDocument.Read(
+            StructuredStandaloneResult.Create("compile_check", outcome, [])
+        );
+
+        Assert.Equal("failed", outcome.Status);
+        Assert.Null(outcome.Failure);
+        var plc = root.GetProperty("result").GetProperty("value").GetProperty("plcs")[0];
+        Assert.Equal("Safety program locked.", plc.GetProperty("engineeringError").GetString());
     }
 
     [Fact]

@@ -153,6 +153,8 @@ public sealed class ConditionalMemberRegisterTests
         // Import-outcome PLC compile info only, when the target was located and the walk was not truncated; compile_check omits both.
         "PlcCompileInfo.TargetErrorCount",
         "PlcCompileInfo.OtherErrorCount",
+        // Any compile-report PLC only when the compiler invocation failed before a result was produced.
+        "PlcCompileInfo.EngineeringError",
     };
 
     [Fact]
