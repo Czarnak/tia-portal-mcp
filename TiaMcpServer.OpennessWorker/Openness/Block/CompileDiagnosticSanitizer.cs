@@ -147,7 +147,8 @@ internal static class CompileDiagnosticSanitizer
                 fileEnd = -1;
                 hasExtension = false;
             }
-            else if (c == '.' && end + 1 < text.Length && char.IsLetterOrDigit(text[end + 1]))
+            // A version such as "Line 1.0" can be part of a longer folder name.
+            else if (c == '.' && end + 1 < text.Length && char.IsLetter(text[end + 1]))
                 hasExtension = true;
             else if (hasExtension && char.IsWhiteSpace(c))
             {

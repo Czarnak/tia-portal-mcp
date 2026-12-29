@@ -30,6 +30,11 @@ public class CompileDiagnosticSanitizerTests
         "Folder [removed]: access denied"
     )]
     [InlineData(
+        @"Folder D:\Jobs\Line 1.0 ClientA: access denied",
+        "Folder [removed]: access denied"
+    )]
+    [InlineData(@"Folder \\host\Jobs\Line 1.0 ClientA", "Folder [removed]")]
+    [InlineData(
         @"Compare C:\Job A\a.xml and \\host\Share B\b.xml.",
         "Compare [removed] and [removed]."
     )]
