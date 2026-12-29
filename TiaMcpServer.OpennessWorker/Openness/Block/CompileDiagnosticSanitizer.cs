@@ -69,7 +69,7 @@ internal static class CompileDiagnosticSanitizer
                 var close = text.IndexOf(quote, index);
                 return close < 0 ? text.Length : close;
             }
-            return TrimTrailingPunctuation(text, index, ScanWhile(text, index, IsPathChar));
+            return TrimTrailingPunctuation(text, index, UnquotedPathEnd(text, index));
         }
 
         return index;
@@ -123,14 +123,46 @@ internal static class CompileDiagnosticSanitizer
     private static bool IsNameChar(char c) =>
         char.IsLetterOrDigit(c) || c == '-' || c == '_' || c == '.';
 
-    private static bool IsPathChar(char c) =>
-        !char.IsWhiteSpace(c)
-        && !char.IsControl(c)
-        && c != '"'
-        && c != '\''
-        && c != '<'
-        && c != '>'
-        && c != '|';
+    // Spaces can occur anywhere in a path. Keep prose after a filename extension, but
+    // scan to the next delimiter or absolute path in case a later separator or filename
+    // shows that the path continues. With no clear filename, redact the entire span.
+    private static int UnquotedPathEnd(string text, int start)
+    {
+        var end = start + 2; // Skip the drive prefix or the two leading backslashes.
+        var fileEnd = -1;
+        var hasExtension = false;
+        while (end < text.Length)
+        {
+            var c = text[end];
+            if (
+                char.IsControl(c)
+                || c is ':' or '"' or '<' or '>' or '|'
+                || IsDrivePathStart(text, end)
+                || IsUncPathStart(text, end)
+            )
+                break;
+
+            if (c is '/' or '\\')
+            {
+                fileEnd = -1;
+                hasExtension = false;
+            }
+            else if (c == '.' && end + 1 < text.Length && char.IsLetterOrDigit(text[end + 1]))
+                hasExtension = true;
+            else if (hasExtension && char.IsWhiteSpace(c))
+            {
+                fileEnd = end;
+                hasExtension = false;
+            }
+            end++;
+        }
+
+        if (!hasExtension && fileEnd >= 0)
+            return fileEnd;
+        while (end > start && char.IsWhiteSpace(text[end - 1]))
+            end--;
+        return end;
+    }
 
     private static bool IsAsciiLetter(char c) => (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z');
 }

@@ -22,6 +22,17 @@ public class CompileDiagnosticSanitizerTests
     [InlineData(@"File C:\Users\me\tmp\a.xml is locked.", "File [removed] is locked.")]
     [InlineData("File c:/Users/me/a.xml is locked.", "File [removed] is locked.")]
     [InlineData(@"Share \\server\share\dir\x.scl missing", "Share [removed] missing")]
+    [InlineData(@"Cannot open C:\Users\Jane Doe\CustomerA\Plant.ap21", "Cannot open [removed]")]
+    [InlineData(@"Share \\host\Team Share\Line 1\My Block.scl missing", "Share [removed] missing")]
+    [InlineData("File c:/My Jobs/Line 1/Plant A.ap21 is locked.", "File [removed] is locked.")]
+    [InlineData(
+        @"Folder D:\Customer Jobs\Plant A: access denied",
+        "Folder [removed]: access denied"
+    )]
+    [InlineData(
+        @"Compare C:\Job A\a.xml and \\host\Share B\b.xml.",
+        "Compare [removed] and [removed]."
+    )]
     [InlineData(@"Quoted 'D:\My Docs\a b.xml' here", "Quoted '[removed]' here")]
     [InlineData("Quoted \"E:\\x y\\z\" here", "Quoted \"[removed]\" here")]
     public void SanitizerRemovesDriveAndUncPaths(string input, string expected)
