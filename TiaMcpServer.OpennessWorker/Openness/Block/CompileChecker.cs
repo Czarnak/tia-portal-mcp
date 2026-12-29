@@ -285,13 +285,25 @@ public static class CompileChecker
         };
         if (result == null)
         {
-            if (invocationFailure is not null)
-            {
-                plc.EngineeringError = Cap(
-                    CompileDiagnosticSanitizer.Sanitize(invocationFailure.Message, out _)
-                );
-            }
             plc.DiagnosticNotes.Add("Compilation failed; compiler details are unavailable.");
+            if (invocationFailure is null)
+                return plc;
+
+            var reason = CompileDiagnosticSanitizer.Sanitize(
+                invocationFailure.Message,
+                out detailsOmitted
+            );
+            if (string.IsNullOrWhiteSpace(reason))
+                return plc;
+
+            var kept = budget.TakeText(reason, EngineeringErrorInfo.MaxMessageChars);
+            detailsOmitted |= kept.Length < reason.Length;
+            if (string.IsNullOrWhiteSpace(kept))
+                return plc;
+
+            plc.EngineeringError = kept;
+            if (kept.Length < reason.Length)
+                CompileReportProjection.NoteOmission(plc);
             return plc;
         }
 
@@ -440,11 +452,6 @@ public static class CompileChecker
             throw;
         }
     }
-
-    private static string Cap(string text) =>
-        text.Length <= EngineeringErrorInfo.MaxMessageChars
-            ? text
-            : text.Substring(0, EngineeringErrorInfo.MaxMessageChars);
 
     private static string WorstState(string current, string candidate)
     {

@@ -109,16 +109,19 @@ One projection budget is shared across all selected PLCs:
 - Maximum message depth: 16, counting roots as depth 1.
 - Maximum projected message count: 200.
 - Maximum length of each description and path: 1,024 UTF-16 code units.
-- Maximum combined description/path text: 32,000 UTF-16 code units.
+- Maximum length of a PLC's `engineeringError` string: 4,000 UTF-16 code units.
+- Maximum combined description, path and invocation error text: 32,000 UTF-16 code units.
 
 Import outcomes use the same sanitizer and per-field and total text limits, with their own
 48,000-character serialized bound, dropped container rows and owner attribution; see
 [compile report rows](IMPORT_EXPORT_OPTIONS_SUMMARY.md#compile-report-rows).
 
 The serialized compile report is additionally kept below 60,000 characters, including JSON
-escaping. Trailing message rows may be removed to meet that bound without changing reported totals
-or identities. Each affected PLC receives one sanitized omission note in `diagnosticNotes` when
-diagnostics are shortened, omitted, or recoverably unreadable. For nested diagnostic access,
+escaping. The worker removes trailing message rows or invocation errors in reverse PLC order to
+meet that bound, preserving totals, identities and fixed failure notes. The fixed note alone
+indicates that no invocation details are available when the entire reason is dropped. Shortened
+reasons and shortened, omitted or recoverably unreadable compiler messages add one omission
+note per affected PLC in `diagnosticNotes`. For nested diagnostic access,
 recoverable failures are expected exact `InvalidOperationException` access failures, not derived
 exceptions. Infrastructure or interruption failures—including session loss, I/O, cancellation,
 format errors, derived invalid-operation exceptions, and other unexpected faults—fail the operation
@@ -126,11 +129,13 @@ rather than return typed partial success. If metadata alone exceeds the response
 operation fails with bounded guidance: compilation may have run, so inspect the current in-memory
 project state before deciding whether to retry.
 
-When an expected compiler invocation failure leaves no compiler result, the typed PLC result keeps
-both identities, reports `state: "Error"`, and includes a sanitized unavailable-details note. The
-same result carries the sanitized, bounded `engineeringError` message from the failed compiler or
-service invocation (absent when no such exception was captured). Its zero counts are fallback
-values, not evidence of an error-free compilation.
+When an expected compiler or service invocation failure leaves no compiler result, the PLC entry
+keeps both identities, reports `state: "Error"` and includes the fixed unavailable-details note.
+Its zero counts are fallback values. The optional `plcs[].engineeringError` string gives the
+sanitized reason when available and within budget. The worker redacts drive and UNC paths,
+including unquoted paths with spaces, and staging names. A failure to read messages from an
+existing compiler result leaves this field absent. The structured `failure.engineeringError`
+object described under [Failures from TIA Portal](#failures-from-tia-portal) is a separate field.
 
 ## Cross-reference coverage (`read_cross_references`)
 
