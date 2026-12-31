@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 
 namespace TiaMcpServer.Cli.Install;
 
@@ -6,7 +7,14 @@ internal static class ExecutableResolver
 {
     private static readonly string[] WindowsExtensions = { ".exe", ".cmd", ".bat" };
 
-    public static string? ResolveServerExecutable(string? serverPath)
+    public static string? ResolveServerExecutable(string? serverPath) =>
+        ResolveServerExecutable(serverPath, Environment.ProcessPath, RunWhere);
+
+    internal static string? ResolveServerExecutable(
+        string? serverPath,
+        string? processPath,
+        Func<string, string?> findOnPath
+    )
     {
         // 1. Explicit --server-path
         if (!string.IsNullOrWhiteSpace(serverPath))
@@ -19,14 +27,21 @@ internal static class ExecutableResolver
             return null;
         }
 
-        // 2. where.exe tia-mcp
-        var whereResult = RunWhere("tia-mcp");
+        // 2. The copy that is running. It comes before PATH so that a user who runs the release
+        // zip registers that copy, and not an older .NET tool that is still installed.
+        if (IsServerProgram(processPath) && File.Exists(processPath))
+        {
+            return processPath;
+        }
+
+        // 3. where.exe tia-mcp
+        var whereResult = findOnPath("tia-mcp");
         if (whereResult is not null)
         {
             return whereResult;
         }
 
-        // 3. %USERPROFILE%\.dotnet\tools\tia-mcp.exe
+        // 4. %USERPROFILE%\.dotnet\tools\tia-mcp.exe
         var userProfile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         if (!string.IsNullOrEmpty(userProfile))
         {
@@ -37,20 +52,17 @@ internal static class ExecutableResolver
             }
         }
 
-        // 4. Environment.ProcessPath (if tia-mcp)
-        var processPath = Environment.ProcessPath;
-        if (
-            !string.IsNullOrEmpty(processPath)
-            && Path.GetFileNameWithoutExtension(processPath)
-                .Equals("tia-mcp", StringComparison.OrdinalIgnoreCase)
-            && File.Exists(processPath)
-        )
-        {
-            return processPath;
-        }
-
         return null;
     }
+
+    /// <summary>
+    /// The program is <c>tia-mcp</c> as a .NET tool and <c>TiaMcpServer</c> in the release zip.
+    /// Anything else is a host, such as <c>dotnet</c>, that is not the server by itself.
+    /// </summary>
+    private static bool IsServerProgram([NotNullWhen(true)] string? processPath) =>
+        Path.GetFileNameWithoutExtension(processPath)?.ToLowerInvariant()
+            is "tia-mcp"
+                or "tiamcpserver";
 
     public static ExecutableResolutionResult ResolveClientExecutable(string command)
     {
