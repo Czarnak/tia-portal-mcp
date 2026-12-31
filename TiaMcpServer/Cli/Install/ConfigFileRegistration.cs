@@ -181,8 +181,7 @@ internal static class ConfigFileRegistration
 
             return (0, results);
         }
-        catch (Exception ex)
-            when (ex is McpConfigFileException or IOException or UnauthorizedAccessException)
+        catch (McpConfigFileException ex)
         {
             return (
                 Fail(

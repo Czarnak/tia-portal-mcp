@@ -79,26 +79,30 @@ internal static class McpConfigFile
             return new JsonObject();
         }
 
-        var text = File.ReadAllText(path);
-        if (string.IsNullOrWhiteSpace(text))
-        {
-            return new JsonObject();
-        }
-
         try
         {
+            var text = File.ReadAllText(path);
+            if (string.IsNullOrWhiteSpace(text))
+            {
+                return new JsonObject();
+            }
+
             return JsonNode.Parse(text, documentOptions: ReadOptions) as JsonObject
-                ?? throw new McpConfigFileException(path, "its content is not a JSON object");
+                ?? throw new McpConfigFileException(path, "The content is not a JSON object.");
         }
         catch (JsonException ex)
         {
-            throw new McpConfigFileException(path, $"it is not valid JSON: {ex.Message}");
+            throw new McpConfigFileException(path, $"It is not valid JSON. {ex.Message}");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            throw new McpConfigFileException(path, ex.Message);
         }
     }
 
     private static JsonObject GetServers(JsonObject root, string path) =>
         root[ServersKey] as JsonObject
-        ?? throw new McpConfigFileException(path, $"\"{ServersKey}\" is not a JSON object");
+        ?? throw new McpConfigFileException(path, $"\"{ServersKey}\" is not a JSON object.");
 }
 
 /// <param name="NewText">The whole new content, or null when nothing has to change.</param>
@@ -114,12 +118,11 @@ internal sealed record McpConfigEdit(string Path, string? NewText)
             return null;
         }
 
-        Directory.CreateDirectory(System.IO.Path.GetDirectoryName(Path)!);
-
         // Write beside the file and swap, so the app never sees a half-written configuration.
         var temporary = $"{Path}.{Guid.NewGuid():N}.tmp";
         try
         {
+            Directory.CreateDirectory(System.IO.Path.GetDirectoryName(Path)!);
             File.WriteAllText(temporary, NewText);
             if (!File.Exists(Path))
             {
@@ -131,12 +134,22 @@ internal sealed record McpConfigEdit(string Path, string? NewText)
             File.Replace(temporary, Path, backup, ignoreMetadataErrors: true);
             return backup;
         }
-        finally
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            File.Delete(temporary);
+            // File.Delete ignores a missing file, but not a missing folder.
+            if (File.Exists(temporary))
+            {
+                File.Delete(temporary);
+            }
+
+            throw new McpConfigFileException(Path, ex.Message);
         }
     }
 }
 
+/// <summary>
+/// The one error of this file. It always names the configuration file, because several Windows
+/// errors, such as a lock held by another app, do not.
+/// </summary>
 internal sealed class McpConfigFileException(string path, string reason)
-    : Exception($"The configuration file was not changed because {reason}\n  {path}");
+    : Exception($"The configuration file was not changed.\n  File: {path}\n  Reason: {reason}");

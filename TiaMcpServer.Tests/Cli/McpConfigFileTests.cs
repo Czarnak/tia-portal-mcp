@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using TiaMcpServer.Cli.Install;
+using TiaMcpServer.Tests.TestSupport;
 using Xunit;
 
 namespace TiaMcpServer.Tests.Cli;
@@ -154,6 +155,46 @@ public sealed class McpConfigFileTests : IDisposable
         Assert.Contains(ConfigPath, error.Message);
         Assert.Equal(content, File.ReadAllText(ConfigPath));
         Assert.Empty(Backups());
+    }
+
+    // Windows does not name the file in every such error, for example when another app locks it.
+    [Fact]
+    public void Apply_FileCannotBeReplaced_NamesItAndLeavesNoTemporaryFile()
+    {
+        var edit = McpConfigFile.PlanSet(ConfigPath, "tia-portal", Entry());
+        Directory.CreateDirectory(ConfigPath);
+
+        var error = Assert.Throws<McpConfigFileException>(() => edit.Apply());
+
+        Assert.Contains(ConfigPath, error.Message);
+        Assert.Empty(Directory.GetFiles(_directory));
+    }
+
+    [Fact]
+    public void Apply_FolderCannotBeCreated_NamesTheFile()
+    {
+        var notAFolder = Path.Combine(_directory, ".copilot");
+        File.WriteAllText(notAFolder, "");
+        var path = Path.Combine(notAFolder, "mcp-config.json");
+
+        var error = Assert.Throws<McpConfigFileException>(() =>
+            McpConfigFile.PlanSet(path, "tia-portal", Entry()).Apply()
+        );
+
+        Assert.Contains(path, error.Message);
+    }
+
+    [WindowsFact("mandatory file locks")]
+    public void PlanSet_FileLockedByAnotherApp_NamesIt()
+    {
+        File.WriteAllText(ConfigPath, "{}");
+        using var locked = File.Open(ConfigPath, FileMode.Open, FileAccess.Read, FileShare.None);
+
+        var error = Assert.Throws<McpConfigFileException>(() =>
+            McpConfigFile.PlanSet(ConfigPath, "tia-portal", Entry())
+        );
+
+        Assert.Contains(ConfigPath, error.Message);
     }
 
     [Fact]
