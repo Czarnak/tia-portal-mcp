@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- `tia-mcp install` supports Claude Desktop, GitHub Copilot in VS Code and Antigravity. These apps
+  have no command to register a server, so `install` edits their configuration file: it changes only
+  its own entry, keeps the previous file as a backup, and refuses a file that is not valid JSON (new
+  exit code 9).
+- Fix `install` from the release zip. It ended with "tia-mcp executable not found", or registered an
+  older .NET tool; it now registers the copy that is running.
+- Fix a second `install claude-code`, which failed because the name already existed. It now replaces
+  the entry.
+- Add `tia-mcp uninstall <client>`, which removes the registration from every supported client except
+  OpenCode and MiMoCode.
+
 - Read and write multilingual PLC tag and user-constant comments (#307). Set `includeComments:true`
   on `list_tag_tables` or pass `comment` entries on create and update. Preview shows each language's
   old and proposed text. Empty text clears one translation and omitted languages stay unchanged.
