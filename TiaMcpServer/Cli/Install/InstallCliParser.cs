@@ -16,8 +16,23 @@ public static class InstallCliParser
     private const string JsonFlag = "--json";
     private const string HelpFlag = "--help";
 
-    public static InstallOptions Parse(string[] args)
+    // Each of these says how the server is started, which means nothing when it is removed.
+    private static readonly string[] InstallOnlyFlags =
+    [
+        AccessModeFlag,
+        TiaProjectFlag,
+        ServerPathFlag,
+    ];
+
+    public static InstallOptions Parse(string[] args) => Parse(args, "install");
+
+    /// <summary>Accepts the options of <c>install</c> that also apply to <c>uninstall</c>.</summary>
+    public static InstallOptions ParseUninstall(string[] args) => Parse(args, "uninstall");
+
+    private static InstallOptions Parse(string[] args, string command)
     {
+        var isUninstall = command == "uninstall";
+
         // --help and --json are detected up front so they hold regardless of argument order,
         // and a help request ignores every other argument.
         var json = args.Any(arg => IsFlag(arg, JsonFlag));
@@ -47,6 +62,11 @@ public static class InstallCliParser
         for (int i = 0; i < args.Length; i++)
         {
             var arg = args[i];
+
+            if (isUninstall && InstallOnlyFlags.Any(flag => IsFlag(arg.Split('=')[0], flag)))
+            {
+                return Invalid($"Unknown {command} argument: '{arg}'.", json);
+            }
 
             if (IsFlag(arg, DryRunFlag))
             {
@@ -182,12 +202,12 @@ public static class InstallCliParser
                 continue;
             }
 
-            return Invalid($"Unknown install argument: '{arg}'.", json);
+            return Invalid($"Unknown {command} argument: '{arg}'.", json);
         }
 
         if (client is null)
         {
-            return Invalid("No MCP client specified. Usage: tia-mcp install <client>", json);
+            return Invalid($"No MCP client specified. Usage: tia-mcp {command} <client>", json);
         }
 
         if (!McpAccessModeNames.TryParse(accessMode ?? "read-only", out var parsedMode))
@@ -210,7 +230,7 @@ public static class InstallCliParser
         }
 
         // Validate MiMoCode + --json is not supported
-        if (client == ClientKind.MiMoCode && json)
+        if (client == ClientKind.MiMoCode && json && !isUninstall)
         {
             return new InstallOptions(
                 false,

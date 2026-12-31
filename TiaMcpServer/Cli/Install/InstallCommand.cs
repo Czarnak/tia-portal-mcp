@@ -420,7 +420,7 @@ public static class InstallCommand
             };
     }
 
-    private static string[] FormatCommand(NativeCommand command)
+    internal static string[] FormatCommand(NativeCommand command)
     {
         var result = new List<string>();
 
@@ -509,7 +509,7 @@ public static class InstallCommand
     private static string QuoteIfSpaced(string argument) =>
         argument.Any(char.IsWhiteSpace) ? $"\"{argument}\"" : argument;
 
-    private static string FormatClientName(ClientKind client) =>
+    internal static string FormatClientName(ClientKind client) =>
         client switch
         {
             ClientKind.ClaudeCode => "Claude Code",

@@ -31,6 +31,14 @@ namespace TiaMcpServer
 
             if (
                 args.Length > 0
+                && string.Equals(args[0], "uninstall", StringComparison.OrdinalIgnoreCase)
+            )
+            {
+                return await UninstallCommand.RunAsync(args[1..]);
+            }
+
+            if (
+                args.Length > 0
                 && string.Equals(args[0], "doctor", StringComparison.OrdinalIgnoreCase)
             )
             {

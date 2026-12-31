@@ -2,7 +2,7 @@ using System.Text.Json;
 
 namespace TiaMcpServer.Cli.Install;
 
-/// <summary>Registers the server with an app by editing the app's configuration file.</summary>
+/// <summary>Registers the server with an app, or removes it, by editing the app's configuration.</summary>
 internal static class ConfigFileRegistration
 {
     private const int ClientNotFound = 4;
@@ -19,46 +19,18 @@ internal static class ConfigFileRegistration
         TextWriter error
     )
     {
-        var paths = client.FindConfigFiles(folders);
-        if (paths.Count == 0)
-        {
-            return Fail(
-                options,
-                ClientNotFound,
-                "client_not_found",
-                $"{client.Name} was not found for the current Windows user.\nInstall it and start it once, then run this command again.",
-                [],
-                output,
-                error
-            );
-        }
-
         var entry = client.BuildEntry(spec);
-        var results = new List<FileResult>();
-        try
+        var (exitCode, results) = ChangeFiles(
+            client,
+            options,
+            folders,
+            path => McpConfigFile.PlanSet(path, spec.ServerName, entry),
+            output,
+            error
+        );
+        if (exitCode != 0)
         {
-            // ToList reads and checks every file before the first one is written.
-            var edits = paths
-                .Select(path => McpConfigFile.PlanSet(path, spec.ServerName, entry))
-                .ToList();
-            foreach (var edit in edits)
-            {
-                var backup = options.DryRun ? null : edit.Apply();
-                results.Add(new FileResult(edit.Path, edit.Changed, backup));
-            }
-        }
-        catch (Exception ex)
-            when (ex is McpConfigFileException or IOException or UnauthorizedAccessException)
-        {
-            return Fail(
-                options,
-                ConfigFileNotChanged,
-                "config_file_not_changed",
-                ex.Message,
-                results,
-                output,
-                error
-            );
+            return exitCode;
         }
 
         if (options.Json)
@@ -91,10 +63,7 @@ internal static class ConfigFileRegistration
 
         if (options.DryRun)
         {
-            output.WriteLine("Dry run: no changes will be made.");
-            output.WriteLine();
-            output.WriteLine($"Client: {client.Name}");
-            WriteFiles(output, results);
+            WriteDryRun(output, client, results);
             output.WriteLine();
             output.WriteLine($"Entry \"{spec.ServerName}\":");
             output.WriteLine(entry.ToJsonString(McpConfigFile.WriteOptions));
@@ -113,6 +82,121 @@ internal static class ConfigFileRegistration
         output.WriteLine();
         output.WriteLine(client.NextStep);
         return 0;
+    }
+
+    public static int Uninstall(
+        ConfigFileClient client,
+        InstallOptions options,
+        UserFolders folders,
+        TextWriter output,
+        TextWriter error
+    )
+    {
+        var (exitCode, results) = ChangeFiles(
+            client,
+            options,
+            folders,
+            path => McpConfigFile.PlanRemove(path, options.ServerName),
+            output,
+            error
+        );
+        if (exitCode != 0)
+        {
+            return exitCode;
+        }
+
+        if (options.Json)
+        {
+            WriteJson(
+                output,
+                options.DryRun
+                    ? new
+                    {
+                        dryRun = true,
+                        client = options.Client.ToString(),
+                        serverName = options.ServerName,
+                        configFiles = results,
+                    }
+                    : new
+                    {
+                        success = true,
+                        client = options.Client.ToString(),
+                        serverName = options.ServerName,
+                        configFiles = results,
+                        nextStep = client.NextStep,
+                    }
+            );
+        }
+        else if (options.DryRun)
+        {
+            WriteDryRun(output, client, results);
+        }
+        else if (results.Any(result => result.Changed))
+        {
+            output.WriteLine($"Removed '{options.ServerName}' from {client.Name}.");
+            WriteFiles(output, results);
+            output.WriteLine();
+            output.WriteLine(client.NextStep);
+        }
+        else
+        {
+            output.WriteLine(
+                $"'{options.ServerName}' is not registered with {client.Name}. Nothing was changed."
+            );
+        }
+
+        return 0;
+    }
+
+    /// <summary>Applies one planned edit per file, and reports a failure itself.</summary>
+    private static (int ExitCode, IReadOnlyList<FileResult> Results) ChangeFiles(
+        ConfigFileClient client,
+        InstallOptions options,
+        UserFolders folders,
+        Func<string, McpConfigEdit> plan,
+        TextWriter output,
+        TextWriter error
+    )
+    {
+        var results = new List<FileResult>();
+        var paths = client.FindConfigFiles(folders);
+        if (paths.Count == 0)
+        {
+            var message =
+                $"{client.Name} was not found for the current Windows user.\nIf it is installed, start it once, then run this command again.";
+            return (
+                Fail(options, ClientNotFound, "client_not_found", message, results, output, error),
+                results
+            );
+        }
+
+        try
+        {
+            // ToList reads and checks every file before the first one is written.
+            foreach (var edit in paths.Select(plan).ToList())
+            {
+                var backup = options.DryRun ? null : edit.Apply();
+                results.Add(new FileResult(edit.Path, edit.Changed, backup));
+            }
+
+            return (0, results);
+        }
+        catch (Exception ex)
+            when (ex is McpConfigFileException or IOException or UnauthorizedAccessException)
+        {
+            return (
+                Fail(
+                    options,
+                    ConfigFileNotChanged,
+                    "config_file_not_changed",
+                    ex.Message,
+                    results,
+                    output,
+                    error
+                ),
+                results
+            );
+        }
     }
 
     private static int Fail(
@@ -149,6 +233,18 @@ internal static class ConfigFileRegistration
         }
 
         return exitCode;
+    }
+
+    private static void WriteDryRun(
+        TextWriter output,
+        ConfigFileClient client,
+        IEnumerable<FileResult> results
+    )
+    {
+        output.WriteLine("Dry run: no changes will be made.");
+        output.WriteLine();
+        output.WriteLine($"Client: {client.Name}");
+        WriteFiles(output, results);
     }
 
     private static void WriteFiles(TextWriter writer, IEnumerable<FileResult> results)
