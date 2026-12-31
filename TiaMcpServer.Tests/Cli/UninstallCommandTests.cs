@@ -249,4 +249,14 @@ public sealed class UninstallCommandTests : IDisposable
         Assert.Equal(0, await UninstallAsync("--help"));
         Assert.Contains("Usage: tia-mcp uninstall", _output.ToString());
     }
+
+    // Without its own branch in Program, "uninstall" would start the MCP server and wait for input.
+    [Fact]
+    public async Task Program_Uninstall_RunsTheCommandInsteadOfTheServer()
+    {
+        var result = await StartupProcess.RunAsync(null, "uninstall", "--help");
+
+        Assert.Equal(0, result.ExitCode);
+        Assert.Contains("Usage: tia-mcp uninstall", result.StandardOutput);
+    }
 }
