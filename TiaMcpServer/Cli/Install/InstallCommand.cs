@@ -10,17 +10,20 @@ public static class InstallCommand
         Register the TIA Portal MCP server with a supported MCP client.
 
         Supported clients:
-          claude-code, claude    Claude Code (Anthropic)
-          codex                  Codex (OpenAI)
-          opencode               OpenCode
-          mimocode, mimo         MiMoCode (Xiaomi)
+          claude-desktop           Claude Desktop (Anthropic)
+          copilot, github-copilot  GitHub Copilot in VS Code
+          antigravity              Antigravity (Google)
+          codex                    Codex (OpenAI)
+          claude-code, claude      Claude Code (Anthropic)
+          opencode                 OpenCode
+          mimocode, mimo           MiMoCode (Xiaomi)
 
         Options:
           --name <name>          Server registration name (default: tia-portal).
           --access-mode <mode>   Access mode: read-only, read-write, full (default: read-only).
           --tia-project <path>   Bind to a specific TIA Portal project.
-          --server-path <path>   Explicit path to the tia-mcp executable.
-          --dry-run              Print the install command without executing.
+          --server-path <path>   Explicit path to the tia-mcp executable (default: this program).
+          --dry-run              Show what would be done without doing it.
           --json                 Emit JSON output.
           --help                 Show this help message and exit.
 
@@ -34,6 +37,7 @@ public static class InstallCommand
           6  Native command failed.
           7  Verification failed.
           8  Unsupported option combination.
+          9  Client configuration file could not be changed.
         """;
 
     public static Task<int> RunAsync(string[] args) =>
@@ -60,7 +64,8 @@ public static class InstallCommand
         TextWriter output,
         TextWriter error,
         Func<string?, string?> resolveServerExe,
-        Func<string, ExecutableResolutionResult> resolveClientExe
+        Func<string, ExecutableResolutionResult> resolveClientExe,
+        UserFolders? folders = null
     )
     {
         var options = InstallCliParser.Parse(args);
@@ -93,7 +98,6 @@ public static class InstallCommand
         }
 
         var client = options.Client!.Value;
-        var installer = ClientInstallerRegistry.GetInstaller(client);
 
         // Resolve tia-mcp executable
         var serverExePath = resolveServerExe(options.ServerPath);
@@ -133,7 +137,20 @@ public static class InstallCommand
 
         var spec = new McpLaunchSpec(options.ServerName, serverExePath, launchArgs);
 
+        if (ConfigFileClients.Find(client) is { } configFileClient)
+        {
+            return ConfigFileRegistration.Install(
+                configFileClient,
+                options,
+                spec,
+                folders ?? UserFolders.FromEnvironment(),
+                output,
+                error
+            );
+        }
+
         // Detect and resolve client executable
+        var installer = ClientInstallerRegistry.GetInstaller(client);
         var detection = await installer.DetectAsync(resolveClientExe, CancellationToken.None);
         if (!detection.Found)
         {
@@ -249,6 +266,17 @@ public static class InstallCommand
 
         // Execute install command
         var installResult = await runner.RunAsync(installCommand, CancellationToken.None);
+        if (installResult.ExitCode != 0 && installer.RefusesExistingName)
+        {
+            installResult = await RetryWithoutOldEntryAsync(
+                runner,
+                installer,
+                detection,
+                spec.ServerName,
+                installCommand,
+                installResult
+            );
+        }
 
         if (installResult.ExitCode != 0)
         {
@@ -356,6 +384,40 @@ public static class InstallCommand
         }
 
         return verificationExitCode is > 0 ? 7 : 0;
+    }
+
+    /// <summary>
+    /// Whether an old entry caused the failure is decided by removing it: the exit code says if
+    /// there was one, while the text of the client's error may change with any release.
+    /// </summary>
+    private static async Task<NativeCommandResult> RetryWithoutOldEntryAsync(
+        INativeProcessRunner runner,
+        IMcpClientInstaller installer,
+        ClientDetectionResult detection,
+        string serverName,
+        NativeCommand installCommand,
+        NativeCommandResult firstFailure
+    )
+    {
+        var removeCommand = installer.BuildRemoveCommand(serverName)! with
+        {
+            ResolvedPath = detection.ExecutablePath,
+            Kind = detection.Kind,
+        };
+        var removeResult = await runner.RunAsync(removeCommand, CancellationToken.None);
+        if (removeResult.ExitCode != 0)
+        {
+            return firstFailure;
+        }
+
+        var retry = await runner.RunAsync(installCommand, CancellationToken.None);
+        return retry.ExitCode == 0
+            ? retry
+            : retry with
+            {
+                Stderr =
+                    $"{retry.Stderr}\nThe previous entry was removed, so '{serverName}' is not registered now.",
+            };
     }
 
     private static string[] FormatCommand(NativeCommand command)

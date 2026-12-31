@@ -23,7 +23,7 @@ internal static class McpConfigFile
     };
 
     // The default encoder writes "Ł" as "\u0141", which is valid but unreadable in a path.
-    private static readonly JsonSerializerOptions WriteOptions = new()
+    internal static readonly JsonSerializerOptions WriteOptions = new()
     {
         WriteIndented = true,
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,

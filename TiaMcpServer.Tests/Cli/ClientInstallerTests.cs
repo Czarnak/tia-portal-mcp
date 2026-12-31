@@ -332,13 +332,32 @@ public class ClientInstallerTests
     }
 
     [Fact]
-    public void Registry_AllKinds_ReturnInstaller()
+    public void Registry_AllKinds_HaveInstallerOrConfigurationFile()
     {
-        foreach (ClientKind kind in Enum.GetValues(typeof(ClientKind)))
+        foreach (var kind in Enum.GetValues<ClientKind>())
         {
-            var installer = ClientInstallerRegistry.GetInstaller(kind);
-            Assert.Equal(kind, installer.Client);
+            if (ConfigFileClients.Find(kind) is null)
+            {
+                Assert.Equal(kind, ClientInstallerRegistry.GetInstaller(kind).Client);
+            }
         }
+    }
+
+    // The commands were checked against the real tools: Claude Code 2.1.358 and Codex 0.180.0
+    // remove by name, while OpenCode 1.19.6 has no such command.
+    [Theory]
+    [InlineData(ClientKind.ClaudeCode, "claude mcp remove --scope user my-tia")]
+    [InlineData(ClientKind.Codex, "codex mcp remove my-tia")]
+    [InlineData(ClientKind.OpenCode, null)]
+    [InlineData(ClientKind.MiMoCode, null)]
+    public void BuildRemoveCommand_ReturnsCommandOfTheClient(ClientKind client, string? expected)
+    {
+        var command = ClientInstallerRegistry.GetInstaller(client).BuildRemoveCommand("my-tia");
+
+        Assert.Equal(
+            expected,
+            command is null ? null : string.Join(' ', [command.Executable, .. command.Arguments])
+        );
     }
 
     [Fact]

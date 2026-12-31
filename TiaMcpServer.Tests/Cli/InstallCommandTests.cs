@@ -753,4 +753,101 @@ public class InstallCommandTests
         Assert.Contains("\"client_command_failed\"", jsonOutput);
         Assert.Contains("\"success\":false", jsonOutput);
     }
+
+    // `claude mcp add` refuses a name that exists, so an update has to remove the entry first.
+    [Fact]
+    public async Task RunAsync_ClaudeCodeAlreadyRegistered_ReplacesTheEntry()
+    {
+        var runner = new FakeProcessRunner();
+        runner.Results.Enqueue(new NativeCommandResult(1, string.Empty, "already exists"));
+        runner.Results.Enqueue(new NativeCommandResult(0, "Removed", string.Empty));
+        runner.Results.Enqueue(new NativeCommandResult(0, "Added", string.Empty));
+
+        var exitCode = await InstallCommand.RunAsync(
+            new[] { "claude-code" },
+            runner,
+            new StringWriter(),
+            new StringWriter(),
+            FakeResolveServerExe,
+            FakeResolveClientExe
+        );
+
+        Assert.Equal(0, exitCode);
+        Assert.Equal(
+            ["add", "remove", "add", "get"],
+            runner.ExecutedCommands.Select(command => command.Arguments[1])
+        );
+        Assert.All(runner.ExecutedCommands, command =>
+            Assert.Equal(@"C:\tools\claude.exe", command.ResolvedPath)
+        );
+    }
+
+    [Fact]
+    public async Task RunAsync_ClaudeCodeFailsWithoutOldEntry_ReportsTheFirstError()
+    {
+        var runner = new FakeProcessRunner();
+        var error = new StringWriter();
+        runner.Results.Enqueue(new NativeCommandResult(1, string.Empty, "Invalid name"));
+        runner.Results.Enqueue(new NativeCommandResult(1, string.Empty, "No MCP server named"));
+
+        var exitCode = await InstallCommand.RunAsync(
+            new[] { "claude-code" },
+            runner,
+            new StringWriter(),
+            error,
+            FakeResolveServerExe,
+            FakeResolveClientExe
+        );
+
+        Assert.Equal(6, exitCode);
+        Assert.Equal(2, runner.ExecutedCommands.Count);
+        Assert.Contains("Invalid name", error.ToString());
+        Assert.DoesNotContain("No MCP server named", error.ToString());
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task RunAsync_ClaudeCodeFailsAfterRemoval_SaysTheOldEntryIsGone(bool json)
+    {
+        var runner = new FakeProcessRunner();
+        var output = new StringWriter();
+        var error = new StringWriter();
+        runner.Results.Enqueue(new NativeCommandResult(1, string.Empty, "already exists"));
+        runner.Results.Enqueue(new NativeCommandResult(0, "Removed", string.Empty));
+        runner.Results.Enqueue(new NativeCommandResult(1, string.Empty, "disk full"));
+
+        var exitCode = await InstallCommand.RunAsync(
+            json ? new[] { "claude-code", "--json" } : new[] { "claude-code" },
+            runner,
+            output,
+            error,
+            FakeResolveServerExe,
+            FakeResolveClientExe
+        );
+
+        Assert.Equal(6, exitCode);
+        var message = json ? output.ToString() : error.ToString();
+        Assert.Contains("disk full", message);
+        Assert.Contains("previous entry was removed", message);
+    }
+
+    // `codex mcp add` overwrites, so its failure has another cause and the old entry must stay.
+    [Fact]
+    public async Task RunAsync_CodexFails_DoesNotRemoveTheOldEntry()
+    {
+        var runner = new FakeProcessRunner();
+        runner.Results.Enqueue(new NativeCommandResult(1, string.Empty, "disk full"));
+
+        await InstallCommand.RunAsync(
+            new[] { "codex" },
+            runner,
+            new StringWriter(),
+            new StringWriter(),
+            FakeResolveServerExe,
+            FakeResolveClientExe
+        );
+
+        Assert.Equal("add", Assert.Single(runner.ExecutedCommands).Arguments[1]);
+    }
 }
