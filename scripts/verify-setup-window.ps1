@@ -66,11 +66,8 @@ function Find-Control([string] $Id) {
     $script:window.FindFirst('Descendants', $condition)
 }
 
-function Get-Control([string] $Id) {
-    $control = Find-Control $Id
-    if (-not $control) { throw "The window has no control '$Id'." }
-    $control
-}
+# A search can miss a control while the window replaces the rows of the apps.
+function Get-Control([string] $Id) { Wait-For "the control '$Id'" { Find-Control $Id } }
 
 function Get-Text([string] $Id) { (Get-Control $Id).Current.Name }
 
