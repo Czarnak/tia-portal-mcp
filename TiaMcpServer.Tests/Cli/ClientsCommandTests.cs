@@ -140,6 +140,23 @@ public sealed class ClientsCommandTests : IDisposable
         Assert.Equal(@"C:\Łukasz\a.exe", client.GetProperty("serverPath").GetString());
     }
 
+    // `install` refuses such a path, and the server does not start with it. Repeating it would keep
+    // the user from repairing the entry.
+    [Fact]
+    public async Task Json_InvalidProjectOfTheEntry_IsLeftOut()
+    {
+        WriteFile(
+            Config("--project", "Line.ap21"),
+            _folders.AppData,
+            "Claude",
+            "claude_desktop_config.json"
+        );
+
+        var client = await ReadClientAsync("claude-desktop");
+
+        Assert.Equal(JsonValueKind.Null, client.GetProperty("tiaProject").ValueKind);
+    }
+
     // The server starts read-only when nothing else is configured.
     [Fact]
     public async Task Json_EntryWithoutAccessMode_IsReadOnly()

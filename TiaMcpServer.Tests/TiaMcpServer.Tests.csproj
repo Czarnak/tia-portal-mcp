@@ -137,6 +137,9 @@
     <Compile Include="..\TiaMcpServer\Diagnostics\Checks\*.cs"
       Link="Host\Diagnostics\Checks\%(Filename)%(Extension)" />
     <Compile Include="..\TiaMcpServer\Cli\*.cs" Link="Host\Cli\%(Filename)%(Extension)" />
+    <Compile Include="..\TiaMcpServer.Setup\*.cs"
+      Exclude="..\TiaMcpServer.Setup\Program.cs;..\TiaMcpServer.Setup\SetupWindow.cs"
+      Link="Setup\Source\%(Filename)%(Extension)" />
     <Compile Include="..\TiaMcpServer\Cli\Install\*.cs"
       Link="Host\Cli\Install\%(Filename)%(Extension)" />
     <Compile Include="..\TiaMcpServer\Safety\Pipeline\*.cs"

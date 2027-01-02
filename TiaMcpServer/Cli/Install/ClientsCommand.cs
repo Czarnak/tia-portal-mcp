@@ -220,13 +220,14 @@ public static class ClientsCommand
         var accessMode = AccessModeParser.Parse(arguments, variable =>
             ReadString(environment?[variable])
         );
+        var project = StartupOptionReader.ReadSingle(arguments, "--project").Value;
         return new ClientState(
             id,
             name,
             Found: true,
             Registered: true,
             accessMode.IsValid ? McpAccessModeNames.ToName(accessMode.Mode) : null,
-            StartupOptionReader.ReadSingle(arguments, "--project").Value,
+            ConfiguredProjectPath.Validate(project) is null ? project : null,
             ReadString(entry["command"])
         );
     }

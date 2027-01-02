@@ -101,9 +101,13 @@ jobs:
       - name: Publish Standalone Binary
         run: dotnet publish TiaMcpServer/TiaMcpServer.csproj -m:1 -c Release -r win-x64 --self-contained true /p:PublishSingleFile=true /p:PackAsTool=false /p:Version=$env:PACKAGE_VERSION /p:PackageVersion=$env:PACKAGE_VERSION /p:InformationalVersion=$env:PACKAGE_VERSION /p:IncludeSourceRevisionInInformationalVersion=false -o ./publish-bin
 
+      - name: Publish Setup Window
+        run: dotnet publish TiaMcpServer.Setup/TiaMcpServer.Setup.csproj -c Release --no-restore /p:Version=$env:PACKAGE_VERSION /p:InformationalVersion=$env:PACKAGE_VERSION /p:IncludeSourceRevisionInInformationalVersion=false -o ./publish-bin
+
       - name: Zip Standalone Binary
         run: |
           if (-not (Test-Path ./publish-bin/openness-worker/TiaMcpServer.OpennessWorker.exe)) { throw "Standalone publish is missing openness-worker/TiaMcpServer.OpennessWorker.exe." }
+          if (-not (Test-Path ./publish-bin/TiaMcpSetup.exe)) { throw "Standalone publish is missing TiaMcpSetup.exe." }
           Compress-Archive -Path ./publish-bin/* -DestinationPath ./out/tia-mcp-windows-x64.zip
 
       - name: Create GitHub Release
