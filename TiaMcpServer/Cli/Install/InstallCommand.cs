@@ -36,7 +36,6 @@ public static class InstallCommand
           5  tia-mcp executable not found.
           6  Native command failed.
           7  Verification failed.
-          8  Unsupported option combination.
           9  Client configuration file could not be changed.
         """;
 
@@ -137,7 +136,7 @@ public static class InstallCommand
 
         var spec = new McpLaunchSpec(options.ServerName, serverExePath, launchArgs);
 
-        if (ConfigFileClients.Find(client) is { } configFileClient)
+        if (ConfigFileClients.Find(client) is { HasAddCommand: false } configFileClient)
         {
             return ConfigFileRegistration.Install(
                 configFileClient,
@@ -217,7 +216,6 @@ public static class InstallCommand
                             clientExecutableKind = FormatKind(detection.Kind),
                             serverPath = spec.ExecutablePath,
                             nativeCommand = FormatCommand(installCommand),
-                            interactive = installCommand.Interactive,
                         }
                     )
                 );
@@ -245,23 +243,9 @@ public static class InstallCommand
                 output.WriteLine();
                 output.WriteLine("Native command:");
                 output.WriteLine($"  {string.Join(" ", FormatCommand(installCommand))}");
-
-                // Print interactive guide for MiMoCode
-                if (installCommand.Interactive)
-                {
-                    output.WriteLine();
-                    PrintInteractiveGuide(output, client, spec, options);
-                }
             }
 
             return 0;
-        }
-
-        // Print interactive guide before launching interactive commands
-        if (installCommand.Interactive)
-        {
-            PrintInteractiveGuide(output, client, spec, options);
-            output.WriteLine();
         }
 
         // Execute install command
@@ -295,7 +279,6 @@ public static class InstallCommand
                             serverName = spec.ServerName,
                             accessMode = options.AccessMode,
                             serverPath = spec.ExecutablePath,
-                            interactive = installCommand.Interactive,
                             installCommand = FormatCommand(installCommand),
                             installExitCode = installResult.ExitCode,
                             error = string.IsNullOrWhiteSpace(installResult.Stderr)
@@ -353,7 +336,6 @@ public static class InstallCommand
                         serverName = spec.ServerName,
                         accessMode = options.AccessMode,
                         serverPath = spec.ExecutablePath,
-                        interactive = installCommand.Interactive,
                         installCommand = FormatCommand(installCommand),
                         installExitCode = installResult.ExitCode,
                         verificationExitCode = verificationExitCode,
@@ -478,44 +460,12 @@ public static class InstallCommand
         return resolveClientExe(installExeName);
     }
 
-    private static void PrintInteractiveGuide(
-        TextWriter output,
-        ClientKind client,
-        McpLaunchSpec spec,
-        InstallOptions options
-    )
-    {
-        output.WriteLine("Interactive mode: follow the prompts below.");
-        output.WriteLine();
-        output.WriteLine("When prompted, enter the following values:");
-        output.WriteLine();
-
-        switch (client)
-        {
-            case ClientKind.MiMoCode:
-                output.WriteLine($"  Server name:     {spec.ServerName}");
-                output.WriteLine($"  Server command:  {spec.ExecutablePath}");
-                output.WriteLine(
-                    $"  Server args:     {string.Join(" ", spec.Arguments.Select(QuoteIfSpaced))}"
-                );
-                output.WriteLine($"  Transport type:  stdio");
-                break;
-            default:
-                output.WriteLine($"  (no guide available for {FormatClientName(client)})");
-                break;
-        }
-    }
-
-    private static string QuoteIfSpaced(string argument) =>
-        argument.Any(char.IsWhiteSpace) ? $"\"{argument}\"" : argument;
-
     internal static string FormatClientName(ClientKind client) =>
         client switch
         {
             ClientKind.ClaudeCode => "Claude Code",
             ClientKind.Codex => "Codex",
             ClientKind.OpenCode => "OpenCode",
-            ClientKind.MiMoCode => "MiMoCode",
             _ => client.ToString(),
         };
 
@@ -525,7 +475,6 @@ public static class InstallCommand
             ClientKind.ClaudeCode => "claude",
             ClientKind.Codex => "codex",
             ClientKind.OpenCode => "opencode",
-            ClientKind.MiMoCode => "mimo",
             _ => client.ToString().ToLowerInvariant(),
         };
 

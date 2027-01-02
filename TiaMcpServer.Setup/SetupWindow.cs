@@ -93,7 +93,7 @@ internal sealed class SetupWindow : Form
         Controls.Add(page);
 
         var screen = Screen.PrimaryScreen.WorkingArea.Size;
-        ClientSize = new Size(Line * 42, Math.Min(Line * 42, screen.Height - Line * 4));
+        ClientSize = new Size(Line * 42, Math.Min(Line * 46, screen.Height - Line * 4));
         MinimumSize = new Size(Line * 32, Line * 24);
     }
 
@@ -114,7 +114,7 @@ internal sealed class SetupWindow : Form
             ShowApps(app => AppChoices.IsTickedAtStart(app, _apps));
             return _apps.Count == 0
                 ? "No AI app can be connected, because TIA Portal MCP does not run. See the first section."
-                : "Tick the AI apps that you use, choose what the AI may do, and select Connect.\n\nTo change something later, open this window again.";
+                : AppChoices.DescribeFirstStep(_apps);
         });
     }
 
@@ -291,7 +291,7 @@ internal sealed class SetupWindow : Form
                 var status = CreateText(app.Status);
                 status.Name = $"status-{app.State.Id}";
                 status.Enabled = app.CanConnect;
-                status.MaximumSize = new Size(Line * 18, 0);
+                status.MaximumSize = new Size(Line * 20, 0);
 
                 LinkLabel? disconnect = null;
                 if (app.CanDisconnect)

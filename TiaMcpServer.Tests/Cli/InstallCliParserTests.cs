@@ -239,15 +239,6 @@ public class InstallCliParserTests
     }
 
     [Fact]
-    public void Parse_MiMoCodeWithJson_ReturnsInvalid()
-    {
-        var result = InstallCliParser.Parse(new[] { "mimo", "--json" });
-
-        Assert.False(result.Valid);
-        Assert.Contains("does not support --json", result.ParseError);
-    }
-
-    [Fact]
     public void Parse_AllOptionsCombined_Succeeds()
     {
         var result = InstallCliParser.Parse(

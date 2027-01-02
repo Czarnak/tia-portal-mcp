@@ -136,8 +136,9 @@ Open the window again to change the access mode, to connect another app or to di
 **Copy report** copies the results of the checks for a GitHub issue. It leaves out the project and
 replaces your Windows user name and the name of the computer.
 
-The window does not offer OpenCode and MiMoCode. Use the [commands](#register-with-an-mcp-client) for
-those.
+The window also finds connections that were made without it, for example with the .NET tool or by
+hand. The list then says `connected through the .NET tool` or `connected to another copy`. **Connect**
+changes the ticked ones to this copy of the program.
 
 #### With commands
 
@@ -260,7 +261,7 @@ app you use:
 | Codex                     | `tia-mcp install codex`          | Runs `codex mcp add`                               |
 | Claude Code               | `tia-mcp install claude-code`    | Runs `claude mcp add` for the current user         |
 | OpenCode                  | `tia-mcp install opencode`       | Runs `opencode mcp add`                            |
-| MiMoCode                  | `tia-mcp install mimocode`       | Runs `mimo mcp add`, which asks you for the values |
+| MiMoCode                  | `tia-mcp install mimocode`       | `%USERPROFILE%\.config\mimocode\mimocode.json`     |
 
 Aliases: `github-copilot` (GitHub Copilot), `claude` (Claude Code), `mimo` (MiMoCode).
 
@@ -276,7 +277,7 @@ Options:
 - `--tia-project <path>` - bind to a specific TIA Portal project; must be an absolute `.ap21`, `.ap21_1`, `.amc21` or `.amc21_1` path.
 - `--server-path <path>` - explicit path to the server program.
 - `--dry-run` - show what would be done without doing it.
-- `--json` - emit JSON output (not supported with MiMoCode).
+- `--json` - emit JSON output.
 
 Examples:
 
@@ -298,15 +299,15 @@ tia-mcp install codex --json
 
 Run `install` again to change the access mode or the project. It updates the entry with the same name:
 
-- Claude Desktop, GitHub Copilot and Antigravity: the command and its arguments are replaced. Other
+- Claude Desktop, GitHub Copilot, Antigravity and MiMoCode: the command and its arguments are replaced. Other
   settings of the entry, such as `env`, stay.
-- Codex and Claude Code: their own command replaces the whole entry. Add an `env` block that you set
-  by hand again.
+- Codex, Claude Code and OpenCode: their own command replaces the whole entry. Add an `env` block
+  that you set by hand again.
 
 #### Apps that are registered through a file
 
-Claude Desktop, GitHub Copilot and Antigravity have no command that `install` could use, so it edits
-their JSON configuration file. It changes only its own entry in `mcpServers`. The previous file stays
+Claude Desktop, GitHub Copilot, Antigravity and MiMoCode have no command that `install` could use, so
+it edits their JSON configuration file. It changes only its own entry. The previous file stays
 next to the new one, with the date, the time and `.bak` at the end of its name. It can contain the
 access tokens of your other servers, like the original.
 
@@ -321,10 +322,14 @@ A file that is not valid JSON, for example because it contains comments, is not 
   Copilot in the terminal reads the same file.
 - **Antigravity:** if the file of older versions exists,
   `%USERPROFILE%\.gemini\antigravity\mcp_config.json`, it is updated too.
+- **MiMoCode:** start it once, so that its folder exists. If it has several files there, `install`
+  changes the one that wins: `mimocode.jsonc`, then `mimocode.json`, then `config.json`. MiMoCode
+  accepts comments in them, but `install` would delete them, so it leaves such a file unchanged (exit
+  code 9). `MIMOCODE_HOME` and `XDG_CONFIG_HOME` are followed when they are set.
 
 #### Apps that are registered through their own command
 
-The command of the app (`codex`, `claude`, `opencode` or `mimo`) must work in a terminal. Otherwise
+The command of the app (`codex`, `claude` or `opencode`) must work in a terminal. Otherwise
 `install` ends with exit code 4. Codex is an exception: if its command is missing, `install` also looks
 for the copy that the Codex desktop app keeps in `%LOCALAPPDATA%\OpenAI\Codex\bin`. The desktop app
 and the command share their configuration.
@@ -332,13 +337,16 @@ and the command share their configuration.
 #### List the registrations
 
 `tia-mcp clients` lists the apps, and whether the server is registered with each one and in which
-access mode. It changes nothing. `--json` adds the path of the registered program:
+access mode. It reads the configuration files of the apps, and changes nothing. `--json` adds the
+name of the entry and the registered program:
 
 ```powershell
 tia-mcp clients
 ```
 
-OpenCode and MiMoCode are shown as `unknown`, because they have no command that `tia-mcp` could ask.
+An entry counts when it is named `tia-portal`, or when it starts `tia-mcp` or `TiaMcpServer` under
+another name. Entries that a project brings along, such as `.mcp.json` of Claude Code, and the servers
+in VS Code's own `mcp.json` are not read.
 
 #### Remove the registration
 
@@ -349,15 +357,15 @@ does not delete the program itself:
 tia-mcp uninstall claude-desktop
 ```
 
-OpenCode and MiMoCode have no command that removes a server. Delete the entry from their configuration
-file instead.
+OpenCode and MiMoCode have no command that removes a server, so `uninstall` removes the entry from
+their configuration files. A file with comments stays unchanged (exit code 9); delete the entry by
+hand there.
 
 #### Exit codes
 
 `install` and `uninstall` use the same exit codes: `0` (success), `1` (general failure), `2` (invalid
 arguments), `3` (unsupported client), `4` (client not found), `5` (server program not found), `6`
-(command of the client failed), `7` (verification failed), `8` (unsupported option combination, or a
-client that cannot remove a server), `9` (configuration file not changed).
+(command of the client failed), `7` (verification failed), `9` (configuration file not changed).
 
 ### Access modes
 

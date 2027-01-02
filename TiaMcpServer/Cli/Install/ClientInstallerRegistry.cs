@@ -7,7 +7,6 @@ internal static class ClientInstallerRegistry
         { ClientKind.ClaudeCode, new ClaudeCodeInstaller() },
         { ClientKind.Codex, new CodexInstaller() },
         { ClientKind.OpenCode, new OpenCodeInstaller() },
-        { ClientKind.MiMoCode, new MiMoCodeInstaller() },
     };
 
     public static IMcpClientInstaller GetInstaller(ClientKind client)

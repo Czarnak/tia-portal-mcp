@@ -98,6 +98,55 @@ public sealed class ConfigFileInstallTests : IDisposable
         Assert.Equal(ServerPath, config["mcpServers"]!["my-tia"]!["command"]!.GetValue<string>());
     }
 
+    // MiMoCode merges its files and the .jsonc one wins, so an entry in a weaker file has no effect.
+    [Fact]
+    public async Task RunAsync_MiMoCode_ChangesTheStrongestFile()
+    {
+        var folder = Directory
+            .CreateDirectory(Path.Combine(_folders.UserProfile, ".config", "mimocode"))
+            .FullName;
+        var weaker = Path.Combine(folder, "mimocode.json");
+        var stronger = Path.Combine(folder, "mimocode.jsonc");
+        File.WriteAllText(weaker, "{}");
+        File.WriteAllText(
+            stronger,
+            """
+            {"mcp":{"tia-portal":{"type":"local","command":["tia-mcp"],"enabled":false,
+              "environment":{"TiaPortalLocation":"D:\\V21.1"}}}}
+            """
+        );
+
+        Assert.Equal(0, await InstallAsync("mimo", "--json"));
+
+        Assert.Equal("{}", File.ReadAllText(weaker));
+        var server = JsonNode.Parse(File.ReadAllText(stronger))!["mcp"]!["tia-portal"]!;
+        Assert.Equal(
+            [ServerPath, "--access-mode", "read-only"],
+            server["command"]!.AsArray().Select(part => part!.GetValue<string>())
+        );
+        Assert.True(server["enabled"]!.GetValue<bool>());
+        Assert.Equal(@"D:\V21.1", server["environment"]!["TiaPortalLocation"]!.GetValue<string>());
+        var result = JsonDocument.Parse(_output.ToString()).RootElement;
+        Assert.True(result.GetProperty("success").GetBoolean());
+        Assert.Equal("Restart MiMoCode.", result.GetProperty("nextStep").GetString());
+    }
+
+    [Fact]
+    public async Task RunAsync_MiMoCodeFileWithComments_IsNotChanged()
+    {
+        const string content = "{ // mine\n}";
+        var folder = Directory
+            .CreateDirectory(Path.Combine(_folders.UserProfile, ".config", "mimocode"))
+            .FullName;
+        var path = Path.Combine(folder, "mimocode.jsonc");
+        File.WriteAllText(path, content);
+
+        Assert.Equal(9, await InstallAsync("mimocode"));
+
+        Assert.Equal(content, File.ReadAllText(path));
+        Assert.Contains("Change the entry by hand.", _error.ToString());
+    }
+
     [Fact]
     public async Task RunAsync_SecondInstall_UpdatesEntryAndNamesBackup()
     {

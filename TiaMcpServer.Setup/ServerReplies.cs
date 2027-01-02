@@ -74,6 +74,14 @@ internal sealed class ClientState
     [DataMember(Name = "serverPath")]
     public string? ServerPath { get; set; }
 
+    /// <summary>The name of the entry, which the user may have chosen.</summary>
+    [DataMember(Name = "serverName")]
+    public string? ServerName { get; set; }
+
+    /// <summary>"some-files" or "one-folder" when the entry does not apply everywhere.</summary>
+    [DataMember(Name = "limit")]
+    public string? Limit { get; set; }
+
     [DataMember(Name = "error")]
     public string? Error { get; set; }
 }

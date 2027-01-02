@@ -16,6 +16,8 @@ public static class UninstallCommand
           antigravity              Antigravity (Google)
           codex                    Codex (OpenAI)
           claude-code, claude      Claude Code (Anthropic)
+          opencode                 OpenCode
+          mimocode, mimo           MiMoCode (Xiaomi)
 
         Options:
           --name <name>          Server registration name (default: tia-portal).
@@ -29,7 +31,6 @@ public static class UninstallCommand
           3  Unsupported client.
           4  Client not found.
           6  Native command failed.
-          8  The client has no command that removes a server.
           9  Client configuration file could not be changed.
         """;
 
@@ -92,23 +93,17 @@ public static class UninstallCommand
 
         var installer = ClientInstallerRegistry.GetInstaller(client);
         var clientName = InstallCommand.FormatClientName(client);
-        var command = installer.BuildRemoveCommand(options.ServerName);
-        if (command is null)
-        {
-            return Fail(
-                8,
-                "remove_not_supported",
-                $"{clientName} has no command that removes an MCP server. Delete the '{options.ServerName}' entry from its configuration file."
-            );
-        }
-
         var detection = await installer.DetectAsync(resolveClientExe, CancellationToken.None);
         if (!detection.Found)
         {
             return Fail(4, "client_not_found", detection.Error!);
         }
 
-        command = command with { ResolvedPath = detection.ExecutablePath, Kind = detection.Kind };
+        var command = installer.BuildRemoveCommand(options.ServerName)! with
+        {
+            ResolvedPath = detection.ExecutablePath,
+            Kind = detection.Kind,
+        };
         var formattedCommand = InstallCommand.FormatCommand(command);
         if (options.DryRun)
         {

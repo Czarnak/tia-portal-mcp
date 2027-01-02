@@ -229,24 +229,6 @@ public static class InstallCliParser
             return Invalid($"--tia-project {invalidProject} Got '{tiaProject}'.", json);
         }
 
-        // Validate MiMoCode + --json is not supported
-        if (client == ClientKind.MiMoCode && json && !isUninstall)
-        {
-            return new InstallOptions(
-                false,
-                client,
-                serverName ?? "tia-portal",
-                accessMode ?? "read-only",
-                tiaProject,
-                serverPath,
-                dryRun,
-                json,
-                false,
-                "MiMoCode installation uses interactive mode and does not support --json output.",
-                8
-            );
-        }
-
         return new InstallOptions(
             true,
             client,

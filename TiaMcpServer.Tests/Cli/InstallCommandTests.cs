@@ -46,7 +46,6 @@ public class InstallCommandTests
     [InlineData("claude-code")]
     [InlineData("codex")]
     [InlineData("opencode")]
-    [InlineData("mimocode")]
     public async Task RunAsync_FullDryRun_ForwardsModeWithoutExecuting(string client)
     {
         var runner = new FakeProcessRunner();
@@ -338,52 +337,6 @@ public class InstallCommandTests
         );
 
         Assert.Equal(4, exitCode);
-    }
-
-    [Fact]
-    public async Task RunAsync_MiMoCode_UsesInteractiveMode()
-    {
-        var runner = new FakeProcessRunner();
-        var output = new StringWriter();
-        var error = new StringWriter();
-
-        // Install succeeds (interactive)
-        runner.Results.Enqueue(new NativeCommandResult(0, string.Empty, string.Empty));
-        // Verification succeeds
-        runner.Results.Enqueue(new NativeCommandResult(0, "3 server(s)", string.Empty));
-
-        var exitCode = await InstallCommand.RunAsync(
-            new[] { "mimo" },
-            runner,
-            output,
-            error,
-            FakeResolveServerExe,
-            FakeResolveClientExe
-        );
-
-        Assert.Equal(0, exitCode);
-        Assert.Equal("mimo", runner.ExecutedCommands[0].Executable);
-        Assert.True(runner.ExecutedCommands[0].Interactive);
-    }
-
-    [Fact]
-    public async Task RunAsync_MiMoCodeWithJson_ReturnsExitCode8()
-    {
-        var runner = new FakeProcessRunner();
-        var output = new StringWriter();
-        var error = new StringWriter();
-
-        var exitCode = await InstallCommand.RunAsync(
-            new[] { "mimo", "--json" },
-            runner,
-            output,
-            error,
-            FakeResolveServerExe,
-            FakeResolveClientExe
-        );
-
-        Assert.Equal(8, exitCode);
-        Assert.Contains("does not support --json", output.ToString());
     }
 
     [Fact]

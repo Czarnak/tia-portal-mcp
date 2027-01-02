@@ -27,7 +27,9 @@ public sealed class McpConfigFileTests : IDisposable
     {
         var path = Path.Combine(_directory, "new folder", "mcp_config.json");
 
-        var backup = McpConfigFile.PlanSet(path, "tia-portal", Entry()).Apply();
+        var backup = McpConfigFile
+            .PlanSet(path, McpConfigFormat.Standard, "tia-portal", Entry())
+            .Apply();
 
         var server = JsonNode.Parse(File.ReadAllText(path))!["mcpServers"]!["tia-portal"]!;
         Assert.Equal(@"C:\tia\TiaMcpServer.exe", server["command"]!.GetValue<string>());
@@ -44,7 +46,7 @@ public sealed class McpConfigFileTests : IDisposable
             """{"theme":"dark","mcpServers":{"other":{"command":"npx","args":["x"]}}}"""
         );
 
-        McpConfigFile.PlanSet(ConfigPath, "tia-portal", Entry()).Apply();
+        McpConfigFile.PlanSet(ConfigPath, McpConfigFormat.Standard, "tia-portal", Entry()).Apply();
 
         var config = ReadConfig();
         Assert.Equal("dark", config["theme"]!.GetValue<string>());
@@ -58,7 +60,9 @@ public sealed class McpConfigFileTests : IDisposable
         const string original = """{ "mcpServers": {  } }""";
         File.WriteAllText(ConfigPath, original);
 
-        var backup = McpConfigFile.PlanSet(ConfigPath, "tia-portal", Entry()).Apply();
+        var backup = McpConfigFile
+            .PlanSet(ConfigPath, McpConfigFormat.Standard, "tia-portal", Entry())
+            .Apply();
 
         Assert.Equal([backup!], Backups());
         Assert.Equal(original, File.ReadAllText(backup!));
@@ -78,7 +82,7 @@ public sealed class McpConfigFileTests : IDisposable
         var entry = Entry();
         entry["tools"] = new JsonArray("*");
 
-        McpConfigFile.PlanSet(ConfigPath, "tia-portal", entry).Apply();
+        McpConfigFile.PlanSet(ConfigPath, McpConfigFormat.Standard, "tia-portal", entry).Apply();
 
         var server = ReadConfig()["mcpServers"]!["tia-portal"]!;
         Assert.Equal(@"C:\tia\TiaMcpServer.exe", server["command"]!.GetValue<string>());
@@ -95,7 +99,7 @@ public sealed class McpConfigFileTests : IDisposable
             """{"mcpServers":{"tia-portal":{"url":"http://localhost:1","headers":{}}}}"""
         );
 
-        McpConfigFile.PlanSet(ConfigPath, "tia-portal", Entry()).Apply();
+        McpConfigFile.PlanSet(ConfigPath, McpConfigFormat.Standard, "tia-portal", Entry()).Apply();
 
         Assert.True(JsonNode.DeepEquals(Entry(), ReadConfig()["mcpServers"]!["tia-portal"]));
     }
@@ -103,9 +107,14 @@ public sealed class McpConfigFileTests : IDisposable
     [Fact]
     public void PlanSet_SameEntryAgain_ChangesNothing()
     {
-        McpConfigFile.PlanSet(ConfigPath, "tia-portal", Entry()).Apply();
+        McpConfigFile.PlanSet(ConfigPath, McpConfigFormat.Standard, "tia-portal", Entry()).Apply();
 
-        var second = McpConfigFile.PlanSet(ConfigPath, "tia-portal", Entry());
+        var second = McpConfigFile.PlanSet(
+            ConfigPath,
+            McpConfigFormat.Standard,
+            "tia-portal",
+            Entry()
+        );
 
         Assert.False(second.Changed);
         Assert.Null(second.Apply());
@@ -117,7 +126,12 @@ public sealed class McpConfigFileTests : IDisposable
     {
         File.WriteAllText(ConfigPath, "{}");
 
-        var edit = McpConfigFile.PlanSet(ConfigPath, "tia-portal", Entry());
+        var edit = McpConfigFile.PlanSet(
+            ConfigPath,
+            McpConfigFormat.Standard,
+            "tia-portal",
+            Entry()
+        );
 
         Assert.True(edit.Changed);
         Assert.Equal("{}", File.ReadAllText(ConfigPath));
@@ -133,7 +147,7 @@ public sealed class McpConfigFileTests : IDisposable
     {
         File.WriteAllText(ConfigPath, content);
 
-        McpConfigFile.PlanSet(ConfigPath, "tia-portal", Entry()).Apply();
+        McpConfigFile.PlanSet(ConfigPath, McpConfigFormat.Standard, "tia-portal", Entry()).Apply();
 
         Assert.NotNull(ReadConfig()["mcpServers"]!["tia-portal"]);
     }
@@ -149,7 +163,7 @@ public sealed class McpConfigFileTests : IDisposable
         File.WriteAllText(ConfigPath, content);
 
         var error = Assert.Throws<McpConfigFileException>(() =>
-            McpConfigFile.PlanSet(ConfigPath, "tia-portal", Entry())
+            McpConfigFile.PlanSet(ConfigPath, McpConfigFormat.Standard, "tia-portal", Entry())
         );
 
         Assert.Contains(ConfigPath, error.Message);
@@ -161,7 +175,12 @@ public sealed class McpConfigFileTests : IDisposable
     [Fact]
     public void Apply_FileCannotBeReplaced_NamesItAndLeavesNoTemporaryFile()
     {
-        var edit = McpConfigFile.PlanSet(ConfigPath, "tia-portal", Entry());
+        var edit = McpConfigFile.PlanSet(
+            ConfigPath,
+            McpConfigFormat.Standard,
+            "tia-portal",
+            Entry()
+        );
         Directory.CreateDirectory(ConfigPath);
 
         var error = Assert.Throws<McpConfigFileException>(() => edit.Apply());
@@ -178,7 +197,7 @@ public sealed class McpConfigFileTests : IDisposable
         var path = Path.Combine(notAFolder, "mcp-config.json");
 
         var error = Assert.Throws<McpConfigFileException>(() =>
-            McpConfigFile.PlanSet(path, "tia-portal", Entry()).Apply()
+            McpConfigFile.PlanSet(path, McpConfigFormat.Standard, "tia-portal", Entry()).Apply()
         );
 
         Assert.Contains(path, error.Message);
@@ -191,7 +210,7 @@ public sealed class McpConfigFileTests : IDisposable
         using var locked = File.Open(ConfigPath, FileMode.Open, FileAccess.Read, FileShare.None);
 
         var error = Assert.Throws<McpConfigFileException>(() =>
-            McpConfigFile.PlanSet(ConfigPath, "tia-portal", Entry())
+            McpConfigFile.PlanSet(ConfigPath, McpConfigFormat.Standard, "tia-portal", Entry())
         );
 
         Assert.Contains(ConfigPath, error.Message);
@@ -202,7 +221,9 @@ public sealed class McpConfigFileTests : IDisposable
     {
         const string command = @"C:\Users\Łukasz Żółć\tia mcp\TiaMcpServer.exe";
 
-        McpConfigFile.PlanSet(ConfigPath, "tia-portal", Entry(command)).Apply();
+        McpConfigFile
+            .PlanSet(ConfigPath, McpConfigFormat.Standard, "tia-portal", Entry(command))
+            .Apply();
 
         Assert.Contains("Łukasz Żółć", File.ReadAllText(ConfigPath));
         Assert.Equal((byte)'{', File.ReadAllBytes(ConfigPath)[0]);
@@ -220,7 +241,9 @@ public sealed class McpConfigFileTests : IDisposable
             """{"theme":"dark","mcpServers":{"tia-portal":{"command":"a"},"other":{"command":"b"}}}"""
         );
 
-        var backup = McpConfigFile.PlanRemove(ConfigPath, "tia-portal").Apply();
+        var backup = McpConfigFile
+            .PlanRemove(ConfigPath, McpConfigFormat.Standard, "tia-portal")
+            .Apply();
 
         var config = ReadConfig();
         Assert.Null(config["mcpServers"]!["tia-portal"]);
@@ -241,7 +264,7 @@ public sealed class McpConfigFileTests : IDisposable
             File.WriteAllText(ConfigPath, content);
         }
 
-        var edit = McpConfigFile.PlanRemove(ConfigPath, "tia-portal");
+        var edit = McpConfigFile.PlanRemove(ConfigPath, McpConfigFormat.Standard, "tia-portal");
 
         Assert.False(edit.Changed);
         Assert.Null(edit.Apply());

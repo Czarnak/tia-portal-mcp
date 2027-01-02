@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.Diagnostics.CodeAnalysis;
 
 namespace TiaMcpServer.Cli.Install;
 
@@ -28,8 +27,9 @@ internal static class ExecutableResolver
         }
 
         // 2. The copy that is running. It comes before PATH so that a user who runs the release
-        // zip registers that copy, and not an older .NET tool that is still installed.
-        if (IsServerProgram(processPath) && File.Exists(processPath))
+        // zip registers that copy, and not an older .NET tool that is still installed. Any other
+        // name belongs to a host, such as dotnet, that is not the server by itself.
+        if (ServerProgram.IsServer(processPath) && File.Exists(processPath))
         {
             return processPath;
         }
@@ -54,15 +54,6 @@ internal static class ExecutableResolver
 
         return null;
     }
-
-    /// <summary>
-    /// The program is <c>tia-mcp</c> as a .NET tool and <c>TiaMcpServer</c> in the release zip.
-    /// Anything else is a host, such as <c>dotnet</c>, that is not the server by itself.
-    /// </summary>
-    private static bool IsServerProgram([NotNullWhen(true)] string? processPath) =>
-        Path.GetFileNameWithoutExtension(processPath)?.ToLowerInvariant()
-            is "tia-mcp"
-                or "tiamcpserver";
 
     public static ExecutableResolutionResult ResolveClientExecutable(string command)
     {

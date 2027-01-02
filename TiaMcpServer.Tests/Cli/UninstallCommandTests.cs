@@ -114,16 +114,57 @@ public sealed class UninstallCommandTests : IDisposable
         }
     }
 
+    // Neither app has a command that removes a server. They merge their files, so an entry that stays
+    // in one of them would still be used.
     [Theory]
     [InlineData("opencode")]
     [InlineData("mimocode")]
-    public async Task RunAsync_ClientWithoutRemoveCommand_ReturnsExitCode8(string client)
+    public async Task RunAsync_ClientWithoutRemoveCommand_IsRemovedFromEveryFile(string client)
     {
-        var exitCode = await UninstallAsync(client);
+        var folder = Directory
+            .CreateDirectory(Path.Combine(_folders.UserProfile, ".config", client))
+            .FullName;
+        string[] files =
+        [
+            Path.Combine(folder, "config.json"),
+            Path.Combine(folder, $"{client}.json"),
+            Path.Combine(folder, $"{client}.jsonc"),
+        ];
+        foreach (var file in files)
+        {
+            File.WriteAllText(
+                file,
+                """{"theme":"x","mcp":{"tia-portal":{"command":["a"]},"b":{}}}"""
+            );
+        }
 
-        Assert.Equal(8, exitCode);
+        Assert.Equal(0, await UninstallAsync(client));
+
         Assert.Empty(_runner.ExecutedCommands);
-        Assert.Contains("'tia-portal'", _error.ToString());
+        Assert.All(files, file =>
+            Assert.True(
+                JsonNode.DeepEquals(
+                    JsonNode.Parse("""{"theme":"x","mcp":{"b":{}}}"""),
+                    JsonNode.Parse(File.ReadAllText(file))
+                )
+            )
+        );
+    }
+
+    [Fact]
+    public async Task RunAsync_FileWithComments_IsNotChanged()
+    {
+        const string content = """{ /* mine */ "mcp": { "tia-portal": { "command": ["a"] } } }""";
+        var folder = Directory
+            .CreateDirectory(Path.Combine(_folders.UserProfile, ".config", "opencode"))
+            .FullName;
+        var path = Path.Combine(folder, "opencode.jsonc");
+        File.WriteAllText(path, content);
+
+        Assert.Equal(9, await UninstallAsync("opencode"));
+
+        Assert.Equal(content, File.ReadAllText(path));
+        Assert.Contains("Change the entry by hand.", _error.ToString());
     }
 
     [Fact]

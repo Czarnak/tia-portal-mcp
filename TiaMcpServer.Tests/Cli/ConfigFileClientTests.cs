@@ -29,15 +29,15 @@ public sealed class ConfigFileClientTests : IDisposable
     [Theory]
     [InlineData(ClientKind.ClaudeCode)]
     [InlineData(ClientKind.Codex)]
-    [InlineData(ClientKind.OpenCode)]
-    [InlineData(ClientKind.MiMoCode)]
-    public void Find_ClientWithItsOwnCommand_ReturnsNull(ClientKind client) =>
+    public void Find_ClientWithoutJsonFileOfThisKind_ReturnsNull(ClientKind client) =>
         Assert.Null(ConfigFileClients.Find(client));
 
     [Theory]
     [InlineData(ClientKind.ClaudeDesktop)]
     [InlineData(ClientKind.Copilot)]
     [InlineData(ClientKind.Antigravity)]
+    [InlineData(ClientKind.OpenCode)]
+    [InlineData(ClientKind.MiMoCode)]
     public void FindConfigFiles_AppNotInstalled_ReturnsNone(ClientKind client) =>
         Assert.Empty(Client(client).FindConfigFiles(_folders));
 
@@ -138,7 +138,51 @@ public sealed class ConfigFileClientTests : IDisposable
         );
     }
 
+    // The order was tried with MiMoCode 0.1.18 and OpenCode 1.19.6: with one name in three files,
+    // the .jsonc file wins, then .json, then config.json.
     [Theory]
+    [InlineData(ClientKind.OpenCode, "opencode")]
+    [InlineData(ClientKind.MiMoCode, "mimocode")]
+    public void OpenCodeFamily_FindConfigFiles_ReturnsExistingFilesStrongestFirst(
+        ClientKind client,
+        string app
+    )
+    {
+        var folder = CreateFolder(_folders.UserProfile, ".config", app);
+        string[] files =
+        [
+            Path.Combine(folder, $"{app}.jsonc"),
+            Path.Combine(folder, $"{app}.json"),
+            Path.Combine(folder, "config.json"),
+        ];
+
+        Assert.Equal([files[1]], Client(client).FindConfigFiles(_folders));
+
+        File.WriteAllText(files[2], "{}");
+        Assert.Equal([files[2]], Client(client).FindConfigFiles(_folders));
+
+        File.WriteAllText(files[0], "{}");
+        File.WriteAllText(files[1], "{}");
+        Assert.Equal(files, Client(client).FindConfigFiles(_folders));
+    }
+
+    [Fact]
+    public void MiMoCode_FindConfigFiles_HonorsItsOwnFolderVariable()
+    {
+        var home = CreateFolder(_root, "mimo home");
+        var folder = CreateFolder(home, "config");
+
+        var files = Client(ClientKind.MiMoCode)
+            .FindConfigFiles(_folders with { MiMoCodeHome = home, XdgConfigHome = _root });
+
+        Assert.Equal([Path.Combine(folder, "mimocode.json")], files);
+    }
+
+    [Theory]
+    [InlineData(
+        ClientKind.MiMoCode,
+        """{"type":"local","command":["server.exe","--access-mode","full"],"enabled":true}"""
+    )]
     [InlineData(
         ClientKind.ClaudeDesktop,
         """{"command":"server.exe","args":["--access-mode","full"]}"""

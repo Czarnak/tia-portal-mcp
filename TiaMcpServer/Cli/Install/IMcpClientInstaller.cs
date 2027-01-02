@@ -17,7 +17,10 @@ internal interface IMcpClientInstaller
 
     NativeCommand? BuildVerificationCommand(InstallOptions options, McpLaunchSpec spec);
 
-    /// <summary>Returns null when the client has no command that removes a server.</summary>
+    /// <summary>
+    /// Returns null when the client has no such command. It is then listed in
+    /// <see cref="ConfigFileClients"/>, so that its file is edited.
+    /// </summary>
     NativeCommand? BuildRemoveCommand(string serverName) => null;
 
     /// <summary>True when the client refuses to add a name that it already has.</summary>
