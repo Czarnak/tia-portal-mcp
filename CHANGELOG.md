@@ -17,8 +17,8 @@
   sets the access mode, and copies a report without project or user names.
 - Add `tia-mcp clients`, which lists the supported clients and how the server is registered with them.
 - `install codex` also finds the command that the Codex desktop app brings along.
-- Fix `install` for clients that npm installed in a folder with a space or `&`, such as
-  `C:\Users\Jan Kowalski`. Windows cut the command at the space.
+- Fix `install codex` and `install claude-code` for a Windows user name with a space, such as
+  `C:\Users\Jan Kowalski`, and for a server folder with `&`. Windows cut the command there.
 
 - Read and write multilingual PLC tag and user-constant comments (#307). Set `includeComments:true`
   on `list_tag_tables` or pass `comment` entries on create and update. Preview shows each language's

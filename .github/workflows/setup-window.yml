@@ -45,8 +45,12 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           dotnet publish TiaMcpServer.Setup/TiaMcpServer.Setup.csproj -c Release --no-restore -o ./publish-bin
 
+      # npm installs them below the user folder, and many Windows user names contain a space.
       - name: Install Codex and Claude Code
-        run: npm install --global @openai/codex@0.180.0 @anthropic-ai/claude-code@2.1.358
+        run: |
+          $prefix = Join-Path $env:RUNNER_TEMP 'Jan Kowalski\npm'
+          npm install --global --prefix $prefix @openai/codex@0.180.0 @anthropic-ai/claude-code@2.1.358
+          $prefix >> $env:GITHUB_PATH
 
       - name: Operate the window
         run: ./scripts/verify-setup-window.ps1 -AppFolder ./publish-bin -ScreenshotFolder ./screenshots

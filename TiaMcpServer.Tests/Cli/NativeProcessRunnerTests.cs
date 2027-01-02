@@ -421,7 +421,8 @@ public class NativeProcessRunnerTests
                 Directory.CreateDirectory(Path.Combine(root, folder)).FullName,
                 "client.cmd"
             );
-            File.WriteAllText(script, "@echo off\r\necho [%~1] [%~2] [%~3]\r\n");
+            // A loop variable is filled in last, so an & in it cannot end the echo command.
+            File.WriteAllText(script, "@for %%a in (%*) do @echo [%%~a]\r\n");
 
             var result = await new NativeProcessRunner().RunAsync(
                 new(
@@ -434,7 +435,7 @@ public class NativeProcessRunnerTests
                 CancellationToken.None
             );
 
-            Assert.Equal($"[add] [{serverPath}] [--]", result.Stdout.Trim());
+            Assert.Equal($"[add]\r\n[{serverPath}]\r\n[--]", result.Stdout.Trim());
             Assert.Equal(0, result.ExitCode);
         }
         finally
