@@ -13,10 +13,12 @@ Create a local tool package:
 dotnet pack TiaMcpServer\TiaMcpServer.csproj -c Release
 ```
 
-Install from the generated package source:
+The package is named after the latest release tag, for example `TiaMcpServer.4.8.0-local.12.g1a2b3c4d.nupkg`
+([Version of a build](building.md#version-of-a-build)). Install it from the generated package source with
+its version, because otherwise the tool installs the latest release from nuget.org:
 
 ```powershell
-dotnet tool install -g TiaMcpServer --add-source .\TiaMcpServer\bin\Release
+dotnet tool install -g TiaMcpServer --add-source .\TiaMcpServer\bin\Release --version 4.8.0-local.12.g1a2b3c4d
 ```
 
 Run the installed server:

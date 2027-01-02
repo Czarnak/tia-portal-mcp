@@ -22,6 +22,8 @@
   It reads their configuration files, and also finds entries with another name.
 - `install mimocode` registers the server without asking questions in the terminal, and supports
   `--json`. Exit code 8 is no longer used.
+- A build from source is named after the latest release, for example `4.8.0-local.12.g1a2b3c4d`. The
+  setup window, `doctor` and `--version` showed `1.0.0` there. Releases already had the right version.
 - `install codex` also finds the command that the Codex desktop app brings along.
 - Fix `install codex` and `install claude-code` for a Windows user name with a space, such as
   `C:\Users\Jan Kowalski`, and for a server folder with `&`. Windows cut the command there.

@@ -1,0 +1,32 @@
+<Project>
+  <!-- The release workflow passes the version of a release. Any other build is named after the latest
+       release tag, like a build of scripts/install-local-tool.ps1: 4.8.0-local.12.g1a2b3c4d is commit
+       1a2b3c4d, 12 commits after v4.8.0. 1.0.0 is the SDK's default, so nobody passed a version. -->
+  <Target Name="SetVersionFromReleaseTag"
+          BeforeTargets="GetAssemblyVersion;_IntermediatePack"
+          Condition="'$(Version)' == '1.0.0'">
+    <Exec Command="git describe --tags --long --match &quot;v[0-9]*&quot;"
+          WorkingDirectory="$(MSBuildThisFileDirectory)"
+          ConsoleToMSBuild="true"
+          StandardOutputImportance="low"
+          StandardErrorImportance="low"
+          IgnoreExitCode="true"
+          IgnoreStandardErrorWarningFormat="true">
+      <Output TaskParameter="ConsoleOutput" PropertyName="_GitDescription" />
+    </Exec>
+
+    <PropertyGroup>
+      <!-- Without release tags, as in a source archive or a shallow clone in CI, git prints an error. -->
+      <Version>0.0.0-local</Version>
+      <_GitDescriptionPattern>^v(.+)-(\d+)-g([0-9a-f]+)$</_GitDescriptionPattern>
+    </PropertyGroup>
+    <PropertyGroup Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('$(_GitDescription)', '$(_GitDescriptionPattern)'))">
+      <Version>$([System.Text.RegularExpressions.Regex]::Replace('$(_GitDescription)', '$(_GitDescriptionPattern)', '$1-local.$2.g$3'))</Version>
+      <!-- The version already names the commit. -->
+      <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    </PropertyGroup>
+    <PropertyGroup>
+      <PackageVersion>$(Version)</PackageVersion>
+    </PropertyGroup>
+  </Target>
+</Project>
