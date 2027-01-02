@@ -52,6 +52,14 @@ function Get-ServerList([string] $Command) {
     (& $Command mcp list 2>&1 | Out-String) -replace '\x1b\[[0-9;]*m', ''
 }
 
+function Get-Report {
+    Invoke-Button 'copy-report'
+    Wait-Result 'The report is copied*'
+    $report = Get-Clipboard -Raw
+    Add-Content -Encoding utf8 (Join-Path $ScreenshotFolder 'report.txt') $report
+    $report
+}
+
 trap {
     if ($script:window) {
         Save-Screenshot 'failure'
@@ -157,14 +165,10 @@ Wait-Result '*was added to the Siemens TIA Openness group*'
 
 # --- Report -----------------------------------------------------------------------------------------
 
-Invoke-Button 'copy-report'
-Wait-Result 'The report is copied*'
-$report = Get-Clipboard -Raw
-Set-Content -Encoding utf8 (Join-Path $ScreenshotFolder 'report.txt') $report
+$report = Get-Report
+Assert-Like '*TIA Portal: V21*' $report 'the report names the version of TIA Portal'
 Assert-Like '*Codex: connected: read and edit, asks first*' $report 'the report lists the apps'
-foreach ($name in $env:USERNAME, $env:COMPUTERNAME) {
-    if ($report -match "(?<!\w)$([regex]::Escape($name))(?!\w)") { throw "The report contains '$name'." }
-}
+Assert-Like '*add to group: done*' $report 'the report names the last action'
 Stop-Window
 
 # --- Second visit: change the access mode, then disconnect ------------------------------------------
@@ -189,6 +193,29 @@ foreach ($app in @{ 'antigravity' = 'Antigravity'; 'codex' = 'Codex'; 'claude-co
 Assert-Equal 'other.exe' (Read-Json "$HOME\.gemini\config\mcp_config.json").mcpServers.other.command 'another server is kept'
 Stop-Window
 
+# --- Messages that name a project --------------------------------------------------------------------
+
+$env:TIA_MCP_PROJECT_PATH = 'D:\Customer GmbH\Line4.ap21'
+'not JSON' | Set-Content -Encoding utf8 $openCodeFile
+Start-Window $folder
+Wait-Result 'Tick the AI apps*'
+Assert-Like '*D:\Customer GmbH\Line4.ap21*' (Get-AllText) 'the window shows which project is missing'
+Assert-Like 'its settings cannot be read. It is not valid JSON*' (Get-Text 'status-opencode') 'the window shows what is wrong with OpenCode'
+Switch-Tick 'app-opencode'
+Invoke-Button 'connect'
+Wait-Result "*OpenCode was not connected. *$openCodeFile*"
+$report = Get-Report
+Assert-Like '*failed  project-binding*' $report 'the report says which check failed'
+Assert-Like '*OpenCode: its settings cannot be read*' $report 'the report says which app has a problem'
+Assert-Like '*connect OpenCode: exit code 9*' $report 'the report says how the action ended'
+foreach ($name in ':\', 'Customer', 'Line4', 'Żółć', $env:USERNAME, $env:COMPUTERNAME) {
+    if ($report -match [regex]::Escape($name)) { throw "The report contains '$name'." }
+}
+Assert-Like "*D:\Customer GmbH\Line4.ap21*$openCodeFile*" (Get-Result) 'the window still shows the messages'
+Save-Screenshot '4-messages'
+Stop-Window
+Remove-Item Env:TIA_MCP_PROJECT_PATH
+
 # --- The program was not extracted ------------------------------------------------------------------
 
 $alone = New-Item -ItemType Directory (Join-Path $root 'alone')
@@ -197,7 +224,7 @@ Start-Window $alone
 Wait-Result 'No AI app can be connected*'
 Assert-Like '*Extract all files of the release into one folder*' (Get-AllText) 'the window says what to do'
 Assert-Equal $false (Get-Control 'connect').Current.IsEnabled 'Connect is disabled'
-Save-Screenshot '4-not-extracted'
+Save-Screenshot '5-not-extracted'
 Stop-Window
 
 Write-Host 'ok  all checks of the setup window'

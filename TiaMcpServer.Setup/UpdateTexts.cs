@@ -20,14 +20,14 @@ internal static class UpdateTexts
     public const string StartedMeanwhile =
         "The update was not installed, because an AI app started this program again. Close your AI apps, then select Update once more.";
 
-    public static string DescribeFailure(string reason) =>
-        $"The update was not installed. {reason}";
+    public static ActionResult DescribeFailure(Exception error) =>
+        new($"The update was not installed. {error.Message}", $"update: {error.GetType().Name}");
 
     /// <summary>The arguments that tell the next window which version it replaces.</summary>
     public static string[] RestartArguments(string currentVersion) => [UpdatedFrom, currentVersion];
 
     /// <summary>Returns null when this window was not started by an update.</summary>
-    public static string? DescribeRestart(string[] arguments, string currentVersion)
+    public static ActionResult? DescribeRestart(string[] arguments, string currentVersion)
     {
         if (arguments.Length != 2 || arguments[0] != UpdatedFrom)
         {
@@ -36,7 +36,13 @@ internal static class UpdateTexts
 
         // The old version starts again when its files could not be replaced.
         return arguments[1] == currentVersion
-            ? $"The update could not be installed, and version {currentVersion} is still in use. Close your AI apps and try again. If that does not help, restart Windows first."
-            : $"TIA Portal MCP was updated to {currentVersion}. Start your AI apps again. TIA Portal may ask again whether to allow the access. Choose \"Yes to all\".";
+            ? new(
+                $"The update could not be installed, and version {currentVersion} is still in use. Close your AI apps and try again. If that does not help, restart Windows first.",
+                "update: old version started again"
+            )
+            : new(
+                $"TIA Portal MCP was updated to {currentVersion}. Start your AI apps again. TIA Portal may ask again whether to allow the access. Choose \"Yes to all\".",
+                "update: installed"
+            );
     }
 }

@@ -16,7 +16,7 @@ internal sealed class SetupWindow : Form
 
     private readonly ServerProgram _server;
     private readonly InstalledProgram? _installed;
-    private readonly string? _resultOfUpdate;
+    private readonly ActionResult? _resultOfUpdate;
     private readonly TableLayoutPanel _checkRows = CreateRows("checks", columns: 3);
     private readonly TableLayoutPanel _updateRow = CreateRows("new-version", columns: 3);
     private readonly System.Windows.Forms.Timer _serverWatch = new() { Interval = 2000 };
@@ -28,7 +28,7 @@ internal sealed class SetupWindow : Form
 
     private DoctorReply? _doctor;
     private List<AppChoice> _apps = [];
-    private string _lastChange = "";
+    private ActionResult[] _lastResults = [];
     private bool _isBusy;
     private bool? _serverRuns;
 
@@ -125,7 +125,7 @@ internal sealed class SetupWindow : Form
             await RefreshAppsAsync();
             SelectAccessMode(AppChoices.AccessModeAtStart(_apps));
             ShowApps(app => AppChoices.IsTickedAtStart(app, _apps));
-            return _resultOfUpdate is not null ? _lastChange = _resultOfUpdate
+            return _resultOfUpdate is not null ? Keep(_resultOfUpdate)
                 : _apps.Count == 0
                     ? "No AI app can be connected, because TIA Portal MCP does not run. See the first section."
                 : AppChoices.DescribeFirstStep(_apps);
@@ -142,7 +142,7 @@ internal sealed class SetupWindow : Form
         var mode = ((AccessChoice)_accessModes.Single(option => option.Checked).Tag).Mode;
         await RunAsync("Connecting...", async () =>
         {
-            var results = new List<string>();
+            var results = new List<ActionResult>();
             var connected = false;
             foreach (var app in _apps.Where(app => ticked.Contains(app.State.Id)))
             {
@@ -151,16 +151,16 @@ internal sealed class SetupWindow : Form
                 connected |= answer.ExitCode == 0;
             }
 
+            var text = Keep([.. results]);
             if (connected)
             {
-                results.Add(
-                    "Then open your project in TIA Portal and ask the AI app: \"Which TIA project is open?\" TIA Portal asks whether to allow the access. Choose \"Yes to all\"."
-                );
+                text +=
+                    "\n\nThen open your project in TIA Portal and ask the AI app: \"Which TIA project is open?\" TIA Portal asks whether to allow the access. Choose \"Yes to all\".";
             }
 
             await RefreshAppsAsync();
             ShowApps(app => ticked.Contains(app.State.Id));
-            return _lastChange = string.Join("\n\n", results);
+            return text;
         });
     }
 
@@ -173,14 +173,12 @@ internal sealed class SetupWindow : Form
             ticked.Remove(app.State.Id);
             await RefreshAppsAsync();
             ShowApps(other => ticked.Contains(other.State.Id));
-            return _lastChange = ChangeResult.DescribeDisconnect(app.State.Name, answer);
+            return Keep(ChangeResult.DescribeDisconnect(app.State.Name, answer));
         });
     }
 
     private Task AddToGroupAsync(string sid) =>
-        RunAsync("Waiting for Windows...", async () =>
-            _lastChange = await OpennessGroup.AddAsync(sid)
-        );
+        RunAsync("Waiting for Windows...", async () => Keep(await OpennessGroup.AddAsync(sid)));
 
     /// <summary>The window is ready meanwhile, because an answer can take long behind a firewall.</summary>
     private async Task LookForUpdateAsync(InstalledProgram installed)
@@ -259,7 +257,7 @@ internal sealed class SetupWindow : Form
             catch (Exception ex)
             {
                 // Whatever went wrong, the installed version still works.
-                return _lastChange = UpdateTexts.DescribeFailure(ex.Message);
+                return Keep(UpdateTexts.DescribeFailure(ex));
             }
         });
 
@@ -268,15 +266,13 @@ internal sealed class SetupWindow : Form
         var report = SupportReport.Build(
             _doctor,
             _apps,
-            _lastChange,
+            _lastResults,
             Environment.OSVersion.VersionString
         );
         try
         {
             Clipboard.SetText(report);
-            ShowResult(
-                "The report is copied. Paste it into your message or GitHub issue.\n\nIt contains no project name, and your Windows user name and computer name are replaced. Please read it before you send it."
-            );
+            ShowResult(SupportReport.DescribeCopy(_doctor, _lastResults));
         }
         catch (ExternalException)
         {
@@ -284,6 +280,13 @@ internal sealed class SetupWindow : Form
                 "Another program is using the clipboard. Please select Copy report once more."
             );
         }
+    }
+
+    /// <summary>Keeps the results for the report, and returns their text for the window.</summary>
+    private string Keep(params ActionResult[] results)
+    {
+        _lastResults = results;
+        return string.Join("\n\n", results.Select(result => result.Message));
     }
 
     /// <summary>Blocks the window while the work runs, and shows the text that the work returns.</summary>
@@ -411,7 +414,7 @@ internal sealed class SetupWindow : Form
                 };
                 tick.CheckedChanged += (_, _) => _connect.Enabled = ReadTickedApps().Count > 0;
 
-                var status = CreateText(app.Status);
+                var status = CreateText(app.Message);
                 status.Name = $"status-{app.State.Id}";
                 status.Enabled = app.CanConnect;
                 status.MaximumSize = new Size(Line * 20, 0);

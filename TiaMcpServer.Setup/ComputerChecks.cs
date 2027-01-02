@@ -83,9 +83,21 @@ internal static class ComputerChecks
             );
         }
 
-        var folder = installation.FindEvidence("selectedInstallationPath") ?? "";
-        var version = Regex.Match(folder, @" V\d+(\.\d+)?$").Value;
+        var version = FindTiaPortalVersion(installation) is { } found ? $" {found}" : "";
         return new CheckLine(true, $"TIA Portal{version} with Openness found");
+    }
+
+    public static string? FindTiaPortalVersion(DoctorReply? reply) =>
+        reply?.Checks?.FirstOrDefault(check => check.Id == InstallationId) is { } installation
+            ? FindTiaPortalVersion(installation)
+            : null;
+
+    /// <summary>Returns only the version, for example "V21.1", and null for a renamed folder.</summary>
+    private static string? FindTiaPortalVersion(DoctorCheck installation)
+    {
+        var folder = installation.FindEvidence("selectedInstallationPath") ?? "";
+        var match = Regex.Match(folder, @" (V\d+(\.\d+)?)$");
+        return match.Success ? match.Groups[1].Value : null;
     }
 
     private static CheckLine DescribeProgram(

@@ -34,14 +34,22 @@ internal sealed class AppChoice(ClientState state, string ownServerPath)
     // The app's own command removes an entry of one folder only in that folder.
     public bool CanDisconnect => state.Found && IsConnected && !IsForOneFolder;
 
+    /// <summary>
+    /// The public report shows this too, so it consists of fixed words: no path, no name of the entry
+    /// and no error message.
+    /// </summary>
     public string Status =>
         state switch
         {
             { Registered: true } => DescribeConnection(),
             { Found: false } => "not found on this computer",
             { Registered: false } => "not connected",
-            _ => $"its settings cannot be read. {state.Error}",
+            _ => "its settings cannot be read",
         };
+
+    /// <summary>What the window shows: the status and, if the settings are wrong, the reason.</summary>
+    public string Message =>
+        state is { Registered: null, Found: true } ? $"{Status}. {state.Error}" : Status;
 
     public bool StartsAnotherCopy => CanDisconnect && !StartsThisCopy;
 
@@ -55,7 +63,6 @@ internal sealed class AppChoice(ClientState state, string ownServerPath)
     private bool StartsDotNetTool =>
         state.ServerPath?.Split('\\', '/').Last().ToLowerInvariant() is "tia-mcp" or "tia-mcp.exe";
 
-    // The report shows this text too, so it must not contain a path or the name of the entry.
     private string DescribeConnection()
     {
         if (IsForOneFolder)

@@ -1,17 +1,18 @@
 using System.Text;
-using System.Text.RegularExpressions;
 
 namespace TiaMcpServer.Setup;
 
 /// <summary>The text of <b>Copy report</b>. Users paste it into a public GitHub issue.</summary>
 internal static class SupportReport
 {
-    private const string ProjectCheckId = "project-binding";
-
+    /// <summary>
+    /// Every line consists of a name from the code and a fixed word or a number. A message does not
+    /// belong here, whatever it is about: it can contain a path, and a path can name a customer.
+    /// </summary>
     public static string Build(
         DoctorReply? doctor,
         IReadOnlyList<AppChoice> apps,
-        string lastResult,
+        IReadOnlyList<ActionResult> lastResults,
         string windowsVersion
     )
     {
@@ -19,13 +20,14 @@ internal static class SupportReport
         report.AppendLine("TIA Portal MCP report");
         report.AppendLine($"Version: {doctor?.HostVersion ?? "no answer from the program"}");
         report.AppendLine($"Windows: {windowsVersion}");
+        report.AppendLine(
+            $"TIA Portal: {ComputerChecks.FindTiaPortalVersion(doctor) ?? "version not known"}"
+        );
         report.AppendLine();
         report.AppendLine("Checks");
         foreach (var check in doctor?.Checks ?? [])
         {
-            // This message contains the path of the project, so only the result is reported.
-            var message = check.Id == ProjectCheckId ? "" : $": {check.Message}";
-            report.AppendLine($"  {check.Status, -7} {check.Id}{message}");
+            report.AppendLine($"  {check.Status, -7} {check.Id}");
         }
 
         report.AppendLine();
@@ -35,42 +37,35 @@ internal static class SupportReport
             report.AppendLine($"  {app.State.Name}: {app.Status}");
         }
 
-        if (lastResult.Length > 0)
+        if (lastResults.Count > 0)
         {
             report.AppendLine();
-            report.AppendLine("Last result");
-            report.AppendLine(lastResult);
+            report.AppendLine("Last action");
+            foreach (var result in lastResults)
+            {
+                report.AppendLine($"  {result.Status}");
+            }
         }
 
-        return HidePersonalNames(
-            report.ToString(),
-            Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
-            Environment.UserName,
-            Environment.MachineName
-        );
+        return report.ToString();
     }
 
-    internal static string HidePersonalNames(
-        string text,
-        string profileFolder,
-        string userName,
-        string computerName
-    )
+    /// <summary>
+    /// What the window says after the report was copied. It repeats the messages that are not in the
+    /// report, so that the user can still read them and pass on a harmless one.
+    /// </summary>
+    public static string DescribeCopy(DoctorReply? doctor, IReadOnlyList<ActionResult> lastResults)
     {
-        // The folder comes first, because it contains the user name.
-        text = Replace(text, profileFolder, "%USERPROFILE%");
-        text = Replace(text, userName, "<user>");
-        return Replace(text, computerName, "<computer>");
+        const string copied =
+            "The report is copied. Paste it into your message or GitHub issue.\n\nIt contains only versions and results, no messages, file paths or project names.";
+        var messages = (doctor?.Checks ?? [])
+            .Where(check => check.Failed)
+            .Select(check => check.Message)
+            .Concat(lastResults.Select(result => result.Message))
+            .Where(message => !string.IsNullOrWhiteSpace(message))
+            .ToList();
+        return messages.Count == 0
+            ? copied
+            : $"{copied} If you also send one of the messages below, remove file paths and names from it first.\n\n{string.Join("\n\n", messages)}";
     }
-
-    // Only whole words: the user name can be a part of an ordinary word.
-    private static string Replace(string text, string name, string placeholder) =>
-        name.Length == 0
-            ? text
-            : Regex.Replace(
-                text,
-                $@"(?<!\w){Regex.Escape(name)}(?!\w)",
-                placeholder,
-                RegexOptions.IgnoreCase | RegexOptions.CultureInvariant
-            );
 }
