@@ -1,0 +1,62 @@
+name: Probe
+
+# Temporary: asks the real programs on Windows where they keep their servers. Removed before the merge.
+on:
+  push:
+    branches: ["claude/project-thread-x4gouo"]
+    paths: [".github/workflows/probe.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  mimocode:
+    runs-on: windows-latest
+    timeout-minutes: 8
+    steps:
+      - name: MiMoCode and OpenCode
+        run: |
+          $ErrorActionPreference = 'Continue'
+          npm install --global @mimo-ai/cli@0.1.18 opencode-ai@1.19.6
+          mimo --version
+          mimo mcp --help
+          mimo mcp add --help
+          '--- add'
+          $job = Start-Job { '' | mimo mcp add probe-server -- 'C:\x y\a.exe' --access-mode full 2>&1 }
+          if (-not (Wait-Job $job -Timeout 40)) { 'mimo mcp add did not finish' }
+          Receive-Job $job; Remove-Job -Force $job
+          '--- opencode'
+          opencode mcp add probe-server -- 'C:\x y\a.exe' --access-mode full
+          '--- paths'
+          mimo debug paths
+          opencode debug paths
+          '--- files'
+          Get-ChildItem -Recurse -Force -File -ErrorAction SilentlyContinue "$HOME\.config", "$env:LOCALAPPDATA\mimocode", "$env:APPDATA\mimocode", "$HOME\.mimocode", "$HOME\.local" -Include *.json, *.jsonc |
+            Where-Object { $_.FullName -match 'mimo|opencode' -and $_.FullName -notmatch 'node_modules' } |
+            ForEach-Object { "== $($_.FullName)"; Get-Content $_ -TotalCount 25 }
+          exit 0
+
+  dotnet-tool:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: "10.0.x"
+      - name: Register with release 4.8.0, read with this version
+        run: |
+          $ErrorActionPreference = 'Continue'
+          npm install --global @openai/codex@0.180.0 @anthropic-ai/claude-code@2.1.358
+          dotnet tool install --global TiaMcpServer --version 4.8.0
+          $env:PATH += ";$HOME\.dotnet\tools"
+          tia-mcp install codex --access-mode read-write
+          tia-mcp install claude-code --access-mode read-write
+          dotnet publish TiaMcpServer/TiaMcpServer.csproj -m:1 -c Release -r win-x64 --self-contained true /p:PublishSingleFile=true /p:PackAsTool=false /p:UseTiaPortalReferenceStubs=true -o ./bin-probe | Select-Object -Last 3
+          './bin-probe clients'
+          ./bin-probe/TiaMcpServer.exe clients
+          ./bin-probe/TiaMcpServer.exe clients --json
+          '--- entries'
+          codex mcp get tia-portal --json
+          Get-Content "$HOME\.claude.json" | Select-String -Context 0, 12 mcpServers
+          exit 0
