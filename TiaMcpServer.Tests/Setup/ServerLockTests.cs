@@ -33,19 +33,7 @@ public sealed class ServerLockTests : IDisposable
     [InlineData(false)]
     public void TryTake_WhileAProgramOfTheServerRuns_ReturnsNull(bool host)
     {
-        using var process = Process.Start(
-            host ? HostPath : WorkerPath,
-            OperatingSystem.IsWindows() ? "-n 60 127.0.0.1" : "60"
-        );
-        try
-        {
-            Assert.Null(ServerLock.TryTake(_folder));
-        }
-        finally
-        {
-            process.Kill();
-            process.WaitForExit();
-        }
+        RunDuring(host ? HostPath : WorkerPath, () => Assert.Null(ServerLock.TryTake(_folder)));
 
         using var taken = ServerLock.TryTake(_folder);
         Assert.NotNull(taken);
@@ -56,10 +44,10 @@ public sealed class ServerLockTests : IDisposable
     {
         using (ServerLock.TryTake(_folder))
         {
-            Assert.ThrowsAny<Exception>(() => Process.Start(HostPath, "0"));
+            Assert.ThrowsAny<Exception>(() => RunDuring(HostPath, () => { }));
         }
 
-        Process.Start(HostPath, "0").Dispose();
+        RunDuring(HostPath, () => { });
     }
 
     [Fact]
@@ -82,5 +70,23 @@ public sealed class ServerLockTests : IDisposable
 
         using var taken = ServerLock.TryTake(_folder);
         Assert.NotNull(taken);
+    }
+
+    /// <summary>Waits for the end of the program, because Windows keeps its file until then.</summary>
+    private static void RunDuring(string program, Action action)
+    {
+        using var process = Process.Start(
+            program,
+            OperatingSystem.IsWindows() ? "-n 60 127.0.0.1" : "60"
+        );
+        try
+        {
+            action();
+        }
+        finally
+        {
+            process.Kill();
+            process.WaitForExit();
+        }
     }
 }
