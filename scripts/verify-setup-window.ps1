@@ -256,7 +256,7 @@ Assert-Equal $server $openCode.mcp.'my-tia'.command[0] 'the entry of OpenCode st
 foreach ($name in 'Codex', 'Claude Code') {
     Assert-Equal $server (Get-Entries)[$name].command "$name starts the program of this folder"
 }
-foreach ($app in [ordered]@{ 'codex' = 'Codex'; 'claude-code' = 'Claude Code'; 'opencode' = 'OpenCode' }.GetEnumerator()) {
+foreach ($app in @{ 'codex' = 'Codex'; 'claude-code' = 'Claude Code'; 'opencode' = 'OpenCode' }.GetEnumerator()) {
     Invoke-Button "disconnect-$($app.Key)"
     Wait-Result "$($app.Value) is disconnected*"
 }
