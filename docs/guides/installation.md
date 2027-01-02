@@ -109,22 +109,48 @@ This way needs no .NET SDK.
 2. Right-click the downloaded file, choose **Properties**, select **Unblock** if it is shown, and
    choose **OK**. The program is not signed yet, so Windows marks the download as unknown.
 3. Right-click the file again and choose **Extract All**. Extract it to a folder that can stay
-   there, for example `C:\Tools\tia-mcp`. Keep the `openness-worker` folder next to
-   `TiaMcpServer.exe`.
-4. Open that folder in File Explorer, type `powershell` in the address bar and press Enter.
-5. Check the computer, then connect your AI app. This example uses Claude Desktop; see
-   [the list of apps](#register-with-an-mcp-client) for the other names.
+   there, for example `C:\Tools\tia-mcp`. Keep all files together.
+4. Open that folder and double-click `TiaMcpSetup`. The [setup window](#the-setup-window) opens.
 
-   ```powershell
-   .\TiaMcpServer.exe doctor
-   .\TiaMcpServer.exe install claude-desktop
-   ```
+The AI app starts the program from this folder. If you move the folder, open the setup window there
+and select **Connect** again. To update, close the AI apps and replace the content of the folder with
+the new release.
+
+#### The setup window
+
+The window does in three steps what the rest of this guide does with commands:
+
+1. **Your computer** shows whether TIA Portal with Openness was found, whether all program files are
+   there, and whether your account is in the `Siemens TIA Openness` group. **Add me** adds your
+   account to that group. Only this button needs administrator rights. Sign out of Windows and sign in
+   again afterwards.
+2. **Connect to** lists the AI apps. Tick the ones you use.
+3. **What may the AI do?** sets the [access mode](#access-modes): `read-only`, `read-write` or `full`.
+
+Select **Connect**, and then restart the AI app as the window tells you. The first time the AI app
+uses TIA Portal, TIA Portal asks whether to allow the access; choose **Yes to all**.
+
+Open the window again to change the access mode, to connect another app or to disconnect one.
+**Connect** gives the chosen access mode to every ticked app.
+
+**Copy report** copies the results of the checks for a GitHub issue. It leaves out the project and
+replaces your Windows user name and the name of the computer.
+
+The window does not offer OpenCode and MiMoCode. Use the [commands](#register-with-an-mcp-client) for
+those.
+
+#### With commands
+
+Everything that the window does also works in a terminal. Open the folder in File Explorer, type
+`powershell` in the address bar and press Enter:
+
+```powershell
+.\TiaMcpServer.exe doctor
+.\TiaMcpServer.exe install claude-desktop
+```
 
 The rest of this guide writes `tia-mcp`. With the zip, type `.\TiaMcpServer.exe` in its folder
 instead.
-
-The AI app starts the program from this folder. If you move the folder, run `install` again. To
-update, close the AI apps and replace the content of the folder with the new release.
 
 ### As a .NET tool
 
@@ -299,7 +325,20 @@ A file that is not valid JSON, for example because it contains comments, is not 
 #### Apps that are registered through their own command
 
 The command of the app (`codex`, `claude`, `opencode` or `mimo`) must work in a terminal. Otherwise
-`install` ends with exit code 4.
+`install` ends with exit code 4. Codex is an exception: if its command is missing, `install` also looks
+for the copy that the Codex desktop app keeps in `%LOCALAPPDATA%\OpenAI\Codex\bin`. The desktop app
+and the command share their configuration.
+
+#### List the registrations
+
+`tia-mcp clients` lists the apps, and whether the server is registered with each one and in which
+access mode. It changes nothing. `--json` adds the path of the registered program:
+
+```powershell
+tia-mcp clients
+```
+
+OpenCode and MiMoCode are shown as `unknown`, because they have no command that `tia-mcp` could ask.
 
 #### Remove the registration
 

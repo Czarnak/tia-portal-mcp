@@ -38,6 +38,7 @@ process**.
 | `TiaMcpServer`                | net10.0        | MCP stdio server, tool registration, guarded write pipeline, CLI (doctor)        |
 | `TiaMcpServer.Contracts`      | netstandard2.0 | Shared contracts, catalogs and Siemens-free logic                                |
 | `TiaMcpServer.OpennessWorker` | net48          | Loads `Siemens.Engineering.*`, performs all TIA Portal operations                |
+| `TiaMcpServer.Setup`          | net48          | Setup window of the release zip; only shows the host's `--json` answers          |
 | `TiaMcpServer.Tests`          | net10.0        | xunit; links host source files via `<Compile Include>` (not a project reference) |
 | `TiaMcpServer.FakeWorker`     | net10.0        | Scripted worker stand-in for IPC integration tests                               |
 
