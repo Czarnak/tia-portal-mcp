@@ -16,7 +16,12 @@ public sealed class ComputerChecksTests
 {
     private const string InstallRoot = @"C:\Program Files\Siemens\Automation\Portal V21";
 
-    private readonly FakeApplicationInfoService _appInfo = new() { HostVersion = "4.9.0+0123abc" };
+    private readonly FakeApplicationInfoService _appInfo = new()
+    {
+        HostVersion = "4.9.0+0123abc",
+        // A full path, as in the real program: Windows respells "/app" while the worker is checked.
+        BaseDirectory = Path.GetFullPath("/app"),
+    };
     private readonly FakeEnvironmentVariableService _environment = new();
     private readonly FakeRegistryService _registry = new();
     private readonly FakeFileSystemService _files = new();

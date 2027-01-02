@@ -18,6 +18,25 @@ public sealed class NativeProcessRunnerTests
         Assert.Equal(Encoding.UTF8, startInfo.StandardErrorEncoding);
     }
 
+    [Fact]
+    public void BuildStartInfo_CommandScript_PutsTheWholeCommandInQuotes()
+    {
+        var startInfo = NativeProcessRunner.BuildStartInfo(
+            new(
+                "codex",
+                ["mcp", "add", "--", @"C:\R&D\a.exe"],
+                false,
+                @"C:\Users\Jan Kowalski\codex.cmd",
+                ExecutableKind.CommandScript
+            )
+        );
+
+        Assert.Equal(
+            """/d /s /c ""C:\Users\Jan Kowalski\codex.cmd" mcp add -- "C:\R&D\a.exe"" """.TrimEnd(),
+            startInfo.Arguments
+        );
+    }
+
     // npm installs codex.cmd and claude.cmd below the user folder, so a space in the Windows user
     // name reaches cmd.exe, which has its own rules for quotes.
     [WindowsTheory("Windows-only: cmd.exe runs the script.")]

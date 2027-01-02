@@ -53,7 +53,7 @@ internal sealed class NativeProcessRunner : INativeProcessRunner
 
         // The clients write UTF-8 on every system. Windows would decode it with a legacy code page.
         var encoding = command.Interactive ? null : Encoding.UTF8;
-        return new ProcessStartInfo(fileName, arguments)
+        var startInfo = new ProcessStartInfo(fileName)
         {
             UseShellExecute = false,
             CreateNoWindow = !command.Interactive,
@@ -63,7 +63,31 @@ internal sealed class NativeProcessRunner : INativeProcessRunner
             StandardOutputEncoding = encoding,
             StandardErrorEncoding = encoding,
         };
+        if (command.Kind == ExecutableKind.Native)
+        {
+            foreach (var argument in arguments)
+            {
+                startInfo.ArgumentList.Add(argument);
+            }
+        }
+        else
+        {
+            // cmd.exe removes the first and the last quotation mark after /c, so the whole command
+            // needs a pair of its own. ArgumentList would only quote the single parts.
+            var parts = arguments.SkipWhile(argument => argument != "/c").Skip(1);
+            startInfo.Arguments = $"/d /s /c \"{string.Join(' ', parts.Select(QuoteForCmd))}\"";
+        }
+
+        return startInfo;
     }
+
+    // Quotation marks also keep characters such as & in a folder name from starting a new command.
+    private static string QuoteForCmd(string argument) =>
+        argument.All(character =>
+            char.IsAsciiLetterOrDigit(character) || "-_./\\:".Contains(character)
+        )
+            ? argument
+            : $"\"{argument.Replace("\"", "\"\"")}\"";
 
     internal static (string FileName, IReadOnlyList<string> Arguments) BuildProcessArgs(
         NativeCommand command
