@@ -287,4 +287,40 @@ public class ExecutableResolverTests
 
         Assert.Equal(expected, result);
     }
+
+    // The Codex desktop app brings its own codex.exe, in a folder whose name changes with updates.
+    [Fact]
+    public void FindCodexOfDesktopApp_ReturnsTheNewestCopy()
+    {
+        var root = Directory.CreateTempSubdirectory("tia-mcp-codex-").FullName;
+        try
+        {
+            var bin = Path.Combine(root, "OpenAI", "Codex", "bin");
+            var older = Path.Combine(
+                Directory.CreateDirectory(Path.Combine(bin, "b1")).FullName,
+                "codex.exe"
+            );
+            var newer = Path.Combine(
+                Directory.CreateDirectory(Path.Combine(bin, "a2")).FullName,
+                "codex.exe"
+            );
+            File.WriteAllText(older, "");
+            File.WriteAllText(newer, "");
+            File.SetLastWriteTimeUtc(older, new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc));
+
+            Assert.Equal(newer, ExecutableResolver.FindCodexOfDesktopApp(root));
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void FindCodexOfDesktopApp_AppNotInstalled_ReturnsNull() =>
+        Assert.Null(
+            ExecutableResolver.FindCodexOfDesktopApp(
+                Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"))
+            )
+        );
 }

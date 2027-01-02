@@ -72,14 +72,23 @@ which only development and CI use, native `/…` paths keep host rules and Windo
 `WindowsPathEmulation`; `WindowsPathParityTests` compare the two on the Windows CI job. See
 [ADR-0022](adr/0022-windows-path-semantics-off-windows.md).
 
+### Setup window
+
+`TiaMcpServer.Setup` (net48, Windows Forms) builds `TiaMcpSetup.exe`, which the release zip contains
+next to `TiaMcpServer.exe`. It is not part of the MCP runtime and not in the NuGet package. It starts
+`doctor`, `clients`, `install` and `uninstall` with `--json` and shows their answers, so the knowledge
+about clients and checks stays in the host. See
+[ADR-0037](adr/0037-setup-window-is-a-client-of-the-command-line.md).
+
 ## 2. Host startup and access modes
 
-`TiaMcpServer/Program.cs` handles five entry paths:
+`TiaMcpServer/Program.cs` handles six entry paths:
 
 - `install` registers a client or previews registration with `--dry-run`; its default is read-only.
   It runs the client's own command where the client has one, and otherwise edits its JSON
   configuration file.
 - `uninstall` removes that registration in the same way.
+- `clients` lists the supported clients and their current registration. It changes nothing.
 - `doctor` runs environment diagnostics.
 - `--version` or `-v` prints version information.
 - All other invocations start the MCP server.
@@ -1787,6 +1796,9 @@ the test assembly, allowing policy, parsing, tool metadata, PLC and network
 catalog/invoker behavior, diagnostics, and IPC behavior to be tested on .NET 10 without a
 live TIA Portal installation. `TiaMcpServer.FakeWorker` covers the linked-source network
 requests and forwarded worker methods without a live TIA Portal installation.
+
+The logic of the setup window is linked into `TiaMcpServer.Tests` too and reads the JSON of the real
+commands. `scripts/verify-setup-window.ps1` operates the window itself on Windows CI.
 
 `TiaMcpServer.FakeWorker` exercises persistent transport behavior. Fake service
 implementations isolate filesystem, registry, process, identity, and diagnostic

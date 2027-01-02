@@ -1,0 +1,64 @@
+name: Setup window
+
+permissions:
+  contents: read
+
+# Operates the real window on Windows, with the real Codex and Claude Code commands. The logic behind
+# the window is part of the normal test suite, so this runs only when something it shows can change.
+on:
+  push:
+    branches: ["main"]
+    paths: &setup-paths
+      - "TiaMcpServer.Setup/**"
+      - "TiaMcpServer/Cli/**"
+      - "TiaMcpServer/Diagnostics/**"
+      - "scripts/verify-setup-window.ps1"
+      - ".github/workflows/publish.yml"
+      - ".github/workflows/setup-window.yml"
+  pull_request:
+    branches: ["main"]
+    paths: *setup-paths
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  setup-window:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup .NET 10.0
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Restore
+        run: dotnet restore TiaMcpServer.slnx -m:1
+
+      # The same files as in the release zip. See publish.yml.
+      - name: Build the release files
+        run: |
+          dotnet publish TiaMcpServer/TiaMcpServer.csproj -m:1 -c Release -r win-x64 --self-contained true /p:PublishSingleFile=true /p:PackAsTool=false -o ./publish-bin
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet publish TiaMcpServer.Setup/TiaMcpServer.Setup.csproj -c Release --no-restore -o ./publish-bin
+
+      # npm installs them below the user folder, and many Windows user names contain a space.
+      - name: Install Codex and Claude Code
+        run: |
+          $prefix = Join-Path $env:RUNNER_TEMP 'Jan Kowalski\npm'
+          npm install --global --prefix $prefix @openai/codex@0.180.0 @anthropic-ai/claude-code@2.1.358
+          $prefix >> $env:GITHUB_PATH
+
+      - name: Operate the window
+        run: ./scripts/verify-setup-window.ps1 -AppFolder ./publish-bin -ScreenshotFolder ./screenshots
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: setup-window
+          path: screenshots
+          if-no-files-found: ignore

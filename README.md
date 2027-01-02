@@ -179,7 +179,8 @@ The MCP host keeps one persistent .NET Framework 4.8 worker process attached to 
 
 ## Quick start
 
-Without the .NET SDK: download the zip and follow the
+Without the .NET SDK and without a terminal: download the zip, extract it, and connect your AI app in
+the setup window. See the
 [steps for the release zip](https://github.com/Czarnak/tia-portal-mcp/blob/main/docs/guides/installation.md#from-the-release-zip).
 
 With the .NET SDK: install the server as a .NET global tool, check your environment, and register it

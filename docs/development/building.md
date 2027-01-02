@@ -104,6 +104,21 @@ and review are accepted. Public selection/open and later save, close, discard, a
 deferred. Existing `bind_project`, lifecycle confirmation, access modes, and audit v2 remain
 as documented in the [installation guide](../guides/installation.md).
 
+### Setup window
+
+`TiaMcpServer.Setup` builds the window of the release zip. It starts the `TiaMcpServer.exe` of its own
+folder, so put both programs into one folder to try it:
+
+```powershell
+dotnet publish TiaMcpServer/TiaMcpServer.csproj -m:1 -c Release -r win-x64 --self-contained true /p:PublishSingleFile=true /p:PackAsTool=false -o out/tia-mcp
+dotnet publish TiaMcpServer.Setup/TiaMcpServer.Setup.csproj -c Release -o out/tia-mcp
+.\out\tia-mcp\TiaMcpSetup.exe
+```
+
+The `setup-window.yml` workflow does the same and then runs `scripts/verify-setup-window.ps1`, which
+operates the window and checks the files of the AI apps. The script changes the AI apps of the
+current user, so it only runs in CI. The workflow run keeps the screenshots.
+
 ### Startup subprocess tests
 
 `RemovedOptionTests` launches the host with `dotnet run --no-build --no-restore` in the

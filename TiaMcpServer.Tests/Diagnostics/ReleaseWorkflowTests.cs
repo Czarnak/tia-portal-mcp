@@ -9,7 +9,7 @@ public class ReleaseWorkflowTests
     [Fact]
     public void StandalonePublish_UsesResolvedPackageVersion()
     {
-        var publishStep = ReadWorkflowStep("Publish Standalone Binary", "Zip Standalone Binary");
+        var publishStep = ReadWorkflowStep("Publish Standalone Binary", "Publish Setup Window");
 
         Assert.Contains("/p:Version=$env:PACKAGE_VERSION", publishStep, StringComparison.Ordinal);
         Assert.Contains(
@@ -63,10 +63,23 @@ public class ReleaseWorkflowTests
             StringComparison.OrdinalIgnoreCase
         );
 
-        var publishStep = ReadWorkflowStep("Publish Standalone Binary", "Zip Standalone Binary");
+        var publishStep = ReadWorkflowStep("Publish Standalone Binary", "Publish Setup Window");
         Assert.Contains("-r win-x64", publishStep, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("--self-contained true", publishStep, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("/p:PackAsTool=false", publishStep, StringComparison.OrdinalIgnoreCase);
+    }
+
+    // The window starts the TiaMcpServer.exe of its own folder, so both have to be in the zip.
+    [Fact]
+    public void ReleaseZip_ContainsTheSetupWindowNextToTheServer()
+    {
+        var setupStep = ReadWorkflowStep("Publish Setup Window", "Zip Standalone Binary");
+        Assert.Contains("TiaMcpServer.Setup/TiaMcpServer.Setup.csproj", setupStep);
+        Assert.Contains("-o ./publish-bin", setupStep);
+        Assert.Contains("/p:Version=$env:PACKAGE_VERSION", setupStep);
+
+        var zipStep = ReadWorkflowStep("Zip Standalone Binary", "Create GitHub Release");
+        Assert.Contains("./publish-bin/TiaMcpSetup.exe", zipStep);
     }
 
     [Fact]
