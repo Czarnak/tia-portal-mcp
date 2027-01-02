@@ -149,7 +149,9 @@ function Get-Property($Object, [string] $Name) {
     if ($property) { $property.Value }
 }
 
-function Get-FileEntry([string] $Path) { Get-Property (Get-Property (Read-Json $Path) 'mcpServers') 'tia-portal' }
+function Get-FileEntry([string] $Path) {
+    if (Test-Path $Path) { Get-Property (Get-Property (Read-Json $Path) 'mcpServers') 'tia-portal' }
+}
 
 # OpenCode and MiMoCode keep the program and its arguments in one list.
 function Get-ListEntry([string] $Path) {
