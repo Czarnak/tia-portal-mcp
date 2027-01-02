@@ -6,4 +6,7 @@ public enum ClientKind
     Codex,
     OpenCode,
     MiMoCode,
+    ClaudeDesktop,
+    Copilot,
+    Antigravity,
 }

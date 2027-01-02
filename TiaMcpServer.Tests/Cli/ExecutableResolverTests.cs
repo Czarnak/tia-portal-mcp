@@ -64,6 +64,51 @@ public class ExecutableResolverTests
         }
     }
 
+    // The release zip holds TiaMcpServer.exe; an older .NET tool may still be on PATH beside it.
+    [Theory]
+    [InlineData("TiaMcpServer.exe")]
+    [InlineData("tia-mcp.exe")]
+    [InlineData("TIAMCPSERVER.EXE")]
+    public void ResolveServerExecutable_RunningAsServerProgram_ReturnsRunningCopy(string fileName)
+    {
+        var directory = Directory.CreateTempSubdirectory("tia-mcp-running-copy-").FullName;
+        var runningCopy = Path.Combine(directory, fileName);
+        File.WriteAllText(runningCopy, "");
+        try
+        {
+            var result = ExecutableResolver.ResolveServerExecutable(null, runningCopy, _ =>
+                "older-tool-on-path"
+            );
+
+            Assert.Equal(runningCopy, result);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    // `dotnet TiaMcpServer.dll` runs as dotnet.exe, which is not a server an AI app can start.
+    [Fact]
+    public void ResolveServerExecutable_RunningUnderDotnet_UsesToolOnPath()
+    {
+        var directory = Directory.CreateTempSubdirectory("tia-mcp-dotnet-host-").FullName;
+        var dotnetHost = Path.Combine(directory, "dotnet.exe");
+        File.WriteAllText(dotnetHost, "");
+        try
+        {
+            var result = ExecutableResolver.ResolveServerExecutable(null, dotnetHost, _ =>
+                "tool-on-path"
+            );
+
+            Assert.Equal("tool-on-path", result);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
     // --- Client executable resolution ---
 
     [Fact]

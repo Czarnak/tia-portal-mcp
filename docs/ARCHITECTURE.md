@@ -74,9 +74,12 @@ which only development and CI use, native `/…` paths keep host rules and Windo
 
 ## 2. Host startup and access modes
 
-`TiaMcpServer/Program.cs` handles four entry paths:
+`TiaMcpServer/Program.cs` handles five entry paths:
 
 - `install` registers a client or previews registration with `--dry-run`; its default is read-only.
+  It runs the client's own command where the client has one, and otherwise edits its JSON
+  configuration file.
+- `uninstall` removes that registration in the same way.
 - `doctor` runs environment diagnostics.
 - `--version` or `-v` prints version information.
 - All other invocations start the MCP server.

@@ -37,6 +37,24 @@ public static class ClientAliasResolver
             return ClientKind.MiMoCode;
         }
 
+        if (string.Equals(normalized, "claude-desktop", StringComparison.OrdinalIgnoreCase))
+        {
+            return ClientKind.ClaudeDesktop;
+        }
+
+        if (
+            string.Equals(normalized, "copilot", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(normalized, "github-copilot", StringComparison.OrdinalIgnoreCase)
+        )
+        {
+            return ClientKind.Copilot;
+        }
+
+        if (string.Equals(normalized, "antigravity", StringComparison.OrdinalIgnoreCase))
+        {
+            return ClientKind.Antigravity;
+        }
+
         return null;
     }
 }

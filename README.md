@@ -179,7 +179,11 @@ The MCP host keeps one persistent .NET Framework 4.8 worker process attached to 
 
 ## Quick start
 
-Install the server as a .NET global tool, check your environment, and register it with an MCP client:
+Without the .NET SDK: download the zip and follow the
+[steps for the release zip](https://github.com/Czarnak/tia-portal-mcp/blob/main/docs/guides/installation.md#from-the-release-zip).
+
+With the .NET SDK: install the server as a .NET global tool, check your environment, and register it
+with an MCP client:
 
 ```powershell
 dotnet tool install -g TiaMcpServer
@@ -211,7 +215,8 @@ ModelContextProtocol 2.2 migration notes and retest protocol negotiation, tool s
 structured results. This custom-integration requirement is separate from the `browse_project_tree`
 v3 migration described above.
 
-Supported clients for `tia-mcp install`: Claude Code, Codex, OpenCode, MiMoCode. Servers register in
+Supported clients for `tia-mcp install`: Claude Desktop, GitHub Copilot in VS Code, Antigravity,
+Codex, Claude Code, OpenCode, MiMoCode. `tia-mcp uninstall` removes the registration again. Servers register in
 **read-only** mode by default (nine tools); add `--access-mode read-write` for edits, compilation,
 and lifecycle with one prompt per actual call (twenty-one tools). Select `--access-mode full` for
 lifecycle without server elicitation (the same twenty-one tools).

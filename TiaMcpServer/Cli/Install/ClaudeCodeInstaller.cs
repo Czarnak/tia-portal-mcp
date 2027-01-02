@@ -46,4 +46,9 @@ internal sealed class ClaudeCodeInstaller : IMcpClientInstaller
     {
         return new NativeCommand("claude", new[] { "mcp", "get", spec.ServerName }, false);
     }
+
+    public NativeCommand? BuildRemoveCommand(string serverName) =>
+        new("claude", new[] { "mcp", "remove", "--scope", "user", serverName }, false);
+
+    public bool RefusesExistingName => true;
 }

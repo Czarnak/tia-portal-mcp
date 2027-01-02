@@ -18,7 +18,9 @@ Legacy `BlockName` and `PLC_1/BlockName` paths are accepted only when the block 
 
 ## MCP Client Configuration
 
-Configure your MCP client to launch the tool command:
+`tia-mcp install` writes this configuration for the
+[supported clients](installation.md#register-with-an-mcp-client). For another client, configure it to
+launch the tool command:
 
 ```json
 {
@@ -30,13 +32,17 @@ Configure your MCP client to launch the tool command:
 }
 ```
 
-Without explicit access arguments the server starts in `read-write` with twenty-one tools: edits,
+With the release zip, use the full path of the program instead, for example
+`"command": "C:\\Tools\\tia-mcp\\TiaMcpServer.exe"`.
+
+Without explicit access arguments the server starts in `read-only` with nine tools. Set
+`"args": ["--access-mode", "read-write"]` for twenty-one tools: edits,
 compilation, and all six lifecycle tools. Each actual lifecycle call asks once through form
 elicitation `accept` with boolean `confirm:true`, even with no guards or only info guards. A client
 without that capability receives `access_denied`; decline, cancel, timeout, or transport failure
 also denies. Set `"args": ["--access-mode", "full"]` for the same twenty-one tools with lifecycle
 policy confirmation and no server elicitation; full adds no tools or operations.
-`tia-mcp install` defaults separately to read-only with nine tools, including `bind_project`.
+`tia-mcp install` also defaults to read-only, and always writes the mode explicitly.
 Block guards stop the call in every mode. See [Installation](installation.md#access-modes).
 
 Remove the old startup confirmation switch; it is rejected with:

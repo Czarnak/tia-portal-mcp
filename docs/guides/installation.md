@@ -9,7 +9,8 @@ For a condensed quick start, see the [README](../../README.md).
 - Siemens TIA Portal V21 or V21.1 installed; [verified live on V21.1](../superpowers/acceptance/reports/2026-12-23-tia-portal-v21-1-live-qualification.md) except Multiuser
 - TIA Portal Openness installed and enabled
 - Current Windows user is a member of the `Siemens TIA Openness` user group
-- Stable .NET 10 SDK (`10.0.400` or newer in the .NET 10 feature bands) for `dotnet tool install`
+- Only for `dotnet tool install`: stable .NET 10 SDK (`10.0.400` or newer in the .NET 10 feature bands).
+  The release zip already contains .NET 10
 - .NET Framework 4.8 Runtime for the Openness worker
 
 Source builds additionally need:
@@ -97,11 +98,43 @@ The accepted project, session, library and archive files of both versions are li
 
 ## Install
 
+There are two ways to get the program. Both contain the same server.
+
+### From the release zip
+
+This way needs no .NET SDK.
+
+1. Download `tia-mcp-windows-x64.zip` from the
+   [latest release](https://github.com/Czarnak/tia-portal-mcp/releases/latest).
+2. Right-click the downloaded file, choose **Properties**, select **Unblock** if it is shown, and
+   choose **OK**. The program is not signed yet, so Windows marks the download as unknown.
+3. Right-click the file again and choose **Extract All**. Extract it to a folder that can stay
+   there, for example `C:\Tools\tia-mcp`. Keep the `openness-worker` folder next to
+   `TiaMcpServer.exe`.
+4. Open that folder in File Explorer, type `powershell` in the address bar and press Enter.
+5. Check the computer, then connect your AI app. This example uses Claude Desktop; see
+   [the list of apps](#register-with-an-mcp-client) for the other names.
+
+   ```powershell
+   .\TiaMcpServer.exe doctor
+   .\TiaMcpServer.exe install claude-desktop
+   ```
+
+The rest of this guide writes `tia-mcp`. With the zip, type `.\TiaMcpServer.exe` in its folder
+instead.
+
+The AI app starts the program from this folder. If you move the folder, run `install` again. To
+update, close the AI apps and replace the content of the folder with the new release.
+
+### As a .NET tool
+
 ```powershell
 dotnet tool install -g TiaMcpServer
 ```
 
-Run the installed server:
+### Start the server yourself
+
+AI apps start the server on their own, so this is only needed for tests:
 
 ```powershell
 tia-mcp
@@ -190,26 +223,33 @@ Exit codes: `0` (no blocking failures), `1` (one or more checks failed), `2` (in
 
 ### Register with an MCP client
 
-The `tia-mcp install` command registers the TIA Portal MCP server with a supported MCP client by invoking the client's native CLI. It does not edit configuration files directly.
+`tia-mcp install <client>` registers the server with one AI app (MCP client). Run it once for each
+app you use:
 
-Supported clients: Claude Code, Codex, OpenCode, MiMoCode.
+| App                       | Command                          | What it changes                                    |
+| ------------------------- | -------------------------------- | -------------------------------------------------- |
+| Claude Desktop            | `tia-mcp install claude-desktop` | `claude_desktop_config.json`                       |
+| GitHub Copilot in VS Code | `tia-mcp install copilot`        | `%USERPROFILE%\.copilot\mcp-config.json`           |
+| Antigravity               | `tia-mcp install antigravity`    | `%USERPROFILE%\.gemini\config\mcp_config.json`     |
+| Codex                     | `tia-mcp install codex`          | Runs `codex mcp add`                               |
+| Claude Code               | `tia-mcp install claude-code`    | Runs `claude mcp add` for the current user         |
+| OpenCode                  | `tia-mcp install opencode`       | Runs `opencode mcp add`                            |
+| MiMoCode                  | `tia-mcp install mimocode`       | Runs `mimo mcp add`, which asks you for the values |
 
-```powershell
-tia-mcp install claude-code
-tia-mcp install codex
-tia-mcp install opencode
-tia-mcp install mimocode
-```
+Aliases: `github-copilot` (GitHub Copilot), `claude` (Claude Code), `mimo` (MiMoCode).
 
-Aliases: `claude` (Claude Code), `mimo` (MiMoCode).
+Restart the app afterwards, so that it reads its configuration again.
+
+The app is told to start the copy of the program that ran `install`. Use `--server-path` to register
+another copy.
 
 Options:
 
 - `--name <name>` - server registration name (default: `tia-portal`).
 - `--access-mode <mode>` - access mode: `read-only`, `read-write`, or `full` (default: `read-only`).
 - `--tia-project <path>` - bind to a specific TIA Portal project; must be an absolute `.ap21`, `.ap21_1`, `.amc21` or `.amc21_1` path.
-- `--server-path <path>` - explicit path to the `tia-mcp` executable.
-- `--dry-run` - print the install command without executing.
+- `--server-path <path>` - explicit path to the server program.
+- `--dry-run` - show what would be done without doing it.
 - `--json` - emit JSON output (not supported with MiMoCode).
 
 Examples:
@@ -218,19 +258,67 @@ Examples:
 # Register with Codex using read-write mode
 tia-mcp install codex --access-mode read-write
 
-# Register with Claude Code bound to a specific project
-tia-mcp install claude-code --tia-project C:\Projects\Line.ap21
+# Register with Claude Desktop bound to a specific project
+tia-mcp install claude-desktop --tia-project C:\Projects\Line.ap21
 
-# Preview the install command without running it
-tia-mcp install codex --dry-run
+# Preview the change without making it
+tia-mcp install copilot --dry-run
 
 # JSON output for automation
 tia-mcp install codex --json
 ```
 
-MiMoCode uses interactive mode and will prompt for values. The `--json` flag is not supported with MiMoCode.
+#### Running install again
 
-Exit codes: `0` (success), `1` (general failure), `2` (invalid arguments), `3` (unsupported client), `4` (client not found), `5` (tia-mcp executable not found), `6` (native command failed), `7` (verification failed), `8` (unsupported option combination).
+Run `install` again to change the access mode or the project. It updates the entry with the same name:
+
+- Claude Desktop, GitHub Copilot and Antigravity: the command and its arguments are replaced. Other
+  settings of the entry, such as `env`, stay.
+- Codex and Claude Code: their own command replaces the whole entry. Add an `env` block that you set
+  by hand again.
+
+#### Apps that are registered through a file
+
+Claude Desktop, GitHub Copilot and Antigravity have no command that `install` could use, so it edits
+their JSON configuration file. It changes only its own entry in `mcpServers`. The previous file stays
+next to the new one, with the date, the time and `.bak` at the end of its name. It can contain the
+access tokens of your other servers, like the original.
+
+A file that is not valid JSON, for example because it contains comments, is not changed (exit code 9).
+
+- **Claude Desktop:** the folder depends on the version and on how the app was installed.
+  `install` writes to each of these that exists: `%APPDATA%\Claude`,
+  `%LOCALAPPDATA%\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Roaming\Claude` and
+  `%LOCALAPPDATA%\Claude-Data\claude_pzs8sxrjxfjjc`. Close Claude Desktop first: it can overwrite the
+  file while it runs.
+- **GitHub Copilot in VS Code:** `COPILOT_HOME` replaces `%USERPROFILE%\.copilot` when it is set.
+  Copilot in the terminal reads the same file.
+- **Antigravity:** if the file of older versions exists,
+  `%USERPROFILE%\.gemini\antigravity\mcp_config.json`, it is updated too.
+
+#### Apps that are registered through their own command
+
+The command of the app (`codex`, `claude`, `opencode` or `mimo`) must work in a terminal. Otherwise
+`install` ends with exit code 4.
+
+#### Remove the registration
+
+`tia-mcp uninstall <client>` removes the entry again. It takes `--name`, `--dry-run` and `--json`, and
+does not delete the program itself:
+
+```powershell
+tia-mcp uninstall claude-desktop
+```
+
+OpenCode and MiMoCode have no command that removes a server. Delete the entry from their configuration
+file instead.
+
+#### Exit codes
+
+`install` and `uninstall` use the same exit codes: `0` (success), `1` (general failure), `2` (invalid
+arguments), `3` (unsupported client), `4` (client not found), `5` (server program not found), `6`
+(command of the client failed), `7` (verification failed), `8` (unsupported option combination, or a
+client that cannot remove a server), `9` (configuration file not changed).
 
 ### Access modes
 

@@ -37,4 +37,7 @@ internal sealed class CodexInstaller : IMcpClientInstaller
     {
         return new NativeCommand("codex", new[] { "mcp", "get", spec.ServerName, "--json" }, false);
     }
+
+    public NativeCommand? BuildRemoveCommand(string serverName) =>
+        new("codex", new[] { "mcp", "remove", serverName }, false);
 }
