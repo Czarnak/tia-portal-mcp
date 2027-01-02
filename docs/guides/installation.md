@@ -170,8 +170,9 @@ uses TIA Portal, TIA Portal asks whether to allow the access; choose **Yes to al
 Open the window again to change the access mode, to connect another app or to disconnect one.
 **Connect** gives the chosen access mode to every ticked app.
 
-**Copy report** copies the results of the checks for a GitHub issue. It leaves out the project and
-replaces your Windows user name and the name of the computer.
+**Copy report** copies a report for a GitHub issue. It contains only versions, the result of each check,
+the status of each AI app and how the last action ended, for example with an [exit code](#exit-codes).
+Messages stay in the window, because they can contain file paths and the names of projects.
 
 The window also finds connections that were made without it, for example with the .NET tool or by
 hand. The list then says `connected through the .NET tool` or `connected to another copy`. **Connect**

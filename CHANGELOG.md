@@ -12,8 +12,10 @@
   the entry.
 - Add `tia-mcp uninstall <client>`, which removes the registration from every supported client.
 - Add a setup window for users without a terminal: `TiaMcpSetup.exe` in the release zip. It checks the
-  computer, connects every supported client, sets the access mode, and copies a report without project
-  or user names.
+  computer, connects every supported client, sets the access mode, and copies a report for a GitHub
+  issue.
+- **Copy report** in the setup window copies only versions and results. In 4.9.0 the report also
+  contained messages, which can name file paths and projects. These messages now stay in the window.
 - Add an installer, `TiaPortalMcp-win-Setup.exe`, which needs neither administrator rights nor .NET. The
   setup window of an installed copy looks for new versions and has an **Update** button, which is
   disabled while an AI app uses the server. The uninstaller in the Windows settings also disconnects

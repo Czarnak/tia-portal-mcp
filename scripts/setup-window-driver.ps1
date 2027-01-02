@@ -97,6 +97,10 @@ function Test-Ticked([string] $Id) {
     (Get-Control $Id).GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Current.ToggleState -eq 'On'
 }
 
+function Switch-Tick([string] $Id) {
+    (Get-Control $Id).GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Toggle()
+}
+
 function Save-Screenshot([string] $Name) {
     $area = $script:window.Current.BoundingRectangle
     $bitmap = [System.Drawing.Bitmap]::new([int] $area.Width, [int] $area.Height)

@@ -24,7 +24,7 @@ public sealed class UpdateTextsTests
     public void Restart_WithAnotherVersion_IsSuccessful() =>
         Assert.StartsWith(
             "TIA Portal MCP was updated to 4.9.0. Start your AI apps again.",
-            UpdateTexts.DescribeRestart(["--updated-from", "4.8.0"], "4.9.0"),
+            UpdateTexts.DescribeRestart(["--updated-from", "4.8.0"], "4.9.0")!.Message,
             StringComparison.Ordinal
         );
 
@@ -33,7 +33,7 @@ public sealed class UpdateTextsTests
     public void Restart_WithTheSameVersion_IsAFailure() =>
         Assert.StartsWith(
             "The update could not be installed, and version 4.8.0 is still in use.",
-            UpdateTexts.DescribeRestart(["--updated-from", "4.8.0"], "4.8.0"),
+            UpdateTexts.DescribeRestart(["--updated-from", "4.8.0"], "4.8.0")!.Message,
             StringComparison.Ordinal
         );
 

@@ -194,7 +194,8 @@ public sealed class AppChoicesTests
     {
         var app = App(registered: null, error: "It is not valid JSON. Line 1");
 
-        Assert.Equal("its settings cannot be read. It is not valid JSON. Line 1", app.Status);
+        Assert.Equal("its settings cannot be read", app.Status);
+        Assert.Equal("its settings cannot be read. It is not valid JSON. Line 1", app.Message);
         Assert.True(app.CanConnect);
     }
 

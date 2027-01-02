@@ -12,21 +12,36 @@ internal static class OpennessGroup
     private const int CancelledByUser = 1223;
 
     /// <summary>Adds the account and returns what the user has to know about it.</summary>
-    public static async Task<string> AddAsync(string sid)
+    public static async Task<ActionResult> AddAsync(string sid)
     {
         try
         {
             using var process = Process.Start(BuildAddCommand(sid))!;
             await Task.Run(process.WaitForExit);
-            return process.ExitCode == 0
-                ? $"Your account was added to the {Name} group. Sign out of Windows and sign in again, so that it takes effect."
-                : $"Windows did not add your account. Ask your administrator to add it to the local group \"{Name}\".";
+            return DescribeAdd(process.ExitCode);
         }
         catch (Win32Exception ex) when (ex.NativeErrorCode == CancelledByUser)
         {
-            return $"Your account was not added, because administrator rights were not given. An administrator can also add it to the local group \"{Name}\".";
+            return DescribeAdd(CancelledByUser);
         }
     }
+
+    internal static ActionResult DescribeAdd(int exitCode) =>
+        exitCode switch
+        {
+            0 => new(
+                $"Your account was added to the {Name} group. Sign out of Windows and sign in again, so that it takes effect.",
+                "add to group: done"
+            ),
+            CancelledByUser => new(
+                $"Your account was not added, because administrator rights were not given. An administrator can also add it to the local group \"{Name}\".",
+                "add to group: no administrator rights"
+            ),
+            _ => new(
+                $"Windows did not add your account. Ask your administrator to add it to the local group \"{Name}\".",
+                "add to group: refused by Windows"
+            ),
+        };
 
     /// <summary>
     /// Runs a command of Windows with administrator rights, and not this program: its folder can be

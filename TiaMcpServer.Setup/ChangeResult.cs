@@ -3,11 +3,18 @@ namespace TiaMcpServer.Setup;
 /// <summary>Says what <c>install</c> or <c>uninstall</c> did to one app.</summary>
 internal static class ChangeResult
 {
-    public static string DescribeConnect(string appName, ServerAnswer answer) =>
-        Describe(appName, "connected", answer);
+    // The report contains the exit code, because docs/guides/installation.md explains each of them.
+    public static ActionResult DescribeConnect(string appName, ServerAnswer answer) =>
+        new(
+            Describe(appName, "connected", answer),
+            $"connect {appName}: exit code {answer.ExitCode}"
+        );
 
-    public static string DescribeDisconnect(string appName, ServerAnswer answer) =>
-        Describe(appName, "disconnected", answer);
+    public static ActionResult DescribeDisconnect(string appName, ServerAnswer answer) =>
+        new(
+            Describe(appName, "disconnected", answer),
+            $"disconnect {appName}: exit code {answer.ExitCode}"
+        );
 
     private static string Describe(string appName, string change, ServerAnswer answer)
     {
