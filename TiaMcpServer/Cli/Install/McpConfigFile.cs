@@ -11,15 +11,17 @@ namespace TiaMcpServer.Cli.Install;
 /// </summary>
 internal static class McpConfigFile
 {
-    private const string ServersKey = "mcpServers";
-
-    // These say how the app starts the server. Any other member, such as env, is the user's.
-    private static readonly string[] LaunchKeys = ["type", "command", "args"];
-
     // Comments and duplicate names stay errors: rewriting the file would silently drop them.
-    private static readonly JsonDocumentOptions ReadOptions = new()
+    private static readonly JsonDocumentOptions StrictOptions = new()
     {
         AllowDuplicateProperties = false,
+    };
+
+    private static readonly JsonDocumentOptions CommentOptions = new()
+    {
+        AllowDuplicateProperties = false,
+        AllowTrailingCommas = true,
+        CommentHandling = JsonCommentHandling.Skip,
     };
 
     // The default encoder writes "Ł" as "\u0141", which is valid but unreadable in a path.
@@ -29,28 +31,49 @@ internal static class McpConfigFile
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
     };
 
-    /// <summary>Returns the entry of a server, or null when the file has none or does not exist.</summary>
-    public static JsonObject? FindServer(string path, string serverName)
+    /// <summary>Returns the servers of a file, or none when it does not exist.</summary>
+    public static IReadOnlyList<McpServerEntry> ReadServers(string path, McpConfigFormat format)
     {
-        var root = Read(path);
-        return root[ServersKey] is null ? null : GetServers(root, path)[serverName] as JsonObject;
+        var root = Read(path, format.AllowsComments ? CommentOptions : StrictOptions);
+        return root[format.ServersKey] is null
+            ? []
+            : [.. McpServerEntry.ReadAll(GetServers(root, path, format))];
     }
 
-    public static McpConfigEdit PlanSet(string path, string serverName, JsonObject entry)
+    /// <summary>Returns the servers that Claude Code offers in single folders only.</summary>
+    public static IReadOnlyList<McpServerEntry> ReadServersOfFolders(string path) =>
+        Read(path, StrictOptions)["projects"] is JsonObject folders
+            ?
+            [
+                .. folders
+                    .Select(folder =>
+                        (folder.Value as JsonObject)?[McpConfigFormat.Standard.ServersKey]
+                    )
+                    .OfType<JsonObject>()
+                    .SelectMany(McpServerEntry.ReadAll),
+            ]
+            : [];
+
+    public static McpConfigEdit PlanSet(
+        string path,
+        McpConfigFormat format,
+        string serverName,
+        JsonObject entry
+    )
     {
-        var root = Read(path);
+        var root = ReadForChange(path, format);
         var before = root.DeepClone();
-        if (root[ServersKey] is null)
+        if (root[format.ServersKey] is null)
         {
-            root[ServersKey] = new JsonObject();
+            root[format.ServersKey] = new JsonObject();
         }
 
-        var servers = GetServers(root, path);
+        var servers = GetServers(root, path, format);
         if (servers[serverName] is JsonObject existing && existing.ContainsKey("command"))
         {
             foreach (var (key, value) in entry)
             {
-                if (LaunchKeys.Contains(key) || !existing.ContainsKey(key))
+                if (format.LaunchKeys.Contains(key) || !existing.ContainsKey(key))
                 {
                     existing[key] = value?.DeepClone();
                 }
@@ -64,13 +87,13 @@ internal static class McpConfigFile
         return Plan(path, before, root);
     }
 
-    public static McpConfigEdit PlanRemove(string path, string serverName)
+    public static McpConfigEdit PlanRemove(string path, McpConfigFormat format, string serverName)
     {
-        var root = Read(path);
+        var root = ReadForChange(path, format);
         var before = root.DeepClone();
-        if (root[ServersKey] is not null)
+        if (root[format.ServersKey] is not null)
         {
-            GetServers(root, path).Remove(serverName);
+            GetServers(root, path, format).Remove(serverName);
         }
 
         return Plan(path, before, root);
@@ -79,7 +102,23 @@ internal static class McpConfigFile
     private static McpConfigEdit Plan(string path, JsonNode before, JsonNode after) =>
         new(path, JsonNode.DeepEquals(before, after) ? null : after.ToJsonString(WriteOptions));
 
-    private static JsonObject Read(string path)
+    private static JsonObject ReadForChange(string path, McpConfigFormat format)
+    {
+        try
+        {
+            return Read(path, StrictOptions);
+        }
+        catch (McpConfigFileException) when (format.AllowsComments)
+        {
+            Read(path, CommentOptions);
+            throw new McpConfigFileException(
+                path,
+                "It has comments or trailing commas, which this program would delete. Change the entry by hand."
+            );
+        }
+    }
+
+    private static JsonObject Read(string path, JsonDocumentOptions options)
     {
         if (!File.Exists(path))
         {
@@ -94,7 +133,7 @@ internal static class McpConfigFile
                 return new JsonObject();
             }
 
-            return JsonNode.Parse(text, documentOptions: ReadOptions) as JsonObject
+            return JsonNode.Parse(text, documentOptions: options) as JsonObject
                 ?? throw new McpConfigFileException(path, "The content is not a JSON object.");
         }
         catch (JsonException ex)
@@ -107,9 +146,9 @@ internal static class McpConfigFile
         }
     }
 
-    private static JsonObject GetServers(JsonObject root, string path) =>
-        root[ServersKey] as JsonObject
-        ?? throw new McpConfigFileException(path, $"\"{ServersKey}\" is not a JSON object.");
+    private static JsonObject GetServers(JsonObject root, string path, McpConfigFormat format) =>
+        root[format.ServersKey] as JsonObject
+        ?? throw new McpConfigFileException(path, $"\"{format.ServersKey}\" is not a JSON object.");
 }
 
 /// <param name="NewText">The whole new content, or null when nothing has to change.</param>

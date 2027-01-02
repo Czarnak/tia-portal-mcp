@@ -20,11 +20,12 @@ internal static class ConfigFileRegistration
     )
     {
         var entry = client.BuildEntry(spec);
+        var files = client.FindConfigFiles(folders);
         var (exitCode, results) = ChangeFiles(
             client,
             options,
-            folders,
-            path => McpConfigFile.PlanSet(path, spec.ServerName, entry),
+            client.MergesFiles ? [.. files.Take(1)] : files,
+            path => McpConfigFile.PlanSet(path, client.Format, spec.ServerName, entry),
             output,
             error
         );
@@ -95,8 +96,8 @@ internal static class ConfigFileRegistration
         var (exitCode, results) = ChangeFiles(
             client,
             options,
-            folders,
-            path => McpConfigFile.PlanRemove(path, options.ServerName),
+            client.FindConfigFiles(folders),
+            path => McpConfigFile.PlanRemove(path, client.Format, options.ServerName),
             output,
             error
         );
@@ -152,14 +153,13 @@ internal static class ConfigFileRegistration
     private static (int ExitCode, IReadOnlyList<FileResult> Results) ChangeFiles(
         ConfigFileClient client,
         InstallOptions options,
-        UserFolders folders,
+        IReadOnlyList<string> paths,
         Func<string, McpConfigEdit> plan,
         TextWriter output,
         TextWriter error
     )
     {
         var results = new List<FileResult>();
-        var paths = client.FindConfigFiles(folders);
         if (paths.Count == 0)
         {
             var message =

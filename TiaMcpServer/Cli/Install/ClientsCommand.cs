@@ -1,5 +1,4 @@
 using System.Text.Json;
-using System.Text.Json.Nodes;
 using TiaMcpServer.Contracts.Safety;
 
 namespace TiaMcpServer.Cli.Install;
@@ -10,7 +9,8 @@ namespace TiaMcpServer.Cli.Install;
 /// </summary>
 public static class ClientsCommand
 {
-    private const string ServerName = "tia-portal";
+    private const string InSomeFiles = "some-files";
+    private const string InOneFolder = "one-folder";
 
     private const string UsageText = """
         Usage: tia-mcp clients [--json] [--help]
@@ -37,8 +37,12 @@ public static class ClientsCommand
         "mimocode",
     ];
 
-    /// <param name="Registered">Null when the client has no way to tell, or when reading failed.</param>
+    /// <param name="Found">
+    /// False when the client is not installed, or when the command that changes it is missing.
+    /// </param>
+    /// <param name="Registered">Null when the settings cannot be read.</param>
     /// <param name="ServerPath">The program that the client starts, which may be another copy.</param>
+    /// <param name="Limit">Where the entry applies, or null when it applies everywhere.</param>
     private sealed record ClientState(
         string Id,
         string Name,
@@ -47,13 +51,14 @@ public static class ClientsCommand
         string? AccessMode = null,
         string? TiaProject = null,
         string? ServerPath = null,
-        string? Error = null
+        string? Error = null,
+        string? ServerName = null,
+        string? Limit = null
     );
 
     public static Task<int> RunAsync(string[] args) =>
         RunAsync(
             args,
-            new NativeProcessRunner(),
             Console.Out,
             Console.Error,
             ExecutableResolver.ResolveClientExecutable,
@@ -62,7 +67,6 @@ public static class ClientsCommand
 
     internal static async Task<int> RunAsync(
         string[] args,
-        INativeProcessRunner runner,
         TextWriter output,
         TextWriter error,
         Func<string, ExecutableResolutionResult> resolveClientExe,
@@ -88,14 +92,14 @@ public static class ClientsCommand
         var states = new List<ClientState>();
         foreach (var id in ClientIds)
         {
-            states.Add(await ReadStateAsync(id, runner, resolveClientExe, folders));
+            states.Add(await ReadStateAsync(id, resolveClientExe, folders));
         }
 
         if (args.Length > 0)
         {
             output.WriteLine(
                 JsonSerializer.Serialize(
-                    new { serverName = ServerName, clients = states },
+                    new { serverName = McpServerEntry.UsualName, clients = states },
                     JsonSerializerOptions.Web
                 )
             );
@@ -114,124 +118,131 @@ public static class ClientsCommand
     private static string Describe(ClientState state) =>
         state switch
         {
+            { Registered: true } => DescribeRegistration(state),
             { Found: false } => "client not found",
-            { Registered: true } => $"registered ({state.AccessMode ?? "unknown access mode"})",
             { Registered: false } => "not registered",
-            { Error: not null } => $"unknown: {state.Error}",
-            _ => "unknown",
+            _ => $"unknown: {state.Error}",
         };
+
+    private static string DescribeRegistration(ClientState state)
+    {
+        var name = state.ServerName == McpServerEntry.UsualName ? "" : $" as '{state.ServerName}'";
+        var limit = state.Limit switch
+        {
+            InSomeFiles => ", only in some of its files",
+            InOneFolder => ", only for single folders",
+            _ => "",
+        };
+        return $"registered{name} ({state.AccessMode ?? "unknown access mode"}){limit}";
+    }
 
     private static async Task<ClientState> ReadStateAsync(
         string id,
-        INativeProcessRunner runner,
         Func<string, ExecutableResolutionResult> resolveClientExe,
         UserFolders folders
     )
     {
         var kind = ClientAliasResolver.MapToClientKind(id)!.Value;
-        if (ConfigFileClients.Find(kind) is { } configFileClient)
+        if (ConfigFileClients.Find(kind) is { } client)
         {
-            var files = configFileClient.FindConfigFiles(folders);
-            return files.Count == 0
-                ? new ClientState(id, configFileClient.Name, Found: false, Registered: false)
-                : ReadConfigFiles(id, configFileClient.Name, files);
+            var files = client.FindConfigFiles(folders);
+            var found = client.HasAddCommand ? await IsInstalledAsync() : files.Count > 0;
+            return Read(new ClientState(id, client.Name, found, Registered: false), state =>
+                FromFiles(
+                    state,
+                    [.. files.Select(file => McpConfigFile.ReadServers(file, client.Format))],
+                    client.MergesFiles
+                )
+            );
         }
 
         var name = InstallCommand.FormatClientName(kind);
-        var installer = ClientInstallerRegistry.GetInstaller(kind);
-        var detection = await installer.DetectAsync(resolveClientExe, CancellationToken.None);
-        if (!detection.Found)
-        {
-            return new ClientState(id, name, Found: false, Registered: false);
-        }
+        return Read(
+            new ClientState(id, name, await IsInstalledAsync(), Registered: false),
+            kind == ClientKind.Codex
+                ? state => FromServers(state, CodexConfigFile.ReadServers(FindCodexFile(folders)))
+                : state => FromClaudeCode(state, FindClaudeCodeFile(folders))
+        );
 
-        return kind switch
-        {
-            // `claude mcp get` starts the server to check it, which is too slow for a list.
-            ClientKind.ClaudeCode => ReadConfigFiles(
-                id,
-                name,
-                [Path.Combine(folders.ClaudeConfigDir ?? folders.UserProfile, ".claude.json")]
-            ),
-            ClientKind.Codex => await ReadCodexAsync(id, name, detection, runner),
-            _ => new ClientState(id, name, Found: true, Registered: null),
-        };
+        async Task<bool> IsInstalledAsync() =>
+            (
+                await ClientInstallerRegistry
+                    .GetInstaller(kind)
+                    .DetectAsync(resolveClientExe, CancellationToken.None)
+            ).Found;
     }
 
-    // An app that reads one of several files is registered only when all of them have the entry.
-    private static ClientState ReadConfigFiles(string id, string name, IReadOnlyList<string> files)
+    private static string FindCodexFile(UserFolders folders) =>
+        Path.Combine(
+            folders.CodexHome ?? Path.Combine(folders.UserProfile, ".codex"),
+            "config.toml"
+        );
+
+    private static string FindClaudeCodeFile(UserFolders folders) =>
+        Path.Combine(folders.ClaudeConfigDir ?? folders.UserProfile, ".claude.json");
+
+    private static ClientState Read(ClientState state, Func<ClientState, ClientState> read)
     {
         try
         {
-            var entries = files.Select(file => McpConfigFile.FindServer(file, ServerName)).ToList();
-            return entries.Any(entry => entry is null)
-                ? new ClientState(id, name, Found: true, Registered: false)
-                : FromEntry(id, name, entries[0]!);
+            return read(state);
         }
         catch (McpConfigFileException ex)
         {
-            return new ClientState(id, name, Found: true, Registered: null, Error: ex.Reason);
+            return state with { Registered = null, Error = ex.Reason };
         }
     }
 
-    // Codex keeps its servers in a TOML file, and its own command returns an entry as JSON.
-    private static async Task<ClientState> ReadCodexAsync(
-        string id,
-        string name,
-        ClientDetectionResult detection,
-        INativeProcessRunner runner
+    private static ClientState FromFiles(
+        ClientState state,
+        IReadOnlyList<IReadOnlyList<McpServerEntry>> files,
+        bool merged
     )
     {
-        var command = new NativeCommand(
-            "codex",
-            ["mcp", "get", ServerName, "--json"],
-            Interactive: false,
-            detection.ExecutablePath,
-            detection.Kind
-        );
-        var result = await runner.RunAsync(command, CancellationToken.None);
-        if (result.ExitCode != 0)
-        {
-            return new ClientState(id, name, Found: true, Registered: false);
-        }
-
-        try
-        {
-            if (JsonNode.Parse(result.Stdout)?["transport"] is JsonObject entry)
+        var result = FromServers(state, files.SelectMany(servers => servers));
+        return
+            result.Registered == true
+            && !merged
+            && files.Any(servers => McpServerEntry.FindThisServer(servers) is null)
+            ? result with
             {
-                return FromEntry(id, name, entry);
+                Limit = InSomeFiles,
             }
-        }
-        catch (JsonException)
-        {
-            // Another version of Codex may answer differently; the state is unknown then.
-        }
-
-        return new ClientState(id, name, Found: true, Registered: null);
+            : result;
     }
 
-    private static ClientState FromEntry(string id, string name, JsonObject entry)
+    // `claude mcp get` starts the server to check it, which is too slow for a list. The file has the
+    // entries of the user, and those that `claude mcp add` makes for one folder by default.
+    private static ClientState FromClaudeCode(ClientState state, string file)
     {
-        var arguments = (entry["args"] as JsonArray ?? [])
-            .Select(ReadString)
-            .OfType<string>()
-            .ToArray();
-        var environment = entry["env"] as JsonObject;
-        var accessMode = AccessModeParser.Parse(arguments, variable =>
-            ReadString(environment?[variable])
-        );
-        var project = StartupOptionReader.ReadSingle(arguments, "--project").Value;
-        return new ClientState(
-            id,
-            name,
-            Found: true,
-            Registered: true,
-            accessMode.IsValid ? McpAccessModeNames.ToName(accessMode.Mode) : null,
-            ConfiguredProjectPath.Validate(project) is null ? project : null,
-            ReadString(entry["command"])
-        );
+        var ofUser = FromServers(state, McpConfigFile.ReadServers(file, McpConfigFormat.Standard));
+        if (ofUser.Registered == true)
+        {
+            return ofUser;
+        }
+
+        var ofFolders = FromServers(state, McpConfigFile.ReadServersOfFolders(file));
+        return ofFolders.Registered == true ? ofFolders with { Limit = InOneFolder } : ofUser;
     }
 
-    private static string? ReadString(JsonNode? node) =>
-        node is JsonValue value && value.TryGetValue<string>(out var text) ? text : null;
+    private static ClientState FromServers(ClientState state, IEnumerable<McpServerEntry> servers)
+    {
+        if (McpServerEntry.FindThisServer(servers) is not { } entry)
+        {
+            return state;
+        }
+
+        var accessMode = AccessModeParser.Parse([.. entry.Arguments], variable =>
+            McpServerEntry.ReadString(entry.Environment?[variable])
+        );
+        var project = StartupOptionReader.ReadSingle([.. entry.Arguments], "--project").Value;
+        return state with
+        {
+            Registered = true,
+            ServerName = entry.Name,
+            AccessMode = accessMode.IsValid ? McpAccessModeNames.ToName(accessMode.Mode) : null,
+            TiaProject = ConfiguredProjectPath.Validate(project) is null ? project : null,
+            ServerPath = entry.Program,
+        };
+    }
 }

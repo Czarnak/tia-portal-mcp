@@ -20,6 +20,7 @@
     <PackageReference Include="ModelContextProtocol" Version="2.5.0" />
     <PackageReference Include="Microsoft.Extensions.Hosting" Version="11.0.1" />
     <PackageReference Include="Microsoft.SourceLink.GitHub" Version="11.0.100" PrivateAssets="All" />
+    <PackageReference Include="Tomlyn" Version="2.11.6" />
   </ItemGroup>
 
   <ItemGroup>

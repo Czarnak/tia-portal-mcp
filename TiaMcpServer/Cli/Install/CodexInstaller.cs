@@ -30,14 +30,14 @@ internal sealed class CodexInstaller : IMcpClientInstaller
     {
         var args = new List<string> { "mcp", "add", spec.ServerName, "--", spec.ExecutablePath };
         args.AddRange(spec.Arguments);
-        return new NativeCommand("codex", args, false);
+        return new NativeCommand("codex", args);
     }
 
     public NativeCommand? BuildVerificationCommand(InstallOptions options, McpLaunchSpec spec)
     {
-        return new NativeCommand("codex", new[] { "mcp", "get", spec.ServerName, "--json" }, false);
+        return new NativeCommand("codex", new[] { "mcp", "get", spec.ServerName, "--json" });
     }
 
     public NativeCommand? BuildRemoveCommand(string serverName) =>
-        new("codex", new[] { "mcp", "remove", serverName }, false);
+        new("codex", new[] { "mcp", "remove", serverName });
 }

@@ -30,11 +30,11 @@ internal sealed class OpenCodeInstaller : IMcpClientInstaller
     {
         var args = new List<string> { "mcp", "add", spec.ServerName, "--", spec.ExecutablePath };
         args.AddRange(spec.Arguments);
-        return new NativeCommand("opencode", args, false);
+        return new NativeCommand("opencode", args);
     }
 
     public NativeCommand? BuildVerificationCommand(InstallOptions options, McpLaunchSpec spec)
     {
-        return new NativeCommand("opencode", new[] { "mcp", "list" }, false);
+        return new NativeCommand("opencode", new[] { "mcp", "list" });
     }
 }

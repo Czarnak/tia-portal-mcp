@@ -16,7 +16,9 @@ public sealed class AppChoicesTests
         string? mode = null,
         string? path = OwnPath,
         string? project = null,
-        string? error = null
+        string? error = null,
+        string? name = "tia-portal",
+        string? limit = null
     ) =>
         new(
             new ClientState
@@ -29,6 +31,8 @@ public sealed class AppChoicesTests
                 ServerPath = path,
                 TiaProject = project,
                 Error = error,
+                ServerName = registered == true ? name : null,
+                Limit = limit,
             },
             OwnPath
         );
@@ -40,7 +44,6 @@ public sealed class AppChoicesTests
         var exitCode = ClientsCommand
             .RunAsync(
                 ["--json"],
-                new NativeProcessRunner(),
                 output,
                 TextWriter.Null,
                 command => new(false, command, null, ExecutableKind.Native, "not found"),
@@ -52,11 +55,18 @@ public sealed class AppChoicesTests
         return ServerReply.Parse<ClientsReply>(output.ToString())!;
     }
 
-    // The window cannot answer the questions of MiMoCode, and OpenCode cannot be disconnected.
     [Fact]
-    public void From_ShowsTheFiveAppsThatNeedNoTerminal() =>
+    public void From_ShowsEveryAppOfInstall() =>
         Assert.Equal(
-            ["Claude Desktop", "GitHub Copilot in VS Code", "Antigravity", "Codex", "Claude Code"],
+            [
+                "Claude Desktop",
+                "GitHub Copilot in VS Code",
+                "Antigravity",
+                "Codex",
+                "Claude Code",
+                "OpenCode",
+                "MiMoCode",
+            ],
             AppChoices.From(ReadRealList(), OwnPath).Select(app => app.State.Name)
         );
 
@@ -103,17 +113,80 @@ public sealed class AppChoicesTests
         Assert.True(app.CanDisconnect);
     }
 
-    // This happens when the user moves the folder, or installed the .NET tool before.
+    // The app is connected, and the user must see that first. Which copy it starts comes second.
+    [Theory]
+    [InlineData("tia-mcp")]
+    [InlineData(@"C:\Users\Łukasz\.dotnet\tools\tia-mcp.exe")]
+    public void RegisteredThroughTheDotNetTool_IsConnected(string path)
+    {
+        var app = App(registered: true, mode: "full", path: path);
+
+        Assert.Equal("connected through the .NET tool: read and edit, without asking", app.Status);
+        Assert.True(app.CanDisconnect);
+    }
+
+    // This happens when the user moves the folder.
     [Fact]
     public void RegisteredWithAnotherCopy_SaysSo()
     {
-        var app = App(registered: true, mode: "full", path: @"C:\Old\TiaMcpServer.exe");
+        var app = App(registered: true, mode: "read-only", path: @"C:\Old\TiaMcpServer.exe");
+
+        Assert.Equal("connected to another copy: only read", app.Status);
+        Assert.True(app.CanDisconnect);
+    }
+
+    [Fact]
+    public void FirstText_SaysThatConnectReplacesAnotherCopy()
+    {
+        var replaced = "start another copy of this program. Connect changes them to this one.";
+
+        Assert.Contains(
+            replaced,
+            AppChoices.DescribeFirstStep([App(), App(registered: true, path: "tia-mcp")])
+        );
+        Assert.DoesNotContain(
+            replaced,
+            AppChoices.DescribeFirstStep([App(), App(registered: true)])
+        );
+    }
+
+    [Fact]
+    public void RegisteredInSomeFiles_AsksToConnectAgain()
+    {
+        var app = App(registered: true, mode: "read-only", limit: "some-files");
 
         Assert.Equal(
-            "connected to another copy of this program. Select Connect to use this one.",
+            "connected: only read. Not in all its settings files, select Connect to repair it.",
             app.Status
         );
         Assert.True(app.CanDisconnect);
+    }
+
+    // `claude mcp remove` needs the folder, which the window does not know.
+    [Fact]
+    public void RegisteredForOneFolder_CanOnlyBeConnected()
+    {
+        var app = App(registered: true, mode: "full", path: "tia-mcp", limit: "one-folder");
+
+        Assert.Equal(
+            "connected only in single folders. Select Connect to use it everywhere.",
+            app.Status
+        );
+        Assert.True(app.CanConnect);
+        Assert.False(app.CanDisconnect);
+    }
+
+    [Fact]
+    public void RegisteredAppWithoutItsProgram_IsConnectedButCannotBeChanged()
+    {
+        var app = App(found: false, registered: true, mode: "read-only");
+
+        Assert.Equal(
+            "connected: only read. It cannot be changed here, because its own program was not found.",
+            app.Status
+        );
+        Assert.False(app.CanConnect);
+        Assert.False(app.CanDisconnect);
     }
 
     [Fact]
@@ -122,15 +195,6 @@ public sealed class AppChoicesTests
         var app = App(registered: null, error: "It is not valid JSON. Line 1");
 
         Assert.Equal("its settings cannot be read. It is not valid JSON. Line 1", app.Status);
-        Assert.True(app.CanConnect);
-    }
-
-    [Fact]
-    public void StateUnknown_StillAllowsToConnect()
-    {
-        var app = App(registered: null);
-
-        Assert.Equal("connection unknown", app.Status);
         Assert.True(app.CanConnect);
     }
 
@@ -165,6 +229,35 @@ public sealed class AppChoicesTests
         Assert.True(options.Valid, options.ParseError);
         Assert.Equal(ClientKind.Codex, options.Client);
         Assert.True(options.Json);
+    }
+
+    // Without the name, Connect would add a second entry, and Disconnect would find none.
+    [Fact]
+    public void EntryWithAnotherName_IsTheOneThatChanges()
+    {
+        var app = App(registered: true, path: "tia-mcp", name: "Meine Anlage");
+
+        Assert.Equal(
+            "Meine Anlage",
+            InstallCliParser.Parse(app.ConnectArguments("full")[1..]).ServerName
+        );
+        Assert.Equal(
+            "Meine Anlage",
+            InstallCliParser.ParseUninstall(app.DisconnectArguments()[1..]).ServerName
+        );
+        Assert.DoesNotContain("Anlage", app.Status);
+    }
+
+    // The entry of a folder stays, and the new one for every folder gets the usual name.
+    [Fact]
+    public void EntryOfOneFolder_IsNotTheOneThatConnects()
+    {
+        var app = App(registered: true, name: "mine", limit: "one-folder");
+
+        Assert.Equal(
+            "tia-portal",
+            InstallCliParser.Parse(app.ConnectArguments("full")[1..]).ServerName
+        );
     }
 
     [Fact]

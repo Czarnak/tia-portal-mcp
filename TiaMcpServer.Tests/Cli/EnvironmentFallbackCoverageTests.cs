@@ -33,7 +33,6 @@ public sealed class EnvironmentFallbackCoverageTests
             var command = new NativeCommand(
                 "claude",
                 new[] { "mcp", "add" },
-                false,
                 @"C:\npm\claude.cmd",
                 ExecutableKind.CommandScript
             );
@@ -95,7 +94,6 @@ public sealed class EnvironmentFallbackCoverageTests
         var command = new NativeCommand(
             "codex",
             new[] { "mcp", "list" },
-            false,
             null,
             ExecutableKind.Native
         );

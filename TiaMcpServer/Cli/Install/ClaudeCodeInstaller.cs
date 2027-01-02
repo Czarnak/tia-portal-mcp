@@ -39,16 +39,16 @@ internal sealed class ClaudeCodeInstaller : IMcpClientInstaller
             spec.ExecutablePath,
         };
         args.AddRange(spec.Arguments);
-        return new NativeCommand("claude", args, false);
+        return new NativeCommand("claude", args);
     }
 
     public NativeCommand? BuildVerificationCommand(InstallOptions options, McpLaunchSpec spec)
     {
-        return new NativeCommand("claude", new[] { "mcp", "get", spec.ServerName }, false);
+        return new NativeCommand("claude", new[] { "mcp", "get", spec.ServerName });
     }
 
     public NativeCommand? BuildRemoveCommand(string serverName) =>
-        new("claude", new[] { "mcp", "remove", "--scope", "user", serverName }, false);
+        new("claude", new[] { "mcp", "remove", "--scope", "user", serverName });
 
     public bool RefusesExistingName => true;
 }

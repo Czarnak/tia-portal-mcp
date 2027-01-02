@@ -20,14 +20,6 @@ internal sealed class NativeProcessRunner : INativeProcessRunner
                 return new NativeCommandResult(-1, string.Empty, "Failed to start process.");
             }
 
-            if (command.Interactive)
-            {
-                // Interactive mode: wait for exit without capturing streams
-                await process.WaitForExitAsync(cancellationToken);
-                return new NativeCommandResult(process.ExitCode, string.Empty, string.Empty);
-            }
-
-            // Non-interactive: capture output
             var stdoutTask = process.StandardOutput.ReadToEndAsync(cancellationToken);
             var stderrTask = process.StandardError.ReadToEndAsync(cancellationToken);
             await process.WaitForExitAsync(cancellationToken);
@@ -51,17 +43,16 @@ internal sealed class NativeProcessRunner : INativeProcessRunner
     {
         var (fileName, arguments) = BuildProcessArgs(command);
 
-        // The clients write UTF-8 on every system. Windows would decode it with a legacy code page.
-        var encoding = command.Interactive ? null : Encoding.UTF8;
         var startInfo = new ProcessStartInfo(fileName)
         {
             UseShellExecute = false,
-            CreateNoWindow = !command.Interactive,
-            RedirectStandardOutput = !command.Interactive,
-            RedirectStandardError = !command.Interactive,
-            RedirectStandardInput = !command.Interactive,
-            StandardOutputEncoding = encoding,
-            StandardErrorEncoding = encoding,
+            CreateNoWindow = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            RedirectStandardInput = true,
+            // The clients write UTF-8 on every system. Windows would use a legacy code page.
+            StandardOutputEncoding = Encoding.UTF8,
+            StandardErrorEncoding = Encoding.UTF8,
         };
         if (command.Kind == ExecutableKind.Native)
         {

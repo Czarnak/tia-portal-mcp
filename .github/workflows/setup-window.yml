@@ -3,8 +3,8 @@ name: Setup window
 permissions:
   contents: read
 
-# Operates the real window on Windows, with the real Codex and Claude Code commands. The logic behind
-# the window is part of the normal test suite, so this runs only when something it shows can change.
+# Operates the real window on Windows, with the real programs of four AI apps. The logic behind the
+# window is part of the normal test suite, so this runs only when something it shows can change.
 on:
   push:
     branches: ["main"]
@@ -45,12 +45,27 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           dotnet publish TiaMcpServer.Setup/TiaMcpServer.Setup.csproj -c Release --no-restore -o ./publish-bin
 
-      # npm installs them below the user folder, and many Windows user names contain a space.
-      - name: Install Codex and Claude Code
+      - name: Install Codex, Claude Code, OpenCode and MiMoCode
+        run: npm install --global --prefix "$env:RUNNER_TEMP\npm" @openai/codex@0.180.0 @anthropic-ai/claude-code@2.1.358 opencode-ai@1.19.6 @mimo-ai/cli@0.1.18
+
+      # Many users connected their apps with this command before the window existed.
+      - name: Connect Codex and Claude Code with the .NET tool
         run: |
-          $prefix = Join-Path $env:RUNNER_TEMP 'Jan Kowalski\npm'
-          npm install --global --prefix $prefix @openai/codex@0.180.0 @anthropic-ai/claude-code@2.1.358
-          $prefix >> $env:GITHUB_PATH
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          dotnet tool install --global TiaMcpServer --version 4.8.0
+          $env:PATH = "$env:RUNNER_TEMP\npm;$env:PATH"
+          foreach ($app in 'codex', 'claude-code') {
+            & "$HOME\.dotnet\tools\tia-mcp.exe" install $app --access-mode full
+          }
+
+      # npm installs below the user folder, and many Windows user names contain a space. Release 4.8.0
+      # does not support that, so the folder gets its space only now.
+      - name: Move the programs below a user name with a space
+        run: |
+          $folder = New-Item -ItemType Directory "$env:RUNNER_TEMP\Jan Kowalski"
+          Move-Item "$env:RUNNER_TEMP\npm" $folder
+          "$folder\npm" >> $env:GITHUB_PATH
 
       - name: Operate the window
         run: ./scripts/verify-setup-window.ps1 -AppFolder ./publish-bin -ScreenshotFolder ./screenshots

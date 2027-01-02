@@ -31,59 +31,92 @@ internal sealed class AppChoice(ClientState state, string ownServerPath)
 
     public bool CanConnect => state.Found;
 
-    public bool CanDisconnect => state.Registered == true;
+    // The app's own command removes an entry of one folder only in that folder.
+    public bool CanDisconnect => state.Found && IsConnected && !IsForOneFolder;
 
     public string Status =>
         state switch
         {
+            { Registered: true } => DescribeConnection(),
             { Found: false } => "not found on this computer",
             { Registered: false } => "not connected",
-            { Registered: null, Error: null } => "connection unknown",
-            { Registered: null } => $"its settings cannot be read. {state.Error}",
-            _ when !StartsThisCopy =>
-                "connected to another copy of this program. Select Connect to use this one.",
-            _ => DescribeConnection(),
+            _ => $"its settings cannot be read. {state.Error}",
         };
+
+    public bool StartsAnotherCopy => CanDisconnect && !StartsThisCopy;
+
+    private bool IsConnected => state.Registered == true;
+
+    private bool IsForOneFolder => state.Limit == "one-folder";
 
     private bool StartsThisCopy =>
         string.Equals(state.ServerPath, ownServerPath, StringComparison.OrdinalIgnoreCase);
 
+    private bool StartsDotNetTool =>
+        state.ServerPath?.Split('\\', '/').Last().ToLowerInvariant() is "tia-mcp" or "tia-mcp.exe";
+
+    // The report shows this text too, so it must not contain a path or the name of the entry.
     private string DescribeConnection()
     {
+        if (IsForOneFolder)
+        {
+            return "connected only in single folders. Select Connect to use it everywhere.";
+        }
+
         var access = AccessChoice.All.FirstOrDefault(choice => choice.Mode == state.AccessMode);
-        return access is null ? "connected" : $"connected: {access.ShortText}";
+        var connection =
+            StartsThisCopy ? "connected"
+            : StartsDotNetTool ? "connected through the .NET tool"
+            : "connected to another copy";
+        if (access is not null)
+        {
+            connection += $": {access.ShortText}";
+        }
+
+        return state switch
+        {
+            { Found: false } =>
+                $"{connection}. It cannot be changed here, because its own program was not found.",
+            { Limit: "some-files" } =>
+                $"{connection}. Not in all its settings files, select Connect to repair it.",
+            _ => connection,
+        };
     }
 
     // Connecting replaces the arguments of the entry, so a project that was set there is repeated.
     public string[] ConnectArguments(string accessMode) =>
-        state.TiaProject is { } project
-            ? ["install", state.Id, "--access-mode", accessMode, "--tia-project", project, "--json"]
-            : ["install", state.Id, "--access-mode", accessMode, "--json"];
+        [
+            "install",
+            state.Id,
+            "--access-mode",
+            accessMode,
+            .. state.TiaProject is { } project ? new[] { "--tia-project", project } : [],
+            .. NameArguments,
+            "--json",
+        ];
 
-    public string[] DisconnectArguments() => ["uninstall", state.Id, "--json"];
+    public string[] DisconnectArguments() => ["uninstall", state.Id, .. NameArguments, "--json"];
+
+    private string[] NameArguments =>
+        state.ServerName is { } name && !IsForOneFolder ? [$"--name={name}"] : [];
 }
 
 internal static class AppChoices
 {
-    // MiMoCode asks its own questions in a terminal, and OpenCode has no command to disconnect.
-    private static readonly string[] AppsWithoutTerminal =
-    [
-        "claude-desktop",
-        "copilot",
-        "antigravity",
-        "codex",
-        "claude-code",
-    ];
-
     public static List<AppChoice> From(ClientsReply reply, string ownServerPath) =>
-        [
-            .. (reply.Clients ?? [])
-                .Where(client => AppsWithoutTerminal.Contains(client.Id))
-                .Select(client => new AppChoice(client, ownServerPath)),
-        ];
+        [.. (reply.Clients ?? []).Select(client => new AppChoice(client, ownServerPath))];
 
     public static bool IsTickedAtStart(AppChoice app, IReadOnlyList<AppChoice> all) =>
         all.Any(other => other.CanDisconnect) ? app.CanDisconnect : app.CanConnect;
+
+    public static string DescribeFirstStep(IReadOnlyList<AppChoice> all)
+    {
+        const string text =
+            "Tick the AI apps that you use, choose what the AI may do, and select Connect.\n\nTo change something later, open this window again.";
+        return all.Any(app => app.StartsAnotherCopy)
+            ? $"{text}\n\nSome AI apps start another copy of this program. Connect changes them to this one."
+            : text;
+    }
 
     public static string AccessModeAtStart(IReadOnlyList<AppChoice> all)
     {

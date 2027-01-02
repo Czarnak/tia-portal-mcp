@@ -176,29 +176,6 @@ public sealed class ExecutableResolutionCoverageTests
     }
 
     [Fact]
-    public async Task RunAsync_MiMoDryRun_PrintsInteractiveGuideWithoutExecuting()
-    {
-        var runner = new FakeProcessRunner();
-        var output = new StringWriter();
-        var error = new StringWriter();
-
-        var exitCode = await InstallCommand.RunAsync(
-            new[] { "mimo", "--dry-run" },
-            runner,
-            output,
-            error,
-            ResolveServerExecutable,
-            ResolveNativeClient
-        );
-
-        Assert.Equal(0, exitCode);
-        Assert.Empty(runner.ExecutedCommands);
-        Assert.Contains("Interactive mode: follow the prompts below.", output.ToString());
-        Assert.Contains("Server name:     tia-portal", output.ToString());
-        Assert.Contains("Transport type:  stdio", output.ToString());
-    }
-
-    [Fact]
     public async Task RunAsync_InstallFailureWithOnlyStdout_WritesStdout()
     {
         var runner = new FakeProcessRunner();
@@ -328,77 +305,7 @@ public sealed class ExecutableResolutionCoverageTests
     }
 
     [Fact]
-    public void PrintInteractiveGuide_UnsupportedClient_PrintsFallback()
-    {
-        var method = typeof(InstallCommand).GetMethod(
-            "PrintInteractiveGuide",
-            BindingFlags.NonPublic | BindingFlags.Static
-        );
-        Assert.NotNull(method);
-
-        var output = new StringWriter();
-        var spec = new McpLaunchSpec(
-            "tia-portal",
-            @"C:\tools\tia-mcp.exe",
-            new[] { "--access-mode", "read-only" }
-        );
-        var options = new InstallOptions(
-            true,
-            ClientKind.Codex,
-            "tia-portal",
-            "read-only",
-            null,
-            null,
-            false,
-            false,
-            false,
-            null
-        );
-
-        method.Invoke(null, new object[] { output, ClientKind.Codex, spec, options });
-
-        Assert.Contains("no guide available for Codex", output.ToString());
-    }
-
-    [Fact]
-    public void PrintInteractiveGuide_MiMoCode_PrintsEverySpecArgument()
-    {
-        // The guide used to print only --access-mode and drop the requested --project.
-        var method = typeof(InstallCommand).GetMethod(
-            "PrintInteractiveGuide",
-            BindingFlags.NonPublic | BindingFlags.Static
-        );
-        Assert.NotNull(method);
-
-        var output = new StringWriter();
-        var spec = new McpLaunchSpec(
-            "tia-portal",
-            @"C:\tools\tia-mcp.exe",
-            new[] { "--access-mode", "read-write", "--project", @"C:\My Projects\Line.ap21" }
-        );
-        var options = new InstallOptions(
-            true,
-            ClientKind.MiMoCode,
-            "tia-portal",
-            "read-write",
-            @"C:\My Projects\Line.ap21",
-            null,
-            false,
-            false,
-            false,
-            null
-        );
-
-        method.Invoke(null, new object[] { output, ClientKind.MiMoCode, spec, options });
-
-        Assert.Contains(
-            @"Server args:     --access-mode read-write --project ""C:\My Projects\Line.ap21""",
-            output.ToString()
-        );
-    }
-
-    [Fact]
-    public void GetClientCommand_FormatsMiMoAndUnknownValues()
+    public void GetClientCommand_FormatsKnownAndUnknownValues()
     {
         var method = typeof(InstallCommand).GetMethod(
             "GetClientCommand",
@@ -406,7 +313,7 @@ public sealed class ExecutableResolutionCoverageTests
         );
         Assert.NotNull(method);
 
-        Assert.Equal("mimo", method.Invoke(null, new object[] { ClientKind.MiMoCode }));
+        Assert.Equal("opencode", method.Invoke(null, new object[] { ClientKind.OpenCode }));
         Assert.Equal("12345", method.Invoke(null, new object[] { (ClientKind)12345 }));
     }
 

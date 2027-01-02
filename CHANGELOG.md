@@ -10,12 +10,14 @@
   older .NET tool; it now registers the copy that is running.
 - Fix a second `install claude-code`, which failed because the name already existed. It now replaces
   the entry.
-- Add `tia-mcp uninstall <client>`, which removes the registration from every supported client except
-  OpenCode and MiMoCode.
+- Add `tia-mcp uninstall <client>`, which removes the registration from every supported client.
 - Add a setup window for users without a terminal: `TiaMcpSetup.exe` in the release zip. It checks the
-  computer, connects Claude Desktop, GitHub Copilot in VS Code, Antigravity, Codex and Claude Code,
-  sets the access mode, and copies a report without project or user names.
+  computer, connects every supported client, sets the access mode, and copies a report without project
+  or user names.
 - Add `tia-mcp clients`, which lists the supported clients and how the server is registered with them.
+  It reads their configuration files, and also finds entries with another name.
+- `install mimocode` registers the server without asking questions in the terminal, and supports
+  `--json`. Exit code 8 is no longer used.
 - `install codex` also finds the command that the Codex desktop app brings along.
 - Fix `install codex` and `install claude-code` for a Windows user name with a space, such as
   `C:\Users\Jan Kowalski`, and for a server folder with `&`. Windows cut the command there.

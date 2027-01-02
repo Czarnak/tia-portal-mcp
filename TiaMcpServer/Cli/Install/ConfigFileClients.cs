@@ -26,13 +26,45 @@ internal static class ConfigFileClients
         "Restart Antigravity."
     );
 
-    /// <summary>Returns null for a client that is registered through its own command.</summary>
+    private static readonly ConfigFileClient OpenCode = new(
+        "OpenCode",
+        folders => FindMergedFiles(Path.Combine(GetConfigHome(folders), "opencode"), "opencode"),
+        BuildOpenCodeEntry,
+        "Restart OpenCode."
+    )
+    {
+        Format = McpConfigFormat.OpenCode,
+        MergesFiles = true,
+        HasAddCommand = true,
+    };
+
+    // `mimo mcp add` only works with questions in a terminal, so the file is edited.
+    private static readonly ConfigFileClient MiMoCode = new(
+        "MiMoCode",
+        folders =>
+            FindMergedFiles(
+                string.IsNullOrWhiteSpace(folders.MiMoCodeHome)
+                    ? Path.Combine(GetConfigHome(folders), "mimocode")
+                    : Path.Combine(folders.MiMoCodeHome, "config"),
+                "mimocode"
+            ),
+        BuildOpenCodeEntry,
+        "Restart MiMoCode."
+    )
+    {
+        Format = McpConfigFormat.OpenCode,
+        MergesFiles = true,
+    };
+
+    /// <summary>Returns null for a client whose configuration is not a JSON file of this kind.</summary>
     public static ConfigFileClient? Find(ClientKind client) =>
         client switch
         {
             ClientKind.ClaudeDesktop => ClaudeDesktop,
             ClientKind.Copilot => Copilot,
             ClientKind.Antigravity => Antigravity,
+            ClientKind.OpenCode => OpenCode,
+            ClientKind.MiMoCode => MiMoCode,
             _ => null,
         };
 
@@ -88,6 +120,30 @@ internal static class ConfigFileClients
         return File.Exists(olderFile) ? [currentFile, olderFile] : [currentFile];
     }
 
+    private static string GetConfigHome(UserFolders folders) =>
+        string.IsNullOrWhiteSpace(folders.XdgConfigHome)
+            ? Path.Combine(folders.UserProfile, ".config")
+            : folders.XdgConfigHome;
+
+    // The app creates the folder when it starts for the first time, but no file in it.
+    private static string[] FindMergedFiles(string folder, string app)
+    {
+        if (!Directory.Exists(folder))
+        {
+            return [];
+        }
+
+        var usualFile = Path.Combine(folder, $"{app}.json");
+        string[] strongestFirst =
+        [
+            Path.Combine(folder, $"{app}.jsonc"),
+            usualFile,
+            Path.Combine(folder, "config.json"),
+        ];
+        var existing = strongestFirst.Where(File.Exists).ToArray();
+        return existing.Length > 0 ? existing : [usualFile];
+    }
+
     private static bool AnyExists(params string[] folders) => folders.Any(Directory.Exists);
 
     private static JsonObject BuildPlainEntry(McpLaunchSpec spec) =>
@@ -95,6 +151,19 @@ internal static class ConfigFileClients
         {
             ["command"] = spec.ExecutablePath,
             ["args"] = new JsonArray([.. spec.Arguments.Select(argument => (JsonNode)argument)]),
+        };
+
+    // The same members that `opencode mcp add` writes, and "enabled", which the user may have set to
+    // false in an older entry.
+    private static JsonObject BuildOpenCodeEntry(McpLaunchSpec spec) =>
+        new()
+        {
+            ["type"] = "local",
+            ["command"] = new JsonArray([
+                spec.ExecutablePath,
+                .. spec.Arguments.Select(argument => (JsonNode)argument),
+            ]),
+            ["enabled"] = true,
         };
 
     // The same members that `copilot mcp add` writes. Copilot offers no tools without "tools".

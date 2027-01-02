@@ -56,7 +56,6 @@ public class ClientInstallerTests
         var cmd = installer.BuildInstallCommand(options, spec, DefaultResolve);
 
         Assert.Equal("claude", cmd.Executable);
-        Assert.False(cmd.Interactive);
         Assert.Equal(
             new[]
             {
@@ -137,7 +136,6 @@ public class ClientInstallerTests
         var cmd = installer.BuildInstallCommand(options, spec, DefaultResolve);
 
         Assert.Equal("codex", cmd.Executable);
-        Assert.False(cmd.Interactive);
         Assert.Equal(
             new[]
             {
@@ -203,7 +201,6 @@ public class ClientInstallerTests
         var cmd = installer.BuildInstallCommand(options, spec, DefaultResolve);
 
         Assert.Equal("opencode", cmd.Executable);
-        Assert.False(cmd.Interactive);
         Assert.Equal(
             new[]
             {
@@ -246,42 +243,11 @@ public class ClientInstallerTests
         Assert.Equal(new[] { "mcp", "list" }, cmd.Arguments);
     }
 
-    [Fact]
-    public void MiMoCode_BuildsInteractiveCommand()
-    {
-        var installer = new MiMoCodeInstaller();
-        var spec = CreateSpec();
-        var options = CreateOptions();
-
-        ExecutableResolutionResult FakeResolve(string exe) =>
-            new(true, exe, $@"C:\tools\{exe}.exe", ExecutableKind.Native, null);
-
-        var cmd = installer.BuildInstallCommand(options, spec, FakeResolve);
-
-        Assert.Equal("mimo", cmd.Executable);
-        Assert.True(cmd.Interactive);
-        Assert.Equal(new[] { "mcp", "add" }, cmd.Arguments);
-    }
-
-    [Fact]
-    public void MiMoCode_VerificationCommand_UsesList()
-    {
-        var installer = new MiMoCodeInstaller();
-        var spec = CreateSpec();
-        var options = CreateOptions();
-
-        var cmd = installer.BuildVerificationCommand(options, spec);
-
-        Assert.NotNull(cmd);
-        Assert.Equal("mimo", cmd!.Executable);
-        Assert.Equal(new[] { "mcp", "list" }, cmd.Arguments);
-    }
-
     [Theory]
     [InlineData("claude-code")]
     [InlineData("codex")]
     [InlineData("opencode")]
-    public void NonInteractiveInstallers_LaunchServerWithSpecArguments(string client)
+    public void Installers_LaunchServerWithSpecArguments(string client)
     {
         // The launch spec is the single source of the server arguments.
         IMcpClientInstaller installer = client switch
@@ -349,7 +315,6 @@ public class ClientInstallerTests
     [InlineData(ClientKind.ClaudeCode, "claude mcp remove --scope user my-tia")]
     [InlineData(ClientKind.Codex, "codex mcp remove my-tia")]
     [InlineData(ClientKind.OpenCode, null)]
-    [InlineData(ClientKind.MiMoCode, null)]
     public void BuildRemoveCommand_ReturnsCommandOfTheClient(ClientKind client, string? expected)
     {
         var command = ClientInstallerRegistry.GetInstaller(client).BuildRemoveCommand("my-tia");
@@ -379,13 +344,6 @@ public class ClientInstallerTests
     {
         var installer = new OpenCodeInstaller();
         Assert.Equal(ClientKind.OpenCode, installer.Client);
-    }
-
-    [Fact]
-    public void MiMoCode_DetectAsync_UsesWhereExe()
-    {
-        var installer = new MiMoCodeInstaller();
-        Assert.Equal(ClientKind.MiMoCode, installer.Client);
     }
 
     // --- Adapter integration: DetectAsync uses resolver ---
@@ -433,19 +391,6 @@ public class ClientInstallerTests
     }
 
     [Fact]
-    public async Task MiMoCode_DetectAsync_WithCmdResolver_ReturnsCmdKind()
-    {
-        var installer = new MiMoCodeInstaller();
-        ExecutableResolutionResult CmdResolver(string exe) =>
-            new(true, exe, @"C:\npm\mimo.cmd", ExecutableKind.CommandScript, null);
-
-        var result = await installer.DetectAsync(CmdResolver, CancellationToken.None);
-
-        Assert.True(result.Found);
-        Assert.Equal(ExecutableKind.CommandScript, result.Kind);
-    }
-
-    [Fact]
     public async Task ClaudeCode_DetectAsync_WithNotFoundResolver_ReturnsNotFound()
     {
         var installer = new ClaudeCodeInstaller();
@@ -483,19 +428,6 @@ public class ClientInstallerTests
 
         Assert.False(result.Found);
         Assert.Contains("OpenCode", result.Error);
-    }
-
-    [Fact]
-    public async Task MiMoCode_DetectAsync_WithNotFoundResolver_ReturnsNotFound()
-    {
-        var installer = new MiMoCodeInstaller();
-        ExecutableResolutionResult NotFoundResolver(string exe) =>
-            new(false, exe, null, ExecutableKind.Native, "not found");
-
-        var result = await installer.DetectAsync(NotFoundResolver, CancellationToken.None);
-
-        Assert.False(result.Found);
-        Assert.Contains("MiMoCode", result.Error);
     }
 
     // --- Adapter integration: BuildInstallCommand uses runner with resolved path ---

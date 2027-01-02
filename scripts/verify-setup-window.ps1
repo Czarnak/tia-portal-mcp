@@ -4,7 +4,8 @@ Operates the real setup window like a user and checks what it does to the AI app
 
 .DESCRIPTION
 Runs on a throwaway Windows machine without TIA Portal. It changes the AI apps and the local groups
-of the current user, so it refuses to run outside CI. The codex and claude commands must be on PATH.
+of the current user, so it refuses to run outside CI. The commands codex, claude, opencode and mimo
+must be on PATH, and release 4.8.0 must have connected the first two.
 #>
 [CmdletBinding()]
 param(
@@ -51,7 +52,7 @@ function Stop-Window {
 }
 
 function Wait-For([string] $What, [scriptblock] $Condition) {
-    $deadline = (Get-Date).AddSeconds(45)
+    $deadline = (Get-Date).AddSeconds(90)
     while ((Get-Date) -lt $deadline) {
         $value = & $Condition
         if ($value) { return $value }
@@ -148,7 +149,15 @@ function Get-Property($Object, [string] $Name) {
     if ($property) { $property.Value }
 }
 
-function Get-FileEntry([string] $Path) { Get-Property (Get-Property (Read-Json $Path) 'mcpServers') 'tia-portal' }
+function Get-FileEntry([string] $Path) {
+    if (Test-Path $Path) { Get-Property (Get-Property (Read-Json $Path) 'mcpServers') 'tia-portal' }
+}
+
+# OpenCode and MiMoCode keep the program and its arguments in one list.
+function Get-ListEntry([string] $Path) {
+    $words = if (Test-Path $Path) { (Get-Property (Get-Property (Read-Json $Path) 'mcp') 'tia-portal')?.command }
+    if ($words) { [pscustomobject]@{ command = $words[0]; args = @($words | Select-Object -Skip 1) } }
+}
 
 function Get-Entries {
     $codex = codex mcp get tia-portal --json 2>$null | Out-String
@@ -157,6 +166,8 @@ function Get-Entries {
         'Antigravity'    = Get-FileEntry "$HOME\.gemini\config\mcp_config.json"
         'Codex'          = if ($codex.Trim()) { ($codex | ConvertFrom-Json).transport }
         'Claude Code'    = Get-FileEntry "$HOME\.claude.json"
+        'OpenCode'       = Get-ListEntry $openCodeFile
+        'MiMoCode'       = Get-ListEntry "$HOME\.config\mimocode\mimocode.json"
     }
 }
 
@@ -166,6 +177,11 @@ function Assert-Entries([string] $Mode) {
         Assert-Equal $server $entries[$app].command "$app starts the program of this folder"
         Assert-Equal "--access-mode $Mode" ($entries[$app].args -join ' ') "$app uses $Mode"
     }
+}
+
+# Asks the app itself. It starts each of its servers for the answer.
+function Get-ServerList([string] $Command) {
+    (& $Command mcp list 2>&1 | Out-String) -replace '\x1b\[[0-9;]*m', ''
 }
 
 # Starts the server as an AI app does and returns the number of tools it offers.
@@ -213,6 +229,43 @@ New-Item -ItemType Directory -Force "$env:APPDATA\Claude", "$HOME\.gemini\config
 '{"mcpServers":{"other":{"command":"other.exe"}},"theme":"dark"}' |
     Set-Content -Encoding utf8 "$HOME\.gemini\config\mcp_config.json"
 
+# MiMoCode makes its folder when it starts for the first time. This user of OpenCode followed the
+# guide, and chose another name for the entry.
+mimo --version | Out-Null
+$openCodeFile = "$HOME\.config\opencode\opencode.json"
+New-Item -ItemType Directory -Force (Split-Path $openCodeFile) | Out-Null
+'{"mcp":{"my-tia":{"type":"local","command":["tia-mcp","--access-mode","full"]}},"theme":"dark"}' |
+    Set-Content -Encoding utf8 $openCodeFile
+
+# --- Connections that were made without the window ----------------------------------------------------
+
+Start-Window $folder
+Wait-Result '*Connect changes them to this one*'
+Save-Screenshot '0-connected-before'
+Assert-Layout
+foreach ($id in 'codex', 'claude-code', 'opencode') {
+    Assert-Equal 'connected through the .NET tool: read and edit, without asking' (Get-Text "status-$id") "status of $id"
+    Assert-Equal $true (Test-Ticked "app-$id") "$id is ticked"
+}
+Assert-Equal $false (Test-Ticked 'app-antigravity') 'an app that is not connected is not ticked'
+Assert-Equal $true (Test-Selected 'access-full') 'the access mode in use is preselected'
+Invoke-Button 'connect'
+Wait-Result '*OpenCode is connected*'
+Assert-Equal 'connected: read and edit, without asking' (Get-Text 'status-opencode') 'OpenCode starts this copy'
+$openCode = Read-Json $openCodeFile
+Assert-Equal 'my-tia' ($openCode.mcp.PSObject.Properties.Name -join ',') 'OpenCode keeps one entry'
+Assert-Equal $server $openCode.mcp.'my-tia'.command[0] 'the entry of OpenCode starts the program of this folder'
+foreach ($name in 'Codex', 'Claude Code') {
+    Assert-Equal $server (Get-Entries)[$name].command "$name starts the program of this folder"
+}
+foreach ($app in @{ 'codex' = 'Codex'; 'claude-code' = 'Claude Code'; 'opencode' = 'OpenCode' }.GetEnumerator()) {
+    Invoke-Button "disconnect-$($app.Key)"
+    Wait-Result "$($app.Value) is disconnected*"
+}
+Assert-Equal 0 (@((Read-Json $openCodeFile).mcp.PSObject.Properties).Count) 'OpenCode has no entry'
+Assert-Equal 'dark' (Read-Json $openCodeFile).theme 'another setting of OpenCode is kept'
+Stop-Window
+
 # --- First visit: connect everything ----------------------------------------------------------------
 
 Start-Window $folder
@@ -224,7 +277,7 @@ Assert-Like '*TIA Portal V21 with Openness found*' $text 'TIA Portal is found'
 Assert-Like '*TIA Portal MCP * is complete*' $text 'the program is complete'
 Assert-Like '*Your account is not in the Siemens TIA Openness group*' $text 'the group is missing'
 Assert-Equal 'not found on this computer' (Get-Text 'status-copilot') 'status of Copilot'
-foreach ($id in 'claude-desktop', 'antigravity', 'codex', 'claude-code') {
+foreach ($id in 'claude-desktop', 'antigravity', 'codex', 'claude-code', 'opencode', 'mimocode') {
     Assert-Equal 'not connected' (Get-Text "status-$id") "status of $id"
     Assert-Equal $true (Test-Ticked "app-$id") "$id is ticked"
 }
@@ -232,13 +285,16 @@ Assert-Equal $true (Test-Selected 'access-read-only') 'reading is preselected'
 
 Select-Option 'access-read-write'
 Invoke-Button 'connect'
-Wait-Result '*Claude Code is connected*'
+Wait-Result '*MiMoCode is connected*'
 Save-Screenshot '2-connected'
 Assert-Layout
 Assert-Entries 'read-write'
 $antigravity = Read-Json "$HOME\.gemini\config\mcp_config.json"
 Assert-Equal 'other.exe' $antigravity.mcpServers.other.command 'another server is kept'
 Assert-Equal 'dark' $antigravity.theme 'another setting is kept'
+foreach ($command in 'opencode', 'mimo') {
+    Assert-Like '*tia-portal connected*' (Get-ServerList $command) "$command can use the server"
+}
 Assert-Equal 21 (Get-ToolCount (Get-Entries)['Antigravity']) 'number of tools with read-write'
 
 # --- Add me -----------------------------------------------------------------------------------------
@@ -270,12 +326,12 @@ Assert-Equal $true (Test-Selected 'access-read-write') 'the access mode in use i
 Assert-Equal 'connected: read and edit, asks first' (Get-Text 'status-codex') 'status of Codex'
 Select-Option 'access-read-only'
 Invoke-Button 'connect'
-Wait-Result '*Claude Code is connected*'
+Wait-Result '*MiMoCode is connected*'
 Assert-Entries 'read-only'
 Assert-Equal 9 (Get-ToolCount (Get-Entries)['Codex']) 'number of tools with read-only'
 Save-Screenshot '3-changed'
 
-foreach ($app in @{ 'antigravity' = 'Antigravity'; 'codex' = 'Codex'; 'claude-code' = 'Claude Code' }.GetEnumerator()) {
+foreach ($app in @{ 'antigravity' = 'Antigravity'; 'codex' = 'Codex'; 'claude-code' = 'Claude Code'; 'opencode' = 'OpenCode'; 'mimocode' = 'MiMoCode' }.GetEnumerator()) {
     Invoke-Button "disconnect-$($app.Key)"
     Wait-Result "$($app.Value) is disconnected*"
     Assert-Equal 'not connected' (Get-Text "status-$($app.Key)") "status of $($app.Key)"
