@@ -148,7 +148,7 @@ Start-Process $shortcut
 Connect-Window
 Wait-For 'the offer' { Find-Control 'update' } | Out-Null
 Assert-Like "*Version $UpdateVersion is available*" (Get-AllText) 'the window offers the new version'
-Assert-Equal $true (Test-Enabled 'update') 'Update is enabled'
+Wait-For 'the enabled button' { Test-Enabled 'update' } | Out-Null
 Save-Screenshot 'installer-2-update'
 Assert-Layout
 
