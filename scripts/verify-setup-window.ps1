@@ -17,6 +17,8 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 if ($env:CI -ne 'true') { throw 'This script changes the AI apps of the current user. It only runs in CI.' }
 
+# Codex writes UTF-8, which matters for the "Ł" in the path below.
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Windows.Forms, System.Drawing
 
 function Assert-Equal($Expected, $Actual, [string] $What) {
@@ -124,13 +126,20 @@ function Save-Screenshot([string] $Name) {
 
 function Read-Json([string] $Path) { Get-Content -LiteralPath $Path -Raw -Encoding utf8 | ConvertFrom-Json }
 
+function Get-Property($Object, [string] $Name) {
+    $property = if ($Object) { $Object.PSObject.Properties[$Name] }
+    if ($property) { $property.Value }
+}
+
+function Get-FileEntry([string] $Path) { Get-Property (Get-Property (Read-Json $Path) 'mcpServers') 'tia-portal' }
+
 function Get-Entries {
-    $codex = (codex mcp get tia-portal --json 2>$null | Out-String | ConvertFrom-Json).transport
+    $codex = codex mcp get tia-portal --json 2>$null | Out-String
     [ordered]@{
-        'Claude Desktop' = (Read-Json "$env:APPDATA\Claude\claude_desktop_config.json").mcpServers.'tia-portal'
-        'Antigravity'    = (Read-Json "$HOME\.gemini\config\mcp_config.json").mcpServers.'tia-portal'
-        'Codex'          = $codex
-        'Claude Code'    = (Read-Json "$HOME\.claude.json").mcpServers.'tia-portal'
+        'Claude Desktop' = Get-FileEntry "$env:APPDATA\Claude\claude_desktop_config.json"
+        'Antigravity'    = Get-FileEntry "$HOME\.gemini\config\mcp_config.json"
+        'Codex'          = if ($codex.Trim()) { ($codex | ConvertFrom-Json).transport }
+        'Claude Code'    = Get-FileEntry "$HOME\.claude.json"
     }
 }
 
