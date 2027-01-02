@@ -200,6 +200,7 @@ $env:TIA_MCP_PROJECT_PATH = 'D:\Customer GmbH\Line4.ap21'
 Start-Window $folder
 Wait-Result 'Tick the AI apps*'
 Assert-Like '*D:\Customer GmbH\Line4.ap21*' (Get-AllText) 'the window shows which project is missing'
+Assert-Layout
 Assert-Like 'its settings cannot be read. It is not valid JSON*' (Get-Text 'status-opencode') 'the window shows what is wrong with OpenCode'
 Switch-Tick 'app-opencode'
 Invoke-Button 'connect'
@@ -212,6 +213,7 @@ foreach ($name in ':\', 'Customer', 'Line4', 'Żółć', $env:USERNAME, $env:COM
     if ($report -match [regex]::Escape($name)) { throw "The report contains '$name'." }
 }
 Assert-Like "*D:\Customer GmbH\Line4.ap21*$openCodeFile*" (Get-Result) 'the window still shows the messages'
+Assert-Equal $true ((Get-Control 'result').Current.BoundingRectangle.Height -gt 60) 'the messages have room for several lines'
 Save-Screenshot '4-messages'
 Stop-Window
 Remove-Item Env:TIA_MCP_PROJECT_PATH

@@ -388,11 +388,12 @@ internal sealed class SetupWindow : Form
         mark.AccessibleName = meaning;
 
         var label = CreateText(text);
+        label.MaximumSize = new Size(Line * 32, 0);
         var hintLabel = CreateText(hint ?? "");
         hintLabel.ForeColor = Secondary;
         hintLabel.Visible = hint is not null;
         hintLabel.Margin = new Padding(label.Margin.Left, 0, label.Margin.Right, Line / 3);
-        hintLabel.MaximumSize = new Size(Line * 32, 0);
+        hintLabel.MaximumSize = label.MaximumSize;
         return [mark, label, button, null, hintLabel, null];
     }
 
