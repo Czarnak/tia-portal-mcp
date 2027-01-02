@@ -119,6 +119,35 @@ The `setup-window.yml` workflow does the same and then runs `scripts/verify-setu
 operates the window and checks the files of the AI apps. The script changes the AI apps of the
 current user, so it only runs in CI. The workflow run keeps the screenshots.
 
+### Installer
+
+`scripts/build-installer.ps1` packs that folder. It downloads Velopack's tool `vpk` in the version of the
+`Velopack` package of the setup window, and also works on Linux:
+
+```powershell
+./scripts/build-installer.ps1 -AppFolder out/tia-mcp -Version 1.2.3 -OutputFolder out/installer
+```
+
+To try an update without a release, build two versions whose window looks for updates on this computer.
+The second run also creates the small file with the changes:
+
+```powershell
+foreach ($version in '90.0.0', '90.1.0') {
+  dotnet publish TiaMcpServer/TiaMcpServer.csproj -m:1 -c Release -r win-x64 --self-contained true /p:PublishSingleFile=true /p:PackAsTool=false /p:Version=$version -o out/$version
+  dotnet publish TiaMcpServer.Setup/TiaMcpServer.Setup.csproj -c Release /p:Version=$version /p:UpdateSource=http://localhost/owner/repo -o out/$version
+  ./scripts/build-installer.ps1 -AppFolder out/$version -Version $version -OutputFolder out/installer
+  Copy-Item out/installer/TiaPortalMcp-win-Setup.exe out/setup-$version.exe
+}
+./out/setup-90.0.0.exe
+./scripts/serve-update.ps1 -UpdateFolder out/installer -UpdateVersion 90.1.0
+```
+
+Open the window from the Start menu again, and it offers version 90.1.0. Uninstall the program afterwards.
+The `setup-window.yml` workflow does the same with `scripts/verify-installer.ps1`, which only runs in CI.
+
+To publish a beta, use a version with a suffix, for example `v1.2.3-beta.1`. It becomes a pre-release on
+GitHub, and the setup window offers it only to users of a beta.
+
 ### Startup subprocess tests
 
 `RemovedOptionTests` launches the host with `dotnet run --no-build --no-restore` in the

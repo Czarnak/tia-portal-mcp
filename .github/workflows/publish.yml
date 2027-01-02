@@ -110,6 +110,15 @@ jobs:
           if (-not (Test-Path ./publish-bin/TiaMcpSetup.exe)) { throw "Standalone publish is missing TiaMcpSetup.exe." }
           Compress-Archive -Path ./publish-bin/* -DestinationPath ./out/tia-mcp-windows-x64.zip
 
+      # Not in ./out: the NuGet push takes the first .nupkg from there.
+      - name: Build Installer
+        shell: pwsh
+        env:
+          VPK_TOKEN: ${{ github.token }}
+        run: ./scripts/build-installer.ps1 -AppFolder ./publish-bin -Version $env:PACKAGE_VERSION -OutputFolder ./installer -RepositoryUrl "$env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY"
+
+      # The setup window offers the files of the installer folder as an update, but a pre-release only
+      # to users of a pre-release.
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v3
         with:
@@ -117,4 +126,8 @@ jobs:
           files: |
             out/*.nupkg
             out/tia-mcp-windows-x64.zip
+            installer/TiaPortalMcp-win-Setup.exe
+            installer/TiaPortalMcp-${{ steps.version.outputs.package_version }}-*.nupkg
+            installer/releases.win.json
+          prerelease: ${{ contains(steps.version.outputs.package_version, '-') }}
           generate_release_notes: true

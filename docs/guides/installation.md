@@ -10,7 +10,7 @@ For a condensed quick start, see the [README](../../README.md).
 - TIA Portal Openness installed and enabled
 - Current Windows user is a member of the `Siemens TIA Openness` user group
 - Only for `dotnet tool install`: stable .NET 10 SDK (`10.0.400` or newer in the .NET 10 feature bands).
-  The release zip already contains .NET 10
+  The installer and the release zip already contain .NET 10
 - .NET Framework 4.8 Runtime for the Openness worker
 
 Source builds additionally need:
@@ -98,11 +98,41 @@ The accepted project, session, library and archive files of both versions are li
 
 ## Install
 
-There are two ways to get the program. Both contain the same server.
+There are three ways to get the program. All contain the same server.
+
+### With the installer
+
+This way needs no .NET SDK, no terminal and no administrator rights. It is the only one with an
+**Update** button.
+
+1. Download `TiaPortalMcp-win-Setup.exe` from the
+   [latest release](https://github.com/Czarnak/tia-portal-mcp/releases/latest).
+2. Open the file. The program is not signed yet, so Windows may show **Windows protected your PC**.
+   Select **More info** and then **Run anyway**. If Windows does not offer that, a rule of your company
+   or Smart App Control blocks programs without a signature.
+3. After a few seconds the [setup window](#the-setup-window) opens.
+
+The program is installed for your Windows account only. You find the setup window again in the Start
+menu as **TIA Portal MCP**.
+
+#### Update
+
+The setup window looks for a new version when it opens. Close your AI apps, and then select **Update**.
+The button is disabled while an AI app uses the server, because an update ends the server. The
+connections to your AI apps stay. TIA Portal may ask again whether to allow the access.
+
+On a computer without internet access, close the AI apps and open the installer of the new version
+there.
+
+#### Uninstall
+
+Close your AI apps. In Windows, open **Settings > Apps > Installed apps** and uninstall **TIA Portal
+MCP**. This also disconnects the AI apps that use this copy. The log of the changes in your projects
+stays in `%LOCALAPPDATA%\TiaMcpServer\audit`.
 
 ### From the release zip
 
-This way needs no .NET SDK.
+This way needs no .NET SDK either, and it changes nothing in Windows.
 
 1. Download `tia-mcp-windows-x64.zip` from the
    [latest release](https://github.com/Czarnak/tia-portal-mcp/releases/latest).
@@ -116,9 +146,16 @@ The AI app starts the program from this folder. If you move the folder, open the
 and select **Connect** again. To update, close the AI apps and replace the content of the folder with
 the new release.
 
-#### The setup window
+### As a .NET tool
 
-The window does in three steps what the rest of this guide does with commands:
+```powershell
+dotnet tool install -g TiaMcpServer
+```
+
+### The setup window
+
+The installer and the release zip contain this window. It does in three steps what the rest of this
+guide does with commands:
 
 1. **Your computer** shows whether TIA Portal with Openness was found, whether all program files are
    there, and whether your account is in the `Siemens TIA Openness` group. **Add me** adds your
@@ -140,24 +177,19 @@ The window also finds connections that were made without it, for example with th
 hand. The list then says `connected through the .NET tool` or `connected to another copy`. **Connect**
 changes the ticked ones to this copy of the program.
 
-#### With commands
+### With commands
 
-Everything that the window does also works in a terminal. Open the folder in File Explorer, type
-`powershell` in the address bar and press Enter:
+Everything that the window does also works in a terminal. Open the folder of the program in File
+Explorer, type `powershell` in the address bar and press Enter. The installer puts the program into
+`%LOCALAPPDATA%\TiaPortalMcp\current`.
 
 ```powershell
 .\TiaMcpServer.exe doctor
 .\TiaMcpServer.exe install claude-desktop
 ```
 
-The rest of this guide writes `tia-mcp`. With the zip, type `.\TiaMcpServer.exe` in its folder
-instead.
-
-### As a .NET tool
-
-```powershell
-dotnet tool install -g TiaMcpServer
-```
+The rest of this guide writes `tia-mcp`. Without the .NET tool, type `.\TiaMcpServer.exe` in that
+folder instead.
 
 ### Start the server yourself
 

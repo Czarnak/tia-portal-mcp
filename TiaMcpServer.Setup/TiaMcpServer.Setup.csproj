@@ -12,11 +12,16 @@
     <LangVersion>latest</LangVersion>
     <IsPackable>false</IsPackable>
     <DebugType>embedded</DebugType>
+    <!-- The GitHub repository whose releases the window offers. The Windows test uses its own server. -->
+    <UpdateSource Condition="'$(UpdateSource)' == ''">https://github.com/Czarnak/tia-portal-mcp</UpdateSource>
   </PropertyGroup>
 
   <ItemGroup>
     <Reference Include="System.Drawing" />
     <Reference Include="System.Runtime.Serialization" />
     <Reference Include="System.Windows.Forms" />
+    <!-- scripts/build-installer.ps1 uses the packing tool of the same version. -->
+    <PackageReference Include="Velopack" Version="1.2.161" />
+    <AssemblyMetadata Include="UpdateSource" Value="$(UpdateSource)" />
   </ItemGroup>
 </Project>

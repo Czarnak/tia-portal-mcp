@@ -14,6 +14,10 @@
 - Add a setup window for users without a terminal: `TiaMcpSetup.exe` in the release zip. It checks the
   computer, connects every supported client, sets the access mode, and copies a report without project
   or user names.
+- Add an installer, `TiaPortalMcp-win-Setup.exe`, which needs neither administrator rights nor .NET. The
+  setup window of an installed copy looks for new versions and has an **Update** button, which is
+  disabled while an AI app uses the server. The uninstaller in the Windows settings also disconnects
+  the AI apps. A release whose version has a suffix, such as `-beta.1`, is now a pre-release on GitHub.
 - Add `tia-mcp clients`, which lists the supported clients and how the server is registered with them.
   It reads their configuration files, and also finds entries with another name.
 - `install mimocode` registers the server without asking questions in the terminal, and supports

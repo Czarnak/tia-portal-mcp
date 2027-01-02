@@ -104,7 +104,7 @@ internal static class ComputerChecks
         return new CheckLine(
             false,
             "Some files of TIA Portal MCP are missing",
-            "Download the release again and extract all files into one folder."
+            "Install the program again. If you use the zip, extract all its files into one folder."
         );
     }
 
