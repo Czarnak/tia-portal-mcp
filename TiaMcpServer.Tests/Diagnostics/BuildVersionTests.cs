@@ -8,6 +8,7 @@ namespace TiaMcpServer.Tests.Diagnostics;
 // Runs the repository's Directory.Build.targets in a small project with a Git history of its own, so
 // the result does not depend on the tags of this checkout.
 [Trait("Category", "Packaging")]
+[Collection(RealWorkerProcessCollection.Name)]
 public sealed class BuildVersionTests : IDisposable
 {
     private readonly string _folder = Directory
