@@ -122,6 +122,26 @@ function Save-Screenshot([string] $Name) {
     $bitmap.Dispose()
 }
 
+# Everything is inside the window, and nothing covers anything else.
+function Assert-Layout {
+    $frame = $script:window.Current.BoundingRectangle
+    $controls = $script:window.FindAll('Descendants', [System.Windows.Automation.Condition]::TrueCondition) |
+        Where-Object { $_.Current.ClassName -match '\.(STATIC|BUTTON|EDIT)\.' -and -not $_.Current.BoundingRectangle.IsEmpty }
+    Assert-Equal $true ($controls.Count -gt 15) 'the layout has controls to check'
+    for ($i = 0; $i -lt $controls.Count; $i++) {
+        $one = $controls[$i].Current
+        if (-not $frame.Contains($one.BoundingRectangle)) { throw "'$($one.Name)' is outside the window." }
+        for ($j = $i + 1; $j -lt $controls.Count; $j++) {
+            $other = $controls[$j].Current
+            $overlap = [System.Windows.Rect]::Intersect($one.BoundingRectangle, $other.BoundingRectangle)
+            if (-not $overlap.IsEmpty -and $overlap.Width -gt 1 -and $overlap.Height -gt 1) {
+                throw "'$($one.Name)' and '$($other.Name)' overlap."
+            }
+        }
+    }
+    Write-Host 'ok  nothing is cut off or covered'
+}
+
 # --- The AI apps ----------------------------------------------------------------------------------
 
 function Read-Json([string] $Path) { Get-Content -LiteralPath $Path -Raw -Encoding utf8 | ConvertFrom-Json }
@@ -171,7 +191,10 @@ function Get-ToolCount($Entry) {
 }
 
 trap {
-    if ($script:window) { Save-Screenshot 'failure' }
+    if ($script:window) {
+        Save-Screenshot 'failure'
+        Write-Host "The window shows:`n$(Get-AllText)`n$(Get-Result)"
+    }
     break
 }
 
@@ -198,6 +221,7 @@ New-Item -ItemType Directory -Force "$env:APPDATA\Claude", "$HOME\.gemini\config
 Start-Window $folder
 Wait-Result 'Tick the AI apps*'
 Save-Screenshot '1-first-start'
+Assert-Layout
 $text = Get-AllText
 Assert-Like '*TIA Portal V21 with Openness found*' $text 'TIA Portal is found'
 Assert-Like '*TIA Portal MCP * is complete*' $text 'the program is complete'
@@ -213,6 +237,7 @@ Select-Option 'access-read-write'
 Invoke-Button 'connect'
 Wait-Result '*Claude Code is connected*'
 Save-Screenshot '2-connected'
+Assert-Layout
 Assert-Entries 'read-write'
 $antigravity = Read-Json "$HOME\.gemini\config\mcp_config.json"
 Assert-Equal 'other.exe' $antigravity.mcpServers.other.command 'another server is kept'

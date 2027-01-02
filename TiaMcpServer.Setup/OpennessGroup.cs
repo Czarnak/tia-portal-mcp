@@ -40,9 +40,10 @@ internal static class OpennessGroup
             throw new ArgumentException("The account ID is not valid.", nameof(sid));
         }
 
+        // Without the last "exit 0", Windows PowerShell also reports an error that was handled.
         var script =
             $"try {{ Add-LocalGroupMember -Group '{Name}' -Member '{sid}' -ErrorAction Stop }} "
-            + "catch { if ($_.FullyQualifiedErrorId -notlike 'MemberExists*') { exit 1 } }";
+            + "catch { if ($_.FullyQualifiedErrorId -notlike 'MemberExists*') { exit 1 } } exit 0";
         return new ProcessStartInfo
         {
             FileName = Path.Combine(
