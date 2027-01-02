@@ -29,6 +29,8 @@ function Assert-Like([string] $Pattern, [string] $Actual, [string] $What) {
     Write-Host "ok  $What"
 }
 
+$window = $null
+
 # --- The window -----------------------------------------------------------------------------------
 
 function Start-Window([string] $Folder) {
@@ -53,7 +55,6 @@ function Wait-For([string] $What, [scriptblock] $Condition) {
         if ($value) { return $value }
         Start-Sleep -Milliseconds 200
     }
-    Save-Screenshot 'timeout'
     throw "Timed out while waiting for $What."
 }
 
@@ -71,8 +72,9 @@ function Get-Control([string] $Id) {
 
 function Get-Text([string] $Id) { (Get-Control $Id).Current.Name }
 
+# Windows offers the value pattern only for a text box with one line.
 function Get-Result {
-    (Get-Control 'result').GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).Current.Value
+    (Get-Control 'result').GetCurrentPattern([System.Windows.Automation.TextPattern]::Pattern).DocumentRange.GetText(-1)
 }
 
 function Get-AllText {
@@ -157,6 +159,11 @@ function Get-ToolCount($Entry) {
     finally {
         $started.Kill()
     }
+}
+
+trap {
+    if ($script:window) { Save-Screenshot 'failure' }
+    break
 }
 
 # --- Preparation ----------------------------------------------------------------------------------
