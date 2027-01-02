@@ -96,7 +96,7 @@ internal static class ComputerChecks
     {
         if (worker.Passed && !workerVersion.Failed)
         {
-            // A build that is not a release carries its commit after a plus sign.
+            // A build without release tags carries its commit after a plus sign.
             var version = (hostVersion ?? "").Split('+')[0];
             return new CheckLine(true, $"TIA Portal MCP {version} is complete");
         }

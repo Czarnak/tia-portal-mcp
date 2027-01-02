@@ -28,6 +28,16 @@ structured results. Normal `tia-mcp` users do not install that NuGet package: th
 global tool uses the supported .NET 10 runtime, while the separate self-contained `win-x64` archive
 includes the host runtime.
 
+### Version of a build
+
+A release gets its version from its Git tag: `publish.yml` passes `/p:Version`. Any other build is named
+after the latest release tag, so there is no number to change for a release. For example,
+`4.8.0-local.12.g1a2b3c4d` is commit `1a2b3c4d`, 12 commits after `v4.8.0`.
+`scripts/install-local-tool.ps1` uses the same form. The target is in `Directory.Build.targets`.
+
+The tag has to be in your clone, so run `git fetch --tags` after a release. A build without any release
+tag, for example from a source archive, has the version `0.0.0-local`.
+
 ### Generated Openness references
 
 `reference-stubs/Siemens.Engineering.Base/`, `reference-stubs/Siemens.Engineering.Step7/` and `reference-stubs/Siemens.Engineering.WinCCUnified/`
@@ -177,7 +187,7 @@ $report = Get-ChildItem -LiteralPath $results -Recurse -Filter coverage.cobertur
 ./scripts/verify-coverage-threshold.ps1 -CoveragePath $report.FullName -MinimumLineRate 0.80
 ```
 
-The packaging tests (`DoctorPackageVerificationScriptTests` and `ReferenceStubVerificationScriptTests`, tagged `Category=Packaging`) are excluded from this run: they exercise MSBuild targets and the verification scripts in child processes and add no coverage. CI runs them in the separate `packaging.yml` workflow, only when a pull request or push to `main` changes a product `.csproj`, `Directory.Build.props`, `global.json`, `scripts/verify-doctor-package.ps1`, `scripts/verify-reference-stubs.ps1`, `reference-stubs/`, or the two test files. When you change those files, run them locally after the solution build:
+The packaging tests (`BuildVersionTests`, `DoctorPackageVerificationScriptTests` and `ReferenceStubVerificationScriptTests`, tagged `Category=Packaging`) are excluded from this run: they exercise MSBuild targets and the verification scripts in child processes and add no coverage. CI runs them in the separate `packaging.yml` workflow, only when a pull request or push to `main` changes a product `.csproj`, `Directory.Build.props`, `Directory.Build.targets`, `global.json`, `scripts/verify-doctor-package.ps1`, `scripts/verify-reference-stubs.ps1`, `reference-stubs/`, or the three test files. When you change those files, run them locally after the solution build:
 
 ```powershell
 dotnet test TiaMcpServer.Tests/TiaMcpServer.Tests.csproj --filter "Category=Packaging"

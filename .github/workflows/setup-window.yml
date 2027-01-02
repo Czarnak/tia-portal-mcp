@@ -12,6 +12,7 @@ on:
       - "TiaMcpServer.Setup/**"
       - "TiaMcpServer/Cli/**"
       - "TiaMcpServer/Diagnostics/**"
+      - "Directory.Build.targets"
       - "scripts/build-installer.ps1"
       - "scripts/serve-update.ps1"
       - "scripts/setup-window-driver.ps1"

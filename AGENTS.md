@@ -56,9 +56,9 @@ dotnet tool restore; dotnet csharpier format .   # CI runs `dotnet csharpier che
   (V21.1: the same `PublicAPI\V21\net48` folder under `Portal V21.1`, never `PublicAPI\V21.1`).
 - The same build and tests run on Linux/macOS. Tests about Windows itself use `[WindowsFact]` /
   `[WindowsTheory]` with a `Windows-only:` reason, and only for that.
-- When you touch a product `.csproj`, `Directory.Build.props`, `global.json`,
-  `scripts/verify-doctor-package.ps1`, `scripts/verify-reference-stubs.ps1` or `reference-stubs/`,
-  also run `dotnet test TiaMcpServer.Tests --filter "Category=Packaging"`.
+- When you touch a product `.csproj`, `Directory.Build.props`, `Directory.Build.targets`,
+  `global.json`, `scripts/verify-doctor-package.ps1`, `scripts/verify-reference-stubs.ps1` or
+  `reference-stubs/`, also run `dotnet test TiaMcpServer.Tests --filter "Category=Packaging"`.
 - Tests link host files explicitly: add new Network/Tools files to `TiaMcpServer.Tests.csproj`
   (`Safety/Pipeline` uses a glob). Check the wiring before assuming a new file is tested.
 - Tests that pin production source go through `SourcePins` (whitespace-insensitive). Never pin raw
