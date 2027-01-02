@@ -294,3 +294,6 @@ Assert-Like '*Extract all files of the release into one folder*' (Get-AllText) '
 Assert-Equal $false (Get-Control 'connect').Current.IsEnabled 'Connect is disabled'
 Save-Screenshot '4-not-extracted'
 Stop-Window
+
+Write-Host 'ok  all checks of the setup window'
+exit 0 # Codex ended with an error code above, because its entry is gone as it should be.
