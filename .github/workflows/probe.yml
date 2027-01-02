@@ -12,33 +12,44 @@ permissions:
 jobs:
   mimocode:
     runs-on: windows-latest
-    timeout-minutes: 8
+    timeout-minutes: 10
     steps:
-      - name: MiMoCode and OpenCode
+      - name: Which files MiMoCode reads
         run: |
           $ErrorActionPreference = 'Continue'
-          npm install --global @mimo-ai/cli@0.1.18 opencode-ai@1.19.6
+          npm install --global @mimo-ai/cli@0.1.18 | Select-Object -Last 1
+          $dir = "$HOME\.config\mimocode"
+          function Entry($name, $exe) { '{"mcp":{"' + $name + '":{"type":"local","command":["' + $exe + '","--access-mode","full"],"enabled":true}}}' }
+          function List($title) { "--- $title"; $o = mimo mcp list 2>&1 | Out-String; $o -replace "\x1b\[[0-9;]*m", '' }
+          "before: $(Test-Path $dir)"
           mimo --version
-          mimo mcp --help
-          mimo mcp add --help
-          '--- add'
-          $job = Start-Job { '' | mimo mcp add probe-server -- 'C:\x y\a.exe' --access-mode full 2>&1 }
-          if (-not (Wait-Job $job -Timeout 40)) { 'mimo mcp add did not finish' }
-          Receive-Job $job; Remove-Job -Force $job
-          '--- opencode'
-          opencode mcp add probe-server -- 'C:\x y\a.exe' --access-mode full
-          '--- paths'
+          "after --version: $(Test-Path $dir)"
+          Get-ChildItem -Force $dir -ErrorAction SilentlyContinue | Select-Object Name, Length
           mimo debug paths
-          opencode debug paths
-          '--- files'
-          Get-ChildItem -Recurse -Force -File -ErrorAction SilentlyContinue "$HOME\.config", "$env:LOCALAPPDATA\mimocode", "$env:APPDATA\mimocode", "$HOME\.mimocode", "$HOME\.local" -Include *.json, *.jsonc |
-            Where-Object { $_.FullName -match 'mimo|opencode' -and $_.FullName -notmatch 'node_modules' } |
-            ForEach-Object { "== $($_.FullName)"; Get-Content $_ -TotalCount 25 }
+          New-Item -ItemType Directory -Force $dir | Out-Null
+          Set-Content "$dir\mimocode.json" (Entry 'from-json' 'C:\\x y\\json.exe')
+          List 'mimocode.json only'
+          Set-Content "$dir\config.json" (Entry 'from-config' 'C:\\x y\\config.exe')
+          Set-Content "$dir\mimocode.jsonc" (Entry 'from-jsonc' 'C:\\x y\\jsonc.exe')
+          List 'three files'
+          Set-Content "$dir\mimocode.json" (Entry 'same' 'C:\\x y\\json.exe')
+          Set-Content "$dir\config.json" (Entry 'same' 'C:\\x y\\config.exe')
+          Set-Content "$dir\mimocode.jsonc" (Entry 'same' 'C:\\x y\\jsonc.exe')
+          List 'same name in three files'
+          Remove-Item "$dir\mimocode.jsonc"
+          List 'same name in two files'
+          Remove-Item "$dir\*.json"
+          $env:MIMOCODE_HOME = "$env:RUNNER_TEMP\mimohome"
+          mimo debug paths
+          Get-ChildItem -Recurse -Force $env:MIMOCODE_HOME -ErrorAction SilentlyContinue | Select-Object FullName
+          Remove-Item Env:MIMOCODE_HOME
+          $env:XDG_CONFIG_HOME = "$env:RUNNER_TEMP\xdg"
+          mimo debug paths
           exit 0
 
   dotnet-tool:
     runs-on: windows-latest
-    timeout-minutes: 10
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
@@ -50,13 +61,16 @@ jobs:
           npm install --global @openai/codex@0.180.0 @anthropic-ai/claude-code@2.1.358
           dotnet tool install --global TiaMcpServer --version 4.8.0
           $env:PATH += ";$HOME\.dotnet\tools"
+          dotnet publish TiaMcpServer/TiaMcpServer.csproj -m:1 -c Release -r win-x64 --self-contained true /p:PublishSingleFile=true /p:PackAsTool=false /p:UseTiaPortalReferenceStubs=true -o ./bin-probe > publish.log
+          Get-Content publish.log -Tail 3
           tia-mcp install codex --access-mode read-write
           tia-mcp install claude-code --access-mode read-write
-          dotnet publish TiaMcpServer/TiaMcpServer.csproj -m:1 -c Release -r win-x64 --self-contained true /p:PublishSingleFile=true /p:PackAsTool=false /p:UseTiaPortalReferenceStubs=true -o ./bin-probe | Select-Object -Last 3
-          './bin-probe clients'
+          '--- as installed by 4.8.0'
           ./bin-probe/TiaMcpServer.exe clients
+          '--- as in the report'
+          Set-Content "$HOME\.codex\config.toml" "[mcp_servers.tia-portal]`nenabled = true`ncommand = `"tia-mcp`"`nargs = [`"--access-mode`", `"full`"]"
           ./bin-probe/TiaMcpServer.exe clients --json
-          '--- entries'
-          codex mcp get tia-portal --json
-          Get-Content "$HOME\.claude.json" | Select-String -Context 0, 12 mcpServers
+          '--- a value that this Codex does not know'
+          Set-Content "$HOME\.codex\config.toml" "approval_policy = `"brand-new`"`n[mcp_servers.tia-portal]`ncommand = `"tia-mcp`""
+          ./bin-probe/TiaMcpServer.exe clients
           exit 0
