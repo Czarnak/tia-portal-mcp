@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using TiaMcpServer.Setup;
+using TiaMcpServer.Tests.TestSupport;
 using Xunit;
 
 namespace TiaMcpServer.Tests.Setup;
@@ -51,6 +52,21 @@ public sealed class ServerLockTests : IDisposable
     }
 
     [Fact]
+    public void TryTake_WhileAnotherProgramReadsTheFiles_Succeeds()
+    {
+        // For example a virus scanner, which allows others to write meanwhile.
+        using var reader = new FileStream(
+            HostPath,
+            FileMode.Open,
+            FileAccess.Read,
+            FileShare.ReadWrite
+        );
+
+        using var taken = ServerLock.TryTake(_folder);
+        Assert.NotNull(taken);
+    }
+
+    [WindowsFact("mandatory file locks")]
     public void TryTake_Twice_ReturnsNullUntilTheFirstIsGone()
     {
         using (ServerLock.TryTake(_folder))

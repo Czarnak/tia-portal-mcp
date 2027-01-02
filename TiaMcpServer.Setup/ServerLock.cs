@@ -7,7 +7,8 @@ namespace TiaMcpServer.Setup;
 /// <remarks>
 /// Windows does not open the file of a running program for writing, and does not start a program
 /// while its file is open for writing. So one attempt answers whether the server runs, and success
-/// also keeps an AI app from starting it until this object is disposed or this program ends.
+/// also keeps an AI app from starting it until this object is disposed or this program ends. Others
+/// may read the files: a virus scanner does that for a moment, and it is no reason to wait.
 /// </remarks>
 internal sealed class ServerLock : IDisposable
 {
@@ -34,7 +35,7 @@ internal sealed class ServerLock : IDisposable
             )
             {
                 taken._files.Add(
-                    new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None)
+                    new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.Read)
                 );
             }
 
