@@ -13,6 +13,7 @@ on:
       - "TiaMcpServer/Cli/**"
       - "TiaMcpServer/Diagnostics/**"
       - "scripts/build-installer.ps1"
+      - "scripts/serve-update.ps1"
       - "scripts/setup-window-driver.ps1"
       - "scripts/verify-installer.ps1"
       - "scripts/verify-setup-window.ps1"
@@ -115,7 +116,7 @@ jobs:
           "$env:RUNNER_TEMP\npm" >> $env:GITHUB_PATH
 
       - name: Install, update and uninstall
-        run: ./scripts/verify-installer.ps1 -Installer ./setup-90.0.0.exe -InstallerVersion 90.0.0 -UpdateFolder ./installer -UpdateVersion 90.1.0 -ScreenshotFolder ./screenshots
+        run: ./scripts/verify-installer.ps1 -Installer ./setup-90.0.0.exe -InstallerVersion 90.0.0 -UpdateInstaller ./setup-90.1.0.exe -UpdateFolder ./installer -UpdateVersion 90.1.0 -ScreenshotFolder ./screenshots
 
       - name: Upload screenshots
         if: always()

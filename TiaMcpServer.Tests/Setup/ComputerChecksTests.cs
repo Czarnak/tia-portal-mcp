@@ -124,7 +124,7 @@ public sealed class ComputerChecksTests
 
         Assert.False(line.IsGood);
         Assert.Equal("Some files of TIA Portal MCP are missing", line.Text);
-        Assert.Contains("extract all files", line.Hint);
+        Assert.Contains("Install the program again", line.Hint);
     }
 
     [Fact]

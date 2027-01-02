@@ -10,7 +10,8 @@ it refuses to run outside CI. The commands codex and claude must be on PATH, and
 param(
     [Parameter(Mandatory = $true)] [string] $Installer,
     [Parameter(Mandatory = $true)] [string] $InstallerVersion,
-    # The output of build-installer.ps1 for a newer version.
+    [Parameter(Mandatory = $true)] [string] $UpdateInstaller,
+    # The output of build-installer.ps1 for that newer version.
     [Parameter(Mandatory = $true)] [string] $UpdateFolder,
     [Parameter(Mandatory = $true)] [string] $UpdateVersion,
     [Parameter(Mandatory = $true)] [string] $ScreenshotFolder
@@ -28,9 +29,12 @@ $shortcut = "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\TIA Portal MCP.l
 $registryKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\TiaPortalMcp'
 $log = "$env:LOCALAPPDATA\velopack\velopack_TiaPortalMcp.log"
 
-# The installer and the updater start the window themselves.
+# The installer and the updater start the window themselves. Before, they start the same program without
+# a window, to let it know what happened.
 function Connect-Window {
-    $script:process = Wait-For 'the program' { Get-Process TiaMcpSetup -ErrorAction Ignore | Select-Object -First 1 }
+    $script:process = Wait-For 'the program' {
+        Get-Process TiaMcpSetup -ErrorAction Ignore | Where-Object MainWindowHandle -ne 0 | Select-Object -First 1
+    }
     Assert-Equal "$root\current\TiaMcpSetup.exe" $script:process.Path 'the installed window opened'
     Find-Window
 }
@@ -135,17 +139,8 @@ Remove-Item "$root\packages\TiaPortalMcp-$UpdateVersion-full.nupkg"
 
 # --- A new version --------------------------------------------------------------------------------
 
-# The window asks the interface of GitHub for the releases and then downloads their files.
-$web = Join-Path $env:RUNNER_TEMP 'github'
-$releases = New-Item -ItemType Directory "$web\api\v3\repos\owner\repo"
-Copy-Item -Recurse $UpdateFolder "$web\files"
-$assets = Get-ChildItem "$web\files" | ForEach-Object {
-    @{ name = $_.Name; browser_download_url = "http://localhost/files/$($_.Name)" }
-}
-$newest = @{ name = "v$UpdateVersion"; prerelease = $false; published_at = '2027-01-02T12:00:00Z'; assets = @($assets) }
-$oldest = @{ name = 'v4.8.0'; prerelease = $false; published_at = '2026-12-23T12:00:00Z'; assets = @() }
-ConvertTo-Json -Depth 5 @($newest, $oldest) | Set-Content -Encoding utf8NoBOM "$releases\releases"
-$github = Start-Process python '-m http.server 80 --directory', "`"$web`"" -PassThru -NoNewWindow
+$github = Start-Process pwsh "-File `"$PSScriptRoot\serve-update.ps1`" -UpdateFolder `"$UpdateFolder`" -UpdateVersion $UpdateVersion" -PassThru -NoNewWindow
+Wait-For 'the local copy of GitHub' { Test-Connection localhost -TcpPort 80 -Quiet } | Out-Null
 
 Start-Process $shortcut
 Connect-Window
@@ -175,6 +170,18 @@ Assert-Equal '{"kept":true}' (Get-Content $auditLog) 'the audit log is kept'
 Assert-Like '*Delta update download complete*' (Get-Content -Raw $log) 'only the changes were downloaded'
 Close-Window
 
+# --- Install over it ------------------------------------------------------------------------------
+
+# A computer without internet access gets a new version this way. "--silent" answers the question
+# whether to replace the installed copy.
+$setup = Start-Process $UpdateInstaller '--silent' -PassThru
+if (-not $setup.WaitForExit(120000)) { throw 'The installer is still running.' }
+Assert-Equal 0 $setup.ExitCode 'exit code of the installer'
+Get-Process TiaMcpSetup -ErrorAction Ignore | Stop-Process
+Assert-Installed $UpdateVersion
+Assert-Connected
+Assert-Equal '{"kept":true}' (Get-Content $auditLog) 'the audit log is kept'
+
 # --- Uninstall ------------------------------------------------------------------------------------
 
 $command = (Get-ItemProperty $registryKey).QuietUninstallString
@@ -190,7 +197,7 @@ Assert-Gone $shortcut 'the entry in the start menu'
 Assert-Equal '{"kept":true}' (Get-Content $auditLog) 'the audit log is kept'
 if (Test-Path $root) { Get-ChildItem -Recurse -Force $root | ForEach-Object { Write-Host "left behind: $($_.FullName)" } }
 
-$github.Kill()
+$github.Kill($true)
 Write-Log
 Write-Host 'ok  all checks of the installer'
 exit 0 # Codex ended with an error code above, because its entry is gone as it should be.

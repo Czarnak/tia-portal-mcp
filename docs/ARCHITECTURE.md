@@ -80,6 +80,18 @@ next to `TiaMcpServer.exe`. It is not part of the MCP runtime and not in the NuG
 about clients and checks stays in the host. See
 [ADR-0037](adr/0037-setup-window-is-a-client-of-the-command-line.md).
 
+### Installer
+
+`scripts/build-installer.ps1` packs the files of the release zip with Velopack, and `publish.yml` adds
+the results to the release: the installer, the package of the version, a small package with the changes
+since the previous version, and `releases.win.json`, which lists them.
+
+The installer creates `%LOCALAPPDATA%\TiaPortalMcp`. `current` holds the program and is replaced as a
+whole by an update; `Update.exe` next to it does that and uninstalls. Velopack also starts
+`TiaMcpSetup.exe` without a window at these moments, and `InstalledProgram` answers. The window reads the
+releases of this repository through the public interface of GitHub. `ServerLock` keeps an update and a
+running server apart. See [ADR-0038](adr/0038-velopack-installs-and-updates-the-release-files.md).
+
 ## 2. Host startup and access modes
 
 `TiaMcpServer/Program.cs` handles six entry paths:
@@ -1798,7 +1810,8 @@ live TIA Portal installation. `TiaMcpServer.FakeWorker` covers the linked-source
 requests and forwarded worker methods without a live TIA Portal installation.
 
 The logic of the setup window is linked into `TiaMcpServer.Tests` too and reads the JSON of the real
-commands. `scripts/verify-setup-window.ps1` operates the window itself on Windows CI.
+commands. `scripts/verify-setup-window.ps1` operates the window itself on Windows CI, and
+`scripts/verify-installer.ps1` installs, updates and uninstalls the program there.
 
 `TiaMcpServer.FakeWorker` exercises persistent transport behavior. Fake service
 implementations isolate filesystem, registry, process, identity, and diagnostic
