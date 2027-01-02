@@ -12,6 +12,11 @@
 
 MCP server for Siemens SIMATIC TIA Portal V21 and V21.1. It lets MCP clients and AI agents inspect a running TIA Portal project through the Siemens Openness API.
 
+[![Download the installer for Windows](https://img.shields.io/badge/Download-Installer_for_Windows-0969DA?style=for-the-badge)](https://github.com/Czarnak/tia-portal-mcp/releases/latest/download/TiaPortalMcp-win-Setup.exe)
+
+The installer needs no .NET SDK, no terminal and no administrator rights. It is not signed yet, so Windows may
+warn you: see the [steps for the installer](https://github.com/Czarnak/tia-portal-mcp/blob/main/docs/guides/installation.md#with-the-installer).
+
 **Use a separate project copy for all agentic work in TIA Portal.** Bind the agent to the copy and
 keep the original project for engineering work.
 
@@ -179,9 +184,12 @@ The MCP host keeps one persistent .NET Framework 4.8 worker process attached to 
 
 ## Quick start
 
-Without the .NET SDK and without a terminal: download the zip, extract it, and connect your AI app in
-the setup window. See the
-[steps for the release zip](https://github.com/Czarnak/tia-portal-mcp/blob/main/docs/guides/installation.md#from-the-release-zip).
+Without the .NET SDK and without a terminal: download the
+[installer](https://github.com/Czarnak/tia-portal-mcp/releases/latest/download/TiaPortalMcp-win-Setup.exe), open it, and
+connect your AI app in the window that appears. The window also has a button for updates. See the
+[steps for the installer](https://github.com/Czarnak/tia-portal-mcp/blob/main/docs/guides/installation.md#with-the-installer),
+or use the [release zip](https://github.com/Czarnak/tia-portal-mcp/blob/main/docs/guides/installation.md#from-the-release-zip)
+if you do not want to install anything.
 
 With the .NET SDK: install the server as a .NET global tool, check your environment, and register it
 with an MCP client:
@@ -207,8 +215,8 @@ first — it reports exactly which prerequisite is missing.
 When both TIA Portal versions are installed, the server uses V21 unless you select V21.1. See
 [TIA Portal discovery](https://github.com/Czarnak/tia-portal-mcp/blob/main/docs/guides/installation.md#tia-portal-discovery).
 
-The framework-dependent `tia-mcp` global tool requires a supported .NET 10 runtime. The separate
-self-contained `win-x64` archive includes the host runtime. Neither installation method requires
+The framework-dependent `tia-mcp` global tool requires a supported .NET 10 runtime. The installer and the
+self-contained `win-x64` archive include the host runtime. No installation method requires
 users to install the `ModelContextProtocol` NuGet package.
 
 Custom .NET integrations that compile directly against the C# MCP SDK must review the

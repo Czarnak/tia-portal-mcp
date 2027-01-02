@@ -105,8 +105,8 @@ There are three ways to get the program. All contain the same server.
 This way needs no .NET SDK, no terminal and no administrator rights. It is the only one with an
 **Update** button.
 
-1. Download `TiaPortalMcp-win-Setup.exe` from the
-   [latest release](https://github.com/Czarnak/tia-portal-mcp/releases/latest).
+1. Download [`TiaPortalMcp-win-Setup.exe`](https://github.com/Czarnak/tia-portal-mcp/releases/latest/download/TiaPortalMcp-win-Setup.exe)
+   of the [latest release](https://github.com/Czarnak/tia-portal-mcp/releases/latest).
 2. Open the file. The program is not signed yet, so Windows may show **Windows protected your PC**.
    Select **More info** and then **Run anyway**. If Windows does not offer that, a rule of your company
    or Smart App Control blocks programs without a signature.
