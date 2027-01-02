@@ -33,6 +33,8 @@ The AI apps hold the path of the server, so that path has to survive an update.
   package, used by one class (`InstalledProgram`). Starting it without its other files still has to work.
 - The package name cannot change after the first release, because Velopack finds the installed program
   by it.
+- The files have no signature. An update is trusted because it comes from the releases of this
+  repository, so whoever can publish a release there can change the program of every user.
 - A version with a suffix has to be published as a pre-release. The window offers every other release
   to everybody.
 

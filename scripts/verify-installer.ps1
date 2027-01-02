@@ -4,7 +4,7 @@ Installs the program like a user, updates it from a local copy of GitHub, and un
 
 .DESCRIPTION
 Runs on a throwaway Windows machine without TIA Portal. It changes the AI apps of the current user, so
-it refuses to run outside CI. The commands codex and claude must be on PATH, and port 80 must be free.
+it refuses to run outside CI. The commands codex and claude must be on PATH.
 #>
 [CmdletBinding()]
 param(
@@ -114,7 +114,7 @@ Assert-Equal 0 $setup.ExitCode 'exit code of the installer'
 Assert-Installed $InstallerVersion
 Save-Screenshot 'installer-1-first-start'
 
-# The local copy of GitHub does not run yet, like on a computer without internet access.
+# The local copy of GitHub does not run yet.
 Wait-For 'the answer about new versions' { (Get-AllText) -like '*New versions could not be looked up*' } | Out-Null
 Assert-Layout
 
@@ -140,7 +140,9 @@ Remove-Item "$root\packages\TiaPortalMcp-$UpdateVersion-full.nupkg"
 # --- A new version --------------------------------------------------------------------------------
 
 $github = Start-Process pwsh "-File `"$PSScriptRoot\serve-update.ps1`" -UpdateFolder `"$UpdateFolder`" -UpdateVersion $UpdateVersion" -PassThru -NoNewWindow
-Wait-For 'the local copy of GitHub' { Test-Connection localhost -TcpPort 80 -Quiet } | Out-Null
+Wait-For 'the local copy of GitHub' {
+    try { (Invoke-WebRequest http://localhost/files/releases.win.json).StatusCode -eq 200 } catch { $false }
+} | Out-Null
 
 Start-Process $shortcut
 Connect-Window
@@ -197,7 +199,7 @@ Assert-Gone $shortcut 'the entry in the start menu'
 Assert-Equal '{"kept":true}' (Get-Content $auditLog) 'the audit log is kept'
 if (Test-Path $root) { Get-ChildItem -Recurse -Force $root | ForEach-Object { Write-Host "left behind: $($_.FullName)" } }
 
-$github.Kill($true)
+$github.Kill()
 Write-Log
 Write-Host 'ok  all checks of the installer'
 exit 0 # Codex ended with an error code above, because its entry is gone as it should be.

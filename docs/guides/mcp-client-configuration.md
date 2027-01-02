@@ -32,8 +32,9 @@ launch the tool command:
 }
 ```
 
-With the release zip, use the full path of the program instead, for example
-`"command": "C:\\Tools\\tia-mcp\\TiaMcpServer.exe"`.
+With the installer or the release zip, use the full path of the program instead, for example
+`"command": "C:\\Tools\\tia-mcp\\TiaMcpServer.exe"`. The installer puts it into
+`C:\Users\<your name>\AppData\Local\TiaPortalMcp\current`.
 
 Without explicit access arguments the server starts in `read-only` with nine tools. Set
 `"args": ["--access-mode", "read-write"]` for twenty-one tools: edits,

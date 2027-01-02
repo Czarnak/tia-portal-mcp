@@ -146,9 +146,16 @@ The AI app starts the program from this folder. If you move the folder, open the
 and select **Connect** again. To update, close the AI apps and replace the content of the folder with
 the new release.
 
-#### The setup window
+### As a .NET tool
 
-The window does in three steps what the rest of this guide does with commands:
+```powershell
+dotnet tool install -g TiaMcpServer
+```
+
+### The setup window
+
+The installer and the release zip contain this window. It does in three steps what the rest of this
+guide does with commands:
 
 1. **Your computer** shows whether TIA Portal with Openness was found, whether all program files are
    there, and whether your account is in the `Siemens TIA Openness` group. **Add me** adds your
@@ -170,24 +177,19 @@ The window also finds connections that were made without it, for example with th
 hand. The list then says `connected through the .NET tool` or `connected to another copy`. **Connect**
 changes the ticked ones to this copy of the program.
 
-#### With commands
+### With commands
 
-Everything that the window does also works in a terminal. Open the folder in File Explorer, type
-`powershell` in the address bar and press Enter:
+Everything that the window does also works in a terminal. Open the folder of the program in File
+Explorer, type `powershell` in the address bar and press Enter. The installer puts the program into
+`%LOCALAPPDATA%\TiaPortalMcp\current`.
 
 ```powershell
 .\TiaMcpServer.exe doctor
 .\TiaMcpServer.exe install claude-desktop
 ```
 
-The rest of this guide writes `tia-mcp`. With the zip, type `.\TiaMcpServer.exe` in its folder
-instead.
-
-### As a .NET tool
-
-```powershell
-dotnet tool install -g TiaMcpServer
-```
+The rest of this guide writes `tia-mcp`. Without the .NET tool, type `.\TiaMcpServer.exe` in that
+folder instead.
 
 ### Start the server yourself
 
