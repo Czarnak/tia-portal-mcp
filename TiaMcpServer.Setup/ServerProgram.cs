@@ -20,6 +20,7 @@ internal sealed class ServerProgram(string path)
     public const string FileName = "TiaMcpServer.exe";
 
     public string FilePath => path;
+    public string Folder => Path.GetDirectoryName(path)!;
 
     public Task<ServerAnswer> RunAsync(params string[] arguments) => Task.Run(() => Run(arguments));
 

@@ -78,9 +78,46 @@ public class ReleaseWorkflowTests
         Assert.Contains("-o ./publish-bin", setupStep);
         Assert.Contains("/p:Version=$env:PACKAGE_VERSION", setupStep);
 
-        var zipStep = ReadWorkflowStep("Zip Standalone Binary", "Create GitHub Release");
+        var zipStep = ReadWorkflowStep("Zip Standalone Binary", "Build Installer");
         Assert.Contains("./publish-bin/TiaMcpSetup.exe", zipStep);
     }
+
+    // The window looks for these three files when it looks for a new version.
+    [Fact]
+    public void Release_ContainsTheInstallerAndTheFilesForUpdates()
+    {
+        var installerStep = ReadWorkflowStep("Build Installer", "Create GitHub Release");
+        Assert.Contains("./scripts/build-installer.ps1", installerStep);
+        Assert.Contains("-AppFolder ./publish-bin", installerStep);
+        Assert.Contains("-Version $env:PACKAGE_VERSION", installerStep);
+        Assert.Contains("-OutputFolder ./installer", installerStep);
+
+        var releaseStep = ReadWorkflowStep("Create GitHub Release");
+        Assert.Contains("installer/TiaPortalMcp-win-Setup.exe", releaseStep);
+        Assert.Contains(
+            "installer/TiaPortalMcp-${{ steps.version.outputs.package_version }}-*.nupkg",
+            releaseStep
+        );
+        Assert.Contains("installer/releases.win.json", releaseStep);
+    }
+
+    // Otherwise the window offers a beta to every user.
+    [Fact]
+    public void Release_OfAVersionWithASuffix_IsAPreRelease() =>
+        Assert.Contains(
+            "prerelease: ${{ contains(steps.version.outputs.package_version, '-') }}",
+            ReadWorkflowStep("Create GitHub Release")
+        );
+
+    // Velopack finds an installed program by this name, and deletes the folder of the same name below
+    // %LOCALAPPDATA% on uninstall. The audit log is in TiaMcpServer there.
+    [Fact]
+    public void Installer_KeepsItsNameAndIsNotInTheFolderOfTheAuditLog() =>
+        Assert.Contains(
+            "$packageId = 'TiaPortalMcp'",
+            File.ReadAllText(RepositoryFiles.Path("scripts", "build-installer.ps1")),
+            StringComparison.Ordinal
+        );
 
     [Fact]
     public void NuGetToolProject_UsesNet10FrameworkDependentToolLayout()
@@ -94,18 +131,22 @@ public class ReleaseWorkflowTests
         Assert.Equal("true", properties.Element("PackAsTool")?.Value, ignoreCase: true);
     }
 
-    private static string ReadWorkflowStep(string stepName, string followingStepName)
+    private static string ReadWorkflowStep(string stepName, string? followingStepName = null)
     {
         var workflowPath = RepositoryFiles.Path(".github", "workflows", "publish.yml");
         var workflow = File.ReadAllText(workflowPath);
         var stepStart = workflow.IndexOf($"- name: {stepName}", StringComparison.Ordinal);
+        Assert.True(stepStart >= 0, $"{stepName} step is missing.");
+        if (followingStepName is null)
+        {
+            return workflow[stepStart..];
+        }
+
         var stepEnd = workflow.IndexOf(
             $"- name: {followingStepName}",
             stepStart,
             StringComparison.Ordinal
         );
-
-        Assert.True(stepStart >= 0, $"{stepName} step is missing.");
         Assert.True(stepEnd > stepStart, $"{followingStepName} step must follow {stepName}.");
         return workflow[stepStart..stepEnd];
     }

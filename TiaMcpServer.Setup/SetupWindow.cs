@@ -15,7 +15,11 @@ internal sealed class SetupWindow : Form
     private static readonly Color Secondary = Color.FromArgb(96, 96, 96);
 
     private readonly ServerProgram _server;
+    private readonly InstalledProgram? _installed;
+    private readonly string? _resultOfUpdate;
     private readonly TableLayoutPanel _checkRows = CreateRows("checks", columns: 3);
+    private readonly TableLayoutPanel _updateRow = CreateRows("new-version", columns: 3);
+    private readonly System.Windows.Forms.Timer _serverWatch = new() { Interval = 2000 };
     private readonly TableLayoutPanel _appRows = CreateRows("apps", columns: 3);
     private readonly RadioButton[] _accessModes;
     private readonly Button _connect;
@@ -25,10 +29,17 @@ internal sealed class SetupWindow : Form
     private DoctorReply? _doctor;
     private List<AppChoice> _apps = [];
     private string _lastChange = "";
+    private bool _isBusy;
+    private bool? _serverRuns;
 
-    public SetupWindow(ServerProgram server)
+    /// <param name="installed">Null for a copy from the release zip, which has no updates.</param>
+    public SetupWindow(ServerProgram server, InstalledProgram? installed, string[] arguments)
     {
         _server = server;
+        _installed = installed;
+        _resultOfUpdate = installed is null
+            ? null
+            : UpdateTexts.DescribeRestart(arguments, installed.Version);
 
         Text = "TIA Portal MCP Setup";
         Name = "setup";
@@ -67,12 +78,14 @@ internal sealed class SetupWindow : Form
         _connect.Click += async (_, _) => await ConnectAsync();
         _copyReport.Click += (_, _) => CopyReport();
         AcceptButton = _connect;
+        FormClosed += (_, _) => _serverWatch.Dispose();
 
         var page = CreateRows("page", columns: 1);
         page.Dock = DockStyle.Fill;
         page.AutoScroll = true;
         page.Controls.Add(CreateHeading("1. Your computer"));
         page.Controls.Add(_checkRows);
+        page.Controls.Add(_updateRow);
         page.Controls.Add(CreateHeading("2. Connect to"));
         page.Controls.Add(_appRows);
         page.Controls.Add(CreateHeading("3. What may the AI do?"));
@@ -112,10 +125,15 @@ internal sealed class SetupWindow : Form
             await RefreshAppsAsync();
             SelectAccessMode(AppChoices.AccessModeAtStart(_apps));
             ShowApps(app => AppChoices.IsTickedAtStart(app, _apps));
-            return _apps.Count == 0
-                ? "No AI app can be connected, because TIA Portal MCP does not run. See the first section."
+            return _resultOfUpdate is not null ? _lastChange = _resultOfUpdate
+                : _apps.Count == 0
+                    ? "No AI app can be connected, because TIA Portal MCP does not run. See the first section."
                 : AppChoices.DescribeFirstStep(_apps);
         });
+        if (_installed is not null)
+        {
+            await LookForUpdateAsync(_installed);
+        }
     }
 
     private async Task ConnectAsync()
@@ -164,6 +182,87 @@ internal sealed class SetupWindow : Form
             _lastChange = await OpennessGroup.AddAsync(sid)
         );
 
+    /// <summary>The window is ready meanwhile, because an answer can take long behind a firewall.</summary>
+    private async Task LookForUpdateAsync(InstalledProgram installed)
+    {
+        string? version;
+        try
+        {
+            version = await installed.FindUpdateAsync();
+        }
+        catch (Exception)
+        {
+            // Many engineering computers have no internet access, and everything else works without it.
+            ShowUpdate(UpdateTexts.NotChecked);
+            return;
+        }
+
+        if (version is not null)
+        {
+            _serverWatch.Tick += (_, _) => WatchServer(installed, version);
+            _serverWatch.Start();
+            WatchServer(installed, version);
+        }
+    }
+
+    /// <summary>Offers the update only while no AI app uses the files that it replaces.</summary>
+    private void WatchServer(InstalledProgram installed, string version)
+    {
+        // While the window is busy, it may have started the server itself.
+        if (_isBusy)
+        {
+            return;
+        }
+
+        bool serverRuns;
+        using (var free = ServerLock.TryTake(_server.Folder))
+        {
+            serverRuns = free is null;
+        }
+
+        if (serverRuns == _serverRuns)
+        {
+            return;
+        }
+
+        _serverRuns = serverRuns;
+        var button = CreateButton("update", "Update");
+        button.Enabled = !serverRuns;
+        button.Click += async (_, _) => await UpdateAsync(installed);
+        ShowUpdate(
+            UpdateTexts.DescribeAvailable(version),
+            UpdateTexts.DescribeHint(serverRuns),
+            button
+        );
+    }
+
+    private Task UpdateAsync(InstalledProgram installed) =>
+        RunAsync(UpdateTexts.DescribeDownload(0), async () =>
+        {
+            try
+            {
+                IProgress<int> progress = new Progress<int>(percent =>
+                    ShowResult(UpdateTexts.DescribeDownload(percent))
+                );
+                await installed.DownloadUpdateAsync(progress.Report);
+
+                // Kept until this program ends, so that no AI app starts the server in between.
+                using var serverLock = ServerLock.TryTake(_server.Folder);
+                if (serverLock is null)
+                {
+                    return UpdateTexts.StartedMeanwhile;
+                }
+
+                installed.RestartWithUpdate();
+                return "";
+            }
+            catch (Exception ex)
+            {
+                // Whatever went wrong, the installed version still works.
+                return _lastChange = UpdateTexts.DescribeFailure(ex.Message);
+            }
+        });
+
     private void CopyReport()
     {
         var report = SupportReport.Build(
@@ -204,8 +303,10 @@ internal sealed class SetupWindow : Form
 
     private void SetBusy(bool busy)
     {
+        _isBusy = busy;
         UseWaitCursor = busy;
         _checkRows.Enabled = !busy;
+        _updateRow.Enabled = !busy;
         _appRows.Enabled = !busy;
         _copyReport.Enabled = !busy;
         foreach (var option in _accessModes)
@@ -247,27 +348,49 @@ internal sealed class SetupWindow : Form
             _checkRows,
             lines.SelectMany(line =>
             {
-                var mark = CreateText(line.IsGood ? "\u2714" : "\u26A0");
-                mark.ForeColor = line.IsGood ? Good : Problem;
-                mark.AccessibleName = line.IsGood ? "In order" : "Problem";
-
-                var text = CreateText(line.Text);
-                var hint = CreateText(line.Hint ?? "");
-                hint.ForeColor = Secondary;
-                hint.Visible = line.Hint is not null;
-                hint.Margin = new Padding(text.Margin.Left, 0, text.Margin.Right, Line / 3);
-                hint.MaximumSize = new Size(Line * 32, 0);
-
-                Control? button = null;
+                Button? button = null;
                 if (line.SidToAdd is { } sid)
                 {
                     button = CreateButton("add-me", "Add me");
                     button.Click += async (_, _) => await AddToGroupAsync(sid);
                 }
 
-                return new[] { mark, text, button, null, hint, null };
+                return CreateLine(
+                    line.IsGood ? "\u2714" : "\u26A0",
+                    line.IsGood ? "In order" : "Problem",
+                    line.IsGood ? Good : Problem,
+                    line.Text,
+                    line.Hint,
+                    button
+                );
             })
         );
+    }
+
+    private void ShowUpdate(string text, string? hint = null, Button? button = null) =>
+        ReplaceRows(_updateRow, CreateLine("\u2139", "Information", Secondary, text, hint, button));
+
+    /// <summary>The cells of one line in the first section, with the hint below the text.</summary>
+    private Control?[] CreateLine(
+        string symbol,
+        string meaning,
+        Color color,
+        string text,
+        string? hint,
+        Button? button
+    )
+    {
+        var mark = CreateText(symbol);
+        mark.ForeColor = color;
+        mark.AccessibleName = meaning;
+
+        var label = CreateText(text);
+        var hintLabel = CreateText(hint ?? "");
+        hintLabel.ForeColor = Secondary;
+        hintLabel.Visible = hint is not null;
+        hintLabel.Margin = new Padding(label.Margin.Left, 0, label.Margin.Right, Line / 3);
+        hintLabel.MaximumSize = new Size(Line * 32, 0);
+        return [mark, label, button, null, hintLabel, null];
     }
 
     private void ShowApps(Func<AppChoice, bool> isTicked)

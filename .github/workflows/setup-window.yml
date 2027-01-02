@@ -12,6 +12,9 @@ on:
       - "TiaMcpServer.Setup/**"
       - "TiaMcpServer/Cli/**"
       - "TiaMcpServer/Diagnostics/**"
+      - "scripts/build-installer.ps1"
+      - "scripts/setup-window-driver.ps1"
+      - "scripts/verify-installer.ps1"
       - "scripts/verify-setup-window.ps1"
       - ".github/workflows/publish.yml"
       - ".github/workflows/setup-window.yml"
@@ -75,5 +78,49 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: setup-window
+          path: screenshots
+          if-no-files-found: ignore
+
+  # Installs the program, updates it and uninstalls it, as a user does.
+  installer:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup .NET 10.0
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Restore
+        run: dotnet restore TiaMcpServer.slnx -m:1
+
+      # Two releases as in publish.yml, which look for updates on this computer and not on GitHub.
+      - name: Build an installer and an update
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          foreach ($version in '90.0.0', '90.1.0') {
+            $properties = "/p:Version=$version", "/p:InformationalVersion=$version", '/p:IncludeSourceRevisionInInformationalVersion=false'
+            dotnet publish TiaMcpServer/TiaMcpServer.csproj -m:1 -c Release -r win-x64 --self-contained true /p:PublishSingleFile=true /p:PackAsTool=false @properties -o "./publish-$version"
+            dotnet publish TiaMcpServer.Setup/TiaMcpServer.Setup.csproj -c Release --no-restore @properties /p:UpdateSource=http://localhost/owner/repo -o "./publish-$version"
+            ./scripts/build-installer.ps1 -AppFolder "./publish-$version" -Version $version -OutputFolder ./installer
+            Copy-Item ./installer/TiaPortalMcp-win-Setup.exe "./setup-$version.exe"
+          }
+
+      - name: Install Codex and Claude Code
+        run: |
+          npm install --global --prefix "$env:RUNNER_TEMP\npm" @openai/codex@0.180.0 @anthropic-ai/claude-code@2.1.358
+          "$env:RUNNER_TEMP\npm" >> $env:GITHUB_PATH
+
+      - name: Install, update and uninstall
+        run: ./scripts/verify-installer.ps1 -Installer ./setup-90.0.0.exe -InstallerVersion 90.0.0 -UpdateFolder ./installer -UpdateVersion 90.1.0 -ScreenshotFolder ./screenshots
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: installer
           path: screenshots
           if-no-files-found: ignore
