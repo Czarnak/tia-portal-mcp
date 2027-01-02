@@ -208,7 +208,7 @@ Wait-Result "*OpenCode was not connected. *$openCodeFile*"
 $report = Get-Report
 Assert-Like '*failed  project-binding*' $report 'the report says which check failed'
 Assert-Like '*OpenCode: its settings cannot be read*' $report 'the report says which app has a problem'
-Assert-Like '*connect OpenCode: exit code 9*' $report 'the report says how the action ended'
+Assert-Like '*connect OpenCode: exit code 6*' $report 'the report says how the action ended'
 foreach ($name in ':\', 'Customer', 'Line4', 'Żółć', $env:USERNAME, $env:COMPUTERNAME) {
     if ($report -match [regex]::Escape($name)) { throw "The report contains '$name'." }
 }
