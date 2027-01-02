@@ -29,6 +29,13 @@ internal static class McpConfigFile
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
     };
 
+    /// <summary>Returns the entry of a server, or null when the file has none or does not exist.</summary>
+    public static JsonObject? FindServer(string path, string serverName)
+    {
+        var root = Read(path);
+        return root[ServersKey] is null ? null : GetServers(root, path)[serverName] as JsonObject;
+    }
+
     public static McpConfigEdit PlanSet(string path, string serverName, JsonObject entry)
     {
         var root = Read(path);
@@ -152,4 +159,7 @@ internal sealed record McpConfigEdit(string Path, string? NewText)
 /// errors, such as a lock held by another app, do not.
 /// </summary>
 internal sealed class McpConfigFileException(string path, string reason)
-    : Exception($"The configuration file was not changed.\n  File: {path}\n  Reason: {reason}");
+    : Exception($"The configuration file was not changed.\n  File: {path}\n  Reason: {reason}")
+{
+    public string Reason => reason;
+}

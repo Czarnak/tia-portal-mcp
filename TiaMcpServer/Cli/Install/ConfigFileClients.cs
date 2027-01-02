@@ -9,7 +9,7 @@ internal static class ConfigFileClients
         FindClaudeDesktopFiles,
         BuildPlainEntry,
         "Quit Claude Desktop completely (right-click its icon next to the clock and choose Quit), then start it again.\n"
-            + "If the change is missing afterwards, run this command once more while Claude Desktop is closed."
+            + "If the change is missing afterwards, connect it once more while Claude Desktop is closed."
     );
 
     private static readonly ConfigFileClient Copilot = new(

@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Text;
 
 namespace TiaMcpServer.Cli.Install;
 
@@ -9,22 +10,7 @@ internal sealed class NativeProcessRunner : INativeProcessRunner
         CancellationToken cancellationToken
     )
     {
-        var (fileName, argumentList) = BuildProcessArgs(command);
-
-        var psi = new ProcessStartInfo
-        {
-            FileName = fileName,
-            UseShellExecute = false,
-            CreateNoWindow = !command.Interactive,
-            RedirectStandardOutput = !command.Interactive,
-            RedirectStandardError = !command.Interactive,
-            RedirectStandardInput = !command.Interactive,
-        };
-
-        foreach (var arg in argumentList)
-        {
-            psi.ArgumentList.Add(arg);
-        }
+        var psi = BuildStartInfo(command);
 
         try
         {
@@ -59,6 +45,24 @@ internal sealed class NativeProcessRunner : INativeProcessRunner
         {
             return new NativeCommandResult(-1, string.Empty, ex.Message);
         }
+    }
+
+    internal static ProcessStartInfo BuildStartInfo(NativeCommand command)
+    {
+        var (fileName, arguments) = BuildProcessArgs(command);
+
+        // The clients write UTF-8 on every system. Windows would decode it with a legacy code page.
+        var encoding = command.Interactive ? null : Encoding.UTF8;
+        return new ProcessStartInfo(fileName, arguments)
+        {
+            UseShellExecute = false,
+            CreateNoWindow = !command.Interactive,
+            RedirectStandardOutput = !command.Interactive,
+            RedirectStandardError = !command.Interactive,
+            RedirectStandardInput = !command.Interactive,
+            StandardOutputEncoding = encoding,
+            StandardErrorEncoding = encoding,
+        };
     }
 
     internal static (string FileName, IReadOnlyList<string> Arguments) BuildProcessArgs(

@@ -97,7 +97,25 @@ internal static class ExecutableResolver
             return commonResult;
         }
 
-        // 4. Not found
+        // 4. The Codex desktop app, for users who never installed the command-line program
+        if (
+            command == "codex"
+            && FindCodexOfDesktopApp(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)
+            )
+                is { } bundledCodex
+        )
+        {
+            return new ExecutableResolutionResult(
+                true,
+                command,
+                bundledCodex,
+                ExecutableKind.Native,
+                null
+            );
+        }
+
+        // 5. Not found
         return new ExecutableResolutionResult(
             false,
             command,
@@ -235,6 +253,24 @@ internal static class ExecutableResolver
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// Finds the command-line program that the Codex desktop app brings along. It is not on PATH, and
+    /// user reports name a folder below this one that changes with each update.
+    /// </summary>
+    internal static string? FindCodexOfDesktopApp(string localAppData)
+    {
+        var folder = new DirectoryInfo(Path.Combine(localAppData, "OpenAI", "Codex", "bin"));
+        return folder.Exists
+            ? folder
+                .EnumerateFiles(
+                    "codex.exe",
+                    new EnumerationOptions { RecurseSubdirectories = true }
+                )
+                .MaxBy(file => file.LastWriteTimeUtc)
+                ?.FullName
+            : null;
     }
 
     internal static ExecutableKind ClassifyExtension(string path)
